@@ -26,7 +26,7 @@ M08A-T01 reopens the catalog **additively** (the registry is `extend_only`/`addi
 ## New honest gate
 
 `operation_coverage_matrix.compute_closure_gate()` scores **all 517 ops** (not the subset) and is
-emitted to `reports/closure_gate_latest.json` and into the full matrix. It is **honestly `False`**
+emitted to `runs/closure_gate_latest.json` and into the full matrix. It is **honestly `False`**
 today (474 catalogued) and only passes when `zero_catalogued && zero_stub && zero_unknown &&
 every_op_has_owner_ticket && every_open_op_has_strategy_and_evidence && v1_target_escape_banned`.
 The legacy v1 `gate` is left byte-for-byte unchanged (the frozen 18 coverage tests still assert it),
@@ -44,7 +44,7 @@ Largest open lanes: `M08K-T03` constraints (58) · `M08N-T02` UI/selection/comma
 brep/complex entities (51) · `M08K-T01` custom objects (47) · `M08G-T02` create (34 open) · `M08M-T01`
 OPM/properties (33) · `M08M-T02` reactors (22) · `M08O-T02` fallback/raw-command (22) · `M08L-T02`
 overrules/grips (19) · `M08D-T02` curve geometry (19). Full per-op map:
-`reports/full_sdk_implementation_map.json`.
+`runs/full_sdk_implementation_map.json`.
 
 ## Reproduce
 

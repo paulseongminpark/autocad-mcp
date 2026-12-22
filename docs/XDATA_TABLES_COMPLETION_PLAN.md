@@ -1,6 +1,6 @@
 # XDATA & 테이블 커버리지 보완 실행 계획 (SECTION_COVERAGE_R3b 기준)
 
-목표: `reports/interior100/section_coverage_R3b.json` 기준으로 `xdata`/`app_ids`/`dim_styles`/`block_table_records`/`xrecords`/`extension_dictionaries` 갭을 최소 변경으로 100%에 가깝게 복구한다.
+목표: `reports-20261222:reports/interior100/section_coverage_R3b.json` 기준으로 `xdata`/`app_ids`/`dim_styles`/`block_table_records`/`xrecords`/`extension_dictionaries` 갭을 최소 변경으로 100%에 가깝게 복구한다.
 
 ## 0. 현재 수치
 - xdata: 64 → 0

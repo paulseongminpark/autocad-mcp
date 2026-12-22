@@ -10,7 +10,7 @@ source — it is the arbiter other sources get scored against.
 
 Three sources, all keyed by definition name (`*D<N>`):
 
-1. **ornith** — `reports/e1/ornith_annot_v0.jsonl`. 383 defs (one missing
+1. **ornith** — `tools/e2/data/e1/ornith_annot_v0.jsonl`. 383 defs (one missing
    from the 384-def population). One JSON object per line:
    `{"unit_id", "parsed": {"def", "role", "wall_likelihood", "wall_line_handles", "notes"}}`.
    Produced by the ornith-35B model in a single pass.
@@ -20,7 +20,7 @@ Three sources, all keyed by definition name (`*D<N>`):
    produced blind (no access to ornith's output) in a second pass, sharded
    20-wide across the def population.
 
-3. **wall_pairs** — `reports/e1/wall_pairs_v0.json` (`per_def` map keyed by
+3. **wall_pairs** — `tools/e2/data/e1/wall_pairs_v0.json` (`per_def` map keyed by
    def name to a list of `wall_pair_candidate` claims). 11,544 claims total
    across the 384 defs, deterministic — each claim carries `pair` (two
    entity handles), `gap`, `overlap_ratio`, `angle`, `conf`, and `layers`,
@@ -133,7 +133,7 @@ Exactly one decision per review unit, chosen from:
 Golden labels are appended, never rewritten, to:
 
 ```
-reports/e1/golden/golden_v0.jsonl
+tools/e2/data/e1/golden/golden_v0.jsonl
 ```
 
 One JSON object per line, one line per reviewed def:

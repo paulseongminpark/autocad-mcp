@@ -2,7 +2,7 @@
 
 ## Investigation
 
-Measured defect: `inspect.database.graph` reports anonymous block references (`*U172`, `*U144`, etc.) from nested `INSERT` entities, but emits zero anonymous entries under `block_definitions`. That leaves nested synthesis without a source definition for roughly 320 deferred references in `reports/interior100/anon_probe_R3b.json`.
+Measured defect: `inspect.database.graph` reports anonymous block references (`*U172`, `*U144`, etc.) from nested `INSERT` entities, but emits zero anonymous entries under `block_definitions`. That leaves nested synthesis without a source definition for roughly 320 deferred references in `reports-20261222:reports/interior100/anon_probe_R3b.json`.
 
 Native emission site:
 

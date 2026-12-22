@@ -14,7 +14,7 @@ All three sources annotate the same DWG block-definition population and
 are expected to conform to one shared def-annotation JSON contract:
 `{def, role, wall_likelihood in [0,1], wall_line_handles: [...], notes}`.
 
-- **ornith-35B** — `reports/e1/ornith_annot_v0.jsonl`, one JSON object per
+- **ornith-35B** — `tools/e2/data/e1/ornith_annot_v0.jsonl`, one JSON object per
   line, payload under the `parsed` key, keyed by `unit_id`. 383 records
   covering 383/384 target defs (1 def has no record — a full abstention,
   counted under coverage delta, not silently dropped).
@@ -26,9 +26,9 @@ are expected to conform to one shared def-annotation JSON contract:
   same def set. The scored output of this pass (one record per `unit_id`,
   same contract as ornith) is produced by a separate execution packet and
   is not yet materialized as of this preregistration; this doc fixes its
-  expected shape (`reports/e1/sonnet_annot_v0.jsonl` or equivalent) so the
+  expected shape (`tools/e2/data/e1/sonnet_annot_v0.jsonl` or equivalent) so the
   calibration tool has a stable contract to read once it lands.
-- **deterministic wall_pairs** — `reports/e1/wall_pairs_v0.json`, schema
+- **deterministic wall_pairs** — `tools/e2/data/e1/wall_pairs_v0.json`, schema
   `ariadne.semantic.wall_pairs.v0`, `per_def` dict keyed by def name, each
   value a list of pair-claim objects `{pair: [handleA, handleB], conf,
   angle, gap, overlap_ratio, layers, evidence, kind}`. Totals verified:
@@ -111,7 +111,7 @@ computed on real output:
 Computation (a separate packet — this doc defines the contract, not the
 code) writes:
 
-- `reports/e1/calibration_v0.json`:
+- `runs/e1/calibration_v0.json`:
 
 ```json
 {
@@ -161,6 +161,6 @@ code) writes:
   `per_def_total` carries the true count so truncation is visible rather
   than silently absorbed into the array length.
 
-- `reports/e1/calibration_v0.md` — a human-readable rollup of the same
+- `runs/e1/calibration_v0.md` — a human-readable rollup of the same
   `pairwise` and `thresholds_verdict` numbers, generated alongside the
   JSON by the same computation tool (not authored by hand).

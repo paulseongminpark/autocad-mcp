@@ -32,11 +32,11 @@
 | 층 | 측정기 | 현재 실측 | 소스 |
 |---|---|---|---|
 | L1 modelspace 인증 그래프 | verdict (geometry basis 1e-6) | **375/375 = 100%** | runs/e2e_1dwg_R4c_interior_20260709/verdict.json |
-| L2 블록 내부 named (def-entities) | tools/blockdef_diff.py 정준 | **95.86%** (19,987/20,851; R3b 66.1→R4b 93.78→정준 95.86) | reports/interior100/blockdef_diff_R4c.json |
+| L2 블록 내부 named (def-entities) | tools/blockdef_diff.py 정준 | **95.86%** (19,987/20,851; R3b 66.1→R4b 93.78→정준 95.86) | reports-20261222:reports/interior100/blockdef_diff_R4c.json |
 | L2' 내부 전체 (익명 포함 분모 28,183) | 〃 | **70.92%** (익명 7,332 = P2 리맵 대기) | 〃 |
-| L3 전 IR 섹션 가중 | tools/ir_section_coverage.py | **67.84%** (R3b 기준; R4c 재계산 대기) | reports/interior100/section_coverage_R3b.json |
+| L3 전 IR 섹션 가중 | tools/ir_section_coverage.py | **67.84%** (R3b 기준; R4c 재계산 대기) | reports-20261222:reports/interior100/section_coverage_R3b.json |
 | L4 고정점 (gen1→gen2) | tools/roundtrip_idempotence.py | 내부 diff0 **100.00%** (21,447/21,447), 잔여 드리프트=seed선 +1×135 → R4c에서 **seed 0 확증**, GEN3 판정 대기 | runs/e2e_1dwg_GEN2b_20260709/idempotence_report.json |
-| L5 의미 게이트 (rules) | 미구축 | — | reports/alm_synthesis/04_rulepacks.md |
+| L5 의미 게이트 (rules) | 미구축 | — | reports-20261222:reports/alm_synthesis/04_rulepacks.md |
 
 > P1 완료 (6종 append 라이브, spline knots 픽스 @18cf14a) · P6 완료 (+1 근인=createSimpleBlock seed선
 > → seed_line 옵트아웃 @4db619f·배포 @238a8e5; spline 불일치=fit 표현 비대칭 → 정준 diff). 다음 최고가치 = P2 익명 리맵.
@@ -49,19 +49,19 @@ R4o~R4r 아크: hatch phase 잔차 규명 → assoc(re-link) 가설 검증 → �
   R4n 대비 def-name 겹침 91/294, census 245-vs-407 불일치를 노출; `identity.json` 확인 결과
   `--dwg` 인자 누락으로 `tests/fixtures/native_sample.dwg`(capstone 기본값)를 돌린 것으로 판명 —
   `1.dwg`가 아님. population-control 선례로 legislated: **LEX-0006**
-  (`reports/interior100/population_forensics_R4nR4o.md`,
+  (`reports-20261222:reports/interior100/population_forensics_R4nR4o.md`,
   `runs/e2e_1dwg_R4o_phase_20260709/identity.json`, commit `8124edd`). 소스 sha256/def-population
   신원 확인 전엔 어떤 cross-run 주장도 인정 불가.
 - **R4p 26,831**: two-site phase repair. (D1a) predefined-name 패턴(DASH×66)이 origin fold를
   직렬화 엔티티 행에서 읽어 phase 손실(predefined job은 `pattern_definitions` 미보유) — origin
   carriage를 predefined에도 적용하도록 수정; (D2) canonical divisor가 `pattern_type`을
   신뢰(type-1=>baked 가정)했으나 predefined replay는 type-1 UNIT rows 저장 — divisor
-  타입-트러스트 버그 수정. 커밋 `d261e44` (`reports/interior100/residue_tail_R4p.json`).
+  타입-트러스트 버그 수정. 커밋 `d261e44` (`reports-20261222:reports/interior100/residue_tail_R4p.json`).
 - **R4q 26,834**: 27,130분의 26,834 = 0.98909, phase arc **물리적으로 CLOSED** — 생존 DASH pair의
   canonical geometry diff가 `is_associative` 필드 하나로만 남음(그 외 전 필드는 diff0). Headline은
   +3만 이동(DASH 66 ∩ assoc 66 겹침 63건 — phase가 고쳐져도 assoc 불일치 쌍은 안 접힘). Legislated
   as **LEX-0007**: 잔여 66은 ASSOC 클래스(59+4+3 필드조합). Next lever = assoc re-link, 예상 +66
-  (`reports/interior100/R4q_summary.json`, `docs/ASSOC_RELINK_DESIGN.md`).
+  (`reports-20261222:reports/interior100/R4q_summary.json`, `docs/ASSOC_RELINK_DESIGN.md`).
 - **Orphan-assoc 판정** (3개 독립 프로브, 전부 음성): `AcDbHatch::getAssocObjIds` 0/66 ·
   `getAssocObjIdsAt`(loop-local) 0/66 · LibreDWG DXF 그룹 97 부재(0/330) — 소스 자체에 살아있는
   reactor/boundary 연결이 없다. 즉 R4q가 남긴 66-hatch 잔차는 "재연결하면 접히는 differential"이
@@ -136,7 +136,7 @@ P9(코퍼스) ← P1·P2 착륙 후    P10(의미) ← P8 후
 | P3 native | hatch loop API 불가 | decompose 근사(플래그) — **SUPERSEDED 2026-07-10**: orphan-assoc 판정(프로브 3종 전부 음성)으로 트리거가 실측 확정됨, decompose가 유일 경로 |
 | P6 | +1 이상현상이 추출기 결함으로 판명 | 추출기 수리 우선, P8 보류 |
 
-## 4. ALM 문서 고고학 반영 (reports/alm_synthesis/01~05)
+## 4. ALM 문서 고고학 반영 (reports-20261222:reports/alm_synthesis/01~05)
 
 - 05(단계 노트): rebuild-sufficiency 사다리·naive-foil·VACUOUS≠PASS — 본 트리의 상태함수(L1~L5)가 그 사다리의 구현.
 - 04(룰팩): P10의 규칙 스키마·비준 절차 원천 (rules-as-data, evidence 의무).

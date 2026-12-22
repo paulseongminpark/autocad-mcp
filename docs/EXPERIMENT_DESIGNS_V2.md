@@ -8,7 +8,7 @@
 
 ## 0. 원문 직독 범위 (읽은 것, 정직하게)
 
-증류본(reports/alm_synthesis/01~05)이 아니라 아래 **원문**을 직독했다:
+증류본(reports-20261222:reports/alm_synthesis/01~05)이 아니라 아래 **원문**을 직독했다:
 
 | 원문 | 분량 | 직독 범위 |
 |---|---|---|
@@ -72,7 +72,7 @@ v2는 아래 §3~§4. 각 실험: 목적 · 상태함수(L1~L5 어느 층) · �
 
 - **목적**: (증명) 1.dwg의 xdata 전 종을 IR→재구축 왕복에서 보존. (반증가능) 1005 핸들 참조가 리맵 불가능한 고아를 갖는가.
 - **상태함수**: L3에 새 축 `xdata_diff0_fraction` 추가 (섹션 커버리지의 형제).
-- **P4a 센서스 (Probe 규율)**: 추출기에 RegApp 테이블 + per-entity resbuf 체인 열거 추가. 그룹코드 분류(1000 str/1001 app/1002 brace/1003 layer참조/1004 bin/1005 **handle참조**/1010~1013 pt/1040~ real/1070~ int). 산출: `reports/interior100/xdata_census.json` — app별·코드별·엔티티종별 빈도. **성공기준**: 미지 그룹코드 0, 전 엔티티 스캔 (Probe §2 "존재 신호 전수").
+- **P4a 센서스 (Probe 규율)**: 추출기에 RegApp 테이블 + per-entity resbuf 체인 열거 추가. 그룹코드 분류(1000 str/1001 app/1002 brace/1003 layer참조/1004 bin/1005 **handle참조**/1010~1013 pt/1040~ real/1070~ int). 산출: `runs/interior100/xdata_census.json` — app별·코드별·엔티티종별 빈도. **성공기준**: 미지 그룹코드 0, 전 엔티티 스캔 (Probe §2 "존재 신호 전수").
 - **P4b 재생**: ① 시드에 RegAppTableRecord 등록 ② patch job entity에 `xdata` 필드 verbatim 전달 ③ native append 후 `setXData` ④ **1005는 old→new 핸들맵으로 리맵** (anon name_map과 동열의 정준화 주입; 맵 부재 핸들은 fail-loud defer, 조용한 드롭 금지) ⑤ blockdef_diff `_canonical_entity`에 xdata 비교 추가(1005는 리맵 인지).
 - **백트래킹**: setXData가 특정 kind에서 eNotApplicable → kind별 격리 후 정직 defer; 1005 고아율 >5% → 원본 자체의 dangling 여부를 먼저 census로 판정(데이터→스키마→코드 순 진단 `[07_FAILURE_DIAGNOSIS: model 우선 변경 금지]`).
 - **비용**: M (census S + replay M). 게이트 편입: interior_gate와 동형 래칫(`xdata_gate`), 초기 바닥은 P4a 실측 후 설정 (수치 선하드코딩 금지).
@@ -94,7 +94,7 @@ v2는 아래 §3~§4. 각 실험: 목적 · 상태함수(L1~L5 어느 층) · �
 
 - **목적**: (증명) 모든 modified/deferred 행이 이름 있는 클러스터에 귀속. (반증) "기타" >5%면 서명 축이 부족한 것.
 - **상태함수**: L2 (내부 재현율의 잔여를 소진하는 엔진).
-- **경로**: `tools/mismatch_decomposition.py` — blockdef_diff 산출의 modified 행을 (kind × 최초불일치필드 × delta-bin[정확0/1e-9~1e-6/1e-6~1e-3/큼] × anon여부)로 클러스터 → 빈도·일관성 산출 → `reports/interior100/mismatch_clusters.json` + 상위 N 클러스터를 함대 패킷 1:1로 발사. **에지케이스 분류학을 bin 사전으로 재사용** (중복 제어점·노트 다중도 초과·근접 노트·극단 가중치·영길이 에지 `[perplexity L10516~10550]`) — spline 잔여가 NURBS 특이 bin에 떨어질 가능성 높음.
+- **경로**: `tools/mismatch_decomposition.py` — blockdef_diff 산출의 modified 행을 (kind × 최초불일치필드 × delta-bin[정확0/1e-9~1e-6/1e-6~1e-3/큼] × anon여부)로 클러스터 → 빈도·일관성 산출 → `runs/interior100/mismatch_clusters.json` + 상위 N 클러스터를 함대 패킷 1:1로 발사. **에지케이스 분류학을 bin 사전으로 재사용** (중복 제어점·노트 다중도 초과·근접 노트·극단 가중치·영길이 에지 `[perplexity L10516~10550]`) — spline 잔여가 NURBS 특이 bin에 떨어질 가능성 높음.
 - **naive-foil 내장**: 카운트-only 비교(naive)와 정준 필드 비교(smart)를 같은 데이터에 동시 실행해 대조 선명도를 기록 — "카운트는 맞는데 내용이 틀린" 클래스를 상시 노출 `[3단계 §3.5]`.
 - **백트래킹**: 클러스터가 측정층 버그로 판명(fit-표현 비대칭 같은) → 코드 수정은 측정층만, 인증 게이트(cad_diff) 불변 원칙 유지.
 - **비용**: 도구 S, 클러스터별 수리 S~M each.

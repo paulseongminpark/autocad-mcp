@@ -6,7 +6,7 @@ native handler already reads real caller args, but FIXTURES had no entry, so
 the empty-arg control call's created:true fake success stood as the final
 class. 23 of those 24 were legitimately promoted with an authored valid-arg
 fixture. The 24th, write.entity.solid3d.loft, was promoted in the first pass
-too but reverted by a 2026-07-08 adversarial review (reports/
+too but reverted by a 2026-07-08 adversarial review (reports-20261222:reports/
 crash_triage_20260707.md): its only candidate fixture (width/depth/top_width/
 top_depth/height) just rescales the SAME synthetic same-profile rectangle the
 {} empty-arg call's own defaults already produce via createLoftedSolid() -- it
@@ -242,7 +242,7 @@ class ProbeDegenerateFixtureTests(unittest.TestCase):
     def test_promotable_and_excluded_op_counts(self) -> None:
         """Net promoted rows from the 2026-07-07 sweep: 23 (was 24 before the
         2026-07-08 adversarial review reverted write.entity.solid3d.loft --
-        gaming the classifier, see reports/crash_triage_20260707.md). The
+        gaming the classifier, see reports-20261222:reports/crash_triage_20260707.md). The
         deferred/no-fixture set is 7."""
         self.assertEqual(len(PROMOTABLE_FIXTURE_SOURCES), 23)
         self.assertEqual(len(NON_PROMOTABLE_OPS), 7)

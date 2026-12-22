@@ -56,14 +56,14 @@ Return `true` once you've written the result. The dispatcher writes `r` to the o
 
 1. Read the design (`docs/NATIVE_ARX_DBX_DESIGN.md`) + your family research slice
    (`research/native_arx/<slice>.md`) + your op list (handed in your brief, from `full_sdk_implementation_map.json`).
-2. Write `reports/tickets/<TICKET>_PLAN.md` (plan first): exact ops, the ObjectARX API per op (cite the slice),
+2. Write `runs/tickets/<TICKET>_PLAN.md` (plan first): exact ops, the ObjectARX API per op (cite the slice),
    the result shape, tests.
 3. Implement in your `.inc` (auto-accept within your file only).
 4. **Build**: `powershell -File tools/build_native_acad.ps1` → must be exit 0.
 5. **Test**: add `tests/unit/test_<family>_*.py` (source-contract: HasOp lists your ops; Dispatch handles them;
    no `save`/`saveAs`; UTF-8 via njsonStr). `python -m pytest tests/unit -q` → all pass (no regression).
 6. Commit on your branch; push; open PR (base = the seam/main as your brief states). Write
-   `reports/tickets/<TICKET>.{md,json}`, `packets/tickets/<TICKET>.md`, `handoff/tickets/<TICKET>.zip`.
+   `runs/tickets/<TICKET>.{md,json}`, `packets/tickets/<TICKET>.md`, `handoff/tickets/<TICKET>.zip`.
 7. Report: implemented ops, hard-blocked ops (with evidence), catalogued-remaining, tests, NEXT.
 
 ## Why this shape

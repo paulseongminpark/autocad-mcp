@@ -8,7 +8,7 @@
 
 - operation catalog: **517 ops, 100% classified, 0 unknown**
 - status rollup: **implemented 457 / hard-blocked 60 / catalogued 0 / stub 0 / unknown 0 / deprecated 0**
-- closure gate: **PASS** (`closure_gate_pass=true`, `m09_allowed=true`; `reports/closure_gate_latest.json`)
+- closure gate: **PASS** (`closure_gate_pass=true`, `m09_allowed=true`; `runs/closure_gate_latest.json`)
 - honesty audit: all **457 implemented** carry `handler.dispatcher_symbol` + `evidence_refs`; all **60 hard-blocked** carry a `blocker_reason`. Hard-block families: ASM associative solver (assocarray/assocsurface create + evaluate), COM automation roots (IDispatch/SendCommand), host-lifecycle loader callbacks (acrxEntryPoint / module load·unload), subentity-path mutation, and the plot engine/config surface. All are genuine SDK/safety/host limits, not unfinished work.
 
 ## Build (verified rebuild from frozen source — 2026-06-26 15:20)
@@ -37,4 +37,4 @@
 
 ## Next
 
-- Daedalus handoff: see `reports/CADOS_M09_V1_FREEZE.md`.
+- Daedalus handoff: see `reports-20261222:reports/CADOS_M09_V1_FREEZE.md`.

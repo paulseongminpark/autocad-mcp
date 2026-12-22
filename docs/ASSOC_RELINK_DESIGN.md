@@ -2,7 +2,7 @@
 
 > **OUTCOME 2026-07-11 (R4v flight + R4w remeasure): ARC CLOSED — relink landed 66/66.**
 > Every relink op returned ok with `associative_after=true` (flight result files +
-> `reports/interior100/R4v_remeasure_assoc.json`); net +59, R4v adjudicated FAIL-by-2
+> `reports-20261222:reports/interior100/R4v_remeasure_assoc.json`); net +59, R4v adjudicated FAIL-by-2
 > against its band because the repair UNMASKED loop-notation drift of the id-derived
 > re-derivation (the prereg risk-register item): 5 closed-cycle rotations (point-cloud
 > 0.0, legislated LEX-0012, folded on R4w = 27,121/27,130 point-band hit) + 2 spline

@@ -924,7 +924,7 @@ def _synthesize_batch_pat_files(batch_dir: str, op_records: List[Dict[str, Any]]
     # Keyed by (NAME, zero-phase content digest), NOT by name alone. A
     # per-NAME shared .pat seeded from the first-encountered hatch forces the
     # seed's ROW GEOMETRY onto every same-name hatch -- measured on R4s
-    # (reports/interior100/loops_residue_analysis_R4s.json + prereg
+    # (reports-20261222:reports/interior100/loops_residue_analysis_R4s.json + prereg
     # explicit_non_targets): census 1.dwg carries FOUR H3 vintages (X-grid
     # 45/135 x154, plus-grid x27 in three notations) and the seed-shared file
     # rendered 154 X-grid hatches as plus-grid -- a REAL render defect, not

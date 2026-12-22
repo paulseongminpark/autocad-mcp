@@ -19,7 +19,7 @@
 - Current schema/router/native surface is 29 operations.
 - `runs/p5_batch_check_20260618_185444.json` is valid P2 Batch 5 evidence: 10/10 PASS for overrule registry, overrule enable/disable, jig host support, and jig point probe across Core Console and full AutoCAD.
 - `runs/full_autocad_jig_host_support_probe_20260619_140323.json` and `runs/full_autocad_overrule_registry_probe_20260619_140336.json` verify the current full AutoCAD read/probe lane after native lock hardening.
-- Do not edit `reports/AUTO_CAD_ROUTER_AGENT_CONTRACT.md` during Phase 0 docs/evidence-only work.
+- Do not edit `docs/AUTO_CAD_ROUTER_AGENT_CONTRACT.md` during Phase 0 docs/evidence-only work.
 - Do not run `graphify update`.
 
 ## Files And Roles
