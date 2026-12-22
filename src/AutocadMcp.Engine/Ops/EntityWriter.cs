@@ -258,7 +258,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w)
 
     void Box(Entity e)
     {
-        if (Ask(() => e.GeometricExtents, out var box) && box is { MinPoint: var low, MaxPoint: var high } && low.X <= high.X && low.Y <= high.Y && low.Z <= high.Z)
+        if (Ask(() => e.Bounds, out var box) && box is { MinPoint: var low, MaxPoint: var high } && low.X <= high.X && low.Y <= high.Y && low.Z <= high.Z)
             w.Put("bbox", low.X, low.Y, low.Z, high.X, high.Y, high.Z);
     }
 

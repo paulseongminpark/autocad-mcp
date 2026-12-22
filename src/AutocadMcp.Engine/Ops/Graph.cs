@@ -128,7 +128,8 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         if (order is null) return;
         using (w.List("sortents"))
             foreach (ObjectId id in order.GetFullDrawOrder(0))
-                using (w.List()) { w.Add(id.Handle); w.Add(order.GetSortHandle(id)); }
+                if (order.GetSortHandle(id) is var place && place != id.Handle)
+                    using (w.List()) { w.Add(id.Handle); w.Add(place); }
     }
 
     void Reference(BlockTableRecord b)
