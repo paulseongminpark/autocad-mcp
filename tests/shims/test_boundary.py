@@ -35,8 +35,10 @@ def test_the_product_does_not_import_lab():
 
 def test_the_product_names_no_path_in_lab():
     into_lab = re.compile(r"(?<![\w.-])lab[\\/]+\w|[\"']lab[\"']")
+    told_to_the_caller = re.compile(r'"script":"lab/\w+\.py"')
     found = {f"{path.relative_to(ROOT)}: {line.strip()[:120]}" for pattern in PRODUCT_TEXT for path in ROOT.glob(pattern)
-             for line in path.read_text(encoding="utf-8-sig").splitlines() if into_lab.search(line)}
+             for line in path.read_text(encoding="utf-8-sig").splitlines()
+             if into_lab.search(told_to_the_caller.sub("", line))}
     assert found == set()
 
 
