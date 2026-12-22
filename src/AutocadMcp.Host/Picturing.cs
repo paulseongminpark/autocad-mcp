@@ -19,6 +19,7 @@ public static class Picturing
             new("kind", Kind.Text, "png, jpg, svg or pdf; diff_overlay is png and needs post_ir. An svg is always made too.", Default: "png"),
             new("artifact_id", Kind.Text, "Id recorded in the answer; the files are named before.*, after.* and overlay.*."),
             new("out_dir", Kind.Text, "Folder for the pictures."),
+            new("highlight_handles", Kind.Texts, "Entities to draw in red. Without it the overlay marks what was added or modified."),
             new("route", Kind.Text, "ir_svg or ir, both drawing from the IR; nothing else is available.")
         ], Draw)
     ];
@@ -58,6 +59,7 @@ public static class Picturing
         Task<JsonObject> NoRecord(string status, string name, string path, string problem) => NoPicture(status, $"{name} {problem}",
             $"{name} is not a readable dwg_graph_ir.v1 IR (no entities[]): {path}", $"no {(name == "post_ir" ? "after" : "before")} IR -> no artifact (no-fake-success).");
 
+        var marked = call.Texts("highlight_handles") is { Length: > 0 } handles ? handles.Select(h => h.Trim().TrimStart('0').ToUpperInvariant()).ToHashSet() : null;
         if (!File.Exists(source)) return NoRecord("blocked", "source_ref", source, "not found");
         if (later is not null && !File.Exists(later)) return NoRecord("blocked", "post_ir", later, "not found");
         using var before = Comparing.Read(source, out var problem);
@@ -68,15 +70,16 @@ public static class Picturing
         folder ??= call.Services.Home.NewRun("visual_report");
         Directory.CreateDirectory(folder);
         var album = new Album(folder, kind == Overlay ? "png" : kind);
-        album.Add("before", before.RootElement);
+        album.Add("before", before.RootElement, after is null ? marked : null);
         if (after is not null)
         {
             call.Stop.ThrowIfCancellationRequested();
             var diff = Diff.ByHandle(before.RootElement, after.RootElement);
             album.Add("after", after.RootElement);
-            album.Add("overlay", after.RootElement, Changed(diff));
+            album.Add("overlay", after.RootElement, marked ?? Changed(diff));
             album.Add(diff);
         }
+        if (marked is not null) album.Expect(marked.Count);
 
         var result = new JsonObject
         {
@@ -102,6 +105,8 @@ public static class Picturing
 
     sealed class Album(string folder, string kind)
     {
+        int red;
+
         public string Kind => kind;
 
         public string Status { get; private set; } = "ok";
@@ -135,8 +140,13 @@ public static class Picturing
                 ["viewbox"] = new JsonArray(Rounded(picture.Left), Rounded(picture.Bottom), Rounded(picture.Width), Rounded(picture.Height)),
                 ["entity_count"] = entities
             };
-            if (highlighted is not null) about["highlighted"] = picture.Figures.Count(f => f.Highlighted);
+            if (highlighted is not null) about["highlighted"] = red = picture.Figures.Count(f => f.Highlighted);
             Diagnostics[role] = about;
+        }
+
+        public void Expect(int asked)
+        {
+            if (red < asked) Warn($"{asked - red} of the {asked} entities to highlight are not in the picture");
         }
 
         public void Add(JsonObject diff)

@@ -35,4 +35,19 @@ public class ToolTests
         Assert.Equal(2, await CommandLine.Run(args, None, output, errors, Stop));
         Assert.Contains("usage:", errors.ToString());
     }
+
+    [Fact]
+    public async Task A_list_on_the_command_line_is_split_at_commas()
+    {
+        using var output = new StringWriter();
+        Assert.Equal(0, await CommandLine.Run(["visual", "--source-ref", "none.json", "--highlight-handles", "1A, 2B"], None, output, output, Stop));
+        Assert.Contains("source_ref not found", output.ToString());
+    }
+
+    [Fact]
+    public async Task An_unknown_tool_is_named_in_the_answer()
+    {
+        var answer = await Server.Envelope("cad.nothing", [], None, Stop);
+        Assert.Equal(("cad.nothing", "unknown tool: cad.nothing", false), ((string?)answer["tool"], (string?)answer["error"], (bool)answer["ok"]!));
+    }
 }

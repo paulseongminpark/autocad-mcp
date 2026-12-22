@@ -39,7 +39,8 @@ public static class CommandLine
         new("diff", "cad.diff_before_after", "what changed between two IRs",
             new("--pre-ir", "pre_ir"), new("--before", "pre_ir"), new("--post-ir", "post_ir"), new("--after", "post_ir"), new("--out", "out")) { Before = VerbShapes.Diff },
         new("visual", "cad.visual_report", "draw an IR, or what changed between two",
-            new("--source-ref", "source_ref", Required: true), new("--post-ir", "post_ir"), new("--kind", "kind"), new("--artifact-id", "artifact_id"), new("--out-dir", "out_dir"), new("--route", "route")),
+            new("--source-ref", "source_ref", Required: true), new("--post-ir", "post_ir"), new("--kind", "kind"), new("--artifact-id", "artifact_id"), new("--out-dir", "out_dir"), new("--route", "route"),
+            new("--highlight-handles", "highlight_handles")),
         new("live status", "cad.live_status", "whether a running AutoCAD window is attached"),
         new("run", "cad.run_operation", "run one operation",
             new("--op", "op_id", Required: true), new("--dwg", "dwg"), new("--out", "out"), new("--write-mode", "write_mode"), new("--args-json", "args", Take.Json)),
@@ -101,7 +102,7 @@ public static class CommandLine
     static JsonObject Payload(string[] rest) => rest switch
     {
         [] => [],
-        ["-"] => Json.ParseObject(Console.In.ReadToEnd()),
+        ["-"] => Json.ParseObject(Console.In.ReadToEnd().TrimStart('\uFEFF')),
         [['@', .. var file]] => Json.ReadObject(file),
         [var text] => Json.ParseObject(text),
         _ => throw new BadCall("call takes a tool name and one JSON object, @file or -")
@@ -129,9 +130,12 @@ public static class CommandLine
     {
         Take.Json => Json.Parse(text),
         Take.JsonFile => Json.Parse(File.ReadAllText(text)),
-        _ => Tools.Find(verb.Tool)!.Args.FirstOrDefault(a => a.Name == option.Arg)?.Kind is Kind.Whole
-            ? int.TryParse(text, out var n) ? n : throw new BadCall($"argument {option.Flag}: invalid int value: '{text}'")
-            : text
+        _ => Tools.Find(verb.Tool)!.Args.FirstOrDefault(a => a.Name == option.Arg)?.Kind switch
+        {
+            Kind.Whole => int.TryParse(text, out var n) ? n : throw new BadCall($"argument {option.Flag}: invalid int value: '{text}'"),
+            Kind.Texts => new JsonArray([.. text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(t => JsonValue.Create(t))]),
+            _ => text
+        }
     };
 
     static string Usage(Verb verb) => $"usage: autocad-mcp {verb.Name} {string.Join(' ', verb.Options.Select(o => o.Required ? Shape(o) : $"[{Shape(o)}]"))}".TrimEnd();
