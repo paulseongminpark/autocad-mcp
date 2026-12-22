@@ -27,8 +27,9 @@ static class GeometryKernel
     static object Compose(Job job, Vector3d translate = default, double factor = 1)
     {
         var composed = Matrix3d.Displacement(translate).PreMultiplyBy(Matrix3d.Scaling(factor, Point3d.Origin));
-        var report = new Dictionary<string, object?> { ["composed"] = Rows(composed), ["invertible"] = !composed.IsSingular(new Tolerance(1e-12, 1e-12)) };
-        if ((bool)report["invertible"]!) report["inverse"] = Rows(composed.Inverse());
+        var invertible = double.IsFinite(1 / factor);
+        var report = new Dictionary<string, object?> { ["composed"] = Rows(composed), ["invertible"] = invertible };
+        if (invertible) report["inverse"] = Rows(Matrix3d.Scaling(1 / factor, Point3d.Origin).PreMultiplyBy(Matrix3d.Displacement(-translate)));
         return report;
     }
 

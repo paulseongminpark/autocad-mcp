@@ -11,7 +11,7 @@ static class BrepElements
     static object Element<T>(Job job, string handle, string name, Func<Brep, IEnumerable> items, Func<T, object> read) where T : class
     {
         using var brep = BrepRead.Bind(job, handle);
-        var first = items(brep).First<T>() ?? throw new OpError("NO_SUBELEMENT", $"the entity has no {name} to inspect");
+        var first = BrepTraversal.Walk<T>(() => items(brep)).FirstOrDefault() ?? throw new OpError("NO_SUBELEMENT", $"the entity has no {name} to inspect");
         var report = new Dictionary<string, object?> { ["index"] = 0 };
         var found = read(first);
         return found is Dictionary<string, object?> more ? report.Concat(more).ToDictionary() : report.With(found);
@@ -21,7 +21,7 @@ static class BrepElements
     static object OfFace(Job job, string handle, Func<Face, object> read) => Element(job, handle, "face", b => b.Faces, read);
     static object OfEdge(Job job, string handle, Func<Edge, object> read) => Element(job, handle, "edge", b => b.Edges, read);
     static object OfVertex(Job job, string handle, Func<Vertex, object> read) => Element(job, handle, "vertex", b => b.Vertices, read);
-    static object OfLoop(Job job, string handle, Func<BoundaryLoop, object> read) => Element(job, handle, "loop", b => b.Faces.First<Face>()?.Loops ?? (IEnumerable)Array.Empty<BoundaryLoop>(), read);
+    static object OfLoop(Job job, string handle, Func<BoundaryLoop, object> read) => Element(job, handle, "loop", BrepTraversal.LoopsOfFirstFace, read);
 
     static string Kind(object? geometry) => geometry switch
     {
