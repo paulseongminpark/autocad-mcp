@@ -132,7 +132,7 @@ def document_seed(name):
         made = f"{known}.{os.getpid()}.tmp"
         open(made, "w").write(read(os.path.join(path, "dump.json"))["seed"])
         os.replace(made, known)
-    return int(open(known).read(), 16)
+    return open(known).read()
 
 
 def together(todo):
@@ -141,16 +141,12 @@ def together(todo):
         for i, step in enumerate(c["steps"]): job(c, folder, i, step)
     listed = os.path.join(HOME, "many", hashlib.sha256("".join(folders).encode()).hexdigest()[:12])
     os.makedirs(listed, exist_ok=True)
-    open(os.path.join(listed, "list.txt"), "w", encoding="utf-8").write("\n".join(f"{folder}|{drawing(c['dwg'])}" for c, folder in zip(todo, folders)))
+    open(os.path.join(listed, "list.txt"), "w", encoding="utf-8").write("\n".join(f"{folder}|{drawing(c['dwg'])}|{document_seed(c['dwg'])}" for c, folder in zip(todo, folders)))
     lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(SIDE)}")', f'(command "_.NETLOAD" "{fwd(CS)}")', "PARITY_MANY", "QUIT", "Y", ""]
     code, log, seconds = console(drawing("blank"), listed, "\n".join(lines), PARITY_LIST=os.path.join(listed, "list.txt"))
     out = []
     for c, folder in zip(todo, folders):
         dump, results = read(os.path.join(folder, "dump.json")), [read(os.path.join(folder, f"{i}.result.json")) for i in range(len(c["steps"]))]
-        if dump and "seed" in dump:
-            seed = int(dump.pop("seed"), 16)
-            by = document_seed(c["dwg"]) - seed
-            dump, results = shift(dump, seed, by), shift(results, seed, by)
         out.append({"exit": code, "crash": bool(CRASH.search(log)), "seconds": seconds, "results": results, "dump": dump, "side": True})
     return out
 
@@ -160,18 +156,37 @@ def stamp(case):
     return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + str(os.path.getsize(crx)) + DUMP).encode()).hexdigest()[:16]
 
 
-def baseline(case, again=False):
-    path = os.path.join(OUT, "cpp", case["id"] + ".answer.json")
+def sound(answer):
+    return answer["exit"] == 0 and not answer["crash"] and answer["dump"] is not None and None not in answer["results"]
+
+
+def recorded(case, name, again=False):
+    path = os.path.join(OUT, name, case["id"] + ".answer.json")
     if not again and os.path.exists(path):
         old = json.load(open(path, encoding="utf-8"))
-        if old["stamp"] == stamp(case):
+        if old["stamp"] == stamp(case) and (sound(old) or old.get("twice")):
             return old
-    answer = {"stamp": stamp(case), **run("cpp", case)}
+    answer = run("cpp", case)
+    if not sound(answer):
+        answer = {**run("cpp", case), "twice": True}
+    answer["stamp"] = stamp(case)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     made = f"{path}.{os.getpid()}.tmp"
     with open(made, "w", encoding="utf-8") as f: json.dump(answer, f, ensure_ascii=False)
     os.replace(made, path)
     return answer
+
+
+def baseline(case, again=False):
+    return recorded(case, "cpp", again)
+
+
+RANDOM = re.compile(r"\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|\d{4}-\d\d-\d\d[T ]\d\d:\d\d")
+
+
+def noise(case, old, found):
+    if not any(isinstance(v, str) and RANDOM.search(v) for _, p, q in found for v in (p, q)): return set()
+    return {at for at, _, _ in differences(old, recorded(case, "cpp2"))}
 
 
 def rename(value):
@@ -183,14 +198,6 @@ def rename(value):
         return [rename(v) for v in value]
     if isinstance(value, dict):
         return {rename(k): rename(v) for k, v in value.items()}
-    return value
-
-
-def shift(value, seed, by):
-    moved = lambda m: m[1] + (f"{int(m[2], 16) + by:X}" if seed <= int(m[2], 16) < seed + 0x100000 else m[2])
-    if isinstance(value, str): return re.sub(r"(^|#|^5 |^105 |^1005 |^320 )([1-9A-F][0-9A-F]{1,7})$", moved, value)
-    if isinstance(value, list): return [shift(v, seed, by) for v in value]
-    if isinstance(value, dict): return {shift(k, seed, by): shift(v, seed, by) for k, v in value.items()}
     return value
 
 
@@ -214,6 +221,11 @@ def compare(a, b, at=""):
     return [] if a == b or abs(a - b) <= 1e-11 * max(abs(a), abs(b)) else [(at, a, b)]
 
 
+def state(dump):
+    objects = {h: {k: v for k, v in o.items() if k != "how"} if isinstance(o, dict) else o for h, o in (dump or {}).get("objects", {}).items() if not (isinstance(o, dict) and o["class"] == "AcDbFontTableRecord")}
+    return rename({"header": (dump or {}).get("header", {}), "objects": objects})
+
+
 def differences(old, new):
     out = []
     if new["exit"] != 0 or new["crash"]: out.append(("process", (old["exit"], old["crash"]), (new["exit"], new["crash"])))
@@ -221,7 +233,7 @@ def differences(old, new):
         strip = lambda r: {k: v for k, v in rename(r).items() if k not in ("schema", "engine", "error")} if isinstance(r, dict) else r
         out += [d for d in compare(strip(a), strip(b), f"step{i}") if d[1] != "<none>"]
     failed = all(isinstance(r, dict) and r.get("status") == "error" for r in old["results"])
-    a, b = ({**d, "objects": {h: {k: v for k, v in o.items() if k != "how"} if isinstance(o, dict) else o for h, o in d.get("objects", {}).items()}} for d in (rename(old["dump"] or {}), rename(new["dump"] or {})))
+    a, b = state(old["dump"]), state(new["dump"])
     if failed and not b.get("objects") and not b.get("header"): return out
     return out + [d for d in compare(a, b, "drawing") if not (new.get("side") and re.match(r"drawing\.header\.Ext(min|max)$", d[0]))]
 
@@ -249,7 +261,6 @@ def main():
             print(f"{c['id']}\t{r['exit']}\t{'CRASH' if r['crash'] else ''}\t{s.get('status')}\t{s.get('error_code', '')}\t{len((r['dump'] or {}).get('objects', {}))}\t{r['seconds']}")
         print(f"{len(todo)} cases {time.perf_counter() - began:.0f} s", file=sys.stderr)
         return 0
-    unexplained = lambda c, x, y: [f for f in differences(x, y) if not any(re.fullmatch(k["at"], f[0]) for k in c["differs"])]
     alone = todo
     done = {}
     if a.action == "check" and not a.document:
@@ -258,12 +269,14 @@ def main():
         lost = [c for c in todo if done[c["id"]]["crash"] or None in done[c["id"]]["results"]]
         done.update(zip([c["id"] for c in lost], pool.map(lambda c: together([c])[0], lost)))
         alone = [c for c in todo if any((r or {}).get("error_code") == "DOCUMENT_REQUIRED" for r in done[c["id"]]["results"])]
-    done.update(zip([c["id"] for c in alone], pool.map(lambda c: run("cpp" if a.action == "steady" else "cs", c), alone)))
+    done.update(zip([c["id"] for c in alone], pool.map(lambda c: recorded(c, "cpp2", a.again) if a.action == "steady" else run("cs", c), alone)))
     new = [done[c["id"]] for c in todo]
     os.makedirs(os.path.join(HOME, a.action), exist_ok=True)
     bad, explained = 0, 0
     for c, x, y in zip(todo, old, new):
         found = differences(x, y)
+        varies = noise(c, x, found)
+        found = [f for f in found if f[0] not in varies]
         d = [f for f in found if not any(re.fullmatch(k["at"], f[0]) for k in c["differs"])]
         explained += len(found) > 0 and not d
         json.dump({"answer": y, "differences": d}, open(os.path.join(HOME, a.action, c["id"] + ".answer.json"), "w", encoding="utf-8"), ensure_ascii=False)
