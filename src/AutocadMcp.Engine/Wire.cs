@@ -34,6 +34,8 @@ public static class Wire
         }
     };
 
+    public static Utf8JsonWriter Writer(Stream to) => new(to, new JsonWriterOptions { Encoder = Options.Encoder, SkipValidation = true });
+
     public static JsonNode Schema(Type type)
     {
         var plain = Nullable.GetUnderlyingType(type) ?? type;
