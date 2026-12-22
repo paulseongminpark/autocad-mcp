@@ -96,12 +96,24 @@
  {
   "name": "empty",
   "op": "infra.hostapp.get_services",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.host_mode",
+    "why": "C#은 도면을 문서로 열지 않고 다룰 때 host_mode를 side_database라고 답한다. C++에는 그 방식이 없다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "infra.hostapp.set_working_db",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.host_mode",
+    "why": "C#은 도면을 문서로 열지 않고 다룰 때 host_mode를 side_database라고 답한다. C++에는 그 방식이 없다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -2185,7 +2197,7 @@
   },
   "differs": [
    {
-    "at": "step0\\.(result\\..*|status)|drawing\\.objects\\.27[9AB]",
+    "at": "step0\\.(result\\..*|status)|drawing\\.objects\\.27[9ABC]",
     "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
    }
   ]
@@ -2303,7 +2315,13 @@
     20,
     0
    ]
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.7C5\\.dxf\\[\\d+\\]",
+    "why": "BLKREFS는 이 블록을 쓰는 객체의 목록이고 순서에 뜻이 없다. 문서와 옆 데이터베이스가 채우는 순서가 다르다"
+   }
+  ]
  },
  {
   "name": "found",
@@ -2349,7 +2367,13 @@
   "name": "array",
   "dwg": "array",
   "op": "inspect.block.count",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
  },
  {
   "name": "none",
@@ -2377,7 +2401,13 @@
   "name": "array",
   "dwg": "array",
   "op": "inspect.blocks",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
  },
  {
   "name": "blank",
@@ -2552,7 +2582,13 @@
   "op": "inspect.block.iterate",
   "args": {
    "include_xdata": true
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
  },
  {
   "name": "unknown_name",
@@ -3144,13 +3180,25 @@
   "name": "native",
   "dwg": "native",
   "op": "inspect.dictionary.named_objects",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.xrecords\\[0\\]\\.items\\[[01]\\]\\.value",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
  },
  {
   "name": "array",
   "dwg": "array",
   "op": "inspect.dictionary.named_objects",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
  },
  {
   "name": "value_missing",
@@ -4079,8 +4127,12 @@
   ],
   "differs": [
    {
-    "at": "step[23]\\.result\\.(output_path|path)",
+    "at": "step[23]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4095,8 +4147,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4110,8 +4166,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4135,7 +4195,7 @@
   },
   "differs": [
    {
-    "at": "step0\\.(result|status)",
+    "at": "step0\\.(result|status)|drawing\\.(header|objects)\\..*",
     "why": "C++는 input_path와 글자까지 같을 때만 막아서, 대소문자만 다르게 적으면 원본을 덮어쓴다. C#은 같은 파일이면 막는다"
    }
   ]
@@ -4160,11 +4220,15 @@
   ],
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
    },
    {
-    "at": "step1\\.(result|status)",
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27[A-C]",
     "why": "C++는 이미 있는 파일을 말없이 덮어쓴다. C#은 overwrite를 줄 때만 덮어쓴다"
    }
   ]
@@ -4190,8 +4254,12 @@
   ],
   "differs": [
    {
-    "at": "step[01]\\.result\\.(output_path|path)",
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4204,8 +4272,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "없는 폴더에 저장하면 AutoCAD가 문서에는 72(eFileAccessErr), 옆 데이터베이스에는 53(eFilerError)을 낸다"
    }
   ]
  },
@@ -4249,8 +4321,12 @@
   ],
   "differs": [
    {
-    "at": "step[23]\\.result\\.(output_path|path)",
+    "at": "step[23]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4265,8 +4341,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4280,8 +4360,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4305,7 +4389,7 @@
   },
   "differs": [
    {
-    "at": "step0\\.(result|status)",
+    "at": "step0\\.(result|status)|drawing\\.(header|objects)\\..*",
     "why": "C++는 input_path와 글자까지 같을 때만 막아서, 대소문자만 다르게 적으면 원본을 덮어쓴다. C#은 같은 파일이면 막는다"
    }
   ]
@@ -4330,11 +4414,15 @@
   ],
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
    },
    {
-    "at": "step1\\.(result|status)",
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27[A-C]",
     "why": "C++는 이미 있는 파일을 말없이 덮어쓴다. C#은 overwrite를 줄 때만 덮어쓴다"
    }
   ]
@@ -4360,8 +4448,12 @@
   ],
   "differs": [
    {
-    "at": "step[01]\\.result\\.(output_path|path)",
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4374,8 +4466,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "없는 폴더에 저장하면 AutoCAD가 문서에는 72(eFileAccessErr), 옆 데이터베이스에는 53(eFilerError)을 낸다"
    }
   ]
  },
@@ -4419,8 +4515,16 @@
   ],
   "differs": [
    {
-    "at": "step[23]\\.result\\.(output_path|path)",
+    "at": "step[23]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step3\\.(status|result\\..*)",
+    "why": "C++는 기본 도면을 채운 데이터베이스에 DXF를 읽어 어떤 파일이든 99(eMissingSymbolTableRec)로 실패한다. C#은 빈 데이터베이스에 읽어 실제로 읽는다"
    }
   ]
  },
@@ -4435,8 +4539,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4450,8 +4558,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4475,7 +4587,7 @@
   },
   "differs": [
    {
-    "at": "step0\\.(result|status)",
+    "at": "step0\\.(result|status)|drawing\\.(header|objects)\\..*",
     "why": "C++는 input_path와 글자까지 같을 때만 막아서, 대소문자만 다르게 적으면 원본을 덮어쓴다. C#은 같은 파일이면 막는다"
    }
   ]
@@ -4500,11 +4612,15 @@
   ],
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
    },
    {
-    "at": "step1\\.(result|status)",
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27[A-C]",
     "why": "C++는 이미 있는 파일을 말없이 덮어쓴다. C#은 overwrite를 줄 때만 덮어쓴다"
    }
   ]
@@ -4530,8 +4646,12 @@
   ],
   "differs": [
    {
-    "at": "step[01]\\.result\\.(output_path|path)",
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4544,8 +4664,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "없는 폴더에 저장하면 AutoCAD가 문서에는 72(eFileAccessErr), 옆 데이터베이스에는 53(eFilerError)을 낸다"
    }
   ]
  },
@@ -4566,8 +4690,12 @@
   },
   "differs": [
    {
-    "at": "step[0]\\.result\\.(output_path|path)",
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|EA)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4590,8 +4718,16 @@
   ],
   "differs": [
    {
-    "at": "step[01]\\.result\\.(output_path|path)",
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
     "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step1\\.(status|result\\..*)",
+    "why": "C++는 기본 도면을 채운 데이터베이스에 DXF를 읽어 어떤 파일이든 99(eMissingSymbolTableRec)로 실패한다. C#은 빈 데이터베이스에 읽어 실제로 읽는다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|D3|EA)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
    }
   ]
  },
@@ -4685,7 +4821,6 @@
  },
  {
   "name": "found",
-  "dwg": "blank",
   "op": "inspect.database.read_dwg_handle",
   "args": {
    "path": "$FIXTURES/enriched_seed_20260716.dwg",
@@ -4707,7 +4842,7 @@
   "op": "inspect.database.read_dwg_handle",
   "args": {
    "path": "$FIXTURES/blank_seed.dwg",
-   "handle": "11935"
+   "handle": "FFFFFF"
   }
  },
  {
@@ -4716,7 +4851,13 @@
   "op": "inspect.database.read_dwg_handle",
   "args": {
    "path": "$FIXTURES/blank_seed.dwg"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(unparseable|near)",
+    "why": "C++는 result를 닫지 않고 오류를 이어 써서 읽을 수 없는 JSON을 낸다. C#은 온전한 JSON으로 MISSING_HANDLE을 낸다"
+   }
+  ]
  },
  {
   "name": "no_file",
@@ -5074,7 +5215,7 @@
   },
   "differs": [
    {
-    "at": "step0\\.result\\.staged_rolled_back|drawing\\.objects\\.(1F|1924[B-F]|119F4|11995).*",
+    "at": "step0\\.result\\.staged_rolled_back|drawing\\.objects\\.(1F|1924[B-F]|119F4|11995|3819).*",
     "why": "C++는 handle을 받지 않고 모델 공간의 첫 객체를 골라 복사했다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체를 실제로 복사한다"
    }
   ]
@@ -5403,6 +5544,12 @@
      }
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27D",
+    "why": "문서로 열면 글꼴 기록이 이미 있고, 옆 데이터베이스에서는 첫 글자를 넣을 때 생긴다"
+   }
   ]
  },
  {
@@ -5424,6 +5571,12 @@
       "kind": "text"
      }
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27D",
+    "why": "문서로 열면 글꼴 기록이 이미 있고, 옆 데이터베이스에서는 첫 글자를 넣을 때 생긴다"
    }
   ]
  },
@@ -5448,6 +5601,12 @@
       "height": 0
      }
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27C",
+    "why": "C++는 AutoCAD가 거절한 높이를 버리고 0.2로 그리면서 ok라고 답한다. C#은 오류를 낸다"
    }
   ]
  },
@@ -6213,6 +6372,12 @@
      }
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[9\\]",
+    "why": "C++는 AcDb3dPolyline에 준 closed를 버린다. C#은 닫는다"
+   }
   ]
  },
  {
@@ -6751,6 +6916,45 @@
        [
         0.5,
         0.5
+       ]
+      ],
+      "clip_boundary_type": 1
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.(result|status|error_code)|drawing\\.objects\\.27[C-F](\\..*)?",
+    "why": "C++는 두 점으로 적는 직사각형 경계를 MISSING_ARG로 거절해 clip_boundary_type 1을 쓸 수 없다. C#은 받는다"
+   }
+  ]
+ },
+ {
+  "name": "wipeout_rectangle_three_points",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
        ],
        [
         0.2,
@@ -6760,6 +6964,12 @@
       "clip_boundary_type": 1
      }
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[CD]",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
    }
   ]
  },
@@ -6792,6 +7002,12 @@
       ]
      }
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[CD]",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
    }
   ]
  },
@@ -7017,6 +7233,12 @@
       "loop_count": 2
      }
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[\\d+\\]",
+    "why": "C++는 pattern_angle과 pattern_scale을 이름표에만 적고 무늬의 선에는 반영하지 않는다. C#은 선을 돌리고 키운다"
    }
   ]
  },
@@ -7667,6 +7889,190 @@
        }
       ],
       "pattern_pat_path": "$OUT/nope.pat"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "PARITY_DASH",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/PARITY_DASH.pat",
+      "pattern_scale": 4
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\\\.objects\\\\.27C\\\\.dxf\\\\[\\\\d+\\\\]",
+    "why": "C++는 pattern_angle과 pattern_scale을 이름표에만 적고 무늬의 선에는 반영하지 않는다. C#은 선을 돌리고 키운다"
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_plain",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "PARITY_DASH",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/PARITY_DASH.pat"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_other_name",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "OTHER_NAME",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/PARITY_DASH.pat"
      }
     }
    }
@@ -8782,6 +9188,12 @@
      }
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[EF]\\.dxf\\[5\\]",
+    "why": "C++는 polyline만 새 레이어에 놓고 꼭짓점은 0 레이어에 남긴다. C#은 함께 옮긴다"
+   }
   ]
  },
  {
@@ -8815,6 +9227,12 @@
       ]
      }
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[EF]\\.dxf\\[5\\]",
+    "why": "C++는 polyline만 새 레이어에 놓고 꼭짓점은 0 레이어에 남긴다. C#은 함께 옮긴다"
    }
   ]
  },
@@ -8867,7 +9285,13 @@
     "radius": 3
    },
    "layer": "X-평면도(기본형)$0$TEXT"
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.7C5\\.dxf\\[\\d+\\]",
+    "why": "BLKREFS는 이 블록을 쓰는 객체의 목록이고 순서에 뜻이 없다. 문서와 옆 데이터베이스가 채우는 순서가 다르다"
+   }
+  ]
  },
  {
   "name": "enriched_text",
@@ -8883,6 +9307,12 @@
   "name": "one_loop",
   "dwg": "blank",
   "steps": [
+   {
+    "op": "inspect.database.sysvar",
+    "args": {
+     "name": "VIEWSIZE"
+    }
+   },
    {
     "op": "write.block.append_entity",
     "args": {
@@ -8951,12 +9381,24 @@
      ]
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
   ]
  },
  {
   "name": "two_loops",
   "dwg": "blank",
   "steps": [
+   {
+    "op": "inspect.database.sysvar",
+    "args": {
+     "name": "VIEWSIZE"
+    }
+   },
    {
     "op": "write.block.append_entity",
     "args": {
@@ -9058,12 +9500,24 @@
      ]
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
   ]
  },
  {
   "name": "second_loop_only",
   "dwg": "blank",
   "steps": [
+   {
+    "op": "inspect.database.sysvar",
+    "args": {
+     "name": "VIEWSIZE"
+    }
+   },
    {
     "op": "write.block.append_entity",
     "args": {
@@ -9163,12 +9617,24 @@
      ]
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
   ]
  },
  {
   "name": "no_sources",
   "dwg": "blank",
   "steps": [
+   {
+    "op": "inspect.database.sysvar",
+    "args": {
+     "name": "VIEWSIZE"
+    }
+   },
    {
     "op": "write.block.append_entity",
     "args": {
@@ -9235,295 +9701,11 @@
      ]
     }
    }
-  ]
- },
- {
-  "name": "loops_missing",
-  "dwg": "blank",
-  "steps": [
+  ],
+  "differs": [
    {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "lwpolyline",
-      "points": [
-       {
-        "x": 0,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 10
-       }
-      ],
-      "closed": true
-     }
-    }
-   },
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "hatch",
-      "pattern_name": "ANSI31",
-      "loops": [
-       {
-        "loop_type": 2,
-        "vertices": [
-         {
-          "point": [
-           0,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           10
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    }
-   },
-   {
-    "op": "write.block.relink_hatch_assoc",
-    "args": {
-     "hatch_handle": "27A"
-    }
-   }
-  ]
- },
- {
-  "name": "loops_empty",
-  "dwg": "blank",
-  "steps": [
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "lwpolyline",
-      "points": [
-       {
-        "x": 0,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 10
-       }
-      ],
-      "closed": true
-     }
-    }
-   },
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "hatch",
-      "pattern_name": "ANSI31",
-      "loops": [
-       {
-        "loop_type": 2,
-        "vertices": [
-         {
-          "point": [
-           0,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           10
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    }
-   },
-   {
-    "op": "write.block.relink_hatch_assoc",
-    "args": {
-     "hatch_handle": "27A",
-     "loops_source_handles": []
-    }
-   }
-  ]
- },
- {
-  "name": "loop_mismatch",
-  "dwg": "blank",
-  "steps": [
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "lwpolyline",
-      "points": [
-       {
-        "x": 0,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 10
-       }
-      ],
-      "closed": true
-     }
-    }
-   },
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "hatch",
-      "pattern_name": "ANSI31",
-      "loops": [
-       {
-        "loop_type": 2,
-        "vertices": [
-         {
-          "point": [
-           0,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           10
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    }
-   },
-   {
-    "op": "write.block.relink_hatch_assoc",
-    "args": {
-     "hatch_handle": "27A",
-     "loops_source_handles": [
-      [
-       "279"
-      ],
-      [
-       "279"
-      ]
-     ]
-    }
-   }
-  ]
- },
- {
-  "name": "source_unknown",
-  "dwg": "blank",
-  "steps": [
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "lwpolyline",
-      "points": [
-       {
-        "x": 0,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 10
-       }
-      ],
-      "closed": true
-     }
-    }
-   },
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "hatch",
-      "pattern_name": "ANSI31",
-      "loops": [
-       {
-        "loop_type": 2,
-        "vertices": [
-         {
-          "point": [
-           0,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           0
-          ]
-         },
-         {
-          "point": [
-           10,
-           10
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    }
-   },
-   {
-    "op": "write.block.relink_hatch_assoc",
-    "args": {
-     "hatch_handle": "27A",
-     "loops_source_handles": [
-      [
-       "FFFFFF"
-      ]
-     ]
-    }
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
    }
   ]
  },
@@ -9531,6 +9713,12 @@
   "name": "source_not_curve",
   "dwg": "blank",
   "steps": [
+   {
+    "op": "inspect.database.sysvar",
+    "args": {
+     "name": "VIEWSIZE"
+    }
+   },
    {
     "op": "write.block.append_entity",
     "args": {
@@ -9599,7 +9787,98 @@
      ]
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   },
+   {
+    "at": "drawing\\.objects\\.27A\\.dxf.*",
+    "why": "C++는 실패한다고 답하면서 경계를 지운 해치를 남긴다. C#은 되돌린다"
+   }
   ]
+ },
+ {
+  "name": "enriched",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": [
+    [
+     "12B4C"
+    ]
+   ]
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.119F4\\.dxf\\[14\\]",
+    "why": "경계를 다시 넣으면 AutoCAD가 문서에서는 바깥 경계 표시(92 1)를 붙이고 옆 데이터베이스에서는 붙이지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "loops_missing",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4"
+  }
+ },
+ {
+  "name": "loops_empty",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": []
+  }
+ },
+ {
+  "name": "loop_mismatch",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": [
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "source_unknown",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": [
+    [
+     "FFFFFF"
+    ]
+   ]
+  }
  },
  {
   "name": "hatch_unknown",
@@ -9616,43 +9895,15 @@
  },
  {
   "name": "not_a_hatch",
-  "dwg": "blank",
-  "steps": [
-   {
-    "op": "write.block.append_entity",
-    "args": {
-     "entity": {
-      "kind": "lwpolyline",
-      "points": [
-       {
-        "x": 0,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 0
-       },
-       {
-        "x": 10,
-        "y": 10
-       }
-      ],
-      "closed": true
-     }
-    }
-   },
-   {
-    "op": "write.block.relink_hatch_assoc",
-    "args": {
-     "hatch_handle": "279",
-     "loops_source_handles": [
-      [
-       "279"
-      ]
-     ]
-    }
-   }
-  ]
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "12B4C",
+   "loops_source_handles": [
+    [
+     "12B4C"
+    ]
+   ]
+  }
  },
  {
   "name": "not_an_entity",

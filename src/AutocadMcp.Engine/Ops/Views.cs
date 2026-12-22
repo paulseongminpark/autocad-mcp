@@ -19,9 +19,9 @@ static class Views
     [Op("write.view.create", "Create a named view, or change only the given properties of an existing one", Writes = true)]
     static object View(Job job, string name = DefaultView, Point2d? center = null, double? height = null, double? width = null, Point3d? target = null, Vector3d? viewDirection = null, double? twist = null,
         double? lensLength = null, bool? perspectiveEnabled = null, double? frontClipDistance = null, bool? frontClipEnabled = null, double? backClipDistance = null, bool? backClipEnabled = null) =>
-        Tables.Upsert<ViewTableRecord>(job, job.Db.ViewTableId, name, DefaultView, "views_after", (view, _) =>
+        Tables.Upsert<ViewTableRecord>(job, job.Db.ViewTableId, name, DefaultView, "views_after", (view, created) =>
         {
-            Aim(view, center, height, width, target, viewDirection, twist);
+            Aim(view, center ?? (created ? Middle(job) : null), height, width, target, viewDirection, twist);
             if (lensLength is { } lens) view.LensLength = lens;
             if (perspectiveEnabled is { } perspective) view.PerspectiveEnabled = perspective;
             if (frontClipDistance is { } front) view.FrontClipDistance = front;
@@ -37,7 +37,7 @@ static class Views
         {
             if (lowerLeft is { } low) viewport.LowerLeftCorner = low;
             if (upperRight is { } high) viewport.UpperRightCorner = high;
-            Aim(viewport, center, height, width, target, viewDirection, twist);
+            Aim(viewport, center ?? (created ? Middle(job) : null), height, width, target, viewDirection, twist);
             if (ucsFollowMode is { } follows) viewport.UcsFollowMode = follows;
             if (circleSides is { } sides) viewport.CircleSides = sides;
             if (gridEnabled is { } grid) viewport.GridEnabled = grid;
@@ -46,6 +46,13 @@ static class Views
             if (ucsPerViewport is { } own) viewport.UcsSavedWithViewport = own;
             if (circleSides is not null && !created) viewport.Height = viewport.Height;
         });
+
+    static Point2d? Middle(Job job)
+    {
+        if (job.Host != "side_database" || Tables.Find(job, job.Db.ViewportTableId, "*Active") is not { IsNull: false } id) return null;
+        var active = job.Open<ViewportTableRecord>(id);
+        return new(active.Width / 2, active.Height / 2);
+    }
 
     static void Aim(AbstractViewTableRecord view, Point2d? center, double? height, double? width, Point3d? target, Vector3d? direction, double? twist)
     {

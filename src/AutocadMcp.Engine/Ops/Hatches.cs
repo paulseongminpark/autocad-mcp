@@ -53,6 +53,13 @@ sealed record HatchShape(string PatternName = "", string PatternPatPath = "", Ha
     bool IsSolidFill = false, bool IsGradient = false, bool IsAssociative = false, HatchStyle HatchStyle = HatchStyle.Normal, Vector3d? Normal = null, double Elevation = 0, HatchBoundary[]? Loops = null,
     int LoopCount = 0, System.Text.Json.JsonElement PatternDefinitions = default) : Shape
 {
+    public override ObjectId Append(Job job, string layer, BlockTableRecord block)
+    {
+        var id = base.Append(job, layer, block);
+        if (IsAssociative) job.Open<Hatch>(id, true).Associative = true;
+        return id;
+    }
+
     protected override Entity Build(Job job)
     {
         if (IsGradient) throw new OpError("INVALID_INPUT", "gradient hatches are not supported");
@@ -72,7 +79,6 @@ sealed record HatchShape(string PatternName = "", string PatternPatPath = "", Ha
         hatch.HatchStyle = HatchStyle;
         if (Loops is not { Length: > 0 }) throw Missing("hatch needs loops");
         foreach (var loop in Loops) loop.AppendTo(hatch);
-        hatch.Associative = IsAssociative;
         hatch.EvaluateHatch(false);
         return hatch;
     }
@@ -83,10 +89,12 @@ sealed record HatchShape(string PatternName = "", string PatternPatPath = "", Ha
         else if (PatternPatPath.Length == 0) hatch.SetHatchPattern(PatternType, PatternName);
         else
         {
-            var here = Path.GetFullPath(Path.GetFileName(PatternPatPath));
-            try { if (!here.Equals(Path.GetFullPath(PatternPatPath), StringComparison.OrdinalIgnoreCase)) File.Copy(PatternPatPath, here, true); }
-            catch (IOException e) { throw new OpError("HATCH_CUSTOM_PAT_UNRESOLVED", e.Message); }
-            Tables.Coded("HATCH_CUSTOM_PAT_UNRESOLVED", () => { hatch.SetHatchPattern(HatchPatternType.CustomDefined, PatternName); return true; });
+            var file = new FileInfo(PatternPatPath);
+            if (!file.Exists) throw new OpError("HATCH_CUSTOM_PAT_UNRESOLVED", $"{PatternPatPath} does not exist");
+            var here = Environment.CurrentDirectory;
+            Environment.CurrentDirectory = file.DirectoryName!;
+            try { Tables.Coded("HATCH_CUSTOM_PAT_UNRESOLVED", () => { hatch.SetHatchPattern(HatchPatternType.CustomDefined, PatternName); return true; }); }
+            finally { Environment.CurrentDirectory = here; }
             if (hatch.NumberOfPatternDefinitions == 0) throw new OpError("HATCH_CUSTOM_PAT_EMPTY", $"{PatternPatPath} has no lines for {PatternName}");
         }
     }
@@ -101,7 +109,8 @@ static class Hatches
     static object Relink(Job job, string hatchHandle, string[][] loopsSourceHandles)
     {
         var target = job.Id(hatchHandle, "ASSOC_RELINK_HATCH_NOT_FOUND");
-        var hatch = Tables.Coded("ASSOC_RELINK_HATCH_OPEN_FAILED", () => job.Open<Hatch>(hatchHandle, true, "ASSOC_RELINK_NOT_A_HATCH"));
+        var opened = Tables.Coded("ASSOC_RELINK_HATCH_OPEN_FAILED", () => job.Tr.GetObject(target, OpenMode.ForWrite));
+        var hatch = opened as Hatch ?? throw new OpError(opened is Entity ? "ASSOC_RELINK_NOT_A_HATCH" : "ASSOC_RELINK_HATCH_OPEN_FAILED", $"{hatchHandle} is {opened.GetType().Name}");
         var loops = hatch.NumberOfLoops;
         if (loopsSourceHandles.Length != loops) throw new OpError(loopsSourceHandles.Length == 0 ? "MISSING_ARG" : "ASSOC_RELINK_LOOP_MISMATCH", $"the hatch has {loops} loops, loops_source_handles has {loopsSourceHandles.Length}");
         var sources = loopsSourceHandles.Select(loop => loop.Select(h => job.Id(h, "ASSOC_RELINK_SOURCE_NOT_FOUND")).ToArray()).ToArray();

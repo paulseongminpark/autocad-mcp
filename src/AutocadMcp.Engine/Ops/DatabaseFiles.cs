@@ -30,10 +30,7 @@ static class DatabaseFiles
     {
         Needed(path);
         using var side = new Database(false, true);
-        var working = HostApplicationServices.WorkingDatabase;
-        HostApplicationServices.WorkingDatabase = side;
-        try { side.DxfIn(path, null); } finally { HostApplicationServices.WorkingDatabase = working; }
-        return Tables.Attempt(() => { }, status => new { dxf_in = status == 0, errorstatus = status, path, modelspace_entities = status == 0 ? Count(side) : 0 });
+        return Tables.Attempt(() => OnDocument(() => { side.DxfIn(path, null); return side; }), status => new { dxf_in = status == 0, errorstatus = status, path, modelspace_entities = status == 0 ? Count(side) : 0 });
     }
 
     [Op("inspect.database.flush_input", "Load everything still pending from the drawing file, and let go of the file")]
@@ -178,8 +175,16 @@ static class DatabaseFiles
     static Database Read(string path)
     {
         Needed(path);
-        try { return Drawing.Open(path); }
+        try { return OnDocument(() => Drawing.Open(path)); }
         catch (System.Exception e) { throw new OpError("READ_DWG_FAILED", $"{path}: {e.Message}"); }
+    }
+
+    static T OnDocument<T>(Func<T> read)
+    {
+        var working = HostApplicationServices.WorkingDatabase;
+        HostApplicationServices.WorkingDatabase = Application.DocumentManager.MdiActiveDocument?.Database ?? working;
+        try { return read(); }
+        finally { HostApplicationServices.WorkingDatabase = working; }
     }
 
     static object Save(Job job, string output, string input, bool overwrite, Action<string> write)

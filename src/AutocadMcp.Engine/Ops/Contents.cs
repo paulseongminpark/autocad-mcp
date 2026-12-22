@@ -81,7 +81,7 @@ sealed record ArcShape(Point3d Center = default, double Radius = 1, double Start
 
 sealed record TextShape(Point3d Position = default, string Text = "", double Height = 2.5) : Shape
 {
-    protected override Entity Build(Job job) => new DBText { Position = Position, TextString = Text, Height = Height > 0 ? Height : 2.5 };
+    protected override Entity Build(Job job) => new DBText { Position = Position, TextString = Text, Height = Height };
 }
 
 sealed record EllipseShape(Point3d Center = default, Vector3d? Normal = null, Vector3d? MajorAxis = null, double RadiusRatio = 1, double StartAngle = 0, double EndAngle = Math.Tau) : Shape
@@ -109,7 +109,8 @@ sealed record SplineShape(Point3d[]? FitPoints = null, Point3d[]? ControlPoints 
         if (ControlPoints is { Length: > 0 } control && knots is { Length: > 0 })
         {
             if (Weights is { Length: > 0 } && Weights.Length != control.Length) throw new OpError("INVALID_INPUT", "weights must be as many as control_points");
-            return new Spline(degree, Weights is { Length: > 0 }, Closed, false, new(control), new(knots), new(Weights ?? []), 0, 0);
+            var curve = new Spline(degree, Weights is { Length: > 0 }, Closed, false, new(control), new(knots), new(Weights ?? []), 0, 0);
+            return curve.IsNull ? throw new OpError("BUILD_FAILED", $"{control.Length} control_points of degree {degree} do not fit {knots.Length} knots") : curve;
         }
         if (FitPoints is not { Length: > 1 }) throw Missing(ControlPoints is { Length: > 0 } ? "control_points need knots" : "spline needs at least 2 fit_points, or control_points with knots");
         return Closed ? new Spline(new(FitPoints), true, KnotParameterizationEnum.Uniform, degree, 0) : new Spline(new(FitPoints), degree + 1, 0);
@@ -132,21 +133,14 @@ sealed record LightPolylineShape(Vertex[]? Points = null, bool Closed = false, d
 
 sealed record PolylineShape(string Class = "", Vertex[]? Points = null, bool Closed = false, double Elevation = 0, double DefaultStartWidth = 0, double DefaultEndWidth = 0) : Shape
 {
-    public override ObjectId Append(Job job, string layer, BlockTableRecord block)
+    protected override Entity Build(Job job)
     {
-        var flat = Class == "AcDb2dPolyline";
-        if (!flat && Class != "AcDb3dPolyline") throw new OpError("INVALID_INPUT", "polyline needs class AcDb2dPolyline or AcDb3dPolyline");
+        if (Class is not ("AcDb2dPolyline" or "AcDb3dPolyline")) throw new OpError("INVALID_INPUT", "polyline needs class AcDb2dPolyline or AcDb3dPolyline");
         if (Points is not { Length: > 1 }) throw Missing("polyline needs at least 2 points");
-        if (!flat) return job.Append(new Polyline3d(Poly3dType.SimplePoly, new([.. Points.Select(p => p.Point)]), Closed), layer, block);
-        var line = Tables.Coded("BUILD_FAILED", () => new Polyline2d { Elevation = Elevation, Closed = Closed, DefaultStartWidth = DefaultStartWidth, DefaultEndWidth = DefaultEndWidth });
-        var id = job.Append(line, layer, block);
-        foreach (var p in Points)
-        {
-            var vertex = new Vertex2d(new(p.X, p.Y, Elevation), p.Bulge, p.StartWidth, p.EndWidth, 0);
-            line.AppendVertex(vertex);
-            job.Tr.AddNewlyCreatedDBObject(vertex, true);
-        }
-        return id;
+        if (Class == "AcDb3dPolyline") return new Polyline3d(Poly3dType.SimplePoly, new([.. Points.Select(p => p.Point)]), Closed);
+        var line = new Polyline2d { Elevation = Elevation, Closed = Closed, DefaultStartWidth = DefaultStartWidth, DefaultEndWidth = DefaultEndWidth };
+        foreach (var p in Points) line.NonDBAppendVertex(new(new(p.X, p.Y, Elevation), p.Bulge, p.StartWidth, p.EndWidth, 0));
+        return line;
     }
 }
 
@@ -176,25 +170,30 @@ sealed record WipeoutShape(Point3d Origin = default, Vector3d? UVector = null, V
 
     protected override Entity Build(Job job)
     {
-        if (ClipBoundary is not { Length: > 2 }) throw Missing("wipeout needs at least 3 clip_boundary points");
+        var rectangle = ClipBoundaryType == ClipBoundaryType.Rectangle;
+        if (ClipBoundary is null || ClipBoundary.Length < (rectangle ? 2 : 3)) throw Missing("wipeout needs a clip_boundary of 2 corners for a rectangle, or at least 3 points");
         Tables.Coded("WIPEOUT_MODULE_UNAVAILABLE", () => { SystemObjects.DynamicLinker.LoadModule("acismobj26.dbx", false, false); return true; });
         var cover = new Wipeout();
         cover.SetDatabaseDefaults(job.Db);
         cover.ImageDefId = Tables.Coded("WIPEOUT_DEF_FAILED", () => ImageDefinition(job));
         cover.Orientation = new(Origin, UVector ?? Vector3d.XAxis, VVector ?? Vector3d.YAxis);
-        Tables.Coded("WIPEOUT_CLIP_FAILED", () => { cover.SetClipBoundary(ClipBoundaryType, new(ClipBoundary[0] == ClipBoundary[^1] ? ClipBoundary : [.. ClipBoundary, ClipBoundary[0]])); return true; });
+        Tables.Coded("WIPEOUT_CLIP_FAILED", () => { cover.SetClipBoundary(ClipBoundaryType, new(rectangle || ClipBoundary[0] == ClipBoundary[^1] ? ClipBoundary : [.. ClipBoundary, ClipBoundary[0]])); return true; });
         return cover;
     }
 
     static ObjectId ImageDefinition(Job job)
     {
-        var id = RasterImageDef.GetImageDictionary(job.Db);
-        var images = job.Open<DBDictionary>(id.IsNull ? RasterImageDef.CreateImageDictionary(job.Db) : id);
-        if (images.Contains(Definition)) return images.GetAt(Definition);
-        images.UpgradeOpen();
-        var made = new RasterImageDef();
-        images.SetAt(Definition, made);
+        var images = Entry(job, job.Open<DBDictionary>(job.Db.NamedObjectsDictionaryId), "ACAD_IMAGE_DICT", () => new DBDictionary());
+        return Entry(job, images, Definition, () => new RasterImageDef()).ObjectId;
+    }
+
+    static T Entry<T>(Job job, DBDictionary owner, string key, Func<T> make) where T : DBObject
+    {
+        if (owner.Contains(key)) return job.Open<T>(owner.GetAt(key));
+        owner.UpgradeOpen();
+        var made = make();
+        owner.SetAt(key, made);
         job.Tr.AddNewlyCreatedDBObject(made, true);
-        return made.ObjectId;
+        return made;
     }
 }
