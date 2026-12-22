@@ -17,7 +17,7 @@ public sealed class RouterConsoleTests
         var home = new Home(Home.Find().Root, folder);
         try { _ = home.Autocad.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
-        services = new(home, new Consoles(home));
+        services = new(home, new Consoles(home, rest: TimeSpan.FromSeconds(10)));
     }
 
     string Drawing(string name = "도면 하나.dwg")
