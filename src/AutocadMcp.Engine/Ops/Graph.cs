@@ -156,5 +156,5 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         return found;
     }
 
-    [DllImport("acdb26.dll", EntryPoint = "?sortAs@AcDbSortentsTable@@QEBA_NVAcDbObjectId@@AEAVAcDbHandle@@@Z")] static extern byte SortAs(nint table, nint entity, out long place);
+    [DllImport(Libraries.Acdb, EntryPoint = "?sortAs@AcDbSortentsTable@@QEBA_NVAcDbObjectId@@AEAVAcDbHandle@@@Z")] static extern byte SortAs(nint table, nint entity, out long place);
 }

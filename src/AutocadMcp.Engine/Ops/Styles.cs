@@ -12,7 +12,7 @@ static unsafe class Styles
 {
     const string DefaultDim = "AUTOCAD_MCP_DIMSTYLE", DefaultText = "AUTOCAD_MCP_TEXTSTYLE", DefaultLinetype = "AUTOCAD_MCP_LINETYPE";
     static readonly string[] Named = ["Dimblk", "Dimblk1", "Dimblk2", "Dimldrblk", "Dimltype", "Dimltex1", "Dimltex2", "Dimtxsty"];
-    static readonly nint Acdb = NativeLibrary.Load("acdb26.dll");
+    static readonly nint Acdb = NativeLibrary.Load(Libraries.Acdb);
 
     [Op("write.dimstyle.create", "Create a dimension style, or change only the given variables of an existing one", Writes = true)]
     static object DimStyle(Job job, string name = DefaultDim, double? dimmzf = null, double? dimaltmzf = null, string? dimmzs = null, string? dimaltmzs = null, [Rest(typeof(DimStyleTableRecord), "Dim")] Dictionary<PropertyInfo, JsonElement>? vars = null)

@@ -102,7 +102,7 @@ sealed record HatchContent(string PatternName = "", string PatternPatPath = "", 
 
 static class Hatches
 {
-    [DllImport("acdb26.dll", EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")]
+    [DllImport(Libraries.Acdb, EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")]
     static extern int AddPersistentReactor(nint target, ObjectId reactor);
 
     [Op("write.block.relink_hatch_assoc", "Tie the loops of a hatch to the entities they came from, so that it follows them", Writes = true)]

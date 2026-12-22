@@ -16,14 +16,14 @@ static class LayerStates
     static readonly int Everything = Masks.Aggregate(0, (all, m) => all | m.Bit);
     static readonly (string Name, int Bit)[] RestoreFlags = [("do_nothing", 0), ("turn_off", 1), ("freeze", 2), ("restore_as_overrides", 4)];
 
-    [DllImport("acdb26.dll", EntryPoint = "?isDependentLayerState@AcDbLayerStateManager@@QEAA_NPEB_W@Z", CharSet = CharSet.Unicode)]
+    [DllImport(Libraries.Acdb, EntryPoint = "?isDependentLayerState@AcDbLayerStateManager@@QEAA_NPEB_W@Z", CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.U1)]
     static extern bool IsDependent(IntPtr manager, string name);
 
-    [DllImport("acdb26.dll", EntryPoint = "?restoreLayerState@AcDbLayerStateManager@@QEAA?AW4ErrorStatus@Acad@@PEB_W@Z", CharSet = CharSet.Unicode)]
+    [DllImport(Libraries.Acdb, EntryPoint = "?restoreLayerState@AcDbLayerStateManager@@QEAA?AW4ErrorStatus@Acad@@PEB_W@Z", CharSet = CharSet.Unicode)]
     static extern int Restore(IntPtr manager, string name);
 
-    [DllImport("acdb26.dll", EntryPoint = "?restoreLayerState@AcDbLayerStateManager@@QEAA?AW4ErrorStatus@Acad@@PEB_WAEBVAcDbObjectId@@HPEBW4LayerStateMask@1@@Z", CharSet = CharSet.Unicode)]
+    [DllImport(Libraries.Acdb, EntryPoint = "?restoreLayerState@AcDbLayerStateManager@@QEAA?AW4ErrorStatus@Acad@@PEB_WAEBVAcDbObjectId@@HPEBW4LayerStateMask@1@@Z", CharSet = CharSet.Unicode)]
     static extern int Restore(IntPtr manager, string name, in ObjectId viewport, int flags, IntPtr clientMask);
 
     static string[] Named(int mask) => [.. Masks.Where(m => (mask & m.Bit) != 0).Select(m => m.Name)];

@@ -7,7 +7,7 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Reactors
 {
-    const string SpareModule = "AcMPolygonObj26.dbx";
+    const string SpareModule = Libraries.MPolygon;
 
     [Op("react.database.attach", "Attach a listener to the drawing database and take it off again")]
     static object DatabaseAttach(Job job)
@@ -202,6 +202,6 @@ static class Reactors
         line.Erase();
     }
 
-    [DllImport("acdb26.dll", EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")] static extern ErrorStatus addPersistentReactor(nint on, ObjectId reactor);
-    [DllImport("acdb26.dll", EntryPoint = "?removePersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")] static extern ErrorStatus removePersistentReactor(nint on, ObjectId reactor);
+    [DllImport(Libraries.Acdb, EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")] static extern ErrorStatus addPersistentReactor(nint on, ObjectId reactor);
+    [DllImport(Libraries.Acdb, EntryPoint = "?removePersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")] static extern ErrorStatus removePersistentReactor(nint on, ObjectId reactor);
 }

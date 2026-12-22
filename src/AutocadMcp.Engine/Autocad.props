@@ -1,15 +1,37 @@
 <Project>
   <PropertyGroup>
+    <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2027</AcadDir>
+    <AcadYear Condition="Exists('$(AcadDir)\acdb26.dll')">2027</AcadYear>
+    <AcadYear Condition="Exists('$(AcadDir)\acdb25.dll')">2025</AcadYear>
+    <AcadApi>$(AcadDir)</AcadApi>
     <NoWarn>$(NoWarn);CS0618</NoWarn>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>..\AutocadMcp.Engine\bin\</OutputPath>
-    <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2027</AcadDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AcadYear)' == '2025'">
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputPath>$(OutputPath)2025\</OutputPath>
+    <BaseIntermediateOutputPath>obj\2025\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**</DefaultItemExcludes>
+    <NuGetLockFilePath>packages.2025.lock.json</NuGetLockFilePath>
+    <AcadApi>$(BaseIntermediateOutputPath)api</AcadApi>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
-    <Reference Include="accoremgd"><HintPath>$(AcadDir)\accoremgd.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="acdbmgd"><HintPath>$(AcadDir)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="accoremgd"><HintPath>$(AcadApi)\accoremgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="acdbmgd"><HintPath>$(AcadApi)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+  <Target Name="KnowAutocad" BeforeTargets="Restore;CollectPackageReferences;PrepareForBuild" Condition="'$(AcadYear)' == ''">
+    <Error Text="$(AcadDir) has neither acdb25.dll nor acdb26.dll: give the folder of AutoCAD 2025, 2026 or 2027 as AcadDir" />
+  </Target>
+  <Target Name="ListAutocadApi" BeforeTargets="ReferNet8">
+    <ItemGroup>
+      <AutocadApi Include="@(Reference->HasMetadata('HintPath')->'$(AcadDir)\%(Identity).dll')" />
+    </ItemGroup>
+  </Target>
+  <Target Name="ReferNet8" BeforeTargets="ResolveAssemblyReferences" Condition="'$(AcadYear)' == '2025'" Inputs="@(AutocadApi)" Outputs="@(AutocadApi->'$(AcadApi)\%(Filename).dll')">
+    <Exec Command="dotnet run --file &quot;$(MSBuildThisFileDirectory)..\Net8References.cs&quot; -- $(AcadApi) @(AutocadApi->'&quot;%(Identity)&quot;', ' ')" />
+  </Target>
 </Project>

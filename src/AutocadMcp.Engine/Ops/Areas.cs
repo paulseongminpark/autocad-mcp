@@ -43,7 +43,7 @@ static class Areas
         if (points.Length < 3) throw new OpError("MISSING_ARG", "points needs at least 3 points");
         if (points.Any(p => p.StartWidth != 0 || p.EndWidth != 0)) throw new OpError("INVALID_ARGUMENT", "an MPOLYGON has no widths");
         var elevation = Level(points.Select(p => p.Z));
-        SystemObjects.DynamicLinker.LoadModule("AcMPolygonObj26.dbx", false, false);
+        SystemObjects.DynamicLinker.LoadModule(Libraries.MPolygon, false, false);
         var polygon = new MPolygon();
         var made = job.Create(polygon, layer, new { kind = "AcDbMPolygon" });
         Try("MPOLYGON_BUILD_FAILED", () =>

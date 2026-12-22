@@ -10,8 +10,8 @@ static class ObjectsModule
 {
     const int OnProxyOrCommandOrRequest = 0xD;
 
-    [DllImport("acdb26.dll", EntryPoint = "?theEngine@AcRxMemberQueryEngine@@SAPEAV1@XZ")] static extern nint theEngine();
-    [DllImport("acdb26.dll", EntryPoint = "?find@AcRxMemberQueryEngine@@QEBAPEAVAcRxMember@@PEBVAcRxObject@@PEB_WPEBVAcRxMemberQueryContext@@@Z", CharSet = CharSet.Unicode)] static extern nint find(nint engine, nint on, string member, nint context);
+    [DllImport(Libraries.Acdb, EntryPoint = "?theEngine@AcRxMemberQueryEngine@@SAPEAV1@XZ")] static extern nint theEngine();
+    [DllImport(Libraries.Acdb, EntryPoint = "?find@AcRxMemberQueryEngine@@QEBAPEAVAcRxMember@@PEBVAcRxObject@@PEB_WPEBVAcRxMemberQueryContext@@@Z", CharSet = CharSet.Unicode)] static extern nint find(nint engine, nint on, string member, nint context);
 
     static bool Attached => CustomObjects.Probe.QueryX(CustomObjects.Protocol) != 0;
 

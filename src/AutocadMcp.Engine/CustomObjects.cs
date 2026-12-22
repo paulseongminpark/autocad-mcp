@@ -36,7 +36,7 @@ public static unsafe class CustomObjects
     static OpError? Problem()
     {
         if (Registered(ProbeName)) return null;
-        if (!File.Exists(ModulePath)) return new("OBJECTS_MODULE_MISSING", $"{ModulePath} does not exist; run src/AutocadMcp.Objects/build.ps1 and build the engine again");
+        if (!File.Exists(ModulePath)) return new("OBJECTS_MODULE_MISSING", $"this engine has no custom objects: {ModulePath} does not exist. It is C++, built by src/AutocadMcp.Objects/build.ps1 with the ObjectARX SDK of AutoCAD 2027");
         try { LoadTrusted(); return null; }
         catch (InvalidOperationException) { return new("OBJECTS_MODULE_REFUSED", $"AutoCAD cannot load {ModulePath}; it is broken or was built for another AutoCAD version"); }
     }

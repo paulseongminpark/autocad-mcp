@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="..\AutocadMcp.Engine\Autocad.props" />
   <ItemGroup>
-    <Reference Include="acdbmgdbrep"><HintPath>$(AcadDir)\acdbmgdbrep.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="AcMPolygonMGD"><HintPath>$(AcadDir)\AcMPolygonMGD.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="acdbmgdbrep"><HintPath>$(AcadApi)\acdbmgdbrep.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AcMPolygonMGD"><HintPath>$(AcadApi)\AcMPolygonMGD.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx" Link="AutocadMcp.Objects.dbx" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx')" />
+    <Compile Remove="Years\**" />
+    <Compile Include="Years\$(AcadYear)\*.cs" />
+    <None Include="..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx" Link="AutocadMcp.Objects.dbx" CopyToOutputDirectory="PreserveNewest" Condition="'$(AcadYear)' == '2027' and Exists('..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx')" />
   </ItemGroup>
 </Project>

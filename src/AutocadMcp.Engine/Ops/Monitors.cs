@@ -165,7 +165,7 @@ static class Monitors
         return report;
     }
 
-    [DllImport("acdb26.dll")] static extern nint acrxSysRegistry();
+    [DllImport(Libraries.Acdb)] static extern nint acrxSysRegistry();
     [DllImport("accore.dll", EntryPoint = "?acDocManagerPtr@@YAPEAVAcApDocManager@@XZ")] static extern nint acDocManagerPtr();
     [DllImport("accore.dll", EntryPoint = "?acapLongTransactionManagerPtr@@YAPEAVAcApLongTransactionManager@@XZ")] static extern nint acapLongTransactionManagerPtr();
 }

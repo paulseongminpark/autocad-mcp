@@ -46,6 +46,6 @@ static class GraphHeader
         return data.AsArray();
     }
 
-    [DllImport("acdb26.dll", EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z")] static extern unsafe int acdbGetAdsName(long* name, ObjectId id);
+    [DllImport(Libraries.Acdb, EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z")] static extern unsafe int acdbGetAdsName(long* name, ObjectId id);
     [DllImport("accore.dll")] static extern unsafe nint acdbEntGet(long* name);
 }

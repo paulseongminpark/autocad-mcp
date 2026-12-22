@@ -178,7 +178,7 @@ sealed record WipeoutContent(Point3d Origin = default, Vector3d? UVector = null,
     {
         var rectangle = ClipBoundaryType == ClipBoundaryType.Rectangle;
         if (ClipBoundary is null || ClipBoundary.Length < (rectangle ? 2 : 3)) throw Missing("wipeout needs a clip_boundary of 2 corners for a rectangle, or at least 3 points");
-        Tables.Coded("WIPEOUT_MODULE_UNAVAILABLE", () => SystemObjects.DynamicLinker.LoadModule("acismobj26.dbx", false, false));
+        Tables.Coded("WIPEOUT_MODULE_UNAVAILABLE", () => SystemObjects.DynamicLinker.LoadModule(Libraries.Image, false, false));
         var cover = new Wipeout();
         cover.SetDatabaseDefaults(job.Db);
         cover.ImageDefId = Tables.Coded("WIPEOUT_DEF_FAILED", () => ImageDefinition(job));

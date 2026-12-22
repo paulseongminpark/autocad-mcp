@@ -46,7 +46,7 @@ sealed class Drawn
     }
 }
 
-sealed class DrawContext(Database db) : Context
+sealed partial class DrawContext(Database db) : Context
 {
     public override Database Database => db;
     public override bool IsBoundaryClipping => false;

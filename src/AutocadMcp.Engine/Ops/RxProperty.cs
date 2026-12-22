@@ -14,7 +14,7 @@ record struct RxValue(nint Type, long First, long Second = 0, long Third = 0)
 
 readonly unsafe record struct RxProperty(nint Pointer)
 {
-    const string Core = "acdb26.dll";
+    const string Core = Libraries.Acdb;
     const ErrorStatus EditorAccepted = (ErrorStatus)5100;
     static readonly RXClass Base = Class("AcRxProperty");
 
