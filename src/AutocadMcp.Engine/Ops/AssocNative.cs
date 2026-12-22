@@ -80,7 +80,7 @@ static unsafe class AssocNative
         if (status != ErrorStatus.OK) throw new Autodesk.AutoCAD.Runtime.Exception(status, message);
     }
 
-    [StructLayout(LayoutKind.Explicit, Size = 48)]
+    [StructLayout(LayoutKind.Explicit, Size = 48, CharSet = CharSet.Unicode)]
     struct Text(char* text, int length)
     {
         const uint OnHeap = 0x80000000;

@@ -35,7 +35,7 @@ static class AssocDependencies
         return dependency;
     }
 
-    static void Attach(Job job, AssocDependency dependency, ObjectId target)
+    public static void Attach(Job job, AssocDependency dependency, ObjectId target)
     {
         var compound = new CompoundObjectId();
         compound.Set(target, job.Db);

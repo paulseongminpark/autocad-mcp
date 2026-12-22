@@ -14,17 +14,24 @@ static class Parameters
     {
         var variable = new AssocVariable();
         Post(job, variable);
-        Validate(variable, name, expression);
-        Try("SET_NAME_FAILED", () => variable.SetName(name, true));
+        SetName(variable, name);
         SetExpression(variable, expression);
         return variable;
     }
 
-    static void Validate(AssocVariable variable, string name, string expression)
+    static void SetName(AssocVariable variable, string name)
     {
         var message = "";
-        try { variable.ValidateNameAndExpression(name, expression, ref message); }
-        catch (Autodesk.AutoCAD.Runtime.Exception e) { throw new OpError("SET_NAME_FAILED", message.Length > 0 ? message : e.Message, new { errorstatus = (int)e.ErrorStatus }); }
+        try
+        {
+            variable.ValidateNameAndExpression(name, "0", ref message);
+            variable.SetName(name, true);
+        }
+        catch (Autodesk.AutoCAD.Runtime.Exception e)
+        {
+            if (e.ErrorStatus == ErrorStatus.HandleExists) message = $"the name {name} is already taken";
+            throw new OpError("SET_NAME_FAILED", message.Length > 0 ? message : e.Message, new { errorstatus = (int)e.ErrorStatus });
+        }
     }
 
     static void SetExpression(AssocVariable variable, string expression)
@@ -32,16 +39,30 @@ static class Parameters
         var message = "";
         try { variable.SetExpression(expression, "", true, true, ref message, true); }
         catch (Autodesk.AutoCAD.Runtime.Exception e) { throw new OpError("SET_EXPRESSION_FAILED", message.Length > 0 ? message : e.Message, new { expression, expr_status = (int)e.ErrorStatus }); }
+        ResultBuffer? value = null;
+        variable.EvaluateExpression(ref value);
+        variable.Value = value;
     }
 
-    static object? Number(ResultBuffer? value) => value?.Cast<TypedValue>().FirstOrDefault().Value;
+    public static object? Read(AssocVariable variable) => variable.Value?.Cast<TypedValue>().FirstOrDefault().Value;
+
+    public static string Text(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+
+    static IEnumerable<AssocVariable> All(Job job) => OpenOrCreate(job).GetActions.Cast<ObjectId>().Select(id => job.Open<AssocAction>(id)).OfType<AssocVariable>();
+
+    public static string FreeName(Job job, string prefix)
+    {
+        var taken = All(job).Select(v => v.Name.ToLowerInvariant()).ToHashSet();
+        return Enumerable.Range(1, int.MaxValue).Select(i => $"{prefix}{i}").First(n => !taken.Contains(n));
+    }
 
     [Op("define.parameter.variable", "Create a named parameter", Writes = true)]
     static object Variable(Job job, string name, [Description(ExpressionHelp)] string expression = "", [Description("used when expression is left out")] double? value = null)
     {
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
-        if (expression.Length == 0) expression = (value ?? 0).ToString("R", CultureInfo.InvariantCulture);
-        return new { created = true, variable_handle = Create(job, name, expression).Handle, name, expression, expr_status = 0 };
+        if (expression.Length == 0) expression = Text(value ?? 0);
+        var variable = Create(job, name, expression);
+        return new { created = true, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job) };
     }
 
     [Op("define.parameter.merge", "Set the expression of a named parameter, creating the parameter when it is not there", Writes = true)]
@@ -49,13 +70,14 @@ static class Parameters
     {
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
         if (expression.Length == 0) expression = "0";
-        var found = OpenOrCreate(job).GetActions.Cast<ObjectId>().Select(id => job.Open<AssocAction>(id)).OfType<AssocVariable>().FirstOrDefault(v => v.Name == name);
+        var found = All(job).FirstOrDefault(v => v.Name == name);
         if (found is not null)
         {
             found.UpgradeOpen();
             SetExpression(found, expression);
         }
-        return new { merged = true, created = found is null, variable_handle = (found ?? Create(job, name, expression)).Handle, name, expression, expr_status = 0 };
+        var variable = found ?? Create(job, name, expression);
+        return new { merged = true, created = found is null, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job) };
     }
 
     [Op("inspect.parameter.evaluate", "Evaluate a formula with the parameters of the drawing, without storing it")]
@@ -70,6 +92,6 @@ static class Parameters
     static object Value(Job job, [Also("handle")] string variableHandle)
     {
         var variable = job.Open<AssocVariable>(variableHandle, missing: "VARIABLE_NOT_FOUND");
-        return new { variable_handle = variableHandle, name = variable.Name, expression = variable.Expression, value = Number(variable.Value) };
+        return new { variable_handle = variableHandle, name = variable.Name, expression = variable.Expression, value = Read(variable) };
     }
 }

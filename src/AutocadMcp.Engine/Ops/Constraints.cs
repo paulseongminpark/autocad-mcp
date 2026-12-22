@@ -17,8 +17,7 @@ static class Constraints
     {
         if (handle.Length > 0) return job.Open<Assoc2dConstraintGroup>(handle, true, "CONSTRAINT_GROUP_FAILED");
         var group = new Assoc2dConstraintGroup(new Plane());
-        Try("CONSTRAINT_GROUP_FAILED", () => Post(job, group));
-        return group;
+        return Try("CONSTRAINT_GROUP_FAILED", () => { Post(job, group); return group; });
     }
 
     static FullSubentityPath Edge(ObjectId id, long index = 1) => new([id], new SubentityId(SubentityType.Edge, index));
@@ -29,6 +28,15 @@ static class Constraints
         catch (Autodesk.AutoCAD.Runtime.Exception e) when (e.ErrorStatus == ErrorStatus.AlreadyInGroup) { return group.GetConstrainedGeometry(path, false); }
     }
 
+    static ConstrainedImplicitPoint[] Points(ConstrainedGeometry geometry, params ImplicitPointType[] types) =>
+        geometry is ConstrainedCurve curve ? [.. curve.ConstrainedImplicitPoints.Where(p => types.Contains(p.PointType))] : [];
+
+    static ConstrainedGeometry[] Nearest(ConstrainedGeometry[] pair)
+    {
+        ConstrainedImplicitPoint[] Of(ConstrainedGeometry g) => Points(g, ImplicitPointType.StartImplicit, ImplicitPointType.EndImplicit, ImplicitPointType.CenterImplicit);
+        return pair is [var a, var b] && Of(a).SelectMany(p => Of(b).Select(q => (p, q))).OrderBy(x => x.p.Point.DistanceTo(x.q.Point)).FirstOrDefault() is { p: not null } near ? [near.p, near.q] : pair;
+    }
+
     static GeometricalConstraint At(Assoc2dConstraintGroup group, int index)
     {
         var all = group.Constraints;
@@ -36,83 +44,105 @@ static class Constraints
     }
 
     [Op("define.constraint.group", "Create an empty 2D constraint group on the world XY plane", Writes = true)]
-    static object Create(Job job) => new { created = true, group_handle = OpenOrCreate(job, "").Handle, evaluated = false };
+    static object Create(Job job)
+    {
+        var group = OpenOrCreate(job, "");
+        Keep(job, group);
+        return new { created = true, group_handle = group.Handle, evaluated = false };
+    }
 
     [Op("define.constraint.addGeometry", "Put the first edge of an entity under a constraint group", Writes = true)]
     static object AddGeometry(Job job, [Also("handle")] string targetHandle, [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "")
     {
         var group = OpenOrCreate(job, groupHandle);
         var path = Edge(job.Id(targetHandle, "ADD_GEOMETRY_FAILED"));
-        ConstrainedGeometry? geometry = null;
         var before = group.ConstrainedGeometries.Length;
-        Try("ADD_GEOMETRY_FAILED", () => geometry = Constrain(group, path));
-        return new { added = true, already_in_group = group.ConstrainedGeometries.Length == before, group_handle = group.Handle, target_handle = targetHandle, geometry_class = geometry!.GetRXClass().Name, evaluated = false };
+        var geometry = Try("ADD_GEOMETRY_FAILED", () => Constrain(group, path));
+        if (group.Constraints.All(c => c.IsInternal || c.IsImplied)) Keep(job, group);
+        return new { added = true, already_in_group = group.ConstrainedGeometries.Length == before, group_handle = group.Handle, target_handle = targetHandle, geometry_class = geometry.GetRXClass().Name, evaluated = false };
     }
 
-    [Op("define.constraint.geometric", "Add a geometric constraint to one entity or between two", Writes = true)]
+    [Op("define.constraint.geometric", "Add a geometric constraint to one entity or between two; the entities move to satisfy it", Writes = true)]
     static object Geometric(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "",
-        [Description("horizontal, vertical, parallel, perpendicular, normal, collinear, coincident, concentric, tangent, equal_radius, equal_length or fix")] string constraintType = "horizontal",
+        [Description("horizontal, vertical, parallel, perpendicular, collinear, coincident (joins the nearest end or centre points), concentric, tangent, equal_radius, equal_length or fix")] string constraintType = "horizontal",
         [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "")
     {
         if (!Enum.TryParse<Kind>(constraintType.Replace("_", ""), true, out var kind)) throw new OpError("INVALID_ARGUMENT", $"unknown constraint_type {constraintType}");
-        var paths = Targets(job, targetHandle, targetHandle2).Select(id => Edge(id)).ToArray();
+        var targets = Targets(job, targetHandle, targetHandle2);
         var group = OpenOrCreate(job, groupHandle);
-        Try("CONSTRAINT_CREATE_FAILED", () => group.AddGeometricalConstraint(kind, [.. paths.Select(p => Constrain(group, p))]));
-        return Made(group, paths.Length);
+        Try("CONSTRAINT_CREATE_FAILED", () =>
+        {
+            ConstrainedGeometry[] geometry = [.. targets.Select(t => Constrain(group, Edge(t)))];
+            return group.AddGeometricalConstraint(kind, kind == Kind.Coincident ? Nearest(geometry) : geometry);
+        });
+        return Made(job, group, targets.Length);
     }
 
-    [Op("define.constraint.autoConstrain", "Find and add the geometric constraints that already hold between the edges of one or two entities", Writes = true)]
+    [Op("define.constraint.autoConstrain", "Find the geometric constraints that already hold between the edges of one or two entities, and add them", Writes = true)]
     static object Auto(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "", [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "")
     {
-        var paths = Targets(job, targetHandle, targetHandle2).SelectMany(id => AssocDependencies.Subentities(job.Open<Entity>(id), SubentityType.Edge).Select(s => new FullSubentityPath([id], s))).ToArray();
+        FullSubentityPath[] paths = [.. Targets(job, targetHandle, targetHandle2).SelectMany(id => AssocDependencies.Subentities(job.Open<Entity>(id), SubentityType.Edge).Select(s => new FullSubentityPath([id], s)))];
         var group = OpenOrCreate(job, groupHandle);
-        Try("CONSTRAINT_CREATE_FAILED", () => group.AutoConstrain(paths, Tolerance.Global, null));
-        return Made(group, paths.Length);
+        Try("CONSTRAINT_CREATE_FAILED", () =>
+        {
+            foreach (var path in paths) Constrain(group, path);
+            group.AutoConstrain(paths, new Tolerance(1e-6, 1e-6), null);
+            return paths;
+        });
+        return Made(job, group, paths.Length);
     }
 
-    static ObjectId[] Targets(Job job, string first, string second) =>
-        [job.Id(first, "TARGET_NOT_FOUND"), .. second.Length == 0 ? Array.Empty<ObjectId>() : [job.Id(second, "TARGET_NOT_FOUND")]];
+    static ObjectId[] Targets(Job job, string first, string second, string missing = "TARGET_NOT_FOUND") =>
+        second.Length == 0 ? [job.Id(first, missing)] : [job.Id(first, missing), job.Id(second, missing)];
 
-    static object Made(Assoc2dConstraintGroup group, int paths) => new { created = true, errorstatus = 0, group_handle = group.Handle, path_count = paths, constraint_count = group.Constraints.Length, evaluated = false };
+    static object Made(Job job, Assoc2dConstraintGroup group, int paths) =>
+        new { created = true, errorstatus = 0, group_handle = group.Handle, path_count = paths, evaluated = Evaluate(job), constraint_count = group.Constraints.Length };
 
-    [Op("define.constraint.dimensional.distance", "Fix the distance between two entities at its present value", Writes = true)]
+    [Op("define.constraint.dimensional.distance", "Fix the length of one entity, or the distance between two, at its present value. Lines are measured across, circles and arcs from their centre", Writes = true)]
     static object Distance(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "", [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "") =>
-        Dimensional(job, targetHandle, targetHandle2, groupHandle, "d", (group, g, value) =>
-            group.AddDistanceConstraint(g[0], g[^1], DistanceConstraint.DistanceDirectionType.NotDirected, value, ObjectId.Null, default, null));
+        Dimensional(job, targetHandle, targetHandle2, groupHandle, "d", g => Span(g) switch
+        {
+            [ConstrainedPoint a, ConstrainedPoint b] => a.Point.DistanceTo(b.Point),
+            [ConstrainedLine a, ConstrainedPoint b] => new Line3d(a.PointOnLine, a.Direction).GetDistanceTo(b.Point),
+            [ConstrainedPoint a, ConstrainedLine b] => new Line3d(b.PointOnLine, b.Direction).GetDistanceTo(a.Point),
+            [ConstrainedLine a, ConstrainedLine b] when a.Direction.IsParallelTo(b.Direction) => new Line3d(a.PointOnLine, a.Direction).GetDistanceTo(b.PointOnLine),
+            [ConstrainedLine, ConstrainedLine] => throw new OpError("DIMENSIONAL_CONSTRAINT_FAILED", "the two lines are not parallel, so there is no single distance between them"),
+            _ => throw new OpError("DIMENSIONAL_CONSTRAINT_FAILED", "a distance needs an entity with two ends, or two entities that are lines, circles or arcs")
+        }, (group, g, value) => group.AddDistanceConstraint(Span(g)[0], Span(g)[1], DistanceConstraint.DistanceDirectionType.NotDirected, value, ObjectId.Null, default, null));
+
+    static ConstrainedGeometry[] Span(ConstrainedGeometry[] g) => g.Length == 1
+        ? Points(g[0], ImplicitPointType.StartImplicit, ImplicitPointType.EndImplicit)
+        : [.. g.Select(x => x is ConstrainedLine ? x : Points(x, ImplicitPointType.CenterImplicit).FirstOrDefault() ?? x)];
 
     [Op("define.constraint.dimensional.angle", "Fix the angle between two lines at its present value", Writes = true)]
     static object Angle(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "", [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "") =>
-        Dimensional(job, targetHandle, targetHandle2, groupHandle, "ang", (group, g, value) => g is [ConstrainedLine a, ConstrainedLine b]
-            ? group.AddAngularConstraint(a, b, AngularConstraint.AngularSectorType.ParallelAntiClockwise, value, ObjectId.Null)
-            : throw new OpError("DIMENSIONAL_CONSTRAINT_FAILED", "the angle needs two lines"));
+        Dimensional(job, targetHandle, targetHandle2, groupHandle, "ang",
+            g => g is [ConstrainedLine a, ConstrainedLine b] ? a.Direction.GetAngleTo(b.Direction, Vector3d.ZAxis) * 180 / Math.PI : throw new OpError("DIMENSIONAL_CONSTRAINT_FAILED", "an angle needs two lines"),
+            (group, g, value) => group.AddAngularConstraint((ConstrainedLine)g[0], (ConstrainedLine)g[1], AngularConstraint.AngularSectorType.ParallelAntiClockwise, value, ObjectId.Null));
 
     [Op("define.constraint.dimensional.radiusDiameter", "Fix the radius of a circle or arc at its present value", Writes = true)]
-    static object Radius(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "", [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "") =>
-        Dimensional(job, targetHandle, targetHandle2, groupHandle, "rad", (group, g, value) =>
-            group.AddRadiusDiameterConstraint(g[0], RadiusDiameterConstraint.RadDiaConstrType.CircleRadius, value, ObjectId.Null));
+    static object Radius(Job job, [Also("handle")] string targetHandle, [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "") =>
+        Dimensional(job, targetHandle, "", groupHandle, "rad",
+            g => g[0] is ConstrainedCircle c ? c.Radius : throw new OpError("DIMENSIONAL_CONSTRAINT_FAILED", "a radius needs a circle or an arc"),
+            (group, g, value) => group.AddRadiusDiameterConstraint(g[0], RadiusDiameterConstraint.RadDiaConstrType.CircleRadius, value, ObjectId.Null));
 
-    static object Dimensional(Job job, string first, string second, string groupHandle, string prefix, Func<Assoc2dConstraintGroup, ConstrainedGeometry[], ObjectId, ExplicitConstraint> add)
+    static object Dimensional(Job job, string first, string second, string groupHandle, string prefix, Func<ConstrainedGeometry[], double> measure, Func<Assoc2dConstraintGroup, ConstrainedGeometry[], ObjectId, ExplicitConstraint> add)
     {
-        var targets = Targets(job, first, second);
+        var targets = Targets(job, first, second, "DIMENSIONAL_CONSTRAINT_FAILED");
         var group = OpenOrCreate(job, groupHandle);
-        AssocVariable? variable = null;
-        ExplicitConstraint? made = null;
-        Try("DIMENSIONAL_CONSTRAINT_FAILED", () =>
+        var variable = Try("DIMENSIONAL_CONSTRAINT_FAILED", () =>
         {
-            var geometry = targets.Select(t => Constrain(group, Edge(t))).ToArray();
-            variable = Parameters.Create(job, prefix + "1", "1");
+            ConstrainedGeometry[] geometry = [.. targets.Select(t => Constrain(group, Edge(t)))];
+            var made = Parameters.Create(job, Parameters.FreeName(job, prefix), Parameters.Text(measure(geometry)));
             var value = new AssocValueDependency { IsReadDependency = true };
             job.Db.AddDBObject(value);
             job.Tr.AddNewlyCreatedDBObject(value, true);
-            group.AddDependency(value.ObjectId, true);
-            var compound = new CompoundObjectId();
-            compound.Set(variable.ObjectId, job.Db);
-            value.AttachToObject(compound);
-            value.DowngradeOpen();
-            variable.DowngradeOpen();
-            made = add(group, geometry, value.ObjectId);
+            AssocDependencies.Attach(job, value, made.ObjectId);
+            add(group, geometry, value.ObjectId);
+            return made;
         });
-        return new { created = true, errorstatus = 0, group_handle = group.Handle, target_handle = first, target_handle2 = second, variable_handle = variable!.Handle, measured = made!.MeasuredValue, evaluated = false };
+        var evaluated = Evaluate(job);
+        return new { created = true, errorstatus = 0, group_handle = group.Handle, target_handle = first, target_handle2 = second, evaluated, variable_handle = variable.Handle, name = variable.Name, value = Parameters.Read(variable) };
     }
 
     [Op("edit.constraint.delete", "Delete one constraint of a group", Writes = true)]
@@ -121,7 +151,7 @@ static class Constraints
         var group = Open(job, groupHandle, true);
         var constraint = At(group, constraintIndex);
         var name = constraint.GetRXClass().Name;
-        Try("DELETE_CONSTRAINT_FAILED", () => group.DeleteConstraint(constraint));
+        Try("DELETE_CONSTRAINT_FAILED", () => { group.DeleteConstraint(constraint); return constraint; });
         return new { deleted = true, group_handle = groupHandle, constraint_index = constraintIndex, constraint_class = name };
     }
 

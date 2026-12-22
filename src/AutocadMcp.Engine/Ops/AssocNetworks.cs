@@ -23,10 +23,25 @@ static class AssocNetworks
         return network;
     }
 
-    public static void Try(string code, Action change)
+    public static T Try<T>(string code, Func<T> change)
     {
-        try { change(); }
+        try { return change(); }
         catch (Autodesk.AutoCAD.Runtime.Exception e) { throw new OpError(code, e.Message, new { errorstatus = (int)e.ErrorStatus }); }
+    }
+
+    public static void Try(string code, Action change) => Try(code, () => { change(); return true; });
+
+    public static bool Evaluate(Job job)
+    {
+        if (AssocNative.EvaluationDisabled(job.Db)) return false;
+        AssocManager.EvaluateTopLevelNetwork(job.Db, null, 0);
+        return true;
+    }
+
+    public static void Keep(Job job, AssocAction action)
+    {
+        foreach (ObjectId id in action.GetDependencies(true, true)) job.Open<AssocDependency>(id, true).SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
+        action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
     }
 
     [Op("inspect.assocnetwork.get", "Top-level associative network of the drawing and how many actions it owns")]
@@ -72,6 +87,7 @@ static class AssocNetworks
     {
         var action = new AssocAction();
         var network = Post(job, action);
+        Keep(job, action);
         return new { created = true, action_handle = action.Handle, network_handle = network.Handle, evaluated = false };
     }
 
