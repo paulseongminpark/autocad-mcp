@@ -270,6 +270,7 @@ def main():
     ap.add_argument("--document", action="store_true", help="open every drawing as a document, one console per case")
     a = ap.parse_args()
     todo = cases(a.family, a.op)
+    if a.action == "check": subprocess.run(["dotnet", "build", os.path.join(REPO, "src", "AutocadMcp.Engine.Ui"), "-c", "Release", "-v", "q", "-nologo"], check=True)
     began = time.perf_counter()
     pool = ThreadPoolExecutor(a.jobs)
     if a.action == "list":
