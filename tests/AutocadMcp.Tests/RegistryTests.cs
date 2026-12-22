@@ -123,16 +123,9 @@ public sealed class RegistryTests : IDisposable
     [Fact]
     public async Task The_shipped_registry_is_consistent()
     {
-        var answer = await box.Call("cad.registry_status", home: new Home(Shipped()));
+        var answer = await box.Call("cad.registry_status", home: new Home(Repository.Root));
         Assert.True((bool)answer["consistent"]!);
         Assert.Equal(0, (int)answer["unknown_count"]!);
         Assert.True((int)answer["operation_count"]! > 500);
-    }
-
-    static string Shipped()
-    {
-        for (var at = new DirectoryInfo(AppContext.BaseDirectory); at is not null; at = at.Parent)
-            if (File.Exists(Path.Combine(at.FullName, "config", "operations.json"))) return at.FullName;
-        throw new FileNotFoundException("no config/operations.json above the tests");
     }
 }

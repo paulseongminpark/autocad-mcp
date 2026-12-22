@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
 
@@ -6,9 +5,8 @@ namespace AutocadMcp.Tests;
 
 public sealed class RouterRouteTests
 {
-    static readonly RouterRoutes Routes = RouterRoutes.Load(Repository("config", "autocad_router_capabilities.json"));
+    static readonly RouterRoutes Routes = RouterRoutes.Load(Repository.At("config", "autocad_router_capabilities.json"));
 
-    static string Repository(string folder, string name, [CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "..", "..", folder, name);
 
     static Task<JsonObject> Select(string intent, string route = "", params string[] missing) => Routes.Select(intent, route, id => Task.FromResult(!missing.Contains(id)));
 
