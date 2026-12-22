@@ -479,7 +479,13 @@
  {
   "name": "empty",
   "op": "write.vport.create",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
+  ]
  },
  {
   "name": "valid",
@@ -515,7 +521,13 @@
    "snap_enabled": 1,
    "snap_angle": 0.2,
    "ucs_per_viewport": 1
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -1871,7 +1883,13 @@
    "snap_enabled": true,
    "snap_angle": 0.4,
    "ucs_per_viewport": false
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
+  ]
  },
  {
   "name": "update_only_given",
@@ -2021,6 +2039,12 @@
      "name": "P1"
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
   ]
  },
  {
@@ -2047,6 +2071,12 @@
      "ucs_per_viewport": 0
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
   ]
  },
  {
@@ -2065,7 +2095,13 @@
   "args": {
    "name": "P1",
    "circle_sides": 0
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
+  ]
  },
  {
   "name": "corners_swapped",
@@ -2081,7 +2117,13 @@
     0,
     0
    ]
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
+  ]
  },
  {
   "name": "name_empty",
@@ -2090,7 +2132,13 @@
   "args": {
    "name": "",
    "height": 3
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924B|279)\\.dxf(\\.length|\\[3[789]\\])",
+    "why": "C++는 새 뷰포트의 비주얼 스타일을 비워 둔다. 같은 콘솔에서 앞서 화면을 만든 연산이 있으면 AutoCAD가 2dWireframe을 적으므로 결과가 순서에 따라 달라진다. C#은 늘 2dWireframe을 적는다"
+   }
+  ]
  },
  {
   "name": "name_invalid",
