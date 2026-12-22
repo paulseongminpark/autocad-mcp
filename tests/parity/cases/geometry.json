@@ -1,0 +1,574 @@
+[
+ {
+  "name": "empty",
+  "op": "compute.brep.line_containment",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.brep.line_containment",
+  "args": {
+   "handle": "19191",
+   "a": {
+    "x": -5.0,
+    "y": 0.3,
+    "z": 0.3
+   },
+   "b": {
+    "x": 5.0,
+    "y": 0.3,
+    "z": 0.3
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.brep.massprops",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.brep.massprops",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.brep.perimeter",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.brep.perimeter",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.brep.point_containment",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.brep.point_containment",
+  "args": {
+   "handle": "19191",
+   "point": {
+    "x": 0.25,
+    "y": 0.25,
+    "z": 0.25
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.brep.surface_area",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.brep.surface_area",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.brep.volume",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.brep.volume",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.bounds",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.brep.bounds",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.changed",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.brep.changed",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.from_entity",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.brep.from_entity",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.from_subentpath",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.owner",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.solid_roundtrip",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.validate",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.brep.validation_level",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.edge.curve",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.edge.curve_as_nurb",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.edge.curve_type",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.edge.orientation",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.edge.vertices",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.face.area",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.face.orientation",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.face.shell",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.face.surface",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.face.surface_as_nurb",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.face.surface_as_trimmed_nurbs",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.face.surface_type",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.loop.face",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.loop.type",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.shell.complex",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.shell.type",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.subentity.class_id",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.subentity.color",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.subentity.geom_extents",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.subentity.markers_at_path",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.subentity.path_at_marker",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.subentity.ptr",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.vertex.point",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.brep.complexes",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.brep.edges",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.brep.faces",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.brep.shells",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.brep.vertices",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.complex.shells",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.edge.loops",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.face.loops",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.loop.edges",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.loop.vertices",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.shell.faces",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.vertex.edges",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "traverse.vertex.loops",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.curve.protocol",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.curve.protocol",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.common",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.entity.common",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.geomextents",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.entity.geomextents",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.osnap",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.entity.osnap",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.entity.intersect",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.entity.intersect",
+  "args": {
+   "handle_a": "11935",
+   "handle_b": "11BF8"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.circarc",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.geometry.circarc",
+  "args": {
+   "center": {
+    "x": 2,
+    "y": 2,
+    "z": 0
+   },
+   "radius": 3.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.compositecurve",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.curve.closest",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.geometry.curve.closest",
+  "args": {
+   "center": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   },
+   "radius": 2,
+   "query": {
+    "x": 10,
+    "y": 5,
+    "z": 0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.curve.eval",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.curve.intersect",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.curve.sample",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.elliparc",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.geometry.elliparc",
+  "args": {
+   "center": {
+    "x": -2,
+    "y": 3,
+    "z": 0
+   },
+   "major": 8,
+   "minor": 3
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.lineseg",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.geometry.lineseg",
+  "args": {
+   "a": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "b": {
+    "x": 4,
+    "y": 3,
+    "z": 0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.matrix.build",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.matrix.compose",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.nurbcurve",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.point.distance",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.geometry.point.distance",
+  "args": {
+   "a": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "b": {
+    "x": 3,
+    "y": 4,
+    "z": 0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.point.transform",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.geometry.point.transform",
+  "args": {
+   "point": {
+    "x": 1,
+    "y": 2,
+    "z": 0
+   },
+   "translate": {
+    "x": 5,
+    "y": -2,
+    "z": 0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.scale.build",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.surface.nurb",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.geometry.tolerance",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "compute.solid3d.interference",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "compute.solid3d.interference",
+  "args": {
+   "handle_a": "19191",
+   "handle_b": "191A7"
+  }
+ }
+]

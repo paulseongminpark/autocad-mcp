@@ -1,0 +1,207 @@
+[
+ {
+  "name": "empty",
+  "op": "config.assoceval.callback",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "config.assocmanager.evalDisabler",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "config.constraint.globalCallback",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.assocaction.addDependency",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.assocaction.create",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.assocaction.valueParam",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.assocdependency.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.assocgeomdependency.subent",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.assocnetwork.addAction",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.assocvaluedependency.value",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.constraint.addGeometry",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "define.constraint.addGeometry",
+  "args": {
+   "target_handle": "191BB"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "define.constraint.autoConstrain",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.constraint.dimensional.angle",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.constraint.dimensional.distance",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.constraint.dimensional.radiusDiameter",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.constraint.geometric",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.constraint.group",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.dimassoc.geometryDriven",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.georef.subent",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "define.parameter.merge",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "define.parameter.merge",
+  "args": {
+   "name": "PARITY_MERGE_VAR",
+   "expression": "17.25"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "define.parameter.variable",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "define.parameter.variable",
+  "args": {
+   "name": "PARITY_VAR",
+   "expression": "42.5"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "define.perssubentid.resolve",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "define.perssubentid.resolve",
+  "args": {
+   "target_handle": "191BB"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "edit.assocnetwork.removeAction",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "edit.constraint.delete",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.assocaction.dependencies",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.assocaction.requestToEvaluate",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.assocarray.identify",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.assocmanager.state",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.assocnetwork.get",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.assocnetwork.iterate",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.constraint.dimensional.value",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.constraint.enumerate",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.constraint.node",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.constraint.status",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.parameter.evaluate",
+  "args": {}
+ }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "name": "empty",
+  "op": "inspect.database.graph",
+  "args": {}
+ }
+]

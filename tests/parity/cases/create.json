@@ -1,0 +1,993 @@
+[
+ {
+  "name": "empty",
+  "op": "modify.curve.offset",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.curve.offset",
+  "args": {
+   "handle": "11935",
+   "distance": 5.0
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.curve.split",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.curve.split",
+  "args": {
+   "handle": "191BB",
+   "params": [
+    7.0710678
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.curve.to_spline",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.curve.to_spline",
+  "args": {
+   "handle": "191BB"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.entity.common",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.entity.common",
+  "args": {
+   "handle": "11935",
+   "set_color_index": 3
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.entity.xdata",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.entity.xdata",
+  "args": {
+   "handle": "191CF",
+   "app_name": "ARIADNE_P3B_TAIL2",
+   "values": [
+    {
+     "code": 1000,
+     "value": "p3b-tail-fixture"
+    },
+    {
+     "code": 1040,
+     "value": 7.25
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.entity.copy_transformed",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.entity.copy_transformed",
+  "args": {
+   "handle": "11935",
+   "translate": {
+    "x": 20.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.entity.explode",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.entity.explode",
+  "args": {
+   "handle": "11995"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.arc",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.arc",
+  "args": {
+   "layer": "PARITY",
+   "center": {
+    "x": 5.0,
+    "y": 5.0,
+    "z": 0.0
+   },
+   "radius": 2.5,
+   "start_angle": 0.0,
+   "end_angle": 3.14159265
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.attribdef",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.attribdef",
+  "args": {
+   "layer": "PARITY",
+   "position": {
+    "x": 3.0,
+    "y": 4.0,
+    "z": 0.0
+   },
+   "text": "PARITY_ATTRIB",
+   "tag": "F1TAG",
+   "prompt": "Enter F1 value",
+   "height": 2.25
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.attribute",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.attribute",
+  "args": {
+   "blockref_handle": "11995",
+   "tag": "P3B_TAG",
+   "text": "p3b-attribute",
+   "height": 2.5,
+   "position": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.blockref",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.blockref",
+  "args": {
+   "name": "X-평면도(기본형)$0$ev16x2k",
+   "position": {
+    "x": 100.0,
+    "y": 100.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.body",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.ellipse",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.ellipse",
+  "args": {
+   "layer": "PARITY",
+   "center": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "major_axis": {
+    "x": 4.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "radius_ratio": 0.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.face",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.face",
+  "args": {
+   "layer": "PARITY",
+   "p0": {
+    "x": 2.0,
+    "y": 1.0,
+    "z": 0.0
+   },
+   "p1": {
+    "x": 6.0,
+    "y": 1.0,
+    "z": 0.0
+   },
+   "p2": {
+    "x": 5.5,
+    "y": 4.5,
+    "z": 1.0
+   },
+   "p3": {
+    "x": 1.5,
+    "y": 4.0,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.minsert",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.minsert",
+  "args": {
+   "name": "X-평면도(기본형)$0$ev16x2k",
+   "position": {
+    "x": 200.0,
+    "y": 200.0,
+    "z": 0.0
+   },
+   "columns": 2,
+   "rows": 2,
+   "col_spacing": 50.0,
+   "row_spacing": 50.0
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.mline",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.mline",
+  "args": {
+   "layer": "PARITY",
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 8.0,
+     "z": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.mpolygon",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.mpolygon",
+  "args": {
+   "layer": "PARITY",
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "x": 8.0,
+     "y": 0.0
+    },
+    {
+     "x": 8.0,
+     "y": 8.0
+    },
+    {
+     "x": 0.0,
+     "y": 8.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.nurbsurface",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.nurbsurface",
+  "args": {
+   "layer": "PARITY",
+   "width": 4.0,
+   "height": 2.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.polyfacemesh",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.polyfacemesh",
+  "args": {
+   "layer": "PARITY",
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 10.0,
+     "z": 0.0
+    },
+    {
+     "x": 0.0,
+     "y": 10.0,
+     "z": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.polygonmesh",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.polyline2d",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.polyline2d",
+  "args": {
+   "layer": "PARITY",
+   "closed": 1,
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 6.0,
+     "z": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.polyline2d.deep",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.polyline2d.deep",
+  "args": {
+   "layer": "PARITY",
+   "elevation": 5.0,
+   "closed": 1,
+   "default_start_width": 0.5,
+   "default_end_width": 0.25,
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "bulge": 0.0,
+     "start_width": 0.2,
+     "end_width": 0.2
+    },
+    {
+     "x": 12.0,
+     "y": 0.0,
+     "z": 0.0,
+     "bulge": 0.5,
+     "start_width": 0.3,
+     "end_width": 0.1
+    },
+    {
+     "x": 12.0,
+     "y": 8.0,
+     "z": 0.0,
+     "bulge": 0.0,
+     "start_width": 0.1,
+     "end_width": 0.1
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.polyline3d",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.polyline3d",
+  "args": {
+   "layer": "PARITY",
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 5.0,
+     "y": 0.0,
+     "z": 2.0
+    },
+    {
+     "x": 5.0,
+     "y": 5.0,
+     "z": 4.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.rasterimage",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.rasterimage",
+  "args": {
+   "image_path": "tests/fixtures/probe_image.bmp"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.ray",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.ray",
+  "args": {
+   "layer": "PARITY",
+   "base": {
+    "x": 2.0,
+    "y": 3.0,
+    "z": 0.0
+   },
+   "direction": {
+    "x": 0.0,
+    "y": 1.0,
+    "z": 1.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.region",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.region",
+  "args": {
+   "curves": [
+    "191E3"
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.shape",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.shape",
+  "args": {
+   "layer": "PARITY",
+   "position": {
+    "x": 4.0,
+    "y": 6.0,
+    "z": 0.0
+   },
+   "size": 2.25,
+   "rotation": 0.5,
+   "width_factor": 0.75,
+   "shape_number": 3,
+   "name": "PARITY_SHAPE"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.solid2d",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.solid2d",
+  "args": {
+   "layer": "PARITY",
+   "p0": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": 0.0
+   },
+   "p1": {
+    "x": 4.5,
+    "y": 1.0,
+    "z": 0.0
+   },
+   "p2": {
+    "x": 5.0,
+    "y": 3.5,
+    "z": 0.0
+   },
+   "p3": {
+    "x": 0.5,
+    "y": 3.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.solid3d.extrude",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.solid3d.extrude",
+  "args": {
+   "layer": "PARITY",
+   "width": 2.5,
+   "depth": 1.25,
+   "height": 4.0
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.solid3d.loft",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.solid3d.primitive",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.solid3d.primitive",
+  "args": {
+   "layer": "PARITY",
+   "primitive": "wedge",
+   "x_len": 2.0,
+   "y_len": 1.5,
+   "z_len": 3.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.solid3d.revolve",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.solid3d.revolve",
+  "args": {
+   "layer": "PARITY",
+   "width": 1.25,
+   "height": 2.75,
+   "angle": 4.71238898
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.solid3d.sweep",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.solid3d.sweep",
+  "args": {
+   "layer": "PARITY",
+   "width": 0.6,
+   "height": 0.4,
+   "length": 4.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.spline",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.spline",
+  "args": {
+   "layer": "PARITY",
+   "order": 3,
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 5.0,
+     "y": 8.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": -3.0,
+     "z": 0.0
+    },
+    {
+     "x": 15.0,
+     "y": 5.0,
+     "z": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.subdmesh",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.subdmesh",
+  "args": {
+   "layer": "PARITY",
+   "x_len": 2.5,
+   "y_len": 1.5,
+   "z_len": 3.0
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.surface",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.surface",
+  "args": {
+   "layer": "PARITY",
+   "width": 3.0,
+   "height": 2.0
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.trace",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.trace",
+  "args": {
+   "layer": "PARITY",
+   "p0": {
+    "x": 1.0,
+    "y": 2.0,
+    "z": 0.0
+   },
+   "p1": {
+    "x": 3.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "p2": {
+    "x": 3.5,
+    "y": 2.5,
+    "z": 0.0
+   },
+   "p3": {
+    "x": -0.5,
+    "y": 2.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.wipeout",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.wipeout",
+  "args": {
+   "layer": "PARITY",
+   "name": "ARIADNE_WIPEOUT_PROBE_DEF",
+   "vertices": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 20.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 20.0,
+     "y": 15.0,
+     "z": 0.0
+    },
+    {
+     "x": 0.0,
+     "y": 15.0,
+     "z": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.xline",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.xline",
+  "args": {
+   "layer": "PARITY",
+   "base": {
+    "x": 1.0,
+    "y": 2.0,
+    "z": 0.0
+   },
+   "direction": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.line",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.line",
+  "args": {
+   "layer": "PARITY",
+   "start": {
+    "x": 1.0,
+    "y": 2.0,
+    "z": 0.0
+   },
+   "end": {
+    "x": 11.0,
+    "y": 12.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.circle",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.circle",
+  "args": {
+   "layer": "PARITY",
+   "center": {
+    "x": 12.0,
+    "y": 14.0,
+    "z": 0.0
+   },
+   "radius": 3.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.entity.solid3d.boolean",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.entity.solid3d.boolean",
+  "args": {
+   "handle": "19191",
+   "other_handle": "191A7",
+   "bool_op": "unite"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "modify.entity.transform",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "modify.entity.transform",
+  "args": {
+   "handle": "11935",
+   "translate": {
+    "x": 10.0,
+    "y": 5.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.point",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.point",
+  "args": {
+   "layer": "PARITY",
+   "position": {
+    "x": 3.5,
+    "y": 4.5,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.polyline",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.polyline",
+  "args": {
+   "layer": "PARITY",
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "x": 5.0,
+     "y": 0.0
+    },
+    {
+     "x": 5.0,
+     "y": 5.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.tolerance",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.tolerance",
+  "args": {
+   "layer": "PARITY",
+   "text": "%%v|A|B",
+   "location": {
+    "x": 8.0,
+    "y": 1.0,
+    "z": 0.0
+   },
+   "normal": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 1.0
+   },
+   "direction": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "nolayer",
+  "op": "write.entity.arc",
+  "args": {
+   "center": [
+    5,
+    5,
+    0
+   ],
+   "radius": 2
+  }
+ },
+ {
+  "name": "nolayer",
+  "op": "write.entity.point",
+  "args": {
+   "position": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "nolayer",
+  "op": "write.entity.line",
+  "args": {
+   "start": [
+    1,
+    2,
+    3
+   ],
+   "end": [
+    4,
+    5,
+    6
+   ]
+  }
+ },
+ {
+  "name": "badtype",
+  "op": "write.entity.arc",
+  "args": {
+   "center": [
+    5,
+    5,
+    0
+   ],
+   "radius": "2m"
+  }
+ }
+]

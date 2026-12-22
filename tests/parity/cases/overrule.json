@@ -1,0 +1,182 @@
+[
+ {
+  "name": "empty",
+  "op": "overrule.applicable",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.dimstyle.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.drawable.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.geometry.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.global.enable",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.grip.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.highlight.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.highlightstate.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.object.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.osnap.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.properties.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.query.has",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.queryx.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.remove",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.subentity.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.transform.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "overrule.visibility.install",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.grips",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.context.query",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.draw.viewportgeom",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.draw.worldgeom",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.drawable.def",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.entity.worlddraw_override",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.facedata.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.polyline.helper",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "render.traits.set",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.capabilities",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.reactor.registry",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.overrule.registry",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.jig.host_support",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "live.reactor.enable",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "live.reactor.disable",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "live.overrule.enable",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "live.overrule.disable",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "live.jig.point_probe",
+  "args": {}
+ }
+]

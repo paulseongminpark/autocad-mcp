@@ -1,0 +1,562 @@
+[
+ {
+  "name": "empty",
+  "op": "inspect.dynblock.references",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.dynblock.properties",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.dynblock.property",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.aligned",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.aligned",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "xline1": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline2": {
+    "x": 10.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "dim_line": {
+    "x": 0.0,
+    "y": 5.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.angular2line",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.angular2line",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "xline1_start": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline1_end": {
+    "x": 10.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline2_start": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline2_end": {
+    "x": 0.0,
+    "y": 10.0,
+    "z": 0.0
+   },
+   "arc_point": {
+    "x": 5.0,
+    "y": 5.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.angular3pt",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.angular3pt",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "center": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline1": {
+    "x": 10.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline2": {
+    "x": 0.0,
+    "y": 10.0,
+    "z": 0.0
+   },
+   "arc_point": {
+    "x": 5.0,
+    "y": 5.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.arc",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "center": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline1": {
+    "x": 10.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline2": {
+    "x": 0.0,
+    "y": 10.0,
+    "z": 0.0
+   },
+   "arc_point": {
+    "x": 5.0,
+    "y": 5.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.diametric",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.diametric",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "leader_length": 2.0,
+   "chord_point": {
+    "x": 10.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "far_chord_point": {
+    "x": -10.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.ordinate",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.ordinate",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "use_x_axis": 1,
+   "defining_point": {
+    "x": 10.0,
+    "y": 5.0,
+    "z": 0.0
+   },
+   "leader_end_point": {
+    "x": 10.0,
+    "y": 15.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.radial",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.radial",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "leader_length": 3.0,
+   "center": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "chord_point": {
+    "x": 10.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.radiallarge",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.radiallarge",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "jog_angle": 0.785398163397448,
+   "center": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "chord_point": {
+    "x": 20.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "override_center": {
+    "x": 5.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "jog_point": {
+    "x": 12.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.dim.rotated",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.dim.rotated",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "rotation": 0.0,
+   "xline1": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "xline2": {
+    "x": 10.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "dim_line": {
+    "x": 0.0,
+    "y": 5.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.hatch",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.hatch",
+  "args": {
+   "layer": "PARITY",
+   "vertices": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 10.0,
+     "z": 0.0
+    },
+    {
+     "x": 0.0,
+     "y": 10.0,
+     "z": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.leader",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.leader",
+  "args": {
+   "layer": "PARITY",
+   "vertices": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 5.0,
+     "y": 5.0,
+     "z": 0.0
+    },
+    {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 0.0
+    }
+   ],
+   "text": "ARIADNE_LEADER_PROBE",
+   "height": 2.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.mleader",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.mleader",
+  "args": {
+   "layer": "PARITY",
+   "vertices": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 8.0,
+     "y": 8.0,
+     "z": 0.0
+    }
+   ],
+   "text": "ARIADNE_MLEADER_PROBE",
+   "height": 3.0
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.mtext",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.mtext",
+  "args": {
+   "layer": "PARITY",
+   "text": "PARITY_MTEXT",
+   "position": {
+    "x": 0.0,
+    "y": 10.0,
+    "z": 0.0
+   },
+   "height": 2.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.table",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.table",
+  "args": {
+   "layer": "PARITY",
+   "text": "PARITY_TABLE",
+   "position": {
+    "x": 5.0,
+    "y": 5.0,
+    "z": 0.0
+   },
+   "rows": 3,
+   "columns": 4,
+   "row_height": 4.0,
+   "column_width": 10.0,
+   "text_height": 1.75
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.text",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.text",
+  "args": {
+   "layer": "PARITY",
+   "text": "PARITY_TEXT",
+   "position": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "height": 2.5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.section.objects",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.section",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.entity.section",
+  "args": {
+   "layer": "PARITY",
+   "name": "ARIADNE_SECTION_PROBE",
+   "state": "plane",
+   "points": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    {
+     "x": 20.0,
+     "y": 0.0,
+     "z": 0.0
+    }
+   ],
+   "vertical_dir": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 1.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.section.generate2d",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.layerstates.list",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.layerstate.save",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.layerstate.save",
+  "args": {
+   "name": "PARITY_LAYERSTATE",
+   "description": "Parity valid-arg fixture probe layer state",
+   "mask": [
+    "all"
+   ],
+   "overwrite": 1
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.layerstate.restore",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.layerstate.restore",
+  "args": {
+   "name": "ARIADNE_P3B_TAIL_LS"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.layerstate.delete",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.layerstate.delete",
+  "args": {
+   "name": "ARIADNE_P3B_TAIL_LS"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.annoscale.list",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.annoscale.contexts",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.entity.annoscale.contexts",
+  "args": {
+   "handle": "1199B"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.material.enumerate",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.material.properties",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.material.properties",
+  "args": {
+   "handle": "EE"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.visualstyle.enumerate",
+  "args": {}
+ }
+]

@@ -1,0 +1,489 @@
+[
+ {
+  "name": "empty",
+  "op": "infra.hostapp.provide_services",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.block.iterate",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transform.database.deep_clone",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transform.database.insert_block",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.block.append_entity",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.count",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.xdata.get",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.block.count",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.layout.list",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.xref.list",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.layers",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.blocks",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entities",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "infra.hostapp.get_services",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "infra.hostapp.set_working_db",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.database.dxf_in",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.database.flush_input",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.database.read_dwg",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.database.read_dwg_handle",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.database.summaryinfo",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.database.sysvar",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.object.handle",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.object.id",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.object.open",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transaction.manager.get_object",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transaction.manager.start",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transform.database.dxf_out",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transform.database.save_as",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transform.database.save_as_simple",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.object.cancel",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.object.close",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.object.downgrade_open",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.object.upgrade_open",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.layer.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.layer.create",
+  "args": {
+   "name": "PARITY_LAYER",
+   "color_index": 3
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.xrecord.set",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.xrecord.set",
+  "args": {
+   "dictionary": "PARITY",
+   "key": "f1_probe_key",
+   "value": "f1-probe-value"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.xrecord.get",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "acdb.database.create",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.dictionary.get",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "ACAD_GROUP"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.dictionary.named_objects",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.get_xdata",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.object.ext_dict",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "inspect.object.ext_dict",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.symboltable.block",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.symboltable.layers",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transform.database.wblock",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "transform.database.wblock_clone",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handles": [
+    "11935",
+    "11BF8"
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.dictionary.set",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.entity.set_xdata",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.object.create_ext_dict",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.object.create_ext_dict",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.regapp.register",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.dimstyle.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "PARITY_DIMSTYLE",
+   "dimtxt": 3.25,
+   "dimgap": 0.625,
+   "dimclrd": 2
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.linetype.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "PARITY_LINETYPE",
+   "description": "Parity probe linetype",
+   "dash_lengths": [
+    0.5,
+    -0.25,
+    0.0
+   ]
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.textstyle.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "PARITY_TEXTSTYLE",
+   "height": 2.5,
+   "width_factor": 0.75,
+   "oblique_angle": 0.1
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.ucs.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.ucs.create",
+  "args": {
+   "name": "PARITY_UCS",
+   "origin": {
+    "x": 2.0,
+    "y": 3.0,
+    "z": 0.0
+   },
+   "x_axis": {
+    "x": 0.0,
+    "y": 1.0,
+    "z": 0.0
+   },
+   "y_axis": {
+    "x": -1.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.view.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.view.create",
+  "args": {
+   "name": "PARITY_VIEW",
+   "center": {
+    "x": 12.0,
+    "y": 7.0
+   },
+   "height": 20.0,
+   "width": 30.0,
+   "target": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "view_direction": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": 1.0
+   },
+   "twist": 0.2,
+   "lens_length": 60.0,
+   "perspective_enabled": 1
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.vport.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.vport.create",
+  "args": {
+   "name": "PARITY_VPORT",
+   "lower_left": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "upper_right": {
+    "x": 1.5,
+    "y": 1.0
+   },
+   "center": {
+    "x": 10.0,
+    "y": 5.0
+   },
+   "height": 20.0,
+   "width": 30.0,
+   "target": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "view_direction": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 1.0
+   },
+   "circle_sides": 24,
+   "grid_enabled": 1,
+   "snap_enabled": 1,
+   "snap_angle": 0.2,
+   "ucs_per_viewport": 1
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.xdata.set",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.xdata.set",
+  "args": {
+   "app": "PARITYAPP",
+   "value": "f1-probe-xdata"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.block.simple_create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "write.block.simple_create",
+  "args": {
+   "name": "PARITY_BLOCK"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "write.block.insert",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "write.layout.create",
+  "args": {}
+ }
+]

@@ -1,0 +1,207 @@
+import argparse, contextlib, glob, hashlib, json, msvcrt, os, random, re, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+LAB = os.environ.get("PARITY_LAB", r"D:\00_scratch\20261222_autocad-mcp-redesign")
+OUT = os.path.join(LAB, "out", "parity")
+ACAD = r"C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"
+DUMP = os.path.join(LAB, "measure", "parity", "Dump", "bin", "Parity.Dump.dll")
+CPP = os.path.join(LAB, "wt", "prebuilt", "2027")
+CS = os.path.join(REPO, "src", "AutocadMcp.Engine", "bin", "AutocadMcp.Engine.dll")
+DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "native": "native_sample.dwg", "array": "assoc_array_seed.dwg"}
+RENAME = [("ARIADNE", "AUTOCAD_MCP"), ("Ariadne", "AutocadMcp"), ("ariadne", "autocad_mcp")]
+SEATS = 14
+CRASH = re.compile(r"Access Violation|치명적 오류|FATAL ERROR")
+fwd = lambda p: p.replace("\\", "/")
+
+
+def cases(names, ops):
+    found = []
+    for path in sorted(glob.glob(os.path.join(HERE, "cases", "*.json"))):
+        family = os.path.splitext(os.path.basename(path))[0]
+        if names and family not in names:
+            continue
+        for i, c in enumerate(json.load(open(path, encoding="utf-8"))):
+            steps = c.get("steps") or [{"op": c["op"], "args": c.get("args", {})}]
+            if c.get("host", "console") != "console": continue
+            if ops and not any(re.fullmatch(o, s["op"]) for o in ops for s in steps):
+                continue
+            label = f"{steps[-1]['op']}.{c.get('name', i)}"
+            found.append({"id": f"{family}.{label}", "dwg": c.get("dwg", "enriched"), "steps": steps, "differs": c.get("differs", [])})
+    assert len({c["id"] for c in found}) == len(found), "case names must be unique"
+    return found
+
+
+def read(path):
+    if not os.path.exists(path) or not os.path.getsize(path):
+        return None
+    text = open(path, encoding="utf-8", errors="replace").read()
+    try:
+        return json.loads(text)
+    except ValueError as e:
+        return {"unparseable": str(e), "near": text[max(0, getattr(e, "pos", 0) - 80):getattr(e, "pos", 0) + 80]}
+
+
+def script(engine, case, folder, side):
+    lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(DUMP)}")']
+    prefix, command = ("ARIADNE_CAD", "ARIADNE_NATIVE_JOB") if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
+    if engine == "cpp":
+        lines += [f'(arxload "{fwd(CPP)}/Ariadne.AcadNativeDbx.dbx")', f'(arxload "{fwd(CPP)}/Ariadne.AcadNative.crx")']
+    else:
+        lines += [f'(command "_.NETLOAD" "{fwd(CS)}")']
+    lines.append("PARITY_WATCH")
+    for i, step in enumerate(case["steps"]):
+        job, result = (fwd(os.path.join(folder, f"{i}.{x}.json")) for x in ("job", "result"))
+        open(job, "w", encoding="utf-8").write(json.dumps({"operation": step["op"], "args": step.get("args", {})}, ensure_ascii=False).replace("$FIXTURES", fwd(os.path.join(REPO, "tests", "fixtures"))).replace("$OUT", fwd(folder)))
+        lines += [f'(setq {prefix}_JOB_IN "{job}")', f'(setq {prefix}_JOB_OUT "{result}")', f'(setq {prefix}_JOB_HOST_MODE "coreconsole")', command]
+    return "\n".join(lines + ["PARITY_DUMP", "QUIT", "Y", ""])
+
+
+@contextlib.contextmanager
+def seat():
+    folder = os.path.join(OUT, "seats")
+    os.makedirs(folder, exist_ok=True)
+    while True:
+        for i in random.sample(range(SEATS), SEATS):
+            f = open(os.path.join(folder, str(i)), "a+b")
+            try:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError:
+                f.close()
+                continue
+            try:
+                yield
+            finally:
+                f.close()
+            return
+        time.sleep(0.05)
+
+
+def run(engine, case, side=False):
+    folder = os.path.join(OUT, engine, case["id"])
+    os.makedirs(folder, exist_ok=True)
+    for old in glob.glob(os.path.join(folder, "*.json")):
+        os.remove(old)
+    text = script(engine, case, folder, side)
+    scr = os.path.join(folder, "run.scr")
+    open(scr, "w", encoding="utf-16").write(text)
+    dwg = os.path.join(REPO, "tests", "fixtures", DWG.get(case["dwg"], case["dwg"]))
+    with seat():
+        began = time.perf_counter()
+        try:
+            p = subprocess.run([ACAD, "/i", dwg, "/readonly", "/s", scr], cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
+                               env={**os.environ, "PARITY_OUT": os.path.join(folder, "dump.json"), "PARITY_FILES": folder})
+            code, log = p.returncode & 0xFFFFFFFF, p.stdout
+        except subprocess.TimeoutExpired as e:
+            code, log = "timeout", e.stdout or b""
+    log = log.decode("utf-16-le", "replace") if log.count(b"\0") > len(log) // 4 else log.decode("utf-8", "replace")
+    results = [read(os.path.join(folder, f"{i}.result.json")) for i in range(len(case["steps"]))]
+    answer = {"exit": code, "crash": bool(CRASH.search(log)), "seconds": round(time.perf_counter() - began, 2), "results": results, "dump": read(os.path.join(folder, "dump.json"))}
+    if any(r is None for r in results) or answer["dump"] is None:
+        answer["log"] = log[-2500:]
+    return answer
+
+
+def stamp(case):
+    crx = os.path.join(CPP, "Ariadne.AcadNative.crx")
+    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + str(os.path.getsize(crx)) + DUMP).encode()).hexdigest()[:16]
+
+
+def baseline(case, again=False):
+    path = os.path.join(OUT, "cpp", case["id"] + ".answer.json")
+    if not again and os.path.exists(path):
+        old = json.load(open(path, encoding="utf-8"))
+        if old["stamp"] == stamp(case):
+            return old
+    answer = {"stamp": stamp(case), **run("cpp", case)}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump(answer, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+    return answer
+
+
+def rename(value):
+    if isinstance(value, str):
+        for old, new in RENAME:
+            value = value.replace(old, new)
+        return value
+    if isinstance(value, list):
+        return [rename(v) for v in value]
+    if isinstance(value, dict):
+        return {rename(k): rename(v) for k, v in value.items()}
+    return value
+
+
+SAME_CODE = {"INVALID_ARGUMENT", "MISSING_ARG"}
+
+
+def compare(a, b, at=""):
+    if isinstance(a, dict) and isinstance(b, dict):
+        out = []
+        for k in list(a) + [k for k in b if k not in a]:
+            if k not in b: out.append((f"{at}.{k}", a[k], "<none>"))
+            elif k not in a: out.append((f"{at}.{k}", "<none>", b[k]))
+            else: out += compare(a[k], b[k], f"{at}.{k}")
+        return out
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b): return [(at + ".length", len(a), len(b))] + [d for i, (x, y) in enumerate(zip(a, b)) for d in compare(x, y, f"{at}[{i}]")][:3]
+        return [d for i, (x, y) in enumerate(zip(a, b)) for d in compare(x, y, f"{at}[{i}]")]
+    if at.endswith(".error_code") and {a, b} <= SAME_CODE: return []
+    if isinstance(a, bool) or isinstance(b, bool) or not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
+        return [] if a == b else [(at, a, b)]
+    return [] if a == b or abs(a - b) <= 1e-11 * max(abs(a), abs(b)) else [(at, a, b)]
+
+
+def differences(old, new):
+    out = []
+    if new["exit"] != 0 or new["crash"]: out.append(("process", (old["exit"], old["crash"]), (new["exit"], new["crash"])))
+    for i, (a, b) in enumerate(zip(old["results"], new["results"])):
+        strip = lambda r: {k: v for k, v in rename(r).items() if k not in ("schema", "engine", "error")} if isinstance(r, dict) else r
+        out += [d for d in compare(strip(a), strip(b), f"step{i}") if d[1] != "<none>"]
+    failed = all(isinstance(r, dict) and r.get("status") == "error" for r in old["results"])
+    a, b = ({**d, "objects": {h: {k: v for k, v in o.items() if k != "how"} if isinstance(o, dict) else o for h, o in d.get("objects", {}).items()}} for d in (rename(old["dump"] or {}), rename(new["dump"] or {})))
+    if failed and not b.get("objects") and not b.get("header"): return out
+    return out + compare(a, b, "drawing")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("action", choices=["cpp", "check", "steady", "list"])
+    ap.add_argument("--family", action="append", default=[])
+    ap.add_argument("--op", action="append", default=[], help="regular expression of an operation id")
+    ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--show", type=int, default=6)
+    ap.add_argument("--again", action="store_true")
+    a = ap.parse_args()
+    todo = cases(a.family, a.op)
+    began = time.perf_counter()
+    pool = ThreadPoolExecutor(a.jobs)
+    if a.action == "list":
+        for c in todo: print(c["id"], json.dumps(c["steps"], ensure_ascii=False)[:200])
+        return 0
+    old = list(pool.map(lambda c: baseline(c, a.again), todo))
+    if a.action == "cpp":
+        for c, r in zip(todo, old):
+            s = r["results"][-1] or {}
+            print(f"{c['id']}\t{r['exit']}\t{'CRASH' if r['crash'] else ''}\t{s.get('status')}\t{s.get('error_code', '')}\t{len((r['dump'] or {}).get('objects', {}))}\t{r['seconds']}")
+        print(f"{len(todo)} cases {time.perf_counter() - began:.0f} s", file=sys.stderr)
+        return 0
+    new = list(pool.map(lambda c: run("cpp" if a.action == "steady" else "cs", c), todo))
+    os.makedirs(os.path.join(OUT, a.action), exist_ok=True)
+    bad, explained = 0, 0
+    for c, x, y in zip(todo, old, new):
+        found = differences(x, y)
+        d = [f for f in found if not any(re.fullmatch(k["at"], f[0]) for k in c["differs"])]
+        explained += len(found) > 0 and not d
+        json.dump({"answer": y, "differences": d}, open(os.path.join(OUT, a.action, c["id"] + ".answer.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        bad += bool(d)
+        if d:
+            print(f"DIFF {c['id']} ({len(d)})")
+            for at, p, q in d[:a.show]: print(f"   {at}\n     cpp {json.dumps(p, ensure_ascii=False)[:260]}\n     cs  {json.dumps(q, ensure_ascii=False)[:260]}")
+    print(f"same {len(todo) - bad - explained}  explained {explained}  different {bad}  of {len(todo)}  {time.perf_counter() - began:.0f} s")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
