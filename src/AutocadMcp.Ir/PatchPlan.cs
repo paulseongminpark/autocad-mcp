@@ -20,7 +20,7 @@ public sealed class PatchPlan
     public string FailedGuards => string.Join(", ", guards.Where(g => !g.Ok).Select(g => g.Name));
     public bool GuardsOk => guards.All(g => g.Ok);
 
-    public JsonArray Guards => [.. guards.Select(g => new JsonObject { ["ok"] = g.Ok, ["guard"] = g.Name, ["message"] = g.Message })];
+    public JsonArray Guards => new([.. guards.Select(g => new JsonObject { ["ok"] = g.Ok, ["guard"] = g.Name, ["message"] = g.Message })]);
 
     public JsonObject Report() => new()
     {

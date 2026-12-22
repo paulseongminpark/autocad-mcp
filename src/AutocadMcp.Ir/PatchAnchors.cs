@@ -30,7 +30,7 @@ public static class PatchAnchors
             throw new ArgumentException($"anchor payload is {payload.Length} UTF-8 bytes, exceeds the {Limit}-byte size guard (an entity's xdata budget is shared by all applications: keep anchor bodies small)");
         var pieces = Convert.ToBase64String(payload).Chunk(Piece).Select(c => new string(c)).ToArray();
         string[] values = [$"ANCHOR1|n={pieces.Length}|len={payload.Length}|sha256={Digest.Of(payload)}", .. pieces];
-        return [.. values.Select(v => new JsonObject { ["code"] = 1000, ["value"] = v })];
+        return new([.. values.Select(v => new JsonObject { ["code"] = 1000, ["value"] = v })]);
     }
 
     static JsonObject Write(string handle, string app, JsonArray values) =>
