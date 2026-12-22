@@ -4032,6 +4032,12 @@
      "handle": "11935"
     }
    }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.error_code",
+    "why": "잠긴 레이어의 객체는 어느 연산에서나 OnLockedLayer로 답한다"
+   }
   ]
  },
  {
