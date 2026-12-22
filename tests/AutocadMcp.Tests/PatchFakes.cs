@@ -125,7 +125,7 @@ sealed class PatchBench
             Json.Save(diff, to);
             return diff["summary"];
         },
-        (_, _, _, _) => new() { ["status"] = "pass" });
+        (_, _, _, _, _) => new() { ["status"] = "pass" });
 
     public PatchBench(params string[] handles) =>
         File.WriteAllText(Drawing, new JsonObject

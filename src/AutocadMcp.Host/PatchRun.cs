@@ -172,7 +172,7 @@ public sealed class PatchRun
             step = "validate";
             journal.Original = Original();
             journal.Save(null);
-            var report = parts.Check(folder.Root, folder.Ir("post"), folder.Diff, folder.Patch);
+            var report = parts.Check(services.Home, folder.Root, folder.Ir("post"), folder.Diff, folder.Patch);
             Json.Save(report, folder.Report);
             journal["validation_status"] = report["status"];
             journal.Keep("validation_report", folder.Report);

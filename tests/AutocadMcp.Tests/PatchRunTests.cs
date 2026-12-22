@@ -210,7 +210,7 @@ public class PatchRunTests
         bench.Parts = new(
             (graph, drawing, original, to) => { if (where == "post" && drawing != original) throw new InvalidDataException("broken"); parts.Build(graph, drawing, original, to); },
             (before, after, to) => where == "diff" ? throw new InvalidDataException("broken") : parts.Compare(before, after, to),
-            (run, after, diff, patch) => where == "check" ? throw new InvalidDataException("broken") : parts.Check(run, after, diff, patch));
+            (home, run, after, diff, patch) => where == "check" ? throw new InvalidDataException("broken") : parts.Check(home, run, after, diff, patch));
         var result = await bench.Apply(Make(Line));
         Assert.Equal(("partial", reason), (Status(result), (string?)result["reason"]));
         Assert.Single(bench.Entities());
@@ -224,7 +224,7 @@ public class PatchRunTests
     {
         var bench = new PatchBench();
         JsonNode? seen = null;
-        bench.Parts = bench.Parts with { Check = (run, _, _, _) => { seen = Json.ReadObject(Path.Combine(run, "journal.json"))["original"]; return new() { ["status"] = "fail" }; } };
+        bench.Parts = bench.Parts with { Check = (_, run, _, _, _) => { seen = Json.ReadObject(Path.Combine(run, "journal.json"))["original"]; return new() { ["status"] = "fail" }; } };
         var result = await bench.Apply(Make(Line));
         Assert.Equal(PatchFolder.Hash(bench.Drawing), (string?)seen!["sha256_before"]);
         Assert.Equal((string?)seen["sha256_before"], (string?)seen["sha256_after"]);
