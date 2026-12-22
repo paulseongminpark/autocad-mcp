@@ -29,8 +29,19 @@ import sys
 from datetime import datetime, timezone
 
 
+_answers = None
+
+
+def keep_stdout_for_the_answer():
+    global _answers
+    _answers = os.fdopen(os.dup(1), "w")
+    sink = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(sink, 1)
+    os.dup2(sink, 2)
+
+
 def emit(payload, code=0):
-    print(json.dumps(payload, indent=1, default=str))
+    print(json.dumps(payload, indent=1, default=str), file=_answers, flush=True)
     sys.exit(code)
 
 
@@ -326,6 +337,8 @@ def r_mesh_analysis(args):
     except Exception as e:
         unavailable(route, "trimesh", type(e).__name__)
     m = trimesh.load(args.input, force="mesh")
+    if m.is_empty:
+        raise ValueError("trimesh read no faces")
     emit({"route": route, "status": "ok", "input": args.input,
           "vertices": int(len(m.vertices)), "faces": int(len(m.faces)),
           "is_watertight": bool(m.is_watertight),
@@ -356,6 +369,8 @@ def r_pointcloud_route(args):
             unavailable(route, "open3d", type(e).__name__)
         pcd = o3d.io.read_point_cloud(args.input)
         n = len(pcd.points)
+        if n == 0:
+            raise ValueError("open3d read no points")
         bb = pcd.get_axis_aligned_bounding_box()
         emit({"route": route, "status": "ok", "input": args.input,
               "reader": "open3d", "point_count": int(n),
@@ -512,7 +527,12 @@ def main():
               "error": "route_not_python_runnable",
               "detail": "dwg_truth_autocad is dispatched by the PowerShell "
                         "router to accoreconsole, not run_route.py"}, 2)
-    fn(args)
+    keep_stdout_for_the_answer()
+    try:
+        fn(args)
+    except Exception as e:
+        emit({"route": args.route, "status": "error", "error": "route_failed",
+              "detail": f"{type(e).__name__}: {e}"}, 5)
 
 
 if __name__ == "__main__":
