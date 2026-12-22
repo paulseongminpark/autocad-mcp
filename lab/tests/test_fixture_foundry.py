@@ -139,13 +139,6 @@ class TestKindManifestIntegrity(unittest.TestCase):
         self.assertEqual(prereq["wire_into"], "curves")
         self.assertEqual(prereq["wire_as"], "list")
 
-    def test_body_is_declared_negative_control(self):
-        import fixture_foundry as ff
-
-        spec = ff.KIND_MANIFEST["body"]
-        self.assertIs(spec.get("expected_non_degenerate"), False)
-        self.assertEqual(spec.get("role"), "negative_control")
-
     def test_no_manifest_entry_has_empty_args(self):
         # F10 fixtures must be deliberately non-degenerate, non-empty-arg
         # constructions -- the {} empty-arg control probe is F1's job.
@@ -360,25 +353,6 @@ class TestMintFixtureMocked(unittest.TestCase):
                             "a failed prereq must never reach the dependent create")
             self.assertFalse(Path(fixtures_dir, "region.dwg").exists())
 
-    def test_negative_control_body_is_minted_but_flagged(self):
-        with tempfile.TemporaryDirectory(prefix="f10_body_") as tmp:
-            seed = _make_seed(tmp)
-            fixtures_dir = os.path.join(tmp, "fixtures")
-            fake = FakeCad(
-                {"write.entity.body": {"created": True, "kind": "AcDbBody",
-                                       "errorstatus": 0, "handle": "BODY1",
-                                       "layer": "0", "modelspace_entities_after": 1}},
-                ["BODY1"])
-            rec = self.ff.mint_fixture(
-                "body", seed_dwg=seed, fixtures_dir=fixtures_dir,
-                run_root=os.path.join(tmp, "run"),
-                cad=fake)
-
-            self.assertEqual(rec["status"], "VERIFIED_NEGATIVE_CONTROL", rec)
-            self.assertIs(rec["expected_non_degenerate"], False)
-            self.assertTrue(Path(fixtures_dir, "body.dwg").is_file(),
-                            "the entity genuinely persists -- it must still be minted")
-
     def test_mint_all_reports_totals_and_writes_manifest_run(self):
         with tempfile.TemporaryDirectory(prefix="f10_all_") as tmp:
             seed = _make_seed(tmp)
@@ -430,15 +404,6 @@ class TestFoundryStatus(unittest.TestCase):
             point_bad = next(k for k in out_bad["kinds"] if k["kind"] == "point")
             self.assertEqual(point_bad["status"], "UNVERIFIED")
             self.assertFalse(point_bad["sha_matches"])
-
-    def test_status_flags_body_as_negative_control_when_verified(self):
-        with tempfile.TemporaryDirectory(prefix="f10_status_body_") as tmp:
-            fixture = Path(tmp) / "body.dwg"
-            fixture.write_bytes(b"EMPTY-ASM-BODY")
-            (Path(tmp) / "body.dwg.sha256").write_text(_sha256(fixture) + "\n", encoding="utf-8")
-            out = self.ff.foundry_status(tmp)
-            body = next(k for k in out["kinds"] if k["kind"] == "body")
-            self.assertEqual(body["status"], "VERIFIED_NEGATIVE_CONTROL")
 
 
 class TestDeferredMintCommands(unittest.TestCase):

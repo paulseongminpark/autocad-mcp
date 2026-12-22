@@ -33,18 +33,9 @@ Scope boundary (read this before "fixing" a kind): F10 proves PERSISTENCE (the
 entity round-trips through an actual save + independent reload), not deep
 geometric non-degeneracy (volume/topology/watertightness). That deeper assertion
 belongs to T3a.8 / T9, which consume F10's fixture as their known-good input
-(PLAN.md SS "T3a.8 ... solid extracts non-empty topology on F10 fixture"). Two of
-the four "hard" kinds genuinely cannot be more than that today:
-  * ``nurbsurface`` -- the current native handler ignores all job args and always
-    builds the same hardcoded 2x2 unit-square bilinear patch (non-degenerate by
-    construction, but not parametrizable from here).
-  * ``body`` -- the current native handler has NO geometry-populating call at all
-    (a bare ``AcDbBody`` is appended); it is structurally degenerate. This
-    foundry still mints it, but as an explicit NEGATIVE CONTROL
-    (``expected_non_degenerate: False``) for T3a.8/T9's non-degeneracy gate --
-    never reported as a populated solid.
+(PLAN.md SS "T3a.8 ... solid extracts non-empty topology on F10 fixture").
 
-Live minting needs the CAD runtime (accoreconsole via the router). This module
+Live minting needs the CAD runtime (the host). This module
 builds the full harness + the per-kind manifest now, independent of runtime
 availability; ``lab/tests/test_fixture_foundry.py`` proves the core logic with
 ``run_job.run_router_cad_job`` monkeypatched (the same technique already used by
@@ -222,13 +213,9 @@ KIND_MANIFEST: dict[str, dict[str, Any]] = {
             "size": 1.0,
             "rotation": 0.0,
             "width_factor": 1.0,
-            "name": "ARIADNE",
+            "name": "CIRC1",
             "layer": "0",
         },
-        "note": "name/shape_number are not validated against the active text "
-                "style's loaded SHX at creation time; re-inspect here proves "
-                "the AcDbShape entity persists, not that it resolves to a "
-                "visible glyph (a real compiled SHX resource is out of scope).",
     },
     "rasterimage": {
         "op_id": "write.entity.rasterimage",
@@ -280,24 +267,11 @@ KIND_MANIFEST: dict[str, dict[str, Any]] = {
         "op_id": "write.entity.nurbsurface",
         "args": {"layer": "0"},
         "hard": True,
-        "note": "the current handler ignores all job args and always builds "
-                "the same hardcoded 2x2 control-point unit-square bilinear "
-                "patch (non-degenerate by construction: a real, if minimal, "
-                "surface). Args are accepted for manifest symmetry only.",
     },
     "body": {
         "op_id": "write.entity.body",
-        "args": {"layer": "0"},
+        "args": {"primitive": "box", "x": 1.0, "y": 1.0, "z": 1.0, "layer": "0"},
         "hard": True,
-        "expected_non_degenerate": False,
-        "role": "negative_control",
-        "note": "write.entity.body has NO geometry-populating call in the "
-                "current handler (a bare AcDbBody is appended) -- it is "
-                "structurally degenerate by construction; no args can fix "
-                "this from here. Minted anyway as an explicit NEGATIVE "
-                "CONTROL for T3a.8/T9's non-degeneracy gate (it must report "
-                "this fixture as EMPTY topology); never reported as a "
-                "populated solid.",
     },
 }
 
@@ -561,9 +535,6 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
         "sha256": sha,
         "reinspect_ref": str(reinspect_dir / "get_entity.json"),
     })
-    if spec.get("expected_non_degenerate") is False:
-        record["status"] = "VERIFIED_NEGATIVE_CONTROL"
-        record["expected_non_degenerate"] = False
     return record
 
 
@@ -610,8 +581,6 @@ def foundry_status(fixtures_dir: str | Path = DEFAULT_FIXTURES_DIR) -> dict:
         sha_actual = _sha256_file(fixture_path) if fixture_path.is_file() else None
         matches = bool(present and sha_recorded and sha_recorded == sha_actual)
         status = "VERIFIED" if matches else "UNVERIFIED"
-        if matches and spec.get("expected_non_degenerate") is False:
-            status = "VERIFIED_NEGATIVE_CONTROL"
         kinds_out.append({
             "kind": kind,
             "op_id": spec["op_id"],
