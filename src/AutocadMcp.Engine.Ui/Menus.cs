@@ -122,10 +122,12 @@ static unsafe class Menus
         return new string(text, 0, GetMenuStringW(menu, (uint)position, text, 256, ByPosition));
     }
 
-    static string[] Titles(nint menu) => [.. Enumerable.Range(0, GetMenuItemCount(menu)).Select(i => Title(menu, i))];
+    static IEnumerable<int> Places(nint menu) => Enumerable.Range(0, Math.Max(0, GetMenuItemCount(menu)));
 
-    static nint Named(nint bar, string title) => Enumerable.Range(0, GetMenuItemCount(bar)).Where(i => Plain(Title(bar, i)) == Plain(title)).Select(i => GetSubMenu(bar, i)).FirstOrDefault(m => m != 0) is not 0 and var menu ? menu
-        : throw new OpError("NOT_FOUND", $"no menu is titled '{title}'; there are {string.Join(", ", Titles(bar))}");
+    static string[] Titles(nint menu) => [.. Places(menu).Select(i => Title(menu, i))];
+
+    static nint Named(nint bar, string title) => Places(bar).Where(i => Plain(Title(bar, i)) == Plain(title)).Select(i => GetSubMenu(bar, i)).FirstOrDefault(m => m != 0) is not 0 and var menu ? menu
+        : throw new OpError("NOT_FOUND", $"no menu is titled '{title}'; there are {string.Join(", ", Titles(bar).Where(t => t.Length > 0))}");
 
     static string Plain(string title) => Regex.Replace(title, @"\(&?\w\)$|&", "").Trim();
 
@@ -135,5 +137,5 @@ static unsafe class Menus
         for (var id = FirstId; ; id++) if (!used.Contains(id)) return id;
     }
 
-    static IEnumerable<uint> Ids(nint menu) => Enumerable.Range(0, GetMenuItemCount(menu)).SelectMany(i => GetSubMenu(menu, i) is not 0 and var sub ? Ids(sub) : [GetMenuItemID(menu, i)]);
+    static IEnumerable<uint> Ids(nint menu) => Places(menu).SelectMany(i => GetSubMenu(menu, i) is not 0 and var sub ? Ids(sub) : [GetMenuItemID(menu, i)]);
 }

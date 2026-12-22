@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,7 +22,16 @@ static class Palettes
 
     sealed record Panel(string Name, string Text, Choice[] Buttons);
 
-    sealed record Board(PaletteSet Set, List<Panel> Panels);
+    sealed record Board(PaletteSet Set, List<Panel> Panels)
+    {
+        public DockSides Allowed { get; set; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Edges { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll")] static extern nint GetAncestor(nint window, int which);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(nint window, out Edges edges);
 
     static readonly PaletteSetStyles[] Switches = [PaletteSetStyles.ShowCloseButton, PaletteSetStyles.ShowAutoHideButton, PaletteSetStyles.ShowPropertiesMenu, PaletteSetStyles.Snappable, PaletteSetStyles.NameEditable];
     static readonly string[] Usual = ["show_close_button", "show_auto_hide_button", "show_properties_menu", "snappable"];
@@ -66,8 +76,8 @@ static class Palettes
         [Description("sides it may dock at: left, top, right, bottom")] string[]? allowed = null)
     {
         var board = Boards[set];
-        if (allowed is not null) board.Set.DockEnabled = Allowed(allowed);
-        if (side is not null) Place(board.Set, side);
+        if (allowed is not null) board.Set.DockEnabled = board.Allowed = Allowed(allowed);
+        if (side is not null) Place(board, Pick.One<DockSides>("side", side));
         return Show(board);
     }
 
@@ -80,11 +90,16 @@ static class Palettes
         var before = Show(board);
         var window = board.Set;
         if (opacity is < 10 or > 100) throw new OpError("INVALID_ARGUMENT", "opacity must be from 10 to 100");
-        if (style is not null) window.Style = Switched(window.Style, style);
-        if (titleBar is not null) window.TitleBarLocation = Pick.One<PaletteSetTitleBarLocation>("title_bar", titleBar);
+        var look = style is null ? window.Style : Switched(window.Style, style);
+        var bar = titleBar is null ? window.TitleBarLocation : Pick.One<PaletteSetTitleBarLocation>("title_bar", titleBar);
+        if ((autoRollUp is true || rolledUp is true) && !look.HasFlag(PaletteSetStyles.ShowAutoHideButton))
+            throw new OpError("INVALID_ARGUMENT", "a palette set rolls up only with show_auto_hide_button in its style");
+        if (rolledUp is true && window.Dock != DockSides.None) throw new OpError("INVALID_ARGUMENT", "a docked palette set does not roll up; let it float first");
+        if (style is not null) window.Style = look;
+        if (titleBar is not null) window.TitleBarLocation = bar;
         if (title is not null) window.Name = title;
         if (opacity is { } o) window.Opacity = o;
-        if (autoRollUp is { } a) window.AutoRollUp = a;
+        if (autoRollUp is { } a) RollAlone(window, a);
         if (rolledUp is { } r) window.RolledUp = r;
         if (visible is { } v) window.Visible = v;
         return new { before, after = Show(board) };
@@ -94,11 +109,15 @@ static class Palettes
     static object Persist(Job job, string path, [Description("name of the palette set to save")] string set = "", [Description("true opens the palette set that the file describes")] bool restore = false)
     {
         if (restore) return Open(JsonSerializer.Deserialize<Layout>(File.ReadAllBytes(Pick.OldFile(path)), Wire.Options) ?? throw new OpError("INVALID_ARGUMENT", $"{path} holds no palette set"));
+        var file = Pick.NewFile(path);
         var board = Boards[set];
         var window = board.Set;
-        var layout = new Layout(set, [.. board.Panels.Select(p => new Page(p.Name, p.Text, [.. p.Buttons.Select(b => b.Text)]))], Pick.Name(window.Dock), Sided(window.DockEnabled),
-            window.Location.X, window.Location.Y, window.Size.Width, window.Size.Height, window.Opacity, window.AutoRollUp, window.RolledUp, Pick.Name(window.TitleBarLocation), Named(window.Style), window.Visible);
-        var file = Pick.NewFile(path);
+        var rolled = window.RolledUp;
+        if (rolled) window.RolledUp = false;
+        var place = Place(window);
+        if (rolled) window.RolledUp = true;
+        var layout = new Layout(set, [.. board.Panels.Select(p => new Page(p.Name, p.Text, [.. p.Buttons.Select(b => b.Text)]))], Side(window), Sided(board.Allowed),
+            place.X, place.Y, place.Width, place.Height, window.Opacity, window.AutoRollUp, rolled, Pick.Name(window.TitleBarLocation), Named(window.Style), window.Visible);
         File.WriteAllBytes(file, JsonSerializer.SerializeToUtf8Bytes(layout, Wire.Options));
         return new { path = file, layout };
     }
@@ -112,14 +131,14 @@ static class Palettes
         var board = Boards.Add(layout.Name, () => new(new PaletteSet(layout.Name) { Style = style }, []));
         foreach (var page in layout.Panels ?? []) Add(board, page);
         var window = board.Set;
-        window.DockEnabled = allowed | side;
+        window.DockEnabled = board.Allowed = allowed;
         window.Visible = true;
-        window.Dock = side;
+        Place(board, side);
         if (side == DockSides.None) window.Location = new(layout.X, layout.Y);
         window.Size = new Size(layout.Width, layout.Height);
         window.TitleBarLocation = bar;
         window.Opacity = layout.Opacity;
-        window.AutoRollUp = layout.AutoRollUp;
+        RollAlone(window, layout.AutoRollUp);
         if (layout.RolledUp) window.RolledUp = true;
         window.Visible = layout.Visible;
         return Show(board);
@@ -148,18 +167,37 @@ static class Palettes
         board.Panels.Add(panel);
     }
 
-    static object Show(Board board) => new
+    static object Show(Board board)
     {
-        name = Boards.All.First(b => b.Value == board).Key, title = board.Set.Name, visible = board.Set.Visible, dock = Pick.Name(board.Set.Dock), dock_sides = Sided(board.Set.DockEnabled),
-        x = board.Set.Location.X, y = board.Set.Location.Y, width = board.Set.Size.Width, height = board.Set.Size.Height, opacity = board.Set.Opacity,
-        auto_roll_up = board.Set.AutoRollUp, rolled_up = board.Set.RolledUp, title_bar = Pick.Name(board.Set.TitleBarLocation), style = Named(board.Set.Style), panels = board.Panels
-    };
+        var window = board.Set;
+        var place = Place(window);
+        return new
+        {
+            name = Boards.All.First(b => b.Value == board).Key, title = window.Name, visible = window.Visible, dock = Side(window), dock_sides = Sided(board.Allowed),
+            x = place.X, y = place.Y, width = place.Width, height = place.Height, opacity = window.Opacity,
+            auto_roll_up = window.AutoRollUp, rolled_up = window.RolledUp, title_bar = Pick.Name(window.TitleBarLocation), style = Named(window.Style), panels = board.Panels
+        };
+    }
 
-    static void Place(PaletteSet window, string side)
+    static void Place(Board board, DockSides side)
     {
-        var place = Pick.One<DockSides>("side", side);
-        window.DockEnabled |= place;
-        window.Dock = place;
+        board.Set.DockEnabled = board.Allowed |= side;
+        board.Set.Dock = side;
+    }
+
+    static Rectangle Place(PaletteSet window)
+    {
+        GetWindowRect(window.Dock == DockSides.None ? GetAncestor(window.Handle, 2) : window.Handle, out var edges);
+        return Rectangle.FromLTRB(edges.Left, edges.Top, edges.Right, edges.Bottom);
+    }
+
+    static string Side(PaletteSet window) => window.Dock == DockSides.None ? "none" : Pick.Name(window.DockEnabled);
+
+    static void RollAlone(PaletteSet window, bool on)
+    {
+        if (window.AutoRollUp == on) return;
+        try { window.AutoRollUp = on; }
+        catch (InvalidOperationException) when (window.AutoRollUp == on) { }
     }
 
     static DockSides Allowed(string[] sides) => sides.Aggregate(DockSides.None, (all, side) => all | Pick.One<DockSides>("sides", side));
@@ -169,5 +207,5 @@ static class Palettes
     static PaletteSetStyles Switched(PaletteSetStyles now, string[] on) =>
         on.Select(o => Pick.One<PaletteSetStyles>("style", o)).Aggregate(Switches.Aggregate(now, (all, s) => all & ~s), (all, s) => all | s);
 
-    static string[] Named(PaletteSetStyles style) => [.. Switches.Where(s => style.HasFlag(s)).Select(s => JsonNamingPolicy.SnakeCaseLower.ConvertName(s.ToString()))];
+    static string[] Named(PaletteSetStyles style) => [.. Switches.Where(s => style.HasFlag(s)).Select(Pick.Name)];
 }
