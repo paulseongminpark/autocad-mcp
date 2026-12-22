@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -155,10 +154,9 @@ public static class Reading
 
     public static JsonObject Producer(Maker? by)
     {
-        var version = typeof(Reading).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+');
         return new()
         {
-            ["code"] = new JsonObject { ["repo"] = "autocad-mcp", ["version"] = version[0], ["commit"] = version.ElementAtOrDefault(1) },
+            ["code"] = new JsonObject { ["repo"] = "autocad-mcp", ["version"] = Home.Version, ["commit"] = Home.Commit },
             ["engine"] = by is null ? null : new JsonObject { ["path"] = by.Autocad, ["file_version"] = by.AutocadVersion },
             ["native_modules"] = by is null ? [] : new JsonObject { [by.Engine] = by.EngineSha256 },
             ["operation"] = Operation,

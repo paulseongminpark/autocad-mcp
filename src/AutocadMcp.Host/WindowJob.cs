@@ -28,22 +28,25 @@ public sealed class WindowJob(Home home, RouterArguments asked, Func<IWindow?> a
             Json.Save(job.Request, request);
             File.Delete(result);
             var engine = new WindowEngine(home, window);
-            string? code = null, why = null;
+            string? code = null, why = null, old = null;
             try
             {
                 if (edits) await engine.Edit(request, result, Limit, stop);
                 else NativeResult.Write(result, await engine.Read(new Step(job.Id, job.Request), Limit, stop));
                 var told = Json.ReadObject(result);
+                if ((string?)told["build"] is var build && build != Home.Build) old = $"this window still runs the engine of {build ?? "an earlier version"}; restart AutoCAD to use {Home.Build}";
                 if ((string?)told["status"] != "ok") (code, why) = ((string?)told["error_code"] ?? "ERROR", (string?)told["error"]);
             }
             catch (EngineFailure e) when (e.Code == "SENDCOMMAND_FAILED") { return Refuse(e.Code, -14, e.Message, ("active_document", active)); }
+            catch (EngineFailure e) when (e.Code == Engines.NoneFits) { return Refuse(e.Code, -16, e.Message, ("active_document", active)); }
             catch (EngineFailure e) { (code, why) = (e.Code, e.Message); }
 
             var written = File.Exists(result);
             (string, JsonNode?)[] rest =
             [
                 ("mode", "full_autocad_native_job"), ("host", "full_autocad_com_active_document"), ("active_document", active),
-                ("job", request), ("result_json", written ? result : null), ("result", JobAnswer.Short(result))
+                ("job", request), ("result_json", written ? result : null), ("result", JobAnswer.Short(result)),
+                .. old is null ? [] : new (string, JsonNode?)[] { ("restart_autocad", old) }
             ];
             return code is null ? answer.Tell("ok", 0, true, rest) : answer.Tell("native_cad_job_pending_or_failed", 1, true, [.. rest, ("error_code", code), ("detail", why)]);
         }

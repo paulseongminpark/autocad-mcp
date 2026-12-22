@@ -81,6 +81,7 @@ public sealed class RouterConsoleTests
         var read = await Run("-HostMode", "full_autocad", "-Operation", "inspect.layers", "-InputPath", drawing);
         Assert.True((string)read["status"]! == "ok", read.ToJsonString() + log);
         Assert.Equal(("full_autocad_native_job", "inspect.layers", "native_objectarx"), ((string)read["mode"]!, (string)read["result"]!["operation"]!, (string)read["result"]!["engine"]!));
+        Assert.Equal((Home.Build, false), ((string)read["result"]!["build"]!, read.ContainsKey("restart_autocad")));
 
         var saved = Path.Combine(folder, "after.dwg");
         window = new FakeWindow { Version = services.Home.Autocad.At.Release.ToString(), Drawing = drawing, Does = Play(commands => $"{commands}(command \"_.SAVEAS\" \"\" \"{saved.Replace('\\', '/')}\")\n") };

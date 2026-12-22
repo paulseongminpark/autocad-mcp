@@ -19,7 +19,9 @@ public sealed class WindowEngine(Home home, IWindow window)
             using var line = await Reach(sending, clock.Token);
             var answer = await line.Ask(new Order(null, [step]) { AsDocument = true }, clock.Token);
             await Task.WhenAny(sending, Task.Delay(Goodbye, stop));
-            return answer.Body["steps"]?[0]?.DeepClone().AsObject() ?? answer.Body;
+            if (answer.Body["steps"]?[0]?.DeepClone().AsObject() is not { } told) return answer.Body;
+            told["build"] = answer.Body["build"]?.DeepClone();
+            return told;
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested) { throw Silent(limit); }
         catch (IOException e) { throw new EngineFailure("PUMP_ENDED", e.Message); }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
@@ -90,6 +91,30 @@ public sealed class WindowTests
         var idle = Operating.Seen(window);
         Assert.Equal((true, @"C:\open\열린 도면.dwg"), ((bool)idle["idle"]!, (string?)idle["active_document"]));
         Assert.False(idle.ContainsKey("reason"));
+    }
+
+    [Fact]
+    public async Task A_window_no_engine_is_built_for_is_left_alone()
+    {
+        var (code, told) = await Run("-Operation", "live.selection");
+        Assert.Equal((-16, "NO_ENGINE_FOR_AUTOCAD", false), (code, (string)told["status"]!, (bool)told["executed"]!));
+        Assert.Empty(window.Sent);
+    }
+
+    [Theory]
+    [InlineData(null, "an earlier version")]
+    [InlineData("1.9.0+abc", "1.9.0+abc")]
+    [InlineData("", null)]
+    public async Task An_engine_from_before_an_update_is_told(string? build, string? named)
+    {
+        Directory.CreateDirectory(Path.Combine(bench.Folder, "home", "prebuilt", "2027"));
+        bench.Write(@"home\prebuilt\2027\AutocadMcp.Engine.dll", "engine");
+        window.Does = commands => File.WriteAllText(Slot(commands), new JsonObject { ["build"] = build == "" ? Home.Build : build, ["status"] = "ok" }.ToJsonString());
+        var (code, told) = await Run("-HostMode", "full_autocad", "-Operation", "write.line", "-WriteMode", "live_edit");
+        Assert.True((code, (string)told["status"]!) == (0, "ok"), told.ToJsonString());
+        Assert.Equal(named is null ? null : $"this window still runs the engine of {named}; restart AutoCAD to use {Home.Build}", (string?)told["restart_autocad"]);
+
+        static string Slot(string commands) => Regex.Match(commands, "AUTOCAD_MCP_JOB_OUT \"([^\"]+)\"").Groups[1].Value;
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
 
@@ -27,7 +26,7 @@ public static class Status
             ["schema"] = Names.Of($"cadctl.status.v{version}"),
             ["status"] = "ok",
             ["version"] = Server.Version,
-            ["build_commit"] = Built(),
+            ["build_commit"] = Home.Commit,
             ["router_home"] = home.Root
         };
         return version == 1 ? Flat(report, home) : Projected(report, home, Anchor(Checkout.Revision(home.Root), expected, await Checkout.Changed(home.Root, call.Stop)));
@@ -120,7 +119,4 @@ public static class Status
         catch (EngineFailure e) { autocad = new JsonObject { ["found"] = false, ["reason"] = e.Message }; }
         return (autocad, new JsonObject { ["present"] = engine is not null, ["year"] = engine?.Year, ["version"] = engine?.Version });
     }
-
-    static string? Built() =>
-        typeof(Status).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+') is [_, var commit] ? commit : null;
 }

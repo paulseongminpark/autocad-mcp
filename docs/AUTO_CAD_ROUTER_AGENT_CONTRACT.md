@@ -73,9 +73,12 @@ autocad-mcp router -Action run -Intent active_document -InputPath D:\work\a.dwg 
 | `ACTIVE_DOCUMENT_MISMATCH` | another drawing is in front |
 | `FULL_AUTOCAD_BUSY_BEFORE_SEND` | a command is running; finish or cancel it |
 | `WRITE_MODE_UNSUPPORTED` | a writing operation needs `-WriteMode live_edit` here |
+| `NO_ENGINE_FOR_AUTOCAD` | there is no engine for the AutoCAD version of this window |
 | `command_sent_async` | a script was sent. AutoCAD runs it on its own, and the router does not know how it ends |
 
 A changed drawing is not saved; that is left to the person at the window.
+
+A window keeps the engine it loaded first until AutoCAD is closed. After an update the answer therefore has `restart_autocad`, which names the engine that is still running.
 
 ## Many operations at once
 

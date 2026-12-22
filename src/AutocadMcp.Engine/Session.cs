@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -19,6 +20,7 @@ public static class Session
 {
     const long Enough = 2L << 30;
     const string ResultSchema = "autocad_mcp.autocad_native_job_result.v1", Native = "native_objectarx";
+    static readonly string Build = typeof(Session).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
     public static bool Single(string input, string output, Database db) => Filed(output, db, () =>
     {
@@ -86,6 +88,7 @@ public static class Session
         {
             using var w = Wire.Writer(to);
             w.WriteStartObject();
+            w.WriteString("build", Build);
             var failure = content(w);
             w.WriteEndObject();
             return failure;
