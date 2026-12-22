@@ -155,6 +155,7 @@ public static class Session
     static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail)
     {
         w.WriteString("operation", step.Operation);
+        using var asserted = new Asserted();
         byte[]? result = null;
         try
         {
@@ -168,6 +169,7 @@ public static class Session
                 tr.Commit();
             }
             followers?.Update();
+            asserted.Tell(w);
             w.WriteString("status", "ok");
             return null;
         }
@@ -175,6 +177,7 @@ public static class Session
         catch (System.Exception e)
         {
             result = Result(w, (e as OpError)?.Result);
+            asserted.Tell(w);
             return Fault(w, e);
         }
         finally { trail.Add(step.Answer is null ? result : null); }
