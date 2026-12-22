@@ -291,42 +291,156 @@ static std::wstring readJobPathSetting(const wchar_t* key)
             return mailboxValue;
     }
 
-    wchar_t acadEnv[4096] = {};
-    if (acedGetEnv(key, acadEnv, _countof(acadEnv)) == RTNORM &&
-        acadEnv[0] != L'\0') {
-        return std::wstring(acadEnv);
+    std::wstring lispValue;
+    resbuf* symbol = nullptr;
+    if (acedGetSym(key, &symbol) == RTNORM && symbol != nullptr) {
+        if (symbol->restype == RTSTR && symbol->resval.rstring != nullptr)
+            lispValue = symbol->resval.rstring;
+        acutRelRb(symbol);
     }
+    if (!lispValue.empty())
+        return lispValue;
 
     const wchar_t* processEnv = _wgetenv(key);
     if (processEnv != nullptr && processEnv[0] != L'\0')
         return std::wstring(processEnv);
 
+    wchar_t acadEnv[4096] = {};
+    if (acedGetEnv(key, acadEnv, _countof(acadEnv)) == RTNORM)
+        return std::wstring(acadEnv);
     return std::wstring();
+}
+
+static std::vector<std::string> gJobArgumentFaults;
+
+static void jobArgumentFault(const char* key, const char* expected)
+{
+    const std::string fault = std::string(key) + ": " + expected;
+    for (const std::string& seen : gJobArgumentFaults)
+        if (seen == fault) return;
+    gJobArgumentFaults.push_back(fault);
+}
+
+static size_t jsonSkipSpace(const std::string& j, size_t i)
+{
+    while (i < j.size() && (j[i] == ' ' || j[i] == '\t' || j[i] == '\r' || j[i] == '\n')) ++i;
+    return i;
+}
+
+static size_t jsonStringEnd(const std::string& j, size_t open)
+{
+    for (size_t i = open + 1; i < j.size(); ++i) {
+        if (j[i] == '\\') { ++i; continue; }
+        if (j[i] == '"') return i;
+    }
+    return std::string::npos;
+}
+
+static size_t jsonValueEnd(const std::string& j, size_t start)
+{
+    int depth = 0;
+    for (size_t i = start; i < j.size(); ++i) {
+        const char c = j[i];
+        if (c == '"') {
+            i = jsonStringEnd(j, i);
+            if (i == std::string::npos) return i;
+            if (depth == 0) return i + 1;
+        }
+        else if (c == '{' || c == '[') ++depth;
+        else if (c == '}' || c == ']') {
+            if (depth == 0) return i;
+            if (--depth == 0) return i + 1;
+        }
+        else if (c == ',' && depth == 0) return i;
+    }
+    return j.size();
+}
+
+static size_t jsonFindValue(const std::string& j, const char* key)
+{
+    for (size_t i = 0; i < j.size(); ++i) {
+        if (j[i] != '"') continue;
+        const size_t end = jsonStringEnd(j, i);
+        if (end == std::string::npos) return end;
+        const size_t colon = jsonSkipSpace(j, end + 1);
+        if (colon < j.size() && j[colon] == ':' && j.compare(i + 1, end - i - 1, key) == 0)
+            return jsonSkipSpace(j, colon + 1);
+        i = end;
+    }
+    return std::string::npos;
+}
+
+static void appendUtf8(std::string& out, unsigned int cp)
+{
+    if (cp < 0x80) out.push_back(static_cast<char>(cp));
+    else if (cp < 0x800) {
+        out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+    else if (cp < 0x10000) {
+        out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+    else {
+        out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+}
+
+static std::string jsonUnescape(const std::string& j, size_t open, size_t close)
+{
+    std::string out;
+    out.reserve(close - open);
+    for (size_t i = open + 1; i < close; ++i) {
+        if (j[i] != '\\') { out.push_back(j[i]); continue; }
+        const char c = j[++i];
+        switch (c) {
+            case 'n': out.push_back('\n'); break;
+            case 'r': out.push_back('\r'); break;
+            case 't': out.push_back('\t'); break;
+            case 'b': out.push_back('\b'); break;
+            case 'f': out.push_back('\f'); break;
+            case 'u': {
+                unsigned int cp = static_cast<unsigned int>(strtoul(j.substr(i + 1, 4).c_str(), nullptr, 16));
+                i += 4;
+                if (cp >= 0xD800 && cp < 0xDC00 && j.compare(i + 1, 2, "\\u") == 0) {
+                    const unsigned int low = static_cast<unsigned int>(strtoul(j.substr(i + 3, 4).c_str(), nullptr, 16));
+                    cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                    i += 6;
+                }
+                appendUtf8(out, cp);
+                break;
+            }
+            default: out.push_back(c); break;
+        }
+    }
+    return out;
 }
 
 static bool jsonFindString(const std::string& j, const char* key, std::string& out)
 {
-    const std::string k = std::string("\"") + key + "\"";
-    size_t p = j.find(k);
-    if (p == std::string::npos) return false;
-    p = j.find(':', p + k.size());
-    if (p == std::string::npos) return false;
-    p = j.find('"', p);
-    if (p == std::string::npos) return false;
-    const size_t q = j.find('"', p + 1);
-    if (q == std::string::npos) return false;
-    out = j.substr(p + 1, q - p - 1);
+    const size_t v = jsonFindValue(j, key);
+    if (v == std::string::npos || j.compare(v, 4, "null") == 0) return false;
+    if (j[v] != '"') { jobArgumentFault(key, "string expected"); return false; }
+    const size_t end = jsonStringEnd(j, v);
+    if (end == std::string::npos) return false;
+    out = jsonUnescape(j, v, end);
     return true;
 }
 
 static bool jsonFindNumber(const std::string& j, const char* key, double& out)
 {
-    const std::string k = std::string("\"") + key + "\"";
-    size_t p = j.find(k);
-    if (p == std::string::npos) return false;
-    p = j.find(':', p + k.size());
-    if (p == std::string::npos) return false;
-    out = strtod(j.c_str() + p + 1, nullptr);
+    const size_t v = jsonFindValue(j, key);
+    if (v == std::string::npos || j.compare(v, 4, "null") == 0) return false;
+    if (j.compare(v, 4, "true") == 0) { out = 1.0; return true; }
+    if (j.compare(v, 5, "false") == 0) { out = 0.0; return true; }
+    char* parseEnd = nullptr;
+    const double value = strtod(j.c_str() + v, &parseEnd);
+    if (parseEnd == j.c_str() + v || !std::isfinite(value)) { jobArgumentFault(key, "number expected"); return false; }
+    out = value;
     return true;
 }
 
@@ -341,49 +455,73 @@ static double jsonFindNumberOr(const std::string& j, const char* firstKey,
     return defaultValue;
 }
 
+static bool jsonNumberTuple(const std::string& j, size_t open, std::vector<std::string>& out)
+{
+    out.clear();
+    const size_t end = jsonValueEnd(j, open);
+    if (end == std::string::npos || j[open] != '[') return false;
+    size_t i = open + 1;
+    while (true) {
+        i = jsonSkipSpace(j, i);
+        char* parseEnd = nullptr;
+        strtod(j.c_str() + i, &parseEnd);
+        const size_t stop = static_cast<size_t>(parseEnd - j.c_str());
+        if (stop == i || stop >= end) return false;
+        out.push_back(j.substr(i, stop - i));
+        i = jsonSkipSpace(j, stop);
+        if (j[i] == ']') return true;
+        if (j[i++] != ',') return false;
+    }
+}
+
+static bool jsonPointObject(const std::string& j, size_t v, std::string& out)
+{
+    if (v >= j.size()) return false;
+    if (j[v] == '{') {
+        out = j.substr(v, jsonValueEnd(j, v) - v);
+        return true;
+    }
+    std::vector<std::string> n;
+    if (!jsonNumberTuple(j, v, n) || n.size() < 2 || n.size() > 3) return false;
+    out = "{\"x\":" + n[0] + ",\"y\":" + n[1] + ",\"z\":" + (n.size() == 3 ? n[2] : "0") + "}";
+    return true;
+}
+
 static bool jsonFindObject(const std::string& j, const char* key, std::string& out)
 {
-    const std::string k = std::string("\"") + key + "\"";
-    size_t p = j.find(k);
-    if (p == std::string::npos) return false;
-    p = j.find(':', p + k.size());
-    if (p == std::string::npos) return false;
-    p = j.find('{', p);
-    if (p == std::string::npos) return false;
-
-    int depth = 0;
-    bool inString = false;
-    bool escaped = false;
-    for (size_t i = p; i < j.size(); ++i) {
-        const char c = j[i];
-        if (inString) {
-            if (escaped) {
-                escaped = false;
-            }
-            else if (c == '\\') {
-                escaped = true;
-            }
-            else if (c == '"') {
-                inString = false;
-            }
-            continue;
-        }
-        if (c == '"') {
-            inString = true;
-            continue;
-        }
-        if (c == '{') {
-            ++depth;
-        }
-        else if (c == '}') {
-            --depth;
-            if (depth == 0) {
-                out = j.substr(p, i - p + 1);
-                return true;
-            }
-        }
-    }
+    const size_t v = jsonFindValue(j, key);
+    if (v == std::string::npos || j.compare(v, 4, "null") == 0) return false;
+    if (jsonPointObject(j, v, out)) return true;
+    if (j[v] == '"') jobArgumentFault(key, "object or [x,y,z] expected");
     return false;
+}
+
+static bool jobRequirePoint(const std::string& j, const char* key, std::string& out)
+{
+    if (jsonFindObject(j, key, out)) return true;
+    jobArgumentFault(key, "point required");
+    return false;
+}
+
+static int jsonFindObjects(const std::string& j, const char* key, std::vector<std::string>& out)
+{
+    out.clear();
+    const size_t v = jsonFindValue(j, key);
+    if (v == std::string::npos || j[v] != '[') return 0;
+    const size_t end = jsonValueEnd(j, v);
+    size_t i = jsonSkipSpace(j, v + 1);
+    while (i < end && j[i] != ']') {
+        std::string point;
+        if (!jsonPointObject(j, i, point)) {
+            jobArgumentFault(key, "list of points expected");
+            out.clear();
+            return 0;
+        }
+        out.push_back(point);
+        i = jsonSkipSpace(j, jsonValueEnd(j, i));
+        if (i < end && j[i] == ',') i = jsonSkipSpace(j, i + 1);
+    }
+    return static_cast<int>(out.size());
 }
 
 // TABLES tier-2 (p9-tables2): parse an optional {"x":..,"y":..,"z":..} nested
@@ -415,21 +553,19 @@ static bool jsonFindPoint3(const std::string& job, const char* key,
 static std::vector<std::string> jsonFindStringArray(const std::string& j, const char* key)
 {
     std::vector<std::string> out;
-    const std::string k = std::string("\"") + key + "\"";
-    size_t p = j.find(k);
-    if (p == std::string::npos) return out;
-    p = j.find('[', p);
-    if (p == std::string::npos) return out;
-    const size_t end = j.find(']', p);
-    if (end == std::string::npos) return out;
-    size_t i = p + 1;
-    while (i < end) {
-        const size_t q1 = j.find('"', i);
-        if (q1 == std::string::npos || q1 >= end) break;
-        const size_t q2 = j.find('"', q1 + 1);
-        if (q2 == std::string::npos || q2 > end) break;
-        out.push_back(j.substr(q1 + 1, q2 - q1 - 1));
-        i = q2 + 1;
+    const size_t v = jsonFindValue(j, key);
+    if (v == std::string::npos || j[v] != '[') return out;
+    const size_t end = jsonValueEnd(j, v);
+    size_t i = jsonSkipSpace(j, v + 1);
+    while (i < end && j[i] == '"') {
+        const size_t close = jsonStringEnd(j, i);
+        out.push_back(jsonUnescape(j, i, close));
+        i = jsonSkipSpace(j, close + 1);
+        if (i < end && j[i] == ',') i = jsonSkipSpace(j, i + 1);
+    }
+    if (i < end && j[i] != ']') {
+        jobArgumentFault(key, "list of strings expected");
+        out.clear();
     }
     return out;
 }
@@ -444,25 +580,16 @@ static std::vector<std::string> jsonFindStringArray(const std::string& j, const 
 static std::vector<double> jsonFindNumberArray(const std::string& j, const char* key)
 {
     std::vector<double> out;
-    const std::string k = std::string("\"") + key + "\"";
-    size_t p = j.find(k);
-    if (p == std::string::npos) return out;
-    p = j.find('[', p);
-    if (p == std::string::npos) return out;
-    const size_t end = j.find(']', p);
-    if (end == std::string::npos) return out;
-    size_t i = p + 1;
-    while (i < end) {
-        while (i < end && (j[i] == ',' || j[i] == ' ' || j[i] == '\t' ||
-                            j[i] == '\r' || j[i] == '\n'))
-            ++i;
-        if (i >= end) break;
-        char* parseEnd = nullptr;
-        const double value = strtod(j.c_str() + i, &parseEnd);
-        if (parseEnd == j.c_str() + i) break;  // no numeric token here -- stop
-        out.push_back(value);
-        i = static_cast<size_t>(parseEnd - j.c_str());
+    const size_t v = jsonFindValue(j, key);
+    if (v == std::string::npos || j[v] != '[') return out;
+    if (j[jsonSkipSpace(j, v + 1)] == ']') return out;
+    std::vector<std::string> tokens;
+    if (!jsonNumberTuple(j, v, tokens)) {
+        jobArgumentFault(key, "list of numbers expected");
+        return out;
     }
+    for (const std::string& token : tokens)
+        out.push_back(strtod(token.c_str(), nullptr));
     return out;
 }
 
@@ -539,12 +666,34 @@ static std::string jsonEscape(const std::string& value)
     return out;
 }
 
+static std::string jsonWithoutNonFinite(const std::string& json)
+{
+    std::string out;
+    size_t kept = 0;
+    for (size_t i = 0; i < json.size(); ++i) {
+        const char c = json[i];
+        if (c == '"') {
+            i = jsonStringEnd(json, i);
+            if (i == std::string::npos) break;
+            continue;
+        }
+        if (json.compare(i, 3, "inf") != 0 && json.compare(i, 3, "nan") != 0) continue;
+        const size_t start = (i > 0 && json[i - 1] == '-') ? i - 1 : i;
+        size_t stop = i + 3;
+        if (stop < json.size() && json[stop] == '(') stop = json.find(')', stop) + 1;
+        out.append(json, kept, start - kept).append("null");
+        kept = stop;
+        i = stop - 1;
+    }
+    return kept == 0 ? json : out.append(json, kept, std::string::npos);
+}
+
 static void writeResult(const wchar_t* path, const std::string& json)
 {
     if (path != nullptr) {
         std::ofstream out(path, std::ios::binary | std::ios::trunc);
         if (out.good())
-            out << json;
+            out << jsonWithoutNonFinite(json);
         acutPrintf(_T("\nARIADNE_NATIVE_JOB result written: %ls\n"), path);
         return;
     }
@@ -1356,7 +1505,6 @@ static std::string hatchEdgeJson(void* edgePtr, int /*edgeType*/,
         o << "{\"type\":\"line\""
           << ",\"start\":[" << sp.x << "," << sp.y << "]"
           << ",\"end\":[" << ep.x << "," << ep.y << "]}";
-        delete seg;
         break;
     }
     case AcGe::kCircArc2d: {
@@ -1375,7 +1523,6 @@ static std::string hatchEdgeJson(void* edgePtr, int /*edgeType*/,
           << hatchWcsAngleDegrees(a->startAng(), parameterX, parameterY, extrusion)
           << ",\"end_angle_wcs_deg\":"
           << hatchWcsAngleDegrees(a->endAng(), parameterX, parameterY, extrusion) << "}";
-        delete a;
         break;
     }
     case AcGe::kEllipArc2d: {
@@ -1397,7 +1544,6 @@ static std::string hatchEdgeJson(void* edgePtr, int /*edgeType*/,
           << hatchWcsAngleDegrees(e->startAng(), majorAxis, e->minorAxis(), extrusion)
           << ",\"end_angle_wcs_deg\":"
           << hatchWcsAngleDegrees(e->endAng(), majorAxis, e->minorAxis(), extrusion) << "}";
-        delete e;
         break;
     }
     case AcGe::kNurbCurve2d: {
@@ -1436,14 +1582,9 @@ static std::string hatchEdgeJson(void* edgePtr, int /*edgeType*/,
           << ",\"knots\":" << kns.str()
           << ",\"rational\":" << (rational ? "true" : "false")
           << ",\"weights\":" << wts.str() << "}";
-        delete n;
         break;
     }
     default:
-        // No-fake-success: an unexpected AcGe subtype is surfaced honestly and
-        // countably instead of silently dropped. We do NOT delete unknown
-        // subclasses through AcGeCurve2d* here because this TU only performs
-        // typed deletes for recognized edge classes.
         o << "{\"type\":\"unsupported_" << curveType << "\"}";
         break;
     }
@@ -1601,7 +1742,7 @@ static std::string bboxJsonField(AcDbEntity* pEnt)
         return std::string();
     const AcGePoint3d mn = ext.minPoint();
     const AcGePoint3d mx = ext.maxPoint();
-    std::ostringstream o;
+    std::ostringstream o; o.precision(kJsonDoublePrecision);
     o << ",\"bbox\":[" << mn.x << "," << mn.y << "," << mn.z << ","
       << mx.x << "," << mx.y << "," << mx.z << "]";
     return o.str();
@@ -2332,7 +2473,7 @@ static bool collectEntitiesFromBlock(AcDbBlockTableRecord* pBTR, const char* spa
                 }
             }
             const AcGePoint2dArray& clipVerts = pWipe->clipBoundary();
-            std::ostringstream clipArr;
+            std::ostringstream clipArr; clipArr.precision(kJsonDoublePrecision);
             for (int ci = 0; ci < clipVerts.length(); ++ci) {
                 if (ci) clipArr << ",";
                 clipArr << "[" << clipVerts[ci].x << "," << clipVerts[ci].y << "]";
@@ -2363,7 +2504,7 @@ static bool collectEntitiesFromBlock(AcDbBlockTableRecord* pBTR, const char* spa
                 }
             }
             const AcGePoint2dArray& clipVerts = pImg->clipBoundary();
-            std::ostringstream clipArr;
+            std::ostringstream clipArr; clipArr.precision(kJsonDoublePrecision);
             for (int ci = 0; ci < clipVerts.length(); ++ci) {
                 if (ci) clipArr << ",";
                 clipArr << "[" << clipVerts[ci].x << "," << clipVerts[ci].y << "]";
@@ -2404,7 +2545,7 @@ static bool collectEntitiesFromBlock(AcDbBlockTableRecord* pBTR, const char* spa
         else if (AcDbMPolygon* pMPoly = AcDbMPolygon::cast(pEnt)) {
             const int mpolyLoopCount = pMPoly->numMPolygonLoops();
             const double mpolyElevation = pMPoly->elevation();
-            std::ostringstream loopsArr;
+            std::ostringstream loopsArr; loopsArr.precision(kJsonDoublePrecision);
             for (int li = 0; li < mpolyLoopCount; ++li) {
                 AcGePoint2dArray lverts; AcGeDoubleArray lbulges;
                 pMPoly->getMPolygonLoopAt(li, lverts, lbulges);
@@ -7489,8 +7630,8 @@ static std::string ariadneNativeJobResult(
 
         std::string startJson;
         std::string endJson;
-        jsonFindObject(job, "start", startJson);
-        jsonFindObject(job, "end", endJson);
+        jobRequirePoint(job, "start", startJson);
+        jobRequirePoint(job, "end", endJson);
 
         double sx = 0.0, sy = 0.0, sz = 0.0;
         double ex = 1.0, ey = 0.0, ez = 0.0;
@@ -7521,7 +7662,7 @@ static std::string ariadneNativeJobResult(
         jsonFindString(job, "layer", layer);
 
         std::string centerJson;
-        jsonFindObject(job, "center", centerJson);
+        jobRequirePoint(job, "center", centerJson);
         double cx = 0.0, cy = 0.0, cz = 0.0;
         jsonFindNumber(centerJson, "x", cx);
         jsonFindNumber(centerJson, "y", cy);
@@ -7944,6 +8085,35 @@ static std::string ariadneNativeJobResult(
     return r.str();
 }
 
+static std::string checkedNativeJobResult(
+    const std::string& job,
+    std::string jobHostMode,
+    AcDbDatabase* pDb,
+    AriadneOperationAdmissionScope admissionScope)
+{
+    gJobArgumentFaults.clear();
+    const std::string result = ariadneNativeJobResult(job, jobHostMode, pDb, admissionScope);
+    if (gJobArgumentFaults.empty())
+        return result;
+    std::string op;
+    jsonFindString(job, "operation", op);
+    std::string message;
+    for (const std::string& fault : gJobArgumentFaults)
+        message += (message.empty() ? "" : "; ") + fault;
+    std::ostringstream r;
+    r << "{\"schema\":\"ariadne.autocad_native_job_result.v1\","
+      << "\"engine\":\"native_objectarx\","
+      << "\"operation\":\"" << jsonEscape(op) << "\",";
+    emitNativeError(r, "INVALID_ARGUMENT", message);
+    return r.str();
+}
+
+static bool nativeJobSucceeded(const std::string& result)
+{
+    const size_t status = result.rfind("\"status\":\"");
+    return status != std::string::npos && result.compare(status + 10, 3, "ok\"") == 0;
+}
+
 static void ariadneNativeJobWithScope(AriadneOperationAdmissionScope admissionScope)
 {
     const std::wstring inPath = readJobPathSetting(L"ARIADNE_CAD_JOB_IN");
@@ -7955,9 +8125,12 @@ static void ariadneNativeJobWithScope(AriadneOperationAdmissionScope admissionSc
         : std::string();
     AriadneDocumentWriteLock documentLock;
     AcDbDatabase* pDb = acdbHostApplicationServices()->workingDatabase();
-    const std::string result = ariadneNativeJobResult(
+    const std::string result = checkedNativeJobResult(
         job, jobHostMode, pDb, admissionScope);
     writeResult(outPath.empty() ? nullptr : outPath.c_str(), result);
+    resbuf outcome = {};
+    outcome.restype = nativeJobSucceeded(result) ? RTT : RTNIL;
+    acedPutSym(_T("ARIADNE_CAD_JOB_OK"), &outcome);
 }
 
 static void ariadneNativeJob()
@@ -8217,7 +8390,7 @@ static void ariadneNativeJobArgsReadOnly()
     }
     else if (!isAriadneNativeOperationAdmitted(
         operation, AriadneOperationAdmissionScope::E2ReadOnlyOnly)) {
-        operationResult = ariadneNativeJobResult(
+        operationResult = checkedNativeJobResult(
             immutableJob,
             host,
             nullptr,
@@ -8259,7 +8432,7 @@ static void ariadneNativeJobArgsReadOnly()
             }
             if (pathVerifiedBefore && readOnlyVerifiedBefore
                 && workingDatabaseMatchesBefore) {
-                operationResult = ariadneNativeJobResult(
+                operationResult = checkedNativeJobResult(
                     immutableJob, host, openedDocument->database(),
                     AriadneOperationAdmissionScope::E2ReadOnlyOnly);
                 operationExecuted = !operationResult.empty();

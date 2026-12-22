@@ -175,6 +175,9 @@ static void m08gPoint(const std::string& job, const char* key,
         if (jsonFindObject(job, "args", argsJson) && jsonFindObject(argsJson, key, obj)) {
             jsonFindNumber(obj, "x", x); jsonFindNumber(obj, "y", y); jsonFindNumber(obj, "z", z);
         }
+        else if (strcmp(key, "pivot") != 0 && strcmp(key, "scale") != 0) {
+            jobArgumentFault(key, "point required");
+        }
     }
     out.set(x, y, z);
 }
@@ -207,27 +210,12 @@ static bool m08gFindHandle(const std::string& job, std::string& out)
 static int m08gReadPointArray(const std::string& job, const char* key, AcGePoint3dArray& out)
 {
     out.removeAll();
-    const std::string keyTok = std::string("\"") + key + "\"";
-    size_t p = job.find(keyTok);
-    if (p == std::string::npos)
-        return 0;
-    size_t lb = job.find('[', p);
-    if (lb == std::string::npos)
-        return 0;
-    size_t rb = job.find(']', lb);
-    if (rb == std::string::npos)
-        rb = job.size();
-    size_t scan = lb + 1;
-    while (scan < rb) {
-        size_t ob = job.find('{', scan);
-        if (ob == std::string::npos || ob > rb) break;
-        size_t oe = job.find('}', ob);
-        if (oe == std::string::npos || oe > rb) break;
-        const std::string one = job.substr(ob, oe - ob + 1);
+    std::vector<std::string> points;
+    jsonFindObjects(job, key, points);
+    for (const std::string& one : points) {
         double x = 0.0, y = 0.0, z = 0.0;
-        jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
+        parsePointFromObject(one, x, y, z);
         out.append(AcGePoint3d(x, y, z));
-        scan = oe + 1;
     }
     return static_cast<int>(out.length());
 }
@@ -604,23 +592,12 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         if (jsonFindObject(job, "points_wrap", ptsArr)) { /* unused alt */ }
         // hand-roll: collect every {x:..,y:..,z:..} object inside the "points" array.
         {
-            const std::string key = "\"points\"";
-            size_t p = job.find(key);
-            if (p != std::string::npos) {
-                size_t lb = job.find('[', p);
-                size_t rb = (lb == std::string::npos) ? std::string::npos : job.find(']', lb);
-                size_t scan = (lb == std::string::npos) ? std::string::npos : lb + 1;
-                while (scan != std::string::npos && rb != std::string::npos && scan < rb) {
-                    size_t ob = job.find('{', scan);
-                    if (ob == std::string::npos || ob > rb) break;
-                    size_t oe = job.find('}', ob);
-                    if (oe == std::string::npos || oe > rb) break;
-                    const std::string one = job.substr(ob, oe - ob + 1);
-                    double x = 0.0, y = 0.0, z = 0.0;
-                    jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
-                    fitPts.append(AcGePoint3d(x, y, z));
-                    scan = oe + 1;
-                }
+            std::vector<std::string> items;
+            jsonFindObjects(job, "points", items);
+            for (const std::string& one : items) {
+                double x = 0.0, y = 0.0, z = 0.0;
+                jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
+                fitPts.append(AcGePoint3d(x, y, z));
             }
         }
         if (fitPts.length() < 2) {
@@ -641,25 +618,14 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         // op ids map here (a 2d polyline IS the lightweight polyline for create).
         AcDbPolyline* pE = new AcDbPolyline();
         int n = 0;
-        const std::string key = "\"points\"";
-        size_t p = job.find(key);
-        if (p != std::string::npos) {
-            size_t lb = job.find('[', p);
-            size_t rb = (lb == std::string::npos) ? std::string::npos : job.find(']', lb);
-            size_t scan = (lb == std::string::npos) ? std::string::npos : lb + 1;
-            while (scan != std::string::npos && rb != std::string::npos && scan < rb) {
-                size_t ob = job.find('{', scan);
-                if (ob == std::string::npos || ob > rb) break;
-                size_t oe = job.find('}', ob);
-                if (oe == std::string::npos || oe > rb) break;
-                const std::string one = job.substr(ob, oe - ob + 1);
-                double x = 0.0, y = 0.0, bulge = 0.0;
-                jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y);
-                jsonFindNumber(one, "bulge", bulge);
-                pE->addVertexAt(static_cast<unsigned int>(n), AcGePoint2d(x, y), bulge);
-                ++n;
-                scan = oe + 1;
-            }
+        std::vector<std::string> items;
+        jsonFindObjects(job, "points", items);
+        for (const std::string& one : items) {
+            double x = 0.0, y = 0.0, bulge = 0.0;
+            jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y);
+            jsonFindNumber(one, "bulge", bulge);
+            pE->addVertexAt(static_cast<unsigned int>(n), AcGePoint2d(x, y), bulge);
+            ++n;
         }
         if (n < 2) { delete pE; emitNativeError(r, "MISSING_ARG", "polyline requires 'points':[>=2 {x,y}]"); return true; }
         bool closed = false;
@@ -675,23 +641,12 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         // then append vertices to it (the AcDb append-vertex contract). Roll back via
         // the staged transaction if any step fails.
         AcGePoint3dArray verts;
-        const std::string key = "\"points\"";
-        size_t p = job.find(key);
-        if (p != std::string::npos) {
-            size_t lb = job.find('[', p);
-            size_t rb = (lb == std::string::npos) ? std::string::npos : job.find(']', lb);
-            size_t scan = (lb == std::string::npos) ? std::string::npos : lb + 1;
-            while (scan != std::string::npos && rb != std::string::npos && scan < rb) {
-                size_t ob = job.find('{', scan);
-                if (ob == std::string::npos || ob > rb) break;
-                size_t oe = job.find('}', ob);
-                if (oe == std::string::npos || oe > rb) break;
-                const std::string one = job.substr(ob, oe - ob + 1);
-                double x = 0.0, y = 0.0, z = 0.0;
-                jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
-                verts.append(AcGePoint3d(x, y, z));
-                scan = oe + 1;
-            }
+        std::vector<std::string> items;
+        jsonFindObjects(job, "points", items);
+        for (const std::string& one : items) {
+            double x = 0.0, y = 0.0, z = 0.0;
+            jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
+            verts.append(AcGePoint3d(x, y, z));
         }
         if (verts.length() < 2) {
             emitNativeError(r, "MISSING_ARG", "write.entity.polyline3d requires 'points':[>=2 {x,y,z}]");
@@ -741,29 +696,18 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         AcGePoint3dArray pts;
         AcGeDoubleArray bulges, startWidths, endWidths;
         {
-            const std::string key = "\"points\"";
-            size_t p = job.find(key);
-            if (p != std::string::npos) {
-                size_t lb = job.find('[', p);
-                size_t rb = (lb == std::string::npos) ? std::string::npos : job.find(']', lb);
-                size_t scan = (lb == std::string::npos) ? std::string::npos : lb + 1;
-                while (scan != std::string::npos && rb != std::string::npos && scan < rb) {
-                    size_t ob = job.find('{', scan);
-                    if (ob == std::string::npos || ob > rb) break;
-                    size_t oe = job.find('}', ob);
-                    if (oe == std::string::npos || oe > rb) break;
-                    const std::string one = job.substr(ob, oe - ob + 1);
-                    double x = 0.0, y = 0.0, bulge = 0.0, sw = 0.0, ew = 0.0;
-                    jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y);
-                    jsonFindNumber(one, "bulge", bulge);
-                    jsonFindNumber(one, "start_width", sw);
-                    jsonFindNumber(one, "end_width", ew);
-                    pts.append(AcGePoint3d(x, y, 0.0));
-                    bulges.append(bulge);
-                    startWidths.append(sw);
-                    endWidths.append(ew);
-                    scan = oe + 1;
-                }
+            std::vector<std::string> items;
+            jsonFindObjects(job, "points", items);
+            for (const std::string& one : items) {
+                double x = 0.0, y = 0.0, bulge = 0.0, sw = 0.0, ew = 0.0;
+                jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y);
+                jsonFindNumber(one, "bulge", bulge);
+                jsonFindNumber(one, "start_width", sw);
+                jsonFindNumber(one, "end_width", ew);
+                pts.append(AcGePoint3d(x, y, 0.0));
+                bulges.append(bulge);
+                startWidths.append(sw);
+                endWidths.append(ew);
             }
         }
         if (pts.length() < 2) {
@@ -1010,23 +954,12 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         jsonFindNumber(job, "n_size", nD);
         const int mSize = static_cast<int>(mD), nSize = static_cast<int>(nD);
         AcGePoint3dArray verts;
-        const std::string key = "\"points\"";
-        size_t p = job.find(key);
-        if (p != std::string::npos) {
-            size_t lb = job.find('[', p);
-            size_t rb = (lb == std::string::npos) ? std::string::npos : job.find(']', lb);
-            size_t scan = (lb == std::string::npos) ? std::string::npos : lb + 1;
-            while (scan != std::string::npos && rb != std::string::npos && scan < rb) {
-                size_t ob = job.find('{', scan);
-                if (ob == std::string::npos || ob > rb) break;
-                size_t oe = job.find('}', ob);
-                if (oe == std::string::npos || oe > rb) break;
-                const std::string one = job.substr(ob, oe - ob + 1);
-                double x = 0.0, y = 0.0, z = 0.0;
-                jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
-                verts.append(AcGePoint3d(x, y, z));
-                scan = oe + 1;
-            }
+        std::vector<std::string> items;
+        jsonFindObjects(job, "points", items);
+        for (const std::string& one : items) {
+            double x = 0.0, y = 0.0, z = 0.0;
+            jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
+            verts.append(AcGePoint3d(x, y, z));
         }
         if (mSize < 2 || nSize < 2 || verts.length() != mSize * nSize) {
             emitNativeError(r, "MISSING_ARG",
@@ -1223,21 +1156,12 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         // from a real failure without this op ever claiming a fake success.
         int attributesCreated = 0;
         if (es == Acad::eOk) {
-            const std::string attrsKey = "\"attributes\"";
-            const size_t ap = job.find(attrsKey);
-            if (ap != std::string::npos) {
-                const size_t lb = job.find('[', ap);
-                const size_t rb = (lb == std::string::npos) ? std::string::npos : job.find(']', lb);
-                if (lb != std::string::npos && rb != std::string::npos) {
+            std::vector<std::string> attributes;
+            if (jsonFindObjects(job, "attributes", attributes) > 0) {
+                {
                     AcDbBlockTableRecord* pDef = nullptr;
                     if (acdbOpenObject(pDef, blockId, AcDb::kForRead) == Acad::eOk) {
-                        size_t scan = lb + 1;
-                        while (scan != std::string::npos && scan < rb) {
-                            const size_t ob = job.find('{', scan);
-                            if (ob == std::string::npos || ob > rb) break;
-                            const size_t oe = job.find('}', ob);
-                            if (oe == std::string::npos || oe > rb) break;
-                            const std::string one = job.substr(ob, oe - ob + 1);
+                        for (const std::string& one : attributes) {
                             std::string reqTag, reqValue;
                             jsonFindString(one, "tag", reqTag);
                             jsonFindString(one, "value", reqValue);
@@ -1274,7 +1198,6 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
                                     delete pDIt;
                                 }
                             }
-                            scan = oe + 1;
                         }
                         pDef->close();
                     }
@@ -1724,15 +1647,11 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         // Full evidence: build_log.md "Lane E".
         struct XdItem { short code; std::string str; double num; double pt[3]; };
         std::vector<XdItem> items;
-        size_t scan = lb + 1;
+        std::vector<std::string> values;
+        jsonFindObjects(job, "values", values);
         int index = 0;
         std::string badReason;
-        while (scan < rb) {
-            size_t ob = job.find('{', scan);
-            if (ob == std::string::npos || ob > rb) break;
-            size_t oe = job.find('}', ob);
-            if (oe == std::string::npos || oe > rb) break;
-            const std::string one = job.substr(ob, oe - ob + 1);
+        for (const std::string& one : values) {
             double codeD = 0.0;
             if (!jsonFindNumber(one, "code", codeD)) {
                 badReason = "values[" + std::to_string(index) + "] missing 'code'";
@@ -1767,7 +1686,6 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
                 break;
             }
             items.push_back(item);
-            scan = oe + 1;
             ++index;
         }
 
@@ -1950,25 +1868,8 @@ static bool m08gDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
             return true;
         }
         AcGeDoubleArray params;
-        const std::string key = "\"params\"";
-        size_t pp = job.find(key);
-        if (pp != std::string::npos) {
-            size_t lb = job.find('[', pp);
-            size_t rb = (lb == std::string::npos) ? std::string::npos : job.find(']', lb);
-            if (lb != std::string::npos && rb != std::string::npos) {
-                size_t i = lb + 1;
-                while (i < rb) {
-                    // skip whitespace/commas
-                    while (i < rb && (job[i] == ' ' || job[i] == ',' || job[i] == '\t' || job[i] == '\n' || job[i] == '\r')) ++i;
-                    if (i >= rb) break;
-                    char* endp = nullptr;
-                    const double v = strtod(job.c_str() + i, &endp);
-                    if (endp == job.c_str() + i) break;
-                    params.append(v);
-                    i = static_cast<size_t>(endp - job.c_str());
-                }
-            }
-        }
+        for (const double value : jsonFindNumberArray(job, "params"))
+            params.append(value);
         if (params.length() == 0) {
             emitNativeError(r, "MISSING_ARG", "modify.curve.split requires 'params':[param,...] (curve param values)");
             return true;

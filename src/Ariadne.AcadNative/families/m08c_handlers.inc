@@ -117,7 +117,7 @@ static bool m08cFindDirectJsonString(const std::string& objectJson,
     const size_t valueEnd = m08cJsonClosingQuote(objectJson, valueStart + 1);
     if (valueEnd == std::string::npos)
         return false;
-    out = objectJson.substr(valueStart + 1, valueEnd - valueStart - 1);
+    out = jsonUnescape(objectJson, valueStart, valueEnd);
     return true;
 }
 

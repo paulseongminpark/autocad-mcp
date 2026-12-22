@@ -267,7 +267,7 @@ def test_full_autocad_native_job_lane_uses_profile_env_and_live_runner():
     assert "readMailboxSetting" in native
     assert "readCommandArg" in native
     assert "acedGetEnv" in native
-    assert native.index("acedGetEnv") < native.index("_wgetenv")
+    assert native.index("acedGetSym(key") < native.index("_wgetenv(key)") < native.index("acedGetEnv(key")
     assert "ARIADNE_CAD_JOB_HOST_MODE" in native
     assert "jobHostMode" in native
 

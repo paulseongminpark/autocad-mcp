@@ -565,11 +565,11 @@ def _validate_native_admission_contract(native_job: str) -> None:
                     ("operation", read_only),
                 ),
                 (
-                    "ariadneNativeJobResult",
+                    "checkedNativeJobResult",
                     ("immutableJob", "host", "nullptr", read_only),
                 ),
                 (
-                    "ariadneNativeJobResult",
+                    "checkedNativeJobResult",
                     (
                         "immutableJob",
                         "host",
@@ -582,6 +582,18 @@ def _validate_native_admission_contract(native_job: str) -> None:
                 ("ariadneNativeJobWithScope", (diagnostic,)),
             ),
         }
+        checked_body = "".join(
+            _function_body(
+                native_job,
+                "checkedNativeJobResult",
+                "AriadneNativeJob.cpp",
+                return_type=r"std::string",
+            ).split()
+        )
+        if "ariadneNativeJobResult(job,jobHostMode,pDb,admissionScope)" not in checked_body:
+            raise NativeAdmissionContractMismatch(
+                "checkedNativeJobResult must forward its admission scope unchanged"
+            )
         for function_name, expected_calls in entrypoint_calls.items():
             body = _function_body(
                 native_job,

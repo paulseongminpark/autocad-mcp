@@ -58,30 +58,7 @@
 // AcGePoint3dArray. Returns the number of points appended.
 static int w6sectionReadPointArray(const std::string& job, const char* key, AcGePoint3dArray& out)
 {
-    out.removeAll();
-    const std::string keyTok = std::string("\"") + key + "\"";
-    size_t p = job.find(keyTok);
-    if (p == std::string::npos)
-        return 0;
-    size_t lb = job.find('[', p);
-    if (lb == std::string::npos)
-        return 0;
-    size_t rb = job.find(']', lb);
-    if (rb == std::string::npos)
-        rb = job.size();
-    size_t scan = lb + 1;
-    while (scan < rb) {
-        size_t ob = job.find('{', scan);
-        if (ob == std::string::npos || ob > rb) break;
-        size_t oe = job.find('}', ob);
-        if (oe == std::string::npos || oe > rb) break;
-        const std::string one = job.substr(ob, oe - ob + 1);
-        double x = 0.0, y = 0.0, z = 0.0;
-        jsonFindNumber(one, "x", x); jsonFindNumber(one, "y", y); jsonFindNumber(one, "z", z);
-        out.append(AcGePoint3d(x, y, z));
-        scan = oe + 1;
-    }
-    return static_cast<int>(out.length());
+    return m08gReadPointArray(job, key, out);
 }
 
 // "points" with a "vertices" fallback -- same dual-key convention m08g's

@@ -68,33 +68,12 @@ static bool m08hReadPoint(const std::string& job, const char* key, AcGePoint3d& 
 static int m08hReadPointArray3d(const std::string& job, const char* key, AcGePoint3dArray& outPts)
 {
     outPts.removeAll();
-    const std::string keyTok = std::string("\"") + key + "\"";
-    size_t k = job.find(keyTok);
-    if (k == std::string::npos)
-        return 0;
-    size_t lb = job.find('[', k);
-    if (lb == std::string::npos)
-        return 0;
-    size_t rb = job.find(']', lb);
-    if (rb == std::string::npos)
-        rb = job.size();
-    const std::string arr = job.substr(lb + 1, rb - lb - 1);
-
-    size_t pos = 0;
-    while (pos < arr.size()) {
-        size_t ob = arr.find('{', pos);
-        if (ob == std::string::npos)
-            break;
-        size_t oe = arr.find('}', ob);
-        if (oe == std::string::npos)
-            break;
-        const std::string objStr = arr.substr(ob, oe - ob + 1);
+    std::vector<std::string> points;
+    jsonFindObjects(job, key, points);
+    for (const std::string& one : points) {
         double x = 0.0, y = 0.0, z = 0.0;
-        jsonFindNumber(objStr, "x", x);
-        jsonFindNumber(objStr, "y", y);
-        jsonFindNumber(objStr, "z", z);
+        parsePointFromObject(one, x, y, z);
         outPts.append(AcGePoint3d(x, y, z));
-        pos = oe + 1;
     }
     return static_cast<int>(outPts.length());
 }
@@ -207,7 +186,8 @@ static bool m08hDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
     if (op == "write.entity.text") {
         std::string layer;   jsonFindString(job, "layer", layer);
         std::string content; jsonFindString(job, "text", content);
-        AcGePoint3d pos(0.0, 0.0, 0.0); m08hReadPoint(job, "position", pos);
+        AcGePoint3d pos(0.0, 0.0, 0.0);
+        if (!m08hReadPoint(job, "position", pos)) jobArgumentFault("position", "point required");
         double height = 2.5; jsonFindNumber(job, "height", height);
 
         AcDbText* pE = new AcDbText();
@@ -229,7 +209,8 @@ static bool m08hDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
     if (op == "write.entity.mtext") {
         std::string layer;   jsonFindString(job, "layer", layer);
         std::string content; jsonFindString(job, "text", content);
-        AcGePoint3d loc(0.0, 0.0, 0.0); m08hReadPoint(job, "position", loc);
+        AcGePoint3d loc(0.0, 0.0, 0.0);
+        if (!m08hReadPoint(job, "position", loc)) jobArgumentFault("position", "point required");
         double height = 2.5; jsonFindNumber(job, "height", height);
 
         AcDbMText* pE = new AcDbMText();
@@ -371,7 +352,8 @@ static bool m08hDispatch(const std::string& op, const AriadneJobCtx& ctx, std::o
         std::string layer; jsonFindString(job, "layer", layer);
         std::string content; jsonFindString(job, "text", content);
         if (content.empty()) content = "Ariadne";
-        AcGePoint3d pos(0.0, 0.0, 0.0); m08hReadPoint(job, "position", pos);
+        AcGePoint3d pos(0.0, 0.0, 0.0);
+        if (!m08hReadPoint(job, "position", pos)) jobArgumentFault("position", "point required");
         double rowsD = 2.0, colsD = 2.0, rowH = 3.0, colW = 15.0, textH = 2.5;
         jsonFindNumber(job, "rows", rowsD);
         jsonFindNumber(job, "columns", colsD);

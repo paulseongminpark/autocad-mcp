@@ -136,7 +136,7 @@ static bool materialsReadHandleProperties(const AriadneJobCtx& ctx, std::ostring
 
     // material-specific rendering properties (the catalog-facing payload this
     // op exists for); visual styles fall back to common object data + xdata.
-    std::ostringstream matProps;
+    std::ostringstream matProps; matProps.precision(kJsonDoublePrecision);
     if (cls == kMaterialsClassMaterial) {
         const AcDbMaterial* pMat = AcDbMaterial::cast(pObj);
         if (pMat != nullptr) {
