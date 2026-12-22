@@ -7,7 +7,7 @@ namespace AutocadMcp.Engine.Ops;
 static class InputWatch
 {
     const string Execute = "true asks the user for one point in a full AutoCAD window while watching, so the counts show what arrived; false attaches and detaches at once";
-    static int monitored, filtered, begun, ended, commandsStarted, commandsEnded;
+    static int monitored, filtered, begun, ended;
 
     [Op("interact.inputpoint.monitor", "Watch every cursor position while the user is asked for a point", Needs = Needs.Document)]
     static object Monitor(Job job, [Description(Execute)] bool execute = false)
@@ -57,16 +57,13 @@ static class InputWatch
     [Op("editor.react.events", "Attach to command start and end events and detach again", Needs = Needs.Document)]
     static object React(Job job)
     {
-        var document = Input.Document;
-        CommandEventHandler started = (_, _) => commandsStarted++, finished = (_, _) => commandsEnded++;
-        document.CommandWillStart += started;
-        document.CommandEnded += finished;
-        document.CommandWillStart -= started;
-        document.CommandEnded -= finished;
+        var before = CommandReactor.On;
+        var created = CommandReactor.Switch(true);
+        var removed = created && CommandReactor.Switch(false);
         return new
         {
-            host_mode = job.Host, editor_present = true, was_registered = false, registered_for_probe = true, created = true, removed_before_return = true,
-            command_starts = commandsStarted, command_ends = commandsEnded
+            host_mode = job.Host, editor_present = true, was_registered = before, registered_for_probe = true, created, removed_before_return = removed,
+            command_starts = CommandReactor.Starts, command_ends = CommandReactor.Ends
         };
     }
 }

@@ -5,7 +5,7 @@ using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine.Ops;
 
-sealed class LineJig(Point3d from, string prompt) : EntityJig(new Line(from, from)), IDisposable
+sealed class PreviewJig(Point3d from, string prompt) : EntityJig(new Line(from, from)), IDisposable
 {
     public PromptPointResult? Last { get; private set; }
     public Point3d Point { get; private set; } = from;
@@ -34,7 +34,7 @@ static class Jigs
     static object Acquire(Job job, [Also("base"), Description("Start of the preview line")] Point3d? point = null, string prompt = "\nSpecify point: ", [Description(Input.Execute)] bool execute = false) =>
         Input.Ask(job, prompt, point, execute, editor =>
         {
-            using var jig = new LineJig(point ?? default, prompt);
+            using var jig = new PreviewJig(point ?? default, prompt);
             var ended = editor.Drag(jig);
             return jig.Last ?? ended;
         });
@@ -43,7 +43,7 @@ static class Jigs
     static object Run(Job job, [Also("base"), Description("Start of the preview line")] Point3d? point = null, [Description(Input.Execute)] bool execute = false)
     {
         var from = point ?? default;
-        using var jig = new LineJig(from, "\nSpecify end point: ");
+        using var jig = new PreviewJig(from, "\nSpecify end point: ");
         var (code, name) = !execute ? (-6, "kNoChange") : Input.Attended(job).Drag(jig).Status switch
         {
             PromptStatus.OK => (0, "kNormal"),

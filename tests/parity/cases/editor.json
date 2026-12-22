@@ -152,6 +152,27 @@
   "args": {}
  },
  {
+  "name": "while_counting",
+  "steps": [
+   {
+    "op": "live.reactor.enable",
+    "args": {}
+   },
+   {
+    "op": "editor.react.events",
+    "args": {}
+   },
+   {
+    "op": "live.reactor.disable",
+    "args": {}
+   },
+   {
+    "op": "editor.react.events",
+    "args": {}
+   }
+  ]
+ },
+ {
   "name": "empty",
   "op": "input.get.angle",
   "args": {},
