@@ -102,6 +102,15 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Contains("'A'", (string?)body["steps"]![3]!["error"]);
     }
 
+    [Theory]
+    [InlineData("[[0,0,0],[10,0,0]]", null)]
+    [InlineData("[[0,0,0],[20,0,0]]", "INVALID_ARGUMENT")]
+    public async Task Two_names_of_one_argument_must_hold_one_value(string vertices, string? error)
+    {
+        var body = await live.Run(live.Blank, null, Make("write.entity.mline", $$"""{"points":[[0,0,0],[10,0,0]],"vertices":{{vertices}}}"""));
+        Assert.Equal(error, (string?)body["steps"]![0]!["error_code"]);
+    }
+
     [Fact]
     public async Task A_step_that_fails_saves_nothing()
     {

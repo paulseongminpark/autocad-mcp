@@ -105,10 +105,12 @@ public sealed class Op
         {
             if (rest is not null)
                 return args.EnumerateObject().Where(p => p.Value.ValueKind != JsonValueKind.Null && rest.Properties.ContainsKey(p.Name)).ToDictionary(p => rest.Properties[p.Name], p => p.Value);
-            foreach (var name in names)
-                if (args.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null)
-                    try { return value.Deserialize(parameter.ParameterType, Wire.Options); }
-                    catch (JsonException e) { throw new OpError("INVALID_ARGUMENT", $"{name}: {e.InnerException?.Message ?? e.Message}"); }
+            var given = args.EnumerateObject().Where(p => p.Value.ValueKind != JsonValueKind.Null && names.Contains(p.Name)).ToArray();
+            if (given.Any(p => !JsonNode.DeepEquals(p.Value.Deserialize<JsonNode>(), given[0].Value.Deserialize<JsonNode>())))
+                throw new OpError("INVALID_ARGUMENT", $"{string.Join(", ", given.Select(p => p.Name))} name one argument and hold different values");
+            if (given is [var one, ..])
+                try { return one.Value.Deserialize(parameter.ParameterType, Wire.Options); }
+                catch (JsonException e) { throw new OpError("INVALID_ARGUMENT", $"{one.Name}: {e.InnerException?.Message ?? e.Message}"); }
             if (Required) throw new OpError("MISSING_ARG", $"{Name} is required");
             return parameter.DefaultValue ?? (parameter.ParameterType.IsValueType && Nullable.GetUnderlyingType(parameter.ParameterType) is null ? Activator.CreateInstance(parameter.ParameterType) : null);
         }
