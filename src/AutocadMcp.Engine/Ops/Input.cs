@@ -16,10 +16,9 @@ static class Input
     [DllImport("accore.dll", CharSet = CharSet.Unicode, CallingConvention = CallingConvention.Cdecl)]
     static extern int acedInitGet(int bits, string keywords);
 
-    internal static Document Document(Job job) => job.Host != "side_database" ? Application.DocumentManager.MdiActiveDocument
-        : throw new OpError("DOCUMENT_REQUIRED", "this operation needs the drawing open as a document");
+    internal static Document Document => Application.DocumentManager.MdiActiveDocument;
 
-    internal static Editor Attended(Job job) => job.Host == "full_autocad" ? Document(job).Editor
+    internal static Editor Attended(Job job) => job.Host == "full_autocad" ? Document.Editor
         : throw new OpError("HOST_UNAVAILABLE", $"a person must answer in a full AutoCAD window; host_mode={job.Host}");
 
     internal static string Name(PromptStatus status) => (int)status switch
@@ -32,7 +31,7 @@ static class Input
     [Op("prompt.print", "Write text to the command line")]
     static object Print(Job job, string text = "AutocadMcp prompt.print")
     {
-        Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage($"\n{text}\n");
+        Document.Editor.WriteMessage($"\n{text}\n");
         return Named(new { text, acedPrompt_status = (int)PromptStatus.OK, printed = true });
     }
 
@@ -58,35 +57,35 @@ static class Input
         return Named(new { bits, keywords, execute_requested = execute, acedInitGet_status = status, applies_to_next_get = true });
     }
 
-    [Op("input.get.point", "Ask the user for a point")]
+    [Op("input.get.point", "Ask the user for a point", Needs = Needs.Document)]
     static object Point(Job job, [Also("base"), Description(From)] Point3d? point = null, string prompt = "\nSpecify point: ", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, point, execute, editor => editor.GetPoint(Limited(new PromptPointOptions(prompt) { UseBasePoint = point is not null, BasePoint = point ?? default })));
 
-    [Op("input.get.corner", "Ask the user for the opposite corner of a rectangle")]
+    [Op("input.get.corner", "Ask the user for the opposite corner of a rectangle", Needs = Needs.Document)]
     static object Corner(Job job, [Also("base"), Description("First corner of the rectangle")] Point3d? point = null, string prompt = "\nSpecify opposite corner: ", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, point, execute, editor => editor.GetCorner(Limited(new PromptCornerOptions(prompt, point ?? default))));
 
-    [Op("input.get.dist", "Ask the user for a distance")]
+    [Op("input.get.dist", "Ask the user for a distance", Needs = Needs.Document)]
     static object Distance(Job job, [Also("base"), Description(From)] Point3d? point = null, string prompt = "\nSpecify distance: ", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, point, execute, editor => editor.GetDistance(Limited(new PromptDistanceOptions(prompt) { UseBasePoint = point is not null, BasePoint = point ?? default })));
 
-    [Op("input.get.angle", "Ask the user for an angle, answered in radians")]
+    [Op("input.get.angle", "Ask the user for an angle, answered in radians", Needs = Needs.Document)]
     static object Angle(Job job, [Also("base"), Description(From)] Point3d? point = null, string prompt = "\nSpecify angle: ", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, point, execute, editor => editor.GetAngle(Limited(new PromptAngleOptions(prompt) { UseBasePoint = point is not null, BasePoint = point ?? default })));
 
-    [Op("input.get.int", "Ask the user for a whole number")]
+    [Op("input.get.int", "Ask the user for a whole number", Needs = Needs.Document)]
     static object Whole(Job job, string prompt = "\nEnter a whole number: ", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, null, execute, editor => editor.GetInteger(Limited(new PromptIntegerOptions(prompt))));
 
-    [Op("input.get.real", "Ask the user for a number")]
+    [Op("input.get.real", "Ask the user for a number", Needs = Needs.Document)]
     static object Real(Job job, string prompt = "\nEnter a number: ", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, null, execute, editor => editor.GetDouble(Limited(new PromptDoubleOptions(prompt))));
 
-    [Op("input.get.string", "Ask the user for text, spaces allowed")]
+    [Op("input.get.string", "Ask the user for text, spaces allowed", Needs = Needs.Document)]
     static object Text(Job job, string prompt = "\nEnter text: ", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, null, execute, editor => editor.GetString(new PromptStringOptions(prompt) { AllowSpaces = true }));
 
-    [Op("input.get.keyword", "Ask the user to choose a keyword")]
+    [Op("input.get.keyword", "Ask the user to choose a keyword", Needs = Needs.Document)]
     static object Keyword(Job job, string prompt = "\nChoose an option: ", [Description("Keywords separated by spaces")] string keywords = "Yes No", [Description(Execute)] bool execute = false) =>
         Ask(job, prompt, null, execute, editor =>
         {

@@ -66,7 +66,7 @@ static unsafe partial class CommandRegistration
     [LibraryImport("acdb26.dll", EntryPoint = "?deleteAcRxClass@@YAXPEAVAcRxClass@@@Z")] private static partial void DeleteClass(nint made);
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)] private static partial nint GetModuleHandleW(string? name);
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] static void RunCommand() => Autodesk.AutoCAD.ApplicationServices.Core.Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage($"\n{Command}\n");
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] static void RunCommand() => Input.Document.Editor.WriteMessage($"\n{Command}\n");
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] static int RunSymbol() => acedRetNil();
 
     [Op("command.register.define", "Register a command, check that AutoCAD finds it and remove it")]

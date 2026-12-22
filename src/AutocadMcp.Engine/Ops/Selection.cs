@@ -32,11 +32,11 @@ static class Selection
     const string Modes = "acedSSGet mode: _X whole drawing, _A all visible, _W and _C window and crossing, _WP and _CP polygons, _F fence, _P previous, _L last, _I pickfirst, empty asks the user";
     const string Corners = "Two corners for _W and _C, or the vertices for _WP, _CP and _F";
 
-    [Op("select.entity.pick", "Ask the user to pick one entity")]
+    [Op("select.entity.pick", "Ask the user to pick one entity", Needs = Needs.Document)]
     static object Pick(Job job, string prompt = "\nSelect an object: ", [Description(Input.Execute)] bool execute = false) =>
         Picked(prompt, execute, execute ? Input.Attended(job).GetEntity(new PromptEntityOptions(prompt)) : null);
 
-    [Op("select.nentity.pick", "Ask the user to pick one entity, also inside a block")]
+    [Op("select.nentity.pick", "Ask the user to pick one entity, also inside a block", Needs = Needs.Document)]
     static object PickNested(Job job, string prompt = "\nSelect a nested object: ", [Description(Input.Execute)] bool execute = false)
     {
         var picked = execute ? Input.Attended(job).GetNestedEntity(new PromptNestedEntityOptions(prompt)) : null;
@@ -55,17 +55,16 @@ static class Selection
         };
     }
 
-    [Op("select.ssget.interactive", "Select entities by mode and filter")]
+    [Op("select.ssget.interactive", "Select entities by mode and filter", Needs = Needs.Document)]
     static object Get(Job job, [Description(Modes)] string mode = "_X", [Description(Corners)] Point3d[]? points = null, [Also("dxf_name"), Description(Filter)] string entityType = "", [Description("Defaults to true for _X, false for modes that need the user")] bool? execute = null) =>
         Get(job, mode, points, entityType, execute, false);
 
-    [Op("select.ssget.preview", "Select entities by mode and filter, without preview highlighting")]
+    [Op("select.ssget.preview", "Select entities by mode and filter, without preview highlighting", Needs = Needs.Document)]
     static object GetPreview(Job job, [Description(Modes)] string mode = "_X", [Description(Corners)] Point3d[]? points = null, [Also("dxf_name"), Description(Filter)] string entityType = "", [Description("Defaults to true for _X, false for modes that need the user")] bool? execute = null) =>
         Get(job, mode, points, entityType, execute, true);
 
     static object Get(Job job, string mode, Point3d[]? points, string type, bool? wanted, bool preview)
     {
-        Input.Document(job);
         var whole = mode is "_X" or "X";
         var execute = wanted ?? whole;
         if (execute && !whole) Input.Attended(job);
@@ -99,31 +98,29 @@ static class Selection
         }
     }
 
-    [Op("select.pickfirst.get", "Entities the user had selected before the command")]
+    [Op("select.pickfirst.get", "Entities the user had selected before the command", Needs = Needs.Document)]
     static object PickFirst(Job job)
     {
-        Input.Document(job);
         var status = Search("_I", [], "", out var set);
         var (contents, count) = status == Normal ? Contents(set) : (Empty, 0);
         if (status == Normal) acedSSFree(set);
         return new { status_code = status, status_name = Input.Name((PromptStatus)status), pickfirst = contents, emitted_handles = count };
     }
 
-    [Op("select.pickfirst.set", "Select entities as if the user had picked them")]
+    [Op("select.pickfirst.set", "Select entities as if the user had picked them", Needs = Needs.Document)]
     static object SetPickFirst(Job job, [Description(Listed)] string[]? handles = null) => WithSet(job, handles, (_, set) => (None, acedSSSetFirst(0, set)));
 
-    [Op("select.ss.addremove", "Add entities to a selection set and remove the first one")]
+    [Op("select.ss.addremove", "Add entities to a selection set and remove the first one", Needs = Needs.Document)]
     static object AddRemove(Job job, [Description(Listed)] string[]? handles = null) => WithSet(job, handles, (first, set) => (acedSSDel(first, set), None));
 
-    [Op("select.ss.count", "Count the entities of a selection set")]
+    [Op("select.ss.count", "Count the entities of a selection set", Needs = Needs.Document)]
     static object Count(Job job, [Description(Listed)] string[]? handles = null) => WithSet(job, handles, (_, _) => (None, None));
 
-    [Op("select.ss.free", "Release a selection set")]
+    [Op("select.ss.free", "Release a selection set", Needs = Needs.Document)]
     static object Free(Job job, [Description(Listed)] string[]? handles = null) => WithSet(job, handles, (_, _) => (None, None));
 
     static object WithSet(Job job, string[]? handles, Func<AdsName, AdsName, (int Del, int SetFirst)> use)
     {
-        Input.Document(job);
         ObjectId[] ids = handles is null ? [.. job.ModelSpace().Cast<ObjectId>().Take(1)] : [.. handles.Select(h => job.Id(h))];
         if (ids.Length == 0) throw new OpError("NO_ENTITY", "there is no entity to select");
         var status = acedSSAdd(Of(ids[0]), 0, out var set);

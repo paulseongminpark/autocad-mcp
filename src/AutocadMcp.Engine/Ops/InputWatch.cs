@@ -9,14 +9,14 @@ static class InputWatch
     const string Execute = "true asks the user for one point in a full AutoCAD window while watching, so the counts show what arrived; false attaches and detaches at once";
     static int monitored, filtered, begun, ended, commandsStarted, commandsEnded;
 
-    [Op("interact.inputpoint.monitor", "Watch every cursor position while the user is asked for a point")]
+    [Op("interact.inputpoint.monitor", "Watch every cursor position while the user is asked for a point", Needs = Needs.Document)]
     static object Monitor(Job job, [Description(Execute)] bool execute = false)
     {
         PointMonitorEventHandler watch = (_, e) => { monitored++; e.AppendToolTipText("AutoCAD MCP monitor"); };
         return During(job, execute, e => e.PointMonitor += watch, e => e.PointMonitor -= watch);
     }
 
-    [Op("interact.inputpoint.filter", "Filter every cursor position while the user is asked for a point")]
+    [Op("interact.inputpoint.filter", "Filter every cursor position while the user is asked for a point", Needs = Needs.Document)]
     static object Filter(Job job, [Description(Execute)] bool execute = false)
     {
         PointFilterEventHandler watch = (_, e) =>
@@ -29,7 +29,7 @@ static class InputWatch
         return During(job, execute, e => e.PointFilter += watch, e => e.PointFilter -= watch);
     }
 
-    [Op("interact.inputcontext.react", "Watch prompts begin and end")]
+    [Op("interact.inputcontext.react", "Watch prompts begin and end", Needs = Needs.Document)]
     static object Context(Job job, [Description(Execute)] bool execute = false)
     {
         PromptPointOptionsEventHandler asking = (_, _) => begun++;
@@ -43,7 +43,7 @@ static class InputWatch
 
     static object During(Job job, bool execute, Action<Editor> attach, Action<Editor> detach)
     {
-        var editor = execute ? Input.Attended(job) : Input.Document(job).Editor;
+        var editor = execute ? Input.Attended(job) : Input.Document.Editor;
         attach(editor);
         try { if (execute) editor.GetPoint("\nSpecify point: "); }
         finally { detach(editor); }
@@ -54,10 +54,10 @@ static class InputWatch
         };
     }
 
-    [Op("editor.react.events", "Attach to command start and end events and detach again")]
+    [Op("editor.react.events", "Attach to command start and end events and detach again", Needs = Needs.Document)]
     static object React(Job job)
     {
-        var document = Input.Document(job);
+        var document = Input.Document;
         CommandEventHandler started = (_, _) => commandsStarted++, finished = (_, _) => commandsEnded++;
         document.CommandWillStart += started;
         document.CommandEnded += finished;

@@ -10,13 +10,13 @@ static class Documents
 {
     const string Execute = "true does it, false only returns the contract";
 
-    [Op("doc.current", "The document this job runs in")]
-    static object Current(Job job) => new { document_ptr = (long)Input.Document(job).UnmanagedObject, doc_present = true, file_name = Input.Document(job).Name, host_mode = job.Host };
+    [Op("doc.current", "The document this job runs in", Needs = Needs.Document)]
+    static object Current(Job job) => new { document_ptr = (long)Input.Document.UnmanagedObject, doc_present = true, file_name = Input.Document.Name, host_mode = job.Host };
 
-    [Op("doc.lock", "Lock the document for writing and unlock it")]
+    [Op("doc.lock", "Lock the document for writing and unlock it", Needs = Needs.Document)]
     static object Lock(Job job, [Description(Execute)] bool execute = false)
     {
-        var document = Input.Document(job);
+        var document = Input.Document;
         var status = (int)(execute ? ErrorStatus.OK : ErrorStatus.NotApplicable);
         if (execute) document.LockDocument(DocumentLockMode.Write, null, null, false).Dispose();
         return new { document_ptr = (long)document.UnmanagedObject, execute_requested = execute, lock_status = status, unlock_status = status, locked_and_unlocked = execute };

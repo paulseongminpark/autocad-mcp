@@ -30,7 +30,7 @@ sealed class LineJig(Point3d from, string prompt) : EntityJig(new Line(from, fro
 
 static class Jigs
 {
-    [Op("interact.jig.acquire", "Ask the user for a point while a preview line follows the cursor")]
+    [Op("interact.jig.acquire", "Ask the user for a point while a preview line follows the cursor", Needs = Needs.Document)]
     static object Acquire(Job job, [Also("base"), Description("Start of the preview line")] Point3d? point = null, string prompt = "\nSpecify point: ", [Description(Input.Execute)] bool execute = false) =>
         Input.Ask(job, prompt, point, execute, editor =>
         {
@@ -39,7 +39,7 @@ static class Jigs
             return jig.Last ?? ended;
         });
 
-    [Op("interact.jig.run", "Let the user drag a preview line from a base point; nothing is added to the drawing")]
+    [Op("interact.jig.run", "Let the user drag a preview line from a base point; nothing is added to the drawing", Needs = Needs.Document)]
     static object Run(Job job, [Also("base"), Description("Start of the preview line")] Point3d? point = null, [Description(Input.Execute)] bool execute = false)
     {
         var from = point ?? default;
