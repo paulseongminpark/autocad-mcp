@@ -10,10 +10,12 @@ static class Parameters
 {
     const string ExpressionHelp = "formula such as 2*width+5; it may use the names of other parameters";
 
-    public static AssocVariable Create(Job job, string name, string expression)
+    static ObjectId Network(Job job, bool create) => Of(SymbolUtilityServices.GetBlockModelSpaceId(job.Db), create);
+
+    public static AssocVariable Create(Job job, ObjectId network, string name, string expression)
     {
         var variable = new AssocVariable();
-        Post(job, variable);
+        Post(job, variable, network);
         SetName(variable, name);
         SetExpression(variable, expression);
         return variable;
@@ -48,11 +50,12 @@ static class Parameters
 
     public static string Text(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
-    static IEnumerable<AssocVariable> All(Job job) => OpenOrCreate(job).GetActions.Cast<ObjectId>().Select(id => job.Open<AssocAction>(id)).OfType<AssocVariable>();
+    static AssocVariable[] All(Job job, ObjectId network) =>
+        [.. job.Open<AssocNetwork>(network).GetActions.Cast<ObjectId>().Select(a => job.Open<AssocAction>(a)).OfType<AssocVariable>()];
 
-    public static string FreeName(Job job, string prefix)
+    public static string FreeName(Job job, ObjectId network, string prefix)
     {
-        var taken = All(job).Select(v => v.Name.ToLowerInvariant()).ToHashSet();
+        var taken = All(job, network).Select(v => v.Name.ToLowerInvariant()).ToHashSet();
         return Enumerable.Range(1, int.MaxValue).Select(i => $"{prefix}{i}").First(n => !taken.Contains(n));
     }
 
@@ -61,7 +64,7 @@ static class Parameters
     {
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
         if (expression.Length == 0) expression = Text(value ?? 0);
-        var variable = Create(job, name, expression);
+        var variable = Create(job, Network(job, true), name, expression);
         return new { created = true, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job) };
     }
 
@@ -70,13 +73,14 @@ static class Parameters
     {
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
         if (expression.Length == 0) expression = "0";
-        var found = All(job).FirstOrDefault(v => v.Name == name);
+        var network = Network(job, true);
+        var found = All(job, network).FirstOrDefault(v => v.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (found is not null)
         {
             found.UpgradeOpen();
             SetExpression(found, expression);
         }
-        var variable = found ?? Create(job, name, expression);
+        var variable = found ?? Create(job, network, name, expression);
         return new { merged = true, created = found is null, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job) };
     }
 
@@ -84,7 +88,7 @@ static class Parameters
     static object Evaluate(Job job, string expression)
     {
         if (expression.Length == 0) throw new OpError("MISSING_ARG", "expression is required");
-        var (status, value, message) = AssocNative.Evaluate(expression, Find(job));
+        var (status, value, message) = AssocNative.Evaluate(expression, Network(job, false));
         return status == ErrorStatus.OK ? new { evaluated = true, expression, value } : new { evaluated = false, expression, errorstatus = (int)status, message };
     }
 

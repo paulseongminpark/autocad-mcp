@@ -14,9 +14,11 @@ static class AssocNetworks
 
     public static AssocNetwork OpenOrCreate(Job job) => job.Open<AssocNetwork>(AssocNetwork.GetInstanceFromDatabase(job.Db, true, ""), true);
 
-    public static AssocNetwork Post(Job job, AssocAction action)
+    public static ObjectId Of(ObjectId block, bool create) => AssocNetwork.GetInstanceFromObject(block, create, true, "");
+
+    public static AssocNetwork Post(Job job, AssocAction action, ObjectId owner)
     {
-        var network = OpenOrCreate(job);
+        var network = job.Open<AssocNetwork>(owner, true);
         job.Db.AddDBObject(action);
         job.Tr.AddNewlyCreatedDBObject(action, true);
         network.AddAction(action.ObjectId, true);
@@ -49,14 +51,16 @@ static class AssocNetworks
         ? new { present = true, network_handle = id, action_count = job.Open<AssocNetwork>(id).GetActions.Count }
         : new { present = false, action_count = 0 };
 
-    [Op("inspect.assocnetwork.iterate", "List the actions of the top-level associative network with their status")]
+    [Op("inspect.assocnetwork.iterate", "List the actions of the top-level associative network with their status; a network inside it, such as the one of model space, lists its own actions in turn")]
     static object Iterate(Job job)
     {
         var id = Find(job);
-        object[] actions = id.IsNull ? [] : [.. job.Open<AssocNetwork>(id).GetActions.Cast<ObjectId>().Select(a => job.Open<AssocAction>(a))
-            .Select(a => new { handle = a.Handle, @class = a.GetRXClass().Name, owner = a.OwnerId, assoc_status = Name(a.Status) })];
+        var actions = id.IsNull ? [] : Actions(job, job.Open<AssocNetwork>(id));
         return new { network_present = !id.IsNull, action_count = actions.Length, actions };
     }
+
+    static object[] Actions(Job job, AssocNetwork network) => [.. network.GetActions.Cast<ObjectId>().Select(id => job.Open<AssocAction>(id))
+        .Select(a => new { handle = a.Handle, @class = a.GetRXClass().Name, owner = a.OwnerId, assoc_status = Name(a.Status), actions = a is AssocNetwork inner ? Actions(job, inner) : null })];
 
     [Op("inspect.assocmanager.state", "Whether associative evaluation is off, whether a network exists and how many actions it owns")]
     static object State(Job job)
@@ -86,7 +90,7 @@ static class AssocNetworks
     static object Create(Job job)
     {
         var action = new AssocAction();
-        var network = Post(job, action);
+        var network = Post(job, action, OpenOrCreate(job).ObjectId);
         Keep(job, action);
         return new { created = true, action_handle = action.Handle, network_handle = network.Handle, evaluated = false };
     }

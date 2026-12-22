@@ -9,16 +9,25 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Constraints
 {
-    const string GroupHelp = "constraint group to add to; a new one is created when left out";
+    const string GroupHelp = "constraint group to add to; when left out, the group the space already has, or else a new one";
 
     static Assoc2dConstraintGroup Open(Job job, string handle, bool write = false) => job.Open<Assoc2dConstraintGroup>(handle, write, "GROUP_NOT_FOUND");
 
-    static Assoc2dConstraintGroup OpenOrCreate(Job job, string handle)
+    static Assoc2dConstraintGroup OpenOrCreate(Job job, string handle, ObjectId block)
     {
         if (handle.Length > 0) return job.Open<Assoc2dConstraintGroup>(handle, true, "CONSTRAINT_GROUP_FAILED");
-        var group = new Assoc2dConstraintGroup(new Plane());
-        return Try("CONSTRAINT_GROUP_FAILED", () => { Post(job, group); return group; });
+        var network = Of(block, true);
+        var present = job.Open<AssocNetwork>(network).GetActions.Cast<ObjectId>().Select(id => job.Open<AssocAction>(id)).OfType<Assoc2dConstraintGroup>().FirstOrDefault(g => g.WorkPlane.IsCoplanarTo(new Plane()));
+        return present is null ? New(job, network) : job.Open<Assoc2dConstraintGroup>(present.ObjectId, true);
     }
+
+    static Assoc2dConstraintGroup New(Job job, ObjectId network)
+    {
+        var group = new Assoc2dConstraintGroup(new Plane());
+        return Try("CONSTRAINT_GROUP_FAILED", () => { Post(job, group, network); return group; });
+    }
+
+    static ObjectId Block(Job job, ObjectId entity) => job.Open<Entity>(entity).OwnerId;
 
     static FullSubentityPath Edge(ObjectId id, long index = 1) => new([id], new SubentityId(SubentityType.Edge, index));
 
@@ -46,7 +55,7 @@ static class Constraints
     [Op("define.constraint.group", "Create an empty 2D constraint group on the world XY plane", Writes = true)]
     static object Create(Job job)
     {
-        var group = OpenOrCreate(job, "");
+        var group = New(job, Of(SymbolUtilityServices.GetBlockModelSpaceId(job.Db), true));
         Keep(job, group);
         return new { created = true, group_handle = group.Handle, evaluated = false };
     }
@@ -54,8 +63,9 @@ static class Constraints
     [Op("define.constraint.addGeometry", "Put the first edge of an entity under a constraint group", Writes = true)]
     static object AddGeometry(Job job, [Also("handle")] string targetHandle, [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "")
     {
-        var group = OpenOrCreate(job, groupHandle);
-        var path = Edge(job.Id(targetHandle, "ADD_GEOMETRY_FAILED"));
+        var target = job.Id(targetHandle, "ADD_GEOMETRY_FAILED");
+        var group = OpenOrCreate(job, groupHandle, Block(job, target));
+        var path = Edge(target);
         var before = group.ConstrainedGeometries.Length;
         var geometry = Try("ADD_GEOMETRY_FAILED", () => Constrain(group, path));
         if (group.Constraints.All(c => c.IsInternal || c.IsImplied)) Keep(job, group);
@@ -69,7 +79,7 @@ static class Constraints
     {
         if (!Enum.TryParse<Kind>(constraintType.Replace("_", ""), true, out var kind)) throw new OpError("INVALID_ARGUMENT", $"unknown constraint_type {constraintType}");
         var targets = Targets(job, targetHandle, targetHandle2);
-        var group = OpenOrCreate(job, groupHandle);
+        var group = OpenOrCreate(job, groupHandle, Block(job, targets[0]));
         Try("CONSTRAINT_CREATE_FAILED", () =>
         {
             ConstrainedGeometry[] geometry = [.. targets.Select(t => Constrain(group, Edge(t)))];
@@ -81,8 +91,9 @@ static class Constraints
     [Op("define.constraint.autoConstrain", "Find the geometric constraints that already hold between the edges of one or two entities, and add them", Writes = true)]
     static object Auto(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "", [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "")
     {
-        FullSubentityPath[] paths = [.. Targets(job, targetHandle, targetHandle2).SelectMany(id => AssocDependencies.Subentities(job.Open<Entity>(id), SubentityType.Edge).Select(s => new FullSubentityPath([id], s)))];
-        var group = OpenOrCreate(job, groupHandle);
+        var targets = Targets(job, targetHandle, targetHandle2);
+        FullSubentityPath[] paths = [.. targets.SelectMany(id => AssocDependencies.Subentities(job.Open<Entity>(id), SubentityType.Edge).Select(s => new FullSubentityPath([id], s)))];
+        var group = OpenOrCreate(job, groupHandle, Block(job, targets[0]));
         Try("CONSTRAINT_CREATE_FAILED", () =>
         {
             foreach (var path in paths) Constrain(group, path);
@@ -129,11 +140,11 @@ static class Constraints
     static object Dimensional(Job job, string first, string second, string groupHandle, string prefix, Func<ConstrainedGeometry[], double> measure, Func<Assoc2dConstraintGroup, ConstrainedGeometry[], ObjectId, ExplicitConstraint> add)
     {
         var targets = Targets(job, first, second, "DIMENSIONAL_CONSTRAINT_FAILED");
-        var group = OpenOrCreate(job, groupHandle);
+        var group = OpenOrCreate(job, groupHandle, Block(job, targets[0]));
         var variable = Try("DIMENSIONAL_CONSTRAINT_FAILED", () =>
         {
             ConstrainedGeometry[] geometry = [.. targets.Select(t => Constrain(group, Edge(t)))];
-            var made = Parameters.Create(job, Parameters.FreeName(job, prefix), Parameters.Text(measure(geometry)));
+            var made = Parameters.Create(job, group.OwnerId, Parameters.FreeName(job, group.OwnerId, prefix), Parameters.Text(measure(geometry)));
             var value = new AssocValueDependency { IsReadDependency = true };
             job.Db.AddDBObject(value);
             job.Tr.AddNewlyCreatedDBObject(value, true);
