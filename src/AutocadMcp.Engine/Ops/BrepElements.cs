@@ -12,7 +12,9 @@ static class BrepElements
     {
         using var brep = BrepRead.Bind(job, handle);
         var first = items(brep).First<T>() ?? throw new OpError("NO_SUBELEMENT", $"the entity has no {name} to inspect");
-        return new Dictionary<string, object?> { ["index"] = 0 }.With(read(first));
+        var report = new Dictionary<string, object?> { ["index"] = 0 };
+        var found = read(first);
+        return found is Dictionary<string, object?> more ? report.Concat(more).ToDictionary() : report.With(found);
     }
 
     static object OfShell(Job job, string handle, Func<Shell, object> read) => Element(job, handle, "shell", b => b.Shells, read);

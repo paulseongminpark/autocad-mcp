@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
@@ -10,7 +11,22 @@ static class Subentities
 {
     const string Kinds = "face, edge or vertex";
 
-    sealed class ClassIds : SubentityOverrule;
+    [DllImport("acdb26.dll", EntryPoint = "??0AcDbFullSubentPath@@QEAA@VAcDbObjectId@@I_J@Z")]
+    static extern nint NewPath(nint self, nint id, uint type, long index);
+
+    [DllImport("acdb26.dll", EntryPoint = "??1AcDbFullSubentPath@@QEAA@XZ")]
+    static extern void FreePath(nint self);
+
+    [DllImport("acdb26.dll", EntryPoint = "?getSubentClassId@AcDbEntity@@UEBA?AW4ErrorStatus@Acad@@AEBVAcDbFullSubentPath@@PEAU_GUID@@@Z")]
+    static extern int ClassIdStatus(nint entity, nint path, out Guid classId);
+
+    static unsafe int ClassStatus(Entity entity, SubentityType kind, int index)
+    {
+        var path = stackalloc byte[128];
+        NewPath((nint)path, entity.ObjectId.OldIdPtr, (uint)kind, index);
+        try { return ClassIdStatus(entity.UnmanagedObject, (nint)path, out _); }
+        finally { FreePath((nint)path); }
+    }
 
     static (Entity Entity, FullSubentityPath Path, Dictionary<string, object?> Report, SubentityType Kind) Pick(Job job, string handle, int index, string type)
     {
@@ -40,9 +56,8 @@ static class Subentities
     [Op("inspect.subentity.class_id", "Whether a subentity has a COM class id")]
     static object ClassId(Job job, string handle, int subentIndex = 1, [Description(Kinds)] string subentType = "face")
     {
-        var (entity, path, report, _) = Pick(job, handle, subentIndex, subentType);
-        using var reader = new ClassIds();
-        var status = Reading.Status(() => reader.GetSubentClassId(entity, path));
+        var (entity, _, report, kind) = Pick(job, handle, subentIndex, subentType);
+        var status = ClassStatus(entity, kind, subentIndex);
         return report.With(new { class_id_status = status, resolved = status == 0 });
     }
 
