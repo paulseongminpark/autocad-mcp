@@ -14,7 +14,7 @@
     "source_tree":  {
                         "algorithm":  "sha256",
                         "canonicalization":  "crlf_to_lf_unless_nul",
-                        "digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
+                        "digest":  "060d53e754345414261201fa93cd4d0416bc93e9b1739965081b5f9ea4f27886",
                         "inputs":  [
                                        {
                                            "path":  "src/Ariadne.AcadNative/Ariadne.AcadNative.arx.vcxproj",
@@ -28,8 +28,8 @@
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/AriadneNativeJob.cpp",
-                                           "sha256":  "1336bc8fd10becbaba497a49f68324c349d868703362103b1379450b977a5925",
-                                           "bytes":  416491
+                                           "sha256":  "b7c51d29472d295d6bee115737c679a48002d2eb4088f0d406d44f9b1147fe07",
+                                           "bytes":  418083
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/AriadnePalette.cpp",
@@ -173,7 +173,7 @@
                                        }
                                    ]
                     },
-    "source_tree_digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
+    "source_tree_digest":  "060d53e754345414261201fa93cd4d0416bc93e9b1739965081b5f9ea4f27886",
     "source_authority":  {
                              "source_inventory_authoritative":  true,
                              "captured_inputs_match_head":  true,
@@ -184,7 +184,7 @@
     "compilation_tree":  {
                              "algorithm":  "sha256",
                              "byte_representation":  "canonical_lf_unless_nul_mirror_bytes",
-                             "digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
+                             "digest":  "060d53e754345414261201fa93cd4d0416bc93e9b1739965081b5f9ea4f27886",
                              "inputs":  [
                                             {
                                                 "path":  "src/Ariadne.AcadNative/Ariadne.AcadNative.arx.vcxproj",
@@ -198,8 +198,8 @@
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/AriadneNativeJob.cpp",
-                                                "sha256":  "1336bc8fd10becbaba497a49f68324c349d868703362103b1379450b977a5925",
-                                                "bytes":  416491
+                                                "sha256":  "b7c51d29472d295d6bee115737c679a48002d2eb4088f0d406d44f9b1147fe07",
+                                                "bytes":  418083
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/AriadnePalette.cpp",
@@ -343,7 +343,7 @@
                                             }
                                         ]
                          },
-    "compilation_tree_digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
+    "compilation_tree_digest":  "060d53e754345414261201fa93cd4d0416bc93e9b1739965081b5f9ea4f27886",
     "source_provenance":  {
                               "compilation_input":  "immutable_starting_snapshot_mirror",
                               "mirror_ephemeral":  true,
@@ -357,7 +357,7 @@
     "artifacts":  [
                       {
                           "leaf":  "Ariadne.AcadNativeDbx.dbx",
-                          "sha256":  "74fd1e0a92cb829348d8f6fc491f88fedb54f3003ff7bfb9206fdb7350a4e55b",
+                          "sha256":  "d962ac9bffe8303fc45fcef3172a4defbf9b8994a2250f3e602ec049d77e4592",
                           "bytes":  54272,
                           "current":  true,
                           "exists":  true,
@@ -374,8 +374,8 @@
                       },
                       {
                           "leaf":  "Ariadne.AcadNative.crx",
-                          "sha256":  "10c79f018b2b38da167554a43923682dc3d5d1aadd58a6652d62712d66d1bf98",
-                          "bytes":  1193472,
+                          "sha256":  "30b61e5f7c679f6881fa7a4984115e4a9872ad1a0f5448f4f9eb9a4304c74cde",
+                          "bytes":  1200128,
                           "current":  true,
                           "exists":  true,
                           "pe_verification":  {
@@ -391,8 +391,8 @@
                       },
                       {
                           "leaf":  "Ariadne.AcadNative.arx",
-                          "sha256":  "c29a1d902404c14657e895125a9b81ee0aa1f5506da2060b1f1daaad3365e648",
-                          "bytes":  1201664,
+                          "sha256":  "3bcb492feabf1569b05e67b92b7d2bc8b05d8c9f4204e839b86d9e420cb9efab",
+                          "bytes":  1208832,
                           "current":  true,
                           "exists":  true,
                           "pe_verification":  {

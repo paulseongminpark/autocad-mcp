@@ -139,6 +139,7 @@ public sealed class Commands : IExtensionApplication
                 throw new InvalidOperationException("No active AutoCAD document is available.");
             }
 
+            document.SetLispSymbol("ARIADNE_CAD_JOB_OK", null);
             CadJobResult result;
             using (document.LockDocument())
             {
@@ -151,6 +152,7 @@ public sealed class Commands : IExtensionApplication
             }
 
             JsonWriter.Write(outPath, result);
+            document.SetLispSymbol("ARIADNE_CAD_JOB_OK", new TypedValue((int)LispDataType.T_atom));
             document.Editor.WriteMessage($"\nARIADNE_CAD_JOB wrote {outPath}\n");
         }
         catch (System.Exception ex)
