@@ -1,0 +1,145 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using AutocadMcp.Host;
+
+namespace AutocadMcp.Tests;
+
+[Trait("needs", "autocad")]
+public sealed class ConsolesTests
+{
+    static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
+    static readonly JsonObject Line = new() { ["start"] = new JsonArray(0, 0), ["end"] = new JsonArray(5, 5) };
+    readonly string folder = Directory.CreateTempSubdirectory("autocad-mcp-").FullName;
+
+    static Home Repository
+    {
+        get
+        {
+            var home = Home.Find();
+            try { _ = home.Autocad.Version; }
+            catch (EngineFailure e) { Assert.Skip(e.Message); }
+            return home;
+        }
+    }
+
+    Home Here(string? root = null) => new(root ?? Repository.Root, folder);
+
+    string Drawing(string name = "도면 하나.dwg")
+    {
+        var path = Path.Combine(folder, name);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), path, true);
+        return path;
+    }
+
+    static Order Draw(string drawing, int times = 1, string? to = null) => new(drawing, [.. Enumerable.Repeat(new Step("write.entity.line", Line), times)], to);
+
+    [Fact]
+    public async Task A_second_order_uses_the_console_of_the_first()
+    {
+        var consoles = new Consoles(Here());
+        var drawing = Drawing();
+        var first = await consoles.Run(Draw(drawing), Stop);
+        var second = await consoles.Run(Draw(drawing), Stop);
+        Assert.True(first.Ok && second.Ok);
+        Assert.Equal(first.Console, second.Console);
+        Assert.True(second.Milliseconds < 1000, $"{second.Milliseconds} ms");
+    }
+
+    [Fact]
+    public async Task A_saved_drawing_is_new_and_the_original_stays()
+    {
+        var drawing = Drawing();
+        var before = File.ReadAllBytes(drawing);
+        var made = Path.Combine(folder, "새 도면.dwg");
+        var consoles = new Consoles(Here());
+        Assert.True((await consoles.Run(Draw(drawing, to: made), Stop)).Ok);
+        var again = await consoles.Run(Draw(drawing, to: made), Stop);
+        Assert.Equal("OUTPUT_EXISTS", (string?)again.Body["error_code"]);
+        Assert.Equal(2, (int)(await consoles.Run(Draw(made), Stop)).Body["steps"]![0]!["result"]!["modelspace_entities_after"]!);
+        Assert.Equal(before, File.ReadAllBytes(drawing));
+    }
+
+    [Fact]
+    public async Task Orders_share_no_more_consoles_than_allowed()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 2);
+        var answers = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => consoles.Run(Draw(drawing, 200), Stop)));
+        Assert.All(answers, a => Assert.True(a.Ok));
+        Assert.InRange(answers.Select(a => a.Console).Distinct().Count(), 1, 2);
+    }
+
+    [Fact]
+    public async Task A_console_that_dies_is_replaced_once()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here());
+        var first = await consoles.Run(Draw(drawing), Stop);
+        var running = consoles.Run(Draw(drawing, 20_000), Stop);
+        await Task.Delay(300, Stop);
+        using (var process = Process.GetProcessById(first.Process)) process.Kill();
+        var answer = await running;
+        Assert.True(answer.Ok);
+        Assert.NotEqual(first.Process, answer.Process);
+    }
+
+    [Fact]
+    public async Task An_order_past_its_limit_closes_its_console()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here());
+        await consoles.Run(Draw(drawing), Stop);
+        var failure = await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(Draw(drawing, 2_000_000) with { Limit = TimeSpan.FromSeconds(1) }, Stop));
+        Assert.Equal("TIMEOUT", failure.Code);
+        Assert.True((await consoles.Run(Draw(drawing), Stop)).Ok);
+    }
+
+    [Fact]
+    public async Task An_order_that_needs_a_document_gets_a_console_of_its_own()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1);
+        await consoles.Run(Draw(drawing), Stop);
+        var step = new Step("automate.com.lock_document");
+        var side = await consoles.Run(new Order(drawing, [step]), Stop);
+        Assert.Equal("DOCUMENT_REQUIRED", (string?)side.Body["steps"]![0]!["error_code"]);
+        var open = await consoles.Run(new Order(drawing, [step]) { AsDocument = true }, Stop);
+        Assert.True(open.Ok, open.Body.ToJsonString());
+        Assert.Contains("document", open.Console);
+    }
+
+    [Fact]
+    public async Task An_idle_console_ends_and_gives_its_seat_back()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1, rest: TimeSpan.FromSeconds(1));
+        var first = await consoles.Run(Draw(drawing), Stop);
+        using (var process = Process.GetProcessById(first.Process))
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await process.WaitForExitAsync(limit.Token);
+        }
+        var second = await consoles.Run(Draw(drawing), Stop);
+        Assert.True(second.Ok);
+        Assert.Equal(first.Console, second.Console);
+    }
+
+    [Fact]
+    public async Task A_console_of_another_engine_gives_way()
+    {
+        var drawing = Drawing();
+        var other = Directory.CreateDirectory(Path.Combine(folder, "other", "prebuilt", "2027")).FullName;
+        foreach (var file in Directory.GetFiles(Path.Combine(Repository.Root, "prebuilt", "2027"))) File.Copy(file, Path.Combine(other, Path.GetFileName(file)));
+        File.WriteAllText(Path.Combine(other, "another.txt"), "");
+        Assert.True((await new Consoles(Here(), seats: 1).Run(Draw(drawing), Stop)).Ok);
+        Assert.True((await new Consoles(Here(Path.Combine(folder, "other")), seats: 1).Run(Draw(drawing), Stop)).Ok);
+    }
+
+    [Fact]
+    public async Task A_missing_drawing_starts_nothing()
+    {
+        var failure = await Assert.ThrowsAsync<EngineFailure>(() => new Consoles(Here()).Run(Draw(Path.Combine(folder, "없음.dwg")), Stop));
+        Assert.Equal("DRAWING_NOT_FOUND", failure.Code);
+        Assert.False(Directory.Exists(Path.Combine(folder, "consoles")));
+    }
+}

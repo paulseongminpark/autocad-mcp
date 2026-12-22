@@ -1,15 +1,22 @@
 namespace AutocadMcp.Host;
 
-public sealed class Home(string root)
+public sealed class Home(string root, string? local = null)
 {
+    readonly Lazy<Autocad> autocad = new(() => Autocad.Find(Path.Combine(root, "prebuilt")));
+    readonly Lazy<Operations> operations = new(() => Operations.Load(Path.Combine(root, "config")));
+
     public string Root => root;
     public string Config => Path.Combine(root, "config");
-    public string Runs => Environment.GetEnvironmentVariable("AUTOCAD_MCP_RUNS") ?? Path.Combine(root, "runs");
-    public string Engine => Path.Combine(root, "prebuilt", "2027", "AutocadMcp.Engine.dll");
+    public string Runs => Setting("AUTOCAD_MCP_RUNS") ?? Path.Combine(root, "runs");
+    public string Local { get; } = local ?? Setting("AUTOCAD_MCP_LOCAL") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "autocad-mcp");
+    public Autocad Autocad => autocad.Value;
+    public Operations Operations => operations.Value;
+
+    public static string? Setting(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : null;
 
     public static Home Find()
     {
-        if (Environment.GetEnvironmentVariable("AUTOCAD_MCP_HOME") is { Length: > 0 } given) return new Home(Path.GetFullPath(given));
+        if (Setting("AUTOCAD_MCP_HOME") is { } given) return new Home(Path.GetFullPath(given));
         for (var at = new DirectoryInfo(AppContext.BaseDirectory); at is not null; at = at.Parent)
             if (File.Exists(Path.Combine(at.FullName, "config", "command_templates.json"))) return new Home(at.FullName);
         return new Home(AppContext.BaseDirectory);
