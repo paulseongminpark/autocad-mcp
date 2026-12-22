@@ -22,9 +22,20 @@ public static class Drawing
     public static object Save(Database db, string path)
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
+        var made = Path.Combine(Path.GetDirectoryName(path)!, $"~{Guid.NewGuid():N}.dwg");
         db.UpdateExt(true);
-        db.SaveAs(path, db.OriginalFileVersion is DwgVersion.Unknown or DwgVersion.MC0To0 ? DwgVersion.Current : db.OriginalFileVersion);
+        db.SaveAs(made, db.OriginalFileVersion is DwgVersion.Unknown or DwgVersion.MC0To0 ? DwgVersion.Current : db.OriginalFileVersion);
+        using (var again = Open(made))
+            if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
+        File.Move(made, path);
         using var file = File.OpenRead(path);
         return new { path, bytes = file.Length, sha256 = Convert.ToHexStringLower(SHA256.HashData(file)) };
+    }
+
+    static (int Blocks, int Entities) Contents(Database db)
+    {
+        using var tr = db.TransactionManager.StartOpenCloseTransaction();
+        var blocks = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).ToArray();
+        return (blocks.Length, blocks.Sum(b => b.Cast<ObjectId>().Count()));
     }
 }

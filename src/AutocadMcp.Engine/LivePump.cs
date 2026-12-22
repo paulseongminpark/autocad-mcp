@@ -58,7 +58,8 @@ public static class LivePump
         serving = Serving,
         start_command = "CADAGENT_PUMP",
         stop_via = new { stop = true },
-        supported_ops = Op.All.Where(o => !o.Declared.Writes).Select(o => o.Declared.Id).Order(),
+        supported_ops = Op.All.Where(o => !o.Declared.Writes && o.Declared.Id.StartsWith("live.")).Select(o => o.Declared.Id).Order(),
+        reading_ops = Op.All.Count(o => !o.Declared.Writes),
         write_policy = "read_only"
     }, Wire.Options));
 
@@ -86,7 +87,7 @@ public static class LivePump
 
     static void ReadingOnly(Order order)
     {
-        if (order.Drawing is not null || order.SaveAs is not null || order.Answer is not null)
+        if (order.Drawing is not null || order.SaveAs is not null || order.Steps?.Any(s => s.Answer is not null) == true)
             throw new OpError("READ_ONLY_PUMP", "the pump only reads the open drawing; send drawing, save_as and answer to AUTOCAD_MCP_SERVE");
         if (order.Steps?.FirstOrDefault(s => Op.All.Any(o => o.Declared.Id == s.Operation && o.Declared.Writes)) is { } write)
             throw new OpError("READ_ONLY_PUMP", $"{write.Operation} changes the drawing; run it as a job on a copy");
