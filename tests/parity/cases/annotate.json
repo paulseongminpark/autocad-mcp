@@ -1801,6 +1801,255 @@
  },
  {
   "name": "no_args",
+  "op": "write.entity.dim.arc",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "base",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "center": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "xline1": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   },
+   "xline2": {
+    "x": 0,
+    "y": 10,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  }
+ },
+ {
+  "name": "current_styles",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "dim_text": "",
+   "center": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "xline1": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   },
+   "xline2": {
+    "x": 0,
+    "y": 10,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+ },
+ {
+  "name": "existing_layer",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "layer": "0",
+   "dim_text": "",
+   "center": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "xline1": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   },
+   "xline2": {
+    "x": 0,
+    "y": 10,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "bad_layer",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "layer": "a|b",
+   "dim_text": "",
+   "center": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "xline1": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   },
+   "xline2": {
+    "x": 0,
+    "y": 10,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "other_values",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "center": [
+    2,
+    2
+   ],
+   "xline1": [
+    22,
+    2
+   ],
+   "xline2": [
+    2,
+    22
+   ],
+   "arc_point": [
+    20,
+    20
+   ],
+   "dim_text": "치수 <> mm"
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "minimal",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "center": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "xline1": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   },
+   "xline2": {
+    "x": 0,
+    "y": 10,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "dwg": "native"
+ },
+ {
+  "name": "missing_point",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "xline1": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   },
+   "xline2": {
+    "x": 0,
+    "y": 10,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "point_is_text",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "center": "here",
+   "xline1": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   },
+   "xline2": {
+    "x": 0,
+    "y": 10,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "coincident",
+  "op": "write.entity.dim.arc",
+  "args": {
+   "layer": "PARITY",
+   "dim_text": "",
+   "center": {
+    "x": 1,
+    "y": 1,
+    "z": 0
+   },
+   "xline1": {
+    "x": 1,
+    "y": 1,
+    "z": 0
+   },
+   "xline2": {
+    "x": 1,
+    "y": 1,
+    "z": 0
+   },
+   "arc_point": {
+    "x": 1,
+    "y": 1,
+    "z": 0
+   }
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "no_args",
   "op": "write.entity.dim.radiallarge",
   "args": {},
   "dwg": "blank"
@@ -4090,7 +4339,13 @@
    "property_name": "x",
    "value": 1
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "not_a_reference",
@@ -4100,7 +4355,13 @@
    "property_name": "x",
    "value": 1
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "not_found",
@@ -4110,7 +4371,13 @@
    "property_name": "없는 것",
    "value": 1
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "read_only",
@@ -4120,7 +4387,13 @@
    "property_name": "Width",
    "value": 900
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "text_for_real",
@@ -4130,7 +4403,13 @@
    "property_name": "문 크기",
    "value": "900"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "number_for_text",
@@ -4140,7 +4419,13 @@
    "property_name": "열림각",
    "value": 90
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "point_property",
@@ -4150,7 +4435,13 @@
    "property_name": "Origin",
    "value": 1
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "not_allowed",
@@ -4160,7 +4451,13 @@
    "property_name": "문 크기",
    "value": 1234
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "text_not_allowed",
@@ -4170,7 +4467,13 @@
    "property_name": "열림각",
    "value": "열기 10º"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "static_reference",
@@ -4179,7 +4482,13 @@
    "handle": "1199B",
    "property_name": "x",
    "value": 1
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "writable_point",
@@ -4189,7 +4498,13 @@
    "property_name": "Origin",
    "value": 1
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg",
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 인자 오류가 진짜 오류 코드를 INVALID_ARGUMENT로 덮는다"
+   }
+  ]
  },
  {
   "name": "door_size",
@@ -5111,6 +5426,10 @@
    {
     "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.unique_identifier",
     "why": "객체의 메모리 주소라 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.scale",
+    "why": "C++는 축척 값을 유효숫자 6자리로 잘라 낸다"
    }
   ]
  },
@@ -5123,6 +5442,10 @@
    {
     "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.unique_identifier",
     "why": "객체의 메모리 주소라 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.scale",
+    "why": "C++는 축척 값을 유효숫자 6자리로 잘라 낸다"
    }
   ]
  },
@@ -5135,6 +5458,10 @@
    {
     "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.unique_identifier",
     "why": "객체의 메모리 주소라 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.scale",
+    "why": "C++는 축척 값을 유효숫자 6자리로 잘라 낸다"
    }
   ]
  },
@@ -5147,6 +5474,10 @@
    {
     "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.unique_identifier",
     "why": "객체의 메모리 주소라 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.annotation_scale_contexts\\[\\d+\\]\\.scale",
+    "why": "C++는 축척 값을 유효숫자 6자리로 잘라 낸다"
    }
   ]
  },
@@ -5202,324 +5533,5 @@
    "handle": "8B99"
   },
   "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Mechanical Sample/Data Extraction and Multileaders Sample.dwg"
- },
- {
-  "name": "no_args",
-  "op": "write.entity.dim.arc",
-  "args": {},
-  "dwg": "blank"
- },
- {
-  "name": "base",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "layer": "PARITY",
-   "dim_text": "",
-   "center": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-   },
-   "xline1": {
-    "x": 10,
-    "y": 0,
-    "z": 0
-   },
-   "xline2": {
-    "x": 0,
-    "y": 10,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 5,
-    "y": 5,
-    "z": 0
-   }
-  },
-  "differs": [
-   {
-    "at": "process",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   },
-   {
-    "at": "drawing\\.(unparseable|near)",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   }
-  ]
- },
- {
-  "name": "current_styles",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "dim_text": "",
-   "center": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-   },
-   "xline1": {
-    "x": 10,
-    "y": 0,
-    "z": 0
-   },
-   "xline2": {
-    "x": 0,
-    "y": 10,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 5,
-    "y": 5,
-    "z": 0
-   }
-  },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
-  "differs": [
-   {
-    "at": "process",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   },
-   {
-    "at": "drawing\\.(unparseable|near)",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   }
-  ]
- },
- {
-  "name": "existing_layer",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "layer": "0",
-   "dim_text": "",
-   "center": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-   },
-   "xline1": {
-    "x": 10,
-    "y": 0,
-    "z": 0
-   },
-   "xline2": {
-    "x": 0,
-    "y": 10,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 5,
-    "y": 5,
-    "z": 0
-   }
-  },
-  "dwg": "blank",
-  "differs": [
-   {
-    "at": "process",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   },
-   {
-    "at": "drawing\\.(unparseable|near)",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   }
-  ]
- },
- {
-  "name": "bad_layer",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "layer": "a|b",
-   "dim_text": "",
-   "center": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-   },
-   "xline1": {
-    "x": 10,
-    "y": 0,
-    "z": 0
-   },
-   "xline2": {
-    "x": 0,
-    "y": 10,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 5,
-    "y": 5,
-    "z": 0
-   }
-  },
-  "dwg": "blank",
-  "differs": [
-   {
-    "at": "process",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   },
-   {
-    "at": "drawing\\.(unparseable|near)",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   }
-  ]
- },
- {
-  "name": "other_values",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "center": [
-    2,
-    2
-   ],
-   "xline1": [
-    22,
-    2
-   ],
-   "xline2": [
-    2,
-    22
-   ],
-   "arc_point": [
-    20,
-    20
-   ],
-   "dim_text": "치수 <> mm"
-  },
-  "dwg": "blank",
-  "differs": [
-   {
-    "at": "process",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   },
-   {
-    "at": "drawing\\.(unparseable|near)",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   }
-  ]
- },
- {
-  "name": "minimal",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "center": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-   },
-   "xline1": {
-    "x": 10,
-    "y": 0,
-    "z": 0
-   },
-   "xline2": {
-    "x": 0,
-    "y": 10,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 5,
-    "y": 5,
-    "z": 0
-   }
-  },
-  "dwg": "native",
-  "differs": [
-   {
-    "at": "process",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   },
-   {
-    "at": "drawing\\.(unparseable|near)",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   }
-  ]
- },
- {
-  "name": "missing_point",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "layer": "PARITY",
-   "dim_text": "",
-   "xline1": {
-    "x": 10,
-    "y": 0,
-    "z": 0
-   },
-   "xline2": {
-    "x": 0,
-    "y": 10,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 5,
-    "y": 5,
-    "z": 0
-   }
-  },
-  "dwg": "blank"
- },
- {
-  "name": "point_is_text",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "layer": "PARITY",
-   "dim_text": "",
-   "center": "here",
-   "xline1": {
-    "x": 10,
-    "y": 0,
-    "z": 0
-   },
-   "xline2": {
-    "x": 0,
-    "y": 10,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 5,
-    "y": 5,
-    "z": 0
-   }
-  },
-  "dwg": "blank"
- },
- {
-  "name": "coincident",
-  "op": "write.entity.dim.arc",
-  "args": {
-   "layer": "PARITY",
-   "dim_text": "",
-   "center": {
-    "x": 1,
-    "y": 1,
-    "z": 0
-   },
-   "xline1": {
-    "x": 1,
-    "y": 1,
-    "z": 0
-   },
-   "xline2": {
-    "x": 1,
-    "y": 1,
-    "z": 0
-   },
-   "arc_point": {
-    "x": 1,
-    "y": 1,
-    "z": 0
-   }
-  },
-  "dwg": "blank",
-  "differs": [
-   {
-    "at": "process",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   },
-   {
-    "at": "drawing\\.(unparseable|near)",
-    "why": "비교 도구(Dump)가 AcDbArcDimension의 DXF를 읽다가 C++와 C# 양쪽 콘솔을 0xC0000005로 죽인다. Dump 없이 돌리면 둘 다 종료 코드 0이고, DXFOUT한 도면은 proxy graphics의 초기화 안 된 여백 바이트만 다르다"
-   }
-  ]
  }
 ]
