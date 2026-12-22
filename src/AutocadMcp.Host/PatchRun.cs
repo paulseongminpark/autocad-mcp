@@ -47,7 +47,7 @@ public sealed class PatchRun
         journal.Keep("patch", folder.Patch);
         if (Unfit() is { } unfit) return unfit;
         if (!File.Exists(drawing)) return new("blocked", $"input DWG not found: {drawing}");
-        try { hash = PatchFolder.Hash(drawing); }
+        try { hash = Digest.OfFile(drawing); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new("blocked", $"input DWG cannot be read: {e.Message}"); }
         journal["inspects"] = new JsonObject { ["pre"] = options.ReadBefore ? "full" : "skip", ["post"] = options.ReadAfter ? "full" : "skip" };
 
@@ -203,7 +203,7 @@ public sealed class PatchRun
     JsonObject Original()
     {
         string? now;
-        try { now = PatchFolder.Hash(drawing); }
+        try { now = Digest.OfFile(drawing); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { now = null; }
         return new() { ["original_path"] = drawing, ["sha256_before"] = hash, ["sha256_after"] = now, ["unchanged"] = now == hash };
     }

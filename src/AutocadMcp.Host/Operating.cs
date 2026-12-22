@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
 
@@ -58,7 +57,7 @@ public static class Operating
         if (!File.Exists(drawing)) return Report("blocked", $"input drawing not found: {drawing}");
         if (Exports.Contains(id) && Refusal(export) is { } refusal) return Report("blocked", refusal);
 
-        var before = Sha256(drawing);
+        var before = Digest.OfFile(drawing);
         var file = Path.Combine(folder, "native_cad_job_result.json");
         var saved = mode == "read" || export is not null ? null : Unused(folder, Path.GetFileNameWithoutExtension(drawing));
         var report = Report("error", null);
@@ -86,7 +85,7 @@ public static class Operating
             report["reason"] = e.Message;
             if (e.Log is { Length: > 0 }) report["log"] = e.Log;
         }
-        report["original_sha256_after"] = Sha256(drawing);
+        report["original_sha256_after"] = Digest.OfFile(drawing);
         report["original_unchanged"] = before == (string?)report["original_sha256_after"];
         if ((bool)report["original_unchanged"]! || (string?)report["status"] != "ok") return report;
         report["status"] = "error";
@@ -108,12 +107,6 @@ public static class Operating
         var path = Path.Combine(folder, stem + ".dwg");
         for (var i = 2; File.Exists(path); i++) path = Path.Combine(folder, $"{stem}-{i}.dwg");
         return path;
-    }
-
-    static string Sha256(string path)
-    {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        return Convert.ToHexStringLower(SHA256.HashData(file));
     }
 
     static async Task<JsonObject> Live(Call call)

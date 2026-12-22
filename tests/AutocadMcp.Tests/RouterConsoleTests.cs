@@ -53,7 +53,7 @@ public sealed class RouterConsoleTests
         var drawing = Drawing();
         var told = await Run("-InputPath", drawing, "-JobPath", Line, "-WriteMode", "write_original");
         Assert.True((string)told["status"]! == "ok", told.ToJsonString());
-        Assert.Equal(PatchFolder.Hash(drawing), (string)told["working_sha256_after"]!);
+        Assert.Equal(Digest.OfFile(drawing), (string)told["working_sha256_after"]!);
         Assert.True(File.Exists((string)told["crx_module"]!) && File.Exists((string)told["dbx_module"]!));
         var line = (await Extracted(drawing))["entities"]!.AsArray().Single()!;
         Assert.Equal(("LINE", 4), ((string)line["type"]!, (int)line["geometry"]!["end"]!["y"]!));
@@ -64,10 +64,10 @@ public sealed class RouterConsoleTests
     public async Task A_script_saves_only_its_copy()
     {
         var drawing = Drawing();
-        var before = PatchFolder.Hash(drawing);
+        var before = Digest.OfFile(drawing);
         var told = await Run("-InputPath", drawing, "-Script", Write("s.scr", "_.LINE\n0,0\n10,10\n\n_.QSAVE\n"));
         Assert.Equal("custom_script_ran", (string)told["status"]!);
-        Assert.Equal(before, PatchFolder.Hash(drawing));
+        Assert.Equal(before, Digest.OfFile(drawing));
         Assert.Single((await Extracted((string)told["staged_input"]!))["entities"]!.AsArray());
     }
 

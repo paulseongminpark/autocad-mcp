@@ -30,12 +30,12 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
             var (id, args) = list[i] is JsonObject body ? (Name(body["operation"]), body["args"]) : (Name(list[i]), null);
             if (id.Length > 0) items.Add(new(i + 1, id, args, Path.Combine(results, $"{i + 1:D3}_{string.Concat(id.Select(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.' or '-' ? c : '_'))}.json")));
         }
-        var before = PatchFolder.Hash(asked.InputPath);
+        var before = Digest.OfFile(asked.InputPath);
         var limit = Stopwatch.StartNew();
         var parts = await Task.WhenAll(Split(items).Select(part => Run(part.Items, part.AsDocument, limit, stop)));
         var done = parts.SelectMany(p => p).OrderBy(o => (int)o.Item.Index!).ToArray();
         var missing = done.Count(o => o.Status == "no_result");
-        var unchanged = PatchFolder.Hash(asked.InputPath) == before;
+        var unchanged = Digest.OfFile(asked.InputPath) == before;
         return new()
         {
             ["schema"] = Names.Of("autocad_native_batch.v1"),

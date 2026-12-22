@@ -4,22 +4,20 @@ namespace AutocadMcp.Ir;
 
 public static class PatchAnchors
 {
-    public const string App = "AUTOCAD_MCP_ANCHOR", OldApp = "ARIADNE_ANCHOR";
-
     const int Limit = 8192, Piece = 250;
 
     public static JsonObject Set(string handle, JsonObject body, string author, string[] tags, DateTimeOffset now)
     {
         var envelope = new JsonObject
         {
-            ["schema_version"] = 1, ["author_agent"] = Author(author), ["timestamp"] = now.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'+00:00'"),
+            ["schema_version"] = Anchors.Version, ["author_agent"] = Author(author), ["timestamp"] = now.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'+00:00'"),
             ["tags"] = new JsonArray([.. tags.Select(t => (JsonNode)t)]), ["body"] = body.DeepClone(), ["tombstone"] = false
         };
-        return Patch("anchor-set", handle, Key("set", handle, author, body, tags), Write(handle, App, Encode(envelope)), Write(handle, OldApp, []));
+        return Patch("anchor-set", handle, Key("set", handle, author, body, tags), Write(handle, Names.Anchor, Encode(envelope)), Write(handle, Names.OldAnchor, []));
     }
 
     public static JsonObject Clear(string handle, string author) =>
-        Patch("anchor-clear", handle, Key("clear", handle, Author(author), [], []), Write(handle, App, []), Write(handle, OldApp, []));
+        Patch("anchor-clear", handle, Key("clear", handle, Author(author), [], []), Write(handle, Names.Anchor, []), Write(handle, Names.OldAnchor, []));
 
     static string Author(string author) => string.IsNullOrWhiteSpace(author) ? throw new ArgumentException("author_agent is required and must be a non-empty string") : author;
 
@@ -29,7 +27,7 @@ public static class PatchAnchors
         if (payload.Length > Limit)
             throw new ArgumentException($"anchor payload is {payload.Length} UTF-8 bytes, exceeds the {Limit}-byte size guard (an entity's xdata budget is shared by all applications: keep anchor bodies small)");
         var pieces = Convert.ToBase64String(payload).Chunk(Piece).Select(c => new string(c)).ToArray();
-        string[] values = [$"ANCHOR1|n={pieces.Length}|len={payload.Length}|sha256={Digest.Of(payload)}", .. pieces];
+        string[] values = [$"{Anchors.Header}|n={pieces.Length}|len={payload.Length}|sha256={Digest.Of(payload)}", .. pieces];
         return new([.. values.Select(v => new JsonObject { ["code"] = 1000, ["value"] = v })]);
     }
 

@@ -23,7 +23,7 @@ public sealed class RouterJob(Services services, RouterArguments asked)
         File.Delete(result);
         answer.Kind = inPlace ? "original_input" : saves ? "staged_copy" : "original_readonly";
         answer.Input = saves && !inPlace ? null : drawing;
-        answer.Before = answer.After = PatchFolder.Hash(drawing);
+        answer.Before = answer.After = Digest.OfFile(drawing);
 
         string? backup = null;
         try
@@ -41,14 +41,14 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             }
             answer.Saved = saves;
             answer.Input = saves && !inPlace ? saveAs : drawing;
-            answer.After = PatchFolder.Hash(answer.Input!);
+            answer.After = Digest.OfFile(answer.Input!);
             return Told("ok", 0);
         }
         catch (EngineFailure e) { return Failed(e.Code, e.Message, e.Log); }
 
         Executed Failed(string? code, string? why, string? log)
         {
-            if (answer.Input is not null) answer.After = PatchFolder.Hash(answer.Input);
+            if (answer.Input is not null) answer.After = Digest.OfFile(answer.Input);
             return Told("native_cad_job_failed", -3, [("error_code", code), ("detail", why), .. log is { Length: > 0 } ? [("stdout_tail", RouterScript.Tail(log))] : ((string, JsonNode?)[])[]]);
         }
 

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using AutocadMcp.Ir;
 
 namespace AutocadMcp.Host;
 
@@ -36,7 +37,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
             try
             {
                 var played = await Play(copy, ["(setvar \"ISAVEBAK\" 0)"], stop);
-                if (played.ExitCode == 0 && PatchFolder.Hash(copy) != original.Sha256)
+                if (played.ExitCode == 0 && Digest.OfFile(copy) != original.Sha256)
                 {
                     var backup = original.Backup();
                     await original.Replace(copy, backup, services.Engine, stop);

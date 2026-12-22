@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
+using AutocadMcp.Ir;
 
 namespace AutocadMcp.Tests;
 
@@ -15,7 +16,7 @@ public sealed class RouterDrawingTests
         var (code, told) = await bench.Run("-InputPath", drawing, "-Operation", "inspect.layers", "-Out", Path.Combine(bench.Folder, "o"));
         Assert.Equal((0, "ok", "original_readonly", "native_cad_job"), (code, (string)told["status"]!, (string)told["input_kind"]!, (string)told["mode"]!));
         Assert.Equal(drawing, (string)told["input"]!);
-        Assert.Equal(PatchFolder.Hash(drawing), (string)told["working_sha256_before"]!);
+        Assert.Equal(Digest.OfFile(drawing), (string)told["working_sha256_before"]!);
         Assert.Equal((string)told["working_sha256_before"]!, (string)told["working_sha256_after"]!);
         Assert.False((bool)told["save_command_issued"]!);
         var result = File.ReadAllText(Path.Combine(bench.Folder, "o", "native_cad_job_result.json"));
