@@ -19,6 +19,7 @@ static class Layers
                 else problem = $"linetype '{linetype}' not found and could not be loaded from acad.lin";
             if (lineweight is { } weight) layer.LineWeight = (LineWeight)weight;
             if (plottable is { } plots) layer.IsPlottable = plots;
+            if (frozen is true && layer.ObjectId == job.Db.Clayer) throw new OpError("INVALID_ARGUMENT", $"'{name}' is the current layer and cannot be frozen");
             if (frozen is { } freezes && freezes != layer.IsFrozen) layer.IsFrozen = freezes;
             if (off is { } hides) layer.IsOff = hides;
             if (locked is { } locks) layer.IsLocked = locks;
