@@ -12,6 +12,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
     readonly Dictionary<ObjectId, string> layers = [];
     readonly Dictionary<ObjectId, string> linetypes = [];
     readonly Dictionary<ObjectId, string?> blocks = [];
+    bool? framesHidden;
     bool whole;
 
     public int XdataBlocks { get; private set; }
@@ -124,7 +125,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
                             if (face is not null) w.Add(face.GetVertexAt(0), face.GetVertexAt(1), face.GetVertexAt(2), face.GetVertexAt(3));
                 break;
             case Hatch x: Fill(x); break;
-            case Wipeout x: Picture(x, "wipeout").Put("frame_on", x.HasFrame); break;
+            case Wipeout x: Picture(x, "wipeout").Put("frame_on", x.HasFrame && !(framesHidden ??= x.Database.HidesWipeoutFrames())); break;
             case RasterImage x: Picture(x, "rasterimage"); break;
             case Ole2Frame:
                 using (var x = (Ole2Frame)e.Clone()) Embedded(x);

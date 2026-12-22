@@ -17,6 +17,8 @@ static class DrawingVariables
             finally { HostApplicationServices.WorkingDatabase = working; }
         }
 
+        public bool HidesWipeoutFrames() => db.OriginalFileVersion >= DwgVersion.AC1027 && db.Variable("WIPEOUTFRAME") == 0;
+
         public int? Variable(string name)
         {
             using var named = db.NamedObjectsDictionaryId.Read<DBDictionary>();
