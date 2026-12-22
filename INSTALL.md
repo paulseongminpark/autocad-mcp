@@ -79,7 +79,7 @@ All are environment variables, and none is needed for a normal installation.
 | `AUTOCAD_MCP_PUMP_TIMEOUT` | seconds the window waits for a request; read by AutoCAD | 30 |
 | `AUTOCAD_MCP_EXE` | the exe that the Python files in `tools/` start | `prebuilt\autocad-mcp.exe` |
 
-The consoles have an AutoCAD profile of their own under `AUTOCAD_MCP_LOCAL`, so your AutoCAD settings stay as they are.
+The consoles have an AutoCAD profile of their own under `AUTOCAD_MCP_LOCAL`, so your AutoCAD settings stay as they are. One part of AutoCAD does not follow this: when it loads its AEC objects, they write their default values into your own profile.
 
 ## AutoCAD versions
 
