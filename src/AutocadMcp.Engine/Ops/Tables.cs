@@ -52,6 +52,8 @@ static class Tables
         catch (Autodesk.AutoCAD.Runtime.Exception e) { throw new OpError(code, $"{e.ErrorStatus}: {e.Message}"); }
     }
 
+    public static void Coded(string code, Action act) => Coded(code, () => { act(); return 0; });
+
     public static object Attempt(Action act, Func<int, object> report)
     {
         try { act(); }

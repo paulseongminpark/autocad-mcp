@@ -93,7 +93,7 @@ sealed record HatchShape(string PatternName = "", string PatternPatPath = "", Ha
             if (!file.Exists) throw new OpError("HATCH_CUSTOM_PAT_UNRESOLVED", $"{PatternPatPath} does not exist");
             var here = Environment.CurrentDirectory;
             Environment.CurrentDirectory = file.DirectoryName!;
-            try { Tables.Coded("HATCH_CUSTOM_PAT_UNRESOLVED", () => { hatch.SetHatchPattern(HatchPatternType.CustomDefined, PatternName); return true; }); }
+            try { Tables.Coded("HATCH_CUSTOM_PAT_UNRESOLVED", () => hatch.SetHatchPattern(HatchPatternType.CustomDefined, PatternName)); }
             finally { Environment.CurrentDirectory = here; }
             if (hatch.NumberOfPatternDefinitions == 0) throw new OpError("HATCH_CUSTOM_PAT_EMPTY", $"{PatternPatPath} has no lines for {PatternName}");
         }
@@ -118,12 +118,12 @@ static class Hatches
         foreach (var (i, ids) in sources.Index().Where(s => s.Item.Length > 0))
         {
             var type = hatch.LoopTypeAt(i);
-            Tables.Coded("ASSOC_RELINK_REMOVE_LOOP_FAILED", () => { hatch.RemoveLoopAt(i); return true; });
-            Tables.Coded("ASSOC_RELINK_INSERT_LOOP_FAILED", () => { hatch.InsertLoopAt(i, type, new(ids)); return true; });
+            Tables.Coded("ASSOC_RELINK_REMOVE_LOOP_FAILED", () => hatch.RemoveLoopAt(i));
+            Tables.Coded("ASSOC_RELINK_INSERT_LOOP_FAILED", () => hatch.InsertLoopAt(i, type, new(ids)));
         }
         var linked = sources.SelectMany(ids => ids).ToArray();
-        if (linked.Length > 0) Tables.Coded("ASSOC_RELINK_EVALUATE_FAILED", () => { hatch.EvaluateHatch(false); return true; });
-        foreach (var id in linked) Tables.Coded("ASSOC_RELINK_SOURCE_OPEN_FAILED", () => { Interop.Check(AddPersistentReactor(job.Open<Entity>(id, true).UnmanagedObject, target)); return true; });
+        if (linked.Length > 0) Tables.Coded("ASSOC_RELINK_EVALUATE_FAILED", () => hatch.EvaluateHatch(false));
+        foreach (var id in linked) Tables.Coded("ASSOC_RELINK_SOURCE_OPEN_FAILED", () => Interop.Check(AddPersistentReactor(job.Tr.GetObject(id, OpenMode.ForWrite).UnmanagedObject, target)));
         return new { relinked = true, hatch_handle = hatchHandle, loops, loops_replaced = sources.Count(s => s.Length > 0), sources_linked = linked.Length, reactors_added = linked.Length, associative_after = hatch.Associative, errorstatus = 0 };
     }
 }

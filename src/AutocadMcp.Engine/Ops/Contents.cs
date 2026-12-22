@@ -57,7 +57,7 @@ abstract record Shape
 
     public virtual ObjectId Append(Job job, string layer, BlockTableRecord block) => job.Append(Tables.Coded("BUILD_FAILED", () => Build(job)), layer, block);
 
-    protected virtual Entity Build(Job job) => throw new NotSupportedException();
+    protected abstract Entity Build(Job job);
 
     protected static OpError Missing(string what) => new("MISSING_ARG", what);
 
@@ -133,14 +133,20 @@ sealed record LightPolylineShape(Vertex[]? Points = null, bool Closed = false, d
 
 sealed record PolylineShape(string Class = "", Vertex[]? Points = null, bool Closed = false, double Elevation = 0, double DefaultStartWidth = 0, double DefaultEndWidth = 0) : Shape
 {
+    public override ObjectId Append(Job job, string layer, BlockTableRecord block)
+    {
+        var id = base.Append(job, layer, block);
+        if (job.Open<Entity>(id) is Polyline2d line)
+            foreach (var (vertex, p) in line.Cast<ObjectId>().Select(v => job.Open<Vertex2d>(v, true)).Zip(Points!)) (vertex.StartWidth, vertex.EndWidth) = (p.StartWidth, p.EndWidth);
+        return id;
+    }
+
     protected override Entity Build(Job job)
     {
         if (Class is not ("AcDb2dPolyline" or "AcDb3dPolyline")) throw new OpError("INVALID_INPUT", "polyline needs class AcDb2dPolyline or AcDb3dPolyline");
         if (Points is not { Length: > 1 }) throw Missing("polyline needs at least 2 points");
-        if (Class == "AcDb3dPolyline") return new Polyline3d(Poly3dType.SimplePoly, new([.. Points.Select(p => p.Point)]), Closed);
-        var line = new Polyline2d { Elevation = Elevation, Closed = Closed, DefaultStartWidth = DefaultStartWidth, DefaultEndWidth = DefaultEndWidth };
-        foreach (var p in Points) line.NonDBAppendVertex(new(new(p.X, p.Y, Elevation), p.Bulge, p.StartWidth, p.EndWidth, 0));
-        return line;
+        return Class == "AcDb3dPolyline" ? new Polyline3d(Poly3dType.SimplePoly, new([.. Points.Select(p => p.Point)]), Closed)
+            : new Polyline2d(Poly2dType.SimplePoly, new([.. Points.Select(p => new Point3d(p.X, p.Y, Elevation))]), Elevation, Closed, DefaultStartWidth, DefaultEndWidth, new([.. Points.Select(p => p.Bulge)]));
     }
 }
 
@@ -172,12 +178,12 @@ sealed record WipeoutShape(Point3d Origin = default, Vector3d? UVector = null, V
     {
         var rectangle = ClipBoundaryType == ClipBoundaryType.Rectangle;
         if (ClipBoundary is null || ClipBoundary.Length < (rectangle ? 2 : 3)) throw Missing("wipeout needs a clip_boundary of 2 corners for a rectangle, or at least 3 points");
-        Tables.Coded("WIPEOUT_MODULE_UNAVAILABLE", () => { SystemObjects.DynamicLinker.LoadModule("acismobj26.dbx", false, false); return true; });
+        Tables.Coded("WIPEOUT_MODULE_UNAVAILABLE", () => SystemObjects.DynamicLinker.LoadModule("acismobj26.dbx", false, false));
         var cover = new Wipeout();
         cover.SetDatabaseDefaults(job.Db);
         cover.ImageDefId = Tables.Coded("WIPEOUT_DEF_FAILED", () => ImageDefinition(job));
         cover.Orientation = new(Origin, UVector ?? Vector3d.XAxis, VVector ?? Vector3d.YAxis);
-        Tables.Coded("WIPEOUT_CLIP_FAILED", () => { cover.SetClipBoundary(ClipBoundaryType, new(rectangle || ClipBoundary[0] == ClipBoundary[^1] ? ClipBoundary : [.. ClipBoundary, ClipBoundary[0]])); return true; });
+        Tables.Coded("WIPEOUT_CLIP_FAILED", () => cover.SetClipBoundary(ClipBoundaryType, new(rectangle || ClipBoundary[0] == ClipBoundary[^1] ? ClipBoundary : [.. ClipBoundary, ClipBoundary[0]])));
         return cover;
     }
 
