@@ -694,7 +694,13 @@
   "args": {
    "name": "0",
    "frozen": true
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.10",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "lineweight_invalid",
@@ -703,7 +709,13 @@
   "args": {
    "name": "L1",
    "lineweight": 31
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "name_invalid",
@@ -711,7 +723,13 @@
   "op": "write.layer.create",
   "args": {
    "name": "A<B>"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "color_out_of_range",
@@ -720,7 +738,13 @@
   "args": {
    "name": "L1",
    "color_index": 300
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "wrong_type",
@@ -734,9 +758,10 @@
   "name": "enriched_update",
   "op": "write.layer.create",
   "args": {
-   "name": "DEFPOINTS",
-   "plottable": true,
-   "color_index": 1
+   "name": "X-평면도(기본형)$0$TEXT",
+   "plottable": false,
+   "color_index": 1,
+   "lineweight": 9
   }
  },
  {
@@ -1038,7 +1063,13 @@
   "op": "write.dimstyle.create",
   "args": {
    "name": "A|B*"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "update_only_given",
@@ -1075,7 +1106,13 @@
   "args": {
    "name": "D1",
    "dimscale": -1
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "lineweight_invalid",
@@ -1084,7 +1121,13 @@
   "args": {
    "name": "D1",
    "dimlwd": 31
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "wrong_type",
@@ -1210,7 +1253,13 @@
   "op": "write.linetype.create",
   "args": {
    "name": "A/B"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "too_many_dashes",
@@ -1245,7 +1294,13 @@
   "args": {
    "name": "T1",
    "dash_lengths": "1,2"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 모양이 틀린 인자를 없는 것으로 치고 ok라고 답한다. C#은 INVALID_ARGUMENT를 낸다"
+   }
+  ]
  },
  {
   "name": "all",
@@ -1342,7 +1397,13 @@
   "op": "write.textstyle.create",
   "args": {
    "name": "A?B"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "negative_height",
@@ -1351,7 +1412,13 @@
   "args": {
    "name": "S1",
    "height": -1
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "zero_width",
@@ -1360,7 +1427,13 @@
   "args": {
    "name": "S1",
    "width_factor": 0
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "big_oblique",
@@ -1369,7 +1442,13 @@
   "args": {
    "name": "S1",
    "oblique_angle": 1.6
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "wrong_type",
@@ -1479,7 +1558,13 @@
   "op": "write.ucs.create",
   "args": {
    "name": "A:B"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "wrong_type",
@@ -1720,7 +1805,13 @@
   "op": "write.view.create",
   "args": {
    "name": "A,B"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "wrong_type",
@@ -1995,7 +2086,13 @@
   "op": "write.vport.create",
   "args": {
    "name": "A=B"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "wrong_type",
@@ -2004,7 +2101,28 @@
   "args": {
    "name": "P1",
    "center": 5
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 모양이 틀린 인자를 없는 것으로 치고 ok라고 답한다. C#은 INVALID_ARGUMENT를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "defpoints_plottable",
+  "op": "write.layer.create",
+  "args": {
+   "name": "DEFPOINTS",
+   "plottable": true,
+   "color_index": 1
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.A0EA",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
  },
  {
   "name": "empty_block",
@@ -3185,14 +3303,6 @@
   "op": "inspect.entity.get_xdata",
   "args": {
    "object_handle": "11935"
-  }
- },
- {
-  "name": "binary",
-  "dwg": "xdata_1004_binary_24bytes.dwg",
-  "op": "inspect.entity.get_xdata",
-  "args": {
-   "handle": "C"
   }
  },
  {
@@ -4957,5 +5067,4536 @@
     "why": "C++는 path를 받지 않고 빈 블록 정의를 만들었다가 스스로 취소하면서 ok라고 답한다. C#은 path의 도면을 블록 정의로 들여온다"
    }
   ]
+ },
+ {
+  "name": "line",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "line",
+      "start": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "end": {
+       "x": 4,
+       "y": 5,
+       "z": 6
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "line_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "line"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "line_arrays",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "line",
+      "start": [
+       1,
+       2,
+       3
+      ],
+      "end": [
+       4,
+       5,
+       6
+      ]
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[\\d+\\]",
+    "why": "C++는 [x, y, z] 배열로 준 점을 조용히 버리고 기본값으로 그린다"
+   }
+  ]
+ },
+ {
+  "name": "circle",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "center": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "radius": 4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "circle_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "circle_zero",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "radius": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "arc",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "arc",
+      "center": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "radius": 4,
+      "start_angle": 0.5,
+      "end_angle": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "arc_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "arc"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "arc_zero",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "arc",
+      "radius": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "text",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "text",
+      "position": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "text": "글 text",
+      "height": 5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "text_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "text"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "text_zero_height",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "text",
+      "text": "a",
+      "height": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "ellipse",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "ellipse",
+      "center": [
+       1,
+       2,
+       3
+      ],
+      "normal": [
+       0,
+       0,
+       -1
+      ],
+      "major_axis": [
+       4,
+       0,
+       0
+      ],
+      "radius_ratio": 0.5,
+      "start_angle": 0.5,
+      "end_angle": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "ellipse_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "ellipse"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "ellipse_bad_ratio",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "ellipse",
+      "radius_ratio": -1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "point",
+      "position": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "point_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "point"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_fit",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       {
+        "x": 1,
+        "y": 2,
+        "z": 0
+       },
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "degree": 3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_fit_degree",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ],
+       [
+        6,
+        1,
+        0
+       ]
+      ],
+      "degree": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_fit_closed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "closed": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_control",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "knots": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1
+      ],
+      "degree": 3,
+      "closed": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_control_weights",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "spline_knots": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1
+      ],
+      "weights": [
+       1,
+       2,
+       2,
+       1
+      ],
+      "degree": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_weights_short",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "knots": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1
+      ],
+      "weights": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_knots_wrong",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "knots": [
+       0,
+       1
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_no_knots",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0,
+        "bulge": 0.5
+       },
+       {
+        "x": 4,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 3
+       }
+      ],
+      "closed": 1,
+      "const_width": 0.25,
+      "elevation": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline_open",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 0
+       }
+      ],
+      "closed": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline_no_points",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline3d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       {
+        "x": 1,
+        "y": 2,
+        "z": 3
+       },
+       [
+        4,
+        5,
+        6
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline3d_closed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        6
+       ]
+      ],
+      "closed": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline3d_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline2d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0,
+        "bulge": 0.5,
+        "start_width": 0.1,
+        "end_width": 0.2
+       },
+       {
+        "x": 4,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 3
+       }
+      ],
+      "closed": true,
+      "elevation": 2,
+      "default_start_width": 0.3,
+      "default_end_width": 0.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline2d_plain",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline2d_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline_no_class",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "scale": {
+       "x": 2,
+       "y": 3,
+       "z": 4
+      },
+      "rotation": 0.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_uniform",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "position": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "scale": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_partial_scale",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "scale": {
+       "y": 3
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_zero_scale",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "scale": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_unknown",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "NO_SUCH"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_no_name",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_model_space",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "position": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.result\\..*|drawing\\.objects\\..*",
+    "why": "C++는 entity 안의 block_name을 바깥 block_name으로 읽어, 블록을 자기 자신 안에 넣는다. C#은 모델 공간에 넣는다"
+   }
+  ]
+ },
+ {
+  "name": "wipeout",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "origin": [
+       1,
+       2,
+       3
+      ],
+      "u_vector": [
+       4,
+       0,
+       0
+      ],
+      "v_vector": [
+       0,
+       5,
+       0
+      ],
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ]
+      ],
+      "clip_boundary_type": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "wipeout_closed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        -0.5
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "wipeout_rectangle",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        0.2,
+        0.2
+       ]
+      ],
+      "clip_boundary_type": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "wipeout_two_points",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "wipeout_twice",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_all",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 3,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       },
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           2,
+           2
+          ]
+         },
+         {
+          "point": [
+           4,
+           2
+          ]
+         },
+         {
+          "point": [
+           4,
+           4
+          ]
+         }
+        ]
+       }
+      ],
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "elevation": 2,
+      "pattern_angle": 0.5,
+      "pattern_scale": 2,
+      "pattern_double": true,
+      "pattern_origin": [
+       1,
+       2
+      ],
+      "hatch_style": 1,
+      "is_solid_fill": false,
+      "is_gradient": false,
+      "is_associative": false,
+      "pattern_type": 1,
+      "loop_count": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_solid",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "SOLID",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "is_solid_fill": true,
+      "hatch_style": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_associative",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "is_associative": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_gradient",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "is_gradient": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_no_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_unknown_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "NO_SUCH_PATTERN",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_user_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "_USER",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_type": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_no_loops",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": []
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_loop_type_missing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_loop_one_vertex",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_bad_normal",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "normal": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_bad_scale",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_scale": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_missing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "NOPE",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$OUT/nope.pat"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_not_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "NOPE",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/blank_seed.dwg"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_lines",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "line",
+          "start": [
+           0,
+           0
+          ],
+          "end": [
+           10,
+           0
+          ]
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           10,
+           10
+          ]
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           10
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_arcs",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           5,
+           0
+          ],
+          "radius": 5,
+          "start_angle": 0,
+          "end_angle": 3.141592653589793,
+          "ccw": true
+         },
+         {
+          "type": "line",
+          "start": [
+           0,
+           0
+          ],
+          "end": [
+           10,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_arc_clockwise",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           5,
+           0
+          ],
+          "radius": 5,
+          "start_angle": 3.141592653589793,
+          "end_angle": 6.283185307179586,
+          "ccw": false
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_ellipse",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "ellipse",
+          "center": [
+           5,
+           5
+          ],
+          "major": [
+           4,
+           3
+          ],
+          "ratio": 0.5,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_ellipse_clockwise",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "ellipse",
+          "center": [
+           5,
+           5
+          ],
+          "major": [
+           4,
+           0
+          ],
+          "ratio": 0.5,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": false
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_spline",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "spline",
+          "degree": 3,
+          "control": [
+           [
+            0,
+            0
+           ],
+           [
+            0,
+            8
+           ],
+           [
+            10,
+            8
+           ],
+           [
+            10,
+            0
+           ]
+          ],
+          "knots": [
+           0,
+           0,
+           0,
+           0,
+           1,
+           1,
+           1,
+           1
+          ],
+          "rational": false
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_spline_weighted",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "spline",
+          "degree": 3,
+          "control": [
+           [
+            0,
+            0
+           ],
+           [
+            0,
+            8
+           ],
+           [
+            10,
+            8
+           ],
+           [
+            10,
+            0
+           ]
+          ],
+          "knots": [
+           0,
+           0,
+           0,
+           0,
+           1,
+           1,
+           1,
+           1
+          ],
+          "rational": true,
+          "weights": [
+           1,
+           2,
+           2,
+           1
+          ]
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_type_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "helix"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_line_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "line",
+          "start": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_arc_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           0,
+           0
+          ],
+          "radius": 0,
+          "start_angle": 0,
+          "end_angle": 1,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_ellipse_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "ellipse",
+          "center": [
+           0,
+           0
+          ],
+          "major": [
+           1,
+           0
+          ],
+          "ratio": 0,
+          "start_angle": 0,
+          "end_angle": 1,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_spline_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "spline",
+          "degree": 3,
+          "control": [
+           [
+            0,
+            0
+           ],
+           [
+            0,
+            8
+           ],
+           [
+            10,
+            8
+           ],
+           [
+            10,
+            0
+           ]
+          ],
+          "knots": [
+           0,
+           0,
+           0,
+           0,
+           1,
+           1,
+           1,
+           1
+          ],
+          "rational": true,
+          "weights": [
+           1
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_empty",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": []
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "p3": {
+       "x": 0,
+       "y": 4,
+       "z": 1
+      },
+      "edge_visibility": [
+       true,
+       false,
+       1,
+       0
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d_no_visibility",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "p3": {
+       "x": 0,
+       "y": 4,
+       "z": 1
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d_short_visibility",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "p3": {
+       "x": 0,
+       "y": 4,
+       "z": 1
+      },
+      "edge_visibility": [
+       true
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d_no_p3",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "edge_visibility": [
+       true,
+       true,
+       true,
+       true
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "kind_unknown",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "helix"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "kind_missing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "start": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "field_unknown",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "radius": 2,
+      "colour": 1
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27C",
+    "why": "C++는 모르는 칸을 조용히 버리고 그린다. C#은 INVALID_ARGUMENT를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "model_space",
+  "dwg": "blank",
+  "op": "write.block.append_entity",
+  "args": {
+   "entity": {
+    "kind": "line",
+    "end": {
+     "x": 3,
+     "y": 0,
+     "z": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "layer_new",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "radius": 2
+     },
+     "layer": "NEW"
+    }
+   }
+  ]
+ },
+ {
+  "name": "layer_hatch",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "b1",
+     "layer": "NEW",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "SOLID",
+      "is_solid_fill": true,
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "layer_polyline",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "layer": "NEW",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        1,
+        1
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "layer_polyline2d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "layer": "NEW",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "layer_then_failure",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "spline"
+     },
+     "layer": "NEW"
+    }
+   }
+  ]
+ },
+ {
+  "name": "block_unknown",
+  "dwg": "blank",
+  "op": "write.block.append_entity",
+  "args": {
+   "block_name": "NO_SUCH",
+   "entity": {
+    "kind": "line"
+   }
+  }
+ },
+ {
+  "name": "entity_wrong_type",
+  "dwg": "blank",
+  "op": "write.block.append_entity",
+  "args": {
+   "entity": "line"
+  }
+ },
+ {
+  "name": "enriched",
+  "op": "write.block.append_entity",
+  "args": {
+   "block_name": "X-평면도(기본형)$0$T1",
+   "entity": {
+    "kind": "circle",
+    "center": {
+     "x": 1,
+     "y": 1,
+     "z": 0
+    },
+    "radius": 3
+   },
+   "layer": "X-평면도(기본형)$0$TEXT"
+  }
+ },
+ {
+  "name": "enriched_text",
+  "op": "write.block.append_entity",
+  "args": {
+   "entity": {
+    "kind": "text",
+    "text": "글"
+   }
+  }
+ },
+ {
+  "name": "one_loop",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      [
+       "279"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "two_loops",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "circle",
+      "center": {
+       "x": 8,
+       "y": 3,
+       "z": 0
+      },
+      "radius": 1
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       },
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           8,
+           3
+          ],
+          "radius": 1,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27B",
+     "loops_source_handles": [
+      [
+       "279"
+      ],
+      [
+       "27A"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "second_loop_only",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "circle",
+      "center": {
+       "x": 8,
+       "y": 3,
+       "z": 0
+      },
+      "radius": 1
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       },
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           8,
+           3
+          ],
+          "radius": 1,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27B",
+     "loops_source_handles": [
+      [],
+      [
+       "27A"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "no_sources",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      []
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "loops_missing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A"
+    }
+   }
+  ]
+ },
+ {
+  "name": "loops_empty",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "loop_mismatch",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      [
+       "279"
+      ],
+      [
+       "279"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "source_unknown",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      [
+       "FFFFFF"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "source_not_curve",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      [
+       "10"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_unknown",
+  "dwg": "blank",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "FFFFFF",
+   "loops_source_handles": [
+    [
+     "10"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "not_a_hatch",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "279",
+     "loops_source_handles": [
+      [
+       "279"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "not_an_entity",
+  "dwg": "blank",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "10",
+   "loops_source_handles": [
+    [
+     "10"
+    ]
+   ]
+  }
  }
 ]

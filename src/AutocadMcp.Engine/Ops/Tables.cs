@@ -43,6 +43,12 @@ static class Tables
 
     public static OpError Fault(ErrorStatus status, string message, Func<int, object> report) => new(status.ToString(), message, report((int)status));
 
+    public static T Coded<T>(string code, Func<T> act)
+    {
+        try { return act(); }
+        catch (Autodesk.AutoCAD.Runtime.Exception e) { throw new OpError(code, $"{e.ErrorStatus}: {e.Message}"); }
+    }
+
     public static object Attempt(Action act, Func<int, object> report)
     {
         try { act(); }

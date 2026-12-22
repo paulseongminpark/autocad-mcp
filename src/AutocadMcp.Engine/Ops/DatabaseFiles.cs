@@ -1,3 +1,4 @@
+using System.Reflection;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Exception = Autodesk.AutoCAD.Runtime.Exception;
@@ -62,7 +63,7 @@ static class DatabaseFiles
         measurement = (int)job.Db.Measurement,
         fingerprint_guid = job.Db.FingerprintGuid,
         name,
-        value = name.Length > 0 ? Setting(name) : null
+        value = name.Length > 0 ? Setting(job, name) : null
     };
 
     [Op("transform.database.save_as", "Save a copy of the drawing as DWG", Writes = true)]
@@ -148,10 +149,20 @@ static class DatabaseFiles
         return new { set_attempted = true, switched, restored = HostApplicationServices.WorkingDatabase == previous, host_mode = job.Host };
     }
 
-    static object? Setting(string name)
+    static object? Setting(Job job, string name)
     {
-        try { return Application.GetSystemVariable(name); }
-        catch (Exception) { return null; }
+        if (job.Host != "side_database")
+            try { return Application.GetSystemVariable(name); }
+            catch (Exception) { return null; }
+        var kept = typeof(Database).GetProperty(name, BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance)
+            ?? throw new OpError("DOCUMENT_REQUIRED", $"{name} is not kept in the drawing file; open the drawing as a document to read it");
+        return kept.GetValue(job.Db) switch
+        {
+            ObjectId id => job.Open<DBObject>(id) is SymbolTableRecord record ? record.Name : id,
+            bool on => on ? 1 : 0,
+            Enum choice => Convert.ToInt32(choice),
+            var value => value
+        };
     }
 
     static void Needed(string path)
@@ -162,18 +173,8 @@ static class DatabaseFiles
     static Database Read(string path)
     {
         Needed(path);
-        var side = new Database(false, true);
-        try
-        {
-            side.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, "");
-            side.CloseInput(true);
-            return side;
-        }
-        catch (Exception e)
-        {
-            side.Dispose();
-            throw new OpError("READ_DWG_FAILED", $"{path}: {e.Message}");
-        }
+        try { return Drawing.Open(path); }
+        catch (System.Exception e) { throw new OpError("READ_DWG_FAILED", $"{path}: {e.Message}"); }
     }
 
     static object Save(Job job, string output, string input, bool overwrite, Action<string> write)
