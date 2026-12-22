@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -5,11 +6,16 @@ namespace AutocadMcp.Host;
 
 public sealed class Autocad(string folder, string engines)
 {
+    const string Engine = "AutocadMcp.Engine.dll";
     readonly Lazy<string> version = new(() => Hash(engines));
+    readonly Lazy<Maker> maker = new(() => new(
+        Path.Combine(folder, "accoreconsole.exe"), FileVersionInfo.GetVersionInfo(Path.Combine(folder, "accoreconsole.exe")).FileVersion,
+        Engine, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(engines, Engine))))));
 
     public string Console => Path.Combine(folder, "accoreconsole.exe");
     public string Window => Path.Combine(folder, "acad.exe");
     public string Version => version.Value;
+    public Maker Maker => maker.Value;
 
     public static Autocad Find(string prebuilt)
     {

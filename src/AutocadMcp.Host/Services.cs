@@ -16,8 +16,11 @@ public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? S
 public sealed record Answer(JsonObject Body, string Console, double Milliseconds)
 {
     public int Process { get; init; }
+    public Maker? By { get; init; }
     public bool Ok => (string?)Body["status"] == "ok";
 }
+
+public sealed record Maker(string Autocad, string? AutocadVersion, string Engine, string EngineSha256);
 
 public sealed record Script(string Drawing, IReadOnlyList<string> Lines)
 {
