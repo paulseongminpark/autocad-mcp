@@ -10,6 +10,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 RUN_ROUTE = ROOT / "tools" / "run_route.py"
+READING_ROUTES = [
+    "dxf_fast_secondary", "ifc_bim_semantic", "solid_brep_occ", "mesh_analysis",
+    "pointcloud_route", "geo_vector_route", "pdf_svg_vector_route",
+    "raster_compare_route", "dwg_libredwg_sidecar",
+]
 TINY_CLOUD = """ply
 format ascii 1.0
 element vertex 2
@@ -71,3 +76,15 @@ def test_a_readable_cloud_is_still_answered(tmp_path):
 
     assert (answer["status"], answer["point_count"]) == ("ok", 2)
     assert completed.returncode == 0
+
+
+@pytest.mark.parametrize("route", READING_ROUTES)
+@pytest.mark.parametrize("args, error", [
+    ([], "input_required"), (["--input", "no_such_input.x"], "input_not_found"),
+])
+def test_a_missing_input_ends_the_same_way_on_every_route(route, args, error):
+    completed = _run(route, *args)
+
+    answer = json.loads(completed.stdout)
+    assert (answer["route"], answer["status"], answer["error"]) == (route, "error", error)
+    assert completed.returncode == 4

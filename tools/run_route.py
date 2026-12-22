@@ -483,6 +483,7 @@ def compare_raster_images(input_path, input2_path=None):
 
 
 def r_dwg_libredwg_sidecar(args):
+    need_input(args.input, "dwg_libredwg_sidecar")
     result = run_libredwg_sidecar(
         input_path=args.input,
         run_root=args.run_dir,
