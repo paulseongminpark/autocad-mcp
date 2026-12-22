@@ -1971,6 +1971,22 @@ function Invoke-CadJobRoute {
   }
 }
 
+function Read-BatchList {
+  param([string]$Path, [string]$Kind)
+  try {
+    $parsed = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+  }
+  catch {
+    return [ordered]@{ Items = @(); Refusal = "$Kind list is not valid JSON: $Path" }
+  }
+  $items = @($parsed | ForEach-Object { $_ })
+  $runnable = @($items | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+  [ordered]@{
+    Items = $items
+    Refusal = if ($runnable.Count -eq 0) { "$Kind list is empty: $Path" } else { $null }
+  }
+}
+
 function Invoke-CadNativeBatchRoute {
   # EXHAUSTIVE native-op smoke in ONE accoreconsole session. Loads .dbx/.crx ONCE,
   # then for each op_id in -OpListPath runs ARIADNE_NATIVE_JOB with a fresh per-op
@@ -1993,10 +2009,11 @@ function Invoke-CadNativeBatchRoute {
   if ([string]::IsNullOrWhiteSpace($OpListPath) -or -not (Test-Path -LiteralPath $OpListPath)) {
     return [ordered]@{ status = 'ERROR'; detail = "run-native-batch requires -OpListPath <ops.json> (JSON array of op ids). Got: '$OpListPath'" }
   }
-  $opList = @((Get-Content -LiteralPath $OpListPath -Raw -Encoding UTF8 | ConvertFrom-Json))
-  if ($opList.Count -eq 0) {
-    return [ordered]@{ status = 'ERROR'; detail = "op list is empty: $OpListPath" }
+  $list = Read-BatchList -Path $OpListPath -Kind 'op'
+  if ($list.Refusal) {
+    return [ordered]@{ status = 'ERROR'; detail = $list.Refusal }
   }
+  $opList = $list.Items
 
   $stamp = (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '_p' + $PID + '_' + (Get-Random -Maximum 9999).ToString('D4')  # collision-proof: second-granularity stamps let CONCURRENT pipelines claim the SAME staging dir (measured: R4j b149 ran on a foreign 37KB drawing staged by another process in the same second)
   $runOut = Join-Path $RunsDir "native_batch_$stamp"
@@ -2129,13 +2146,11 @@ function Invoke-CadNativeWriteBatchRoute {
   if ([string]::IsNullOrWhiteSpace($JobListPath) -or -not (Test-Path -LiteralPath $JobListPath)) {
     return [ordered]@{ status = 'ERROR'; detail = "run-native-write-batch requires -JobListPath <jobs.json> (JSON array of {index, operation, job_file, result_file}). Got: '$JobListPath'" }
   }
-  # WinPS 5.1: ConvertFrom-Json emits a JSON array as ONE un-enumerated object;
-  # ForEach-Object forces real element enumeration.
-  $jobListRaw = Get-Content -LiteralPath $JobListPath -Raw -Encoding UTF8 | ConvertFrom-Json
-  $jobList = @($jobListRaw | ForEach-Object { $_ })
-  if ($jobList.Count -eq 0) {
-    return [ordered]@{ status = 'ERROR'; detail = "job list is empty: $JobListPath" }
+  $list = Read-BatchList -Path $JobListPath -Kind 'job'
+  if ($list.Refusal) {
+    return [ordered]@{ status = 'ERROR'; detail = $list.Refusal }
   }
+  $jobList = $list.Items
 
   $stamp = (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '_p' + $PID + '_' + (Get-Random -Maximum 9999).ToString('D4')
   $runOut = if (-not [string]::IsNullOrWhiteSpace($Out)) { $Out } else { Join-Path $RunsDir "native_write_batch_$stamp" }
