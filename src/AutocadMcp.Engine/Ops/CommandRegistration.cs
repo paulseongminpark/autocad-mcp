@@ -66,7 +66,7 @@ static unsafe partial class CommandRegistration
     [LibraryImport("acdb26.dll", EntryPoint = "?deleteAcRxClass@@YAXPEAVAcRxClass@@@Z")] private static partial void DeleteClass(nint made);
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)] private static partial nint GetModuleHandleW(string? name);
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] static void RunCommand() => Input.Editor.WriteMessage($"\n{Command}\n");
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] static void RunCommand() => Autodesk.AutoCAD.ApplicationServices.Core.Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage($"\n{Command}\n");
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] static int RunSymbol() => acedRetNil();
 
     [Op("command.register.define", "Register a command, check that AutoCAD finds it and remove it")]
@@ -143,8 +143,8 @@ static unsafe partial class CommandRegistration
     static object RegisterService(Job job)
     {
         var before = IsRegistered(Service);
-        var service = Register(Service);
-        return new { service = Service, registered_before = before, registered_after = IsRegistered(Service), service_ptr_present = service != 0, process_lifetime_service = true };
+        if (!before) Register(Service);
+        return new { service = Service, registered_before = before, registered_after = IsRegistered(Service), service_ptr_present = SystemObjects.ServiceDictionary.Contains(Service), process_lifetime_service = true };
     }
 
     [Op("module.app.accessor", "The module this engine runs from")]

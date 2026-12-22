@@ -65,6 +65,7 @@ static class Selection
 
     static object Get(Job job, string mode, Point3d[]? points, string type, bool? wanted, bool preview)
     {
+        Input.Document(job);
         var whole = mode is "_X" or "X";
         var execute = wanted ?? whole;
         if (execute && !whole) Input.Attended(job);
@@ -101,6 +102,7 @@ static class Selection
     [Op("select.pickfirst.get", "Entities the user had selected before the command")]
     static object PickFirst(Job job)
     {
+        Input.Document(job);
         var status = Search("_I", [], "", out var set);
         var (contents, count) = status == Normal ? Contents(set) : (Empty, 0);
         if (status == Normal) acedSSFree(set);
@@ -121,6 +123,7 @@ static class Selection
 
     static object WithSet(Job job, string[]? handles, Func<AdsName, AdsName, (int Del, int SetFirst)> use)
     {
+        Input.Document(job);
         ObjectId[] ids = handles is null ? [.. job.ModelSpace().Cast<ObjectId>().Take(1)] : [.. handles.Select(h => job.Id(h))];
         if (ids.Length == 0) throw new OpError("NO_ENTITY", "there is no entity to select");
         var status = acedSSAdd(Of(ids[0]), 0, out var set);

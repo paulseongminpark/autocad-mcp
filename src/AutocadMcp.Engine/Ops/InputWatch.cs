@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.EditorInput;
-using static Autodesk.AutoCAD.ApplicationServices.Core.Application;
 
 namespace AutocadMcp.Engine.Ops;
 
@@ -44,7 +43,7 @@ static class InputWatch
 
     static object During(Job job, bool execute, Action<Editor> attach, Action<Editor> detach)
     {
-        var editor = execute ? Input.Attended(job) : Input.Editor;
+        var editor = execute ? Input.Attended(job) : Input.Document(job).Editor;
         attach(editor);
         try { if (execute) editor.GetPoint("\nSpecify point: "); }
         finally { detach(editor); }
@@ -58,7 +57,7 @@ static class InputWatch
     [Op("editor.react.events", "Attach to command start and end events and detach again")]
     static object React(Job job)
     {
-        var document = DocumentManager.MdiActiveDocument;
+        var document = Input.Document(job);
         CommandEventHandler started = (_, _) => commandsStarted++, finished = (_, _) => commandsEnded++;
         document.CommandWillStart += started;
         document.CommandEnded += finished;

@@ -11,14 +11,15 @@ static class Documents
     const string Execute = "true does it, false only returns the contract";
 
     [Op("doc.current", "The document this job runs in")]
-    static object Current(Job job) => new { document_ptr = (long)Active.UnmanagedObject, doc_present = true, file_name = Active.Name, host_mode = job.Host };
+    static object Current(Job job) => new { document_ptr = (long)Input.Document(job).UnmanagedObject, doc_present = true, file_name = Input.Document(job).Name, host_mode = job.Host };
 
     [Op("doc.lock", "Lock the document for writing and unlock it")]
     static object Lock(Job job, [Description(Execute)] bool execute = false)
     {
+        var document = Input.Document(job);
         var status = (int)(execute ? ErrorStatus.OK : ErrorStatus.NotApplicable);
-        if (execute) Active.LockDocument(DocumentLockMode.Write, null, null, false).Dispose();
-        return new { document_ptr = (long)Active.UnmanagedObject, execute_requested = execute, lock_status = status, unlock_status = status, locked_and_unlocked = execute };
+        if (execute) document.LockDocument(DocumentLockMode.Write, null, null, false).Dispose();
+        return new { document_ptr = (long)document.UnmanagedObject, execute_requested = execute, lock_status = status, unlock_status = status, locked_and_unlocked = execute };
     }
 
     [Op("doc.new", "Open a new drawing window from a template")]
@@ -31,16 +32,19 @@ static class Documents
     [Op("doc.syncopen", "Open a drawing file in its own window")]
     static object SyncOpen(Job job, [Description("Path of the .dwg to open")] string dwgPath = "", [Description(Execute)] bool execute = false)
     {
-        var opened = execute ? Open(job, all => all.AppContextOpenDocument(dwgPath.Length > 0 ? dwgPath : throw new OpError("MISSING_ARG", "dwg_path is required to open a drawing"))) : [];
+        var opened = execute ? Open(job, all =>
+        {
+            if (dwgPath.Length == 0) throw new OpError("MISSING_ARG", "dwg_path is required to open a drawing");
+            if (!File.Exists(dwgPath)) throw new OpError("DRAWING_NOT_FOUND", dwgPath);
+            all.AppContextOpenDocument(dwgPath);
+        }) : [];
         return Input.Named(new { execute_requested = execute, dwg_path = dwgPath, acedSyncFileOpen_status = (int)(execute ? PromptStatus.OK : PromptStatus.None), host_mode = job.Host, opened });
     }
-
-    static Document Active => DocumentManager.MdiActiveDocument;
 
     static string[] Open(Job job, Action<DocumentCollection> open)
     {
         Input.Attended(job);
-        var before = Names();
+        var before = DocumentManager.Cast<Document>().Select(d => d.UnmanagedObject).ToHashSet();
         System.Exception? fault = null;
         DocumentManager.ExecuteInApplicationContext(_ =>
         {
@@ -48,8 +52,6 @@ static class Documents
             catch (System.Exception e) { fault = e; }
         }, null);
         if (fault is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(fault);
-        return [.. Names().Except(before)];
+        return [.. DocumentManager.Cast<Document>().Where(d => !before.Contains(d.UnmanagedObject)).Select(d => d.Name)];
     }
-
-    static string[] Names() => [.. DocumentManager.Cast<Document>().Select(d => d.Name)];
 }

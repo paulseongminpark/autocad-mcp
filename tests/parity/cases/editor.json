@@ -107,9 +107,15 @@
   "op": "doc.syncopen",
   "args": {
    "execute": true,
-   "dwg_path": "$FIXTURES/blank_seed.dwg"
+   "dwg_path": "$FIXTURES/assoc_array_seed.dwg"
   },
-  "host": "full"
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0\\.result\\.acedSyncFileOpen_status",
+    "why": "C++가 쓰는 acedSyncFileOpen은 창이 여럿인 AutoCAD에서 eNotApplicable만 돌려주고 도면을 열지 않는데도 ok로 답한다"
+   }
+  ]
  },
  {
   "name": "full_no_path",
@@ -757,6 +763,12 @@
   "host": "full",
   "answers": [
    "Right"
+  ],
+  "differs": [
+   {
+    "at": "step1\\.result\\.(status_name|string_value)",
+    "why": "C++는 사용자가 고른 키워드를 읽지 않고 상태 이름도 UNKNOWN으로 적는다"
+   }
   ]
  },
  {
@@ -1723,8 +1735,12 @@
   ],
   "differs": [
    {
-    "at": "step[01]\\.result\\.service",
+    "at": "step0\\.result\\.service",
     "why": "옛 작업 번호 M08N을 뺐다"
+   },
+   {
+    "at": "step1|drawing.*",
+    "why": "C++는 같은 이름을 두 번 등록해 AutoCAD를 죽인다. C#은 이미 있으면 다시 등록하지 않는다"
    }
   ]
  },

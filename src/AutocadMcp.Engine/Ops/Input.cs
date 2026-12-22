@@ -1,8 +1,9 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using Autodesk.AutoCAD.ApplicationServices.Core;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
+using Application = Autodesk.AutoCAD.ApplicationServices.Core.Application;
 
 namespace AutocadMcp.Engine.Ops;
 
@@ -15,9 +16,10 @@ static class Input
     [DllImport("accore.dll", CharSet = CharSet.Unicode, CallingConvention = CallingConvention.Cdecl)]
     static extern int acedInitGet(int bits, string keywords);
 
-    internal static Editor Editor => Application.DocumentManager.MdiActiveDocument.Editor;
+    internal static Document Document(Job job) => job.Host != "side_database" ? Application.DocumentManager.MdiActiveDocument
+        : throw new OpError("DOCUMENT_REQUIRED", "this operation needs the drawing open as a document");
 
-    internal static Editor Attended(Job job) => job.Host == "full_autocad" ? Editor
+    internal static Editor Attended(Job job) => job.Host == "full_autocad" ? Document(job).Editor
         : throw new OpError("HOST_UNAVAILABLE", $"a person must answer in a full AutoCAD window; host_mode={job.Host}");
 
     internal static string Name(PromptStatus status) => (int)status switch
@@ -30,7 +32,7 @@ static class Input
     [Op("prompt.print", "Write text to the command line")]
     static object Print(Job job, string text = "AutocadMcp prompt.print")
     {
-        Editor.WriteMessage($"\n{text}\n");
+        Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage($"\n{text}\n");
         return Named(new { text, acedPrompt_status = (int)PromptStatus.OK, printed = true });
     }
 
