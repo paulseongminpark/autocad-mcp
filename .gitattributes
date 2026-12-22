@@ -2,8 +2,11 @@
 # "modified" (pure CRLF/LF noise) on `git status` — which hides real changes and
 # invites accidental whitespace-only commits.
 #
-# Repo stores text as LF; checkout is native per platform.
+# Repo stores text as LF; checkout is native per platform, but LF for what is
+# built: the line ends of a source go into the program.
 * text=auto
+src/** text=auto eol=lf
+Directory.*.props text eol=lf
 
 # PowerShell scripts stay CRLF on checkout (Windows convention; PS also runs LF).
 *.ps1  text eol=crlf
