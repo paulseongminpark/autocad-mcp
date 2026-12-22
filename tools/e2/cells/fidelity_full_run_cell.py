@@ -38,8 +38,8 @@ REPO_ROOT = Path(r"D:\dev\99_tools\autocad-sdk-router")
 GEN2_PATH = REPO_ROOT / "tools" / "e2" / "gen2" / "gen2.py"
 FIDELITY_PATH = REPO_ROOT / "tools" / "e2" / "gen2" / "fidelity_stats.py"
 VERIFIER_PATH = REPO_ROOT / "tools" / "e2" / "instruments" / "verifier.py"
-REFERENCE_FIDELITY = REPO_ROOT / "reports" / "e2" / "s2" / "fidelity_M_v2.json"
-REFERENCE_ENTITY = REPO_ROOT / "reports" / "e2" / "s2" / "fidelity_M_v1_tv.json"
+REFERENCE_FIDELITY = REPO_ROOT / "tools" / "e2" / "data" / "s2" / "fidelity_M_v2.json"
+REFERENCE_ENTITY = REPO_ROOT / "tools" / "e2" / "data" / "s2" / "fidelity_M_v1_tv.json"
 
 BASE_SEED = 20260719
 N_PER_TIER = 50

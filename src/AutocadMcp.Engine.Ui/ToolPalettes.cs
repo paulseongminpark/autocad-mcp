@@ -175,10 +175,12 @@ static class ToolPalettes
     {
         var item = Known<Tool>(tool);
         var before = Behaviour(item);
-        if (type is not null) item.ToolType = (ToolType)(int)Pick.One<Kind>("type", type);
+        var kind = type is null ? (Kind)(int)item.ToolType : Pick.One<Kind>("type", type);
+        if (flyout is true && kind != Kind.Flyout) throw new OpError("INVALID_ARGUMENT", "only a tool of the type flyout has a flyout; give type = flyout too");
+        if (type is not null) item.ToolType = (ToolType)(int)kind;
         if (stockTool is not null) item.StockToolId = One<StockTool>(stockTool, StockCatalogs).ID;
         if (shapePackage is not null) item.ShapePackage = Known<Package>(shapePackage);
-        if (flyout is { } on) item.EnableFlyout(on);
+        if (flyout is { } on && kind == Kind.Flyout) item.EnableFlyout(on);
         return new { before, tool = Card(item) };
     }
 

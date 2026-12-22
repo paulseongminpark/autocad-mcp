@@ -315,14 +315,3 @@ def test_concave_xclip_can_emit_two_visible_fragments():
     assert ledger["emitted_segment_instances"] == 2
     assert ledger["clip_generated_fragment_instances"] == 1
     assert ledger["conservation_ok"] is True
-
-
-def test_native_extractor_emits_block_origin_contract():
-    source = (
-        _THIS_DIR.parents[1]
-        / "src"
-        / "Ariadne.AcadNative"
-        / "AriadneNativeJob.cpp"
-    ).read_text(encoding="utf-8-sig")
-    assert '"origin"' in source
-    assert "pBTR->origin()" in source

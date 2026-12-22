@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Extract the experiment-cell sections (packet §6) from all 26 dossiers into
-one synthesis index: reports/e2/dossiers/CELLS_INDEX.md (+ per-dossier TOC).
+one synthesis index: runs/e2/dossiers/CELLS_INDEX.md (+ per-dossier TOC).
 
 Heuristic: a dossier's cell section starts at a header whose text matches
 the §6 vocabulary (실험 셀 | 셀 정의 | experiment cell | 실험 계획) and runs
@@ -16,7 +16,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-DOSS = os.path.join(ROOT, "reports", "e2", "dossiers")
+DOSS = os.path.join(ROOT, "tools", "e2", "data", "dossiers")
 PAT = re.compile(r"(실험\s*셀|셀\s*정의|experiment\s*cell|실험\s*계획|실험\s*설계)", re.I)
 
 
@@ -54,7 +54,8 @@ def main() -> int:
             n_lines = block.count("\n") + 1
             toc.append((sid, header, n_lines))
             out.append(f"\n---\n\n## [{sid}] — {header} ({n_lines} lines)\n\n{block}\n")
-    path = os.path.join(DOSS, "CELLS_INDEX.md")
+    path = os.path.join(ROOT, "runs", "e2", "dossiers", "CELLS_INDEX.md")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "w", encoding="utf-8").write("\n".join(out))
     for sid, header, n in toc:
         print(f"{sid}: {n} lines  ({header[:60]})")

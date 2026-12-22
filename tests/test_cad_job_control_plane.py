@@ -3,58 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ROUTER = ROOT / "tools" / "autocad-router.ps1"
-COMMANDS = ROOT / "src" / "Ariadne.DwgGeometryExtractor" / "Commands.cs"
-JOB_RUNNER = ROOT / "src" / "Ariadne.DwgGeometryExtractor" / "CadJobRunner.cs"
-JOB_DTOS = ROOT / "src" / "Ariadne.DwgGeometryExtractor" / "CadJobDtos.cs"
 JOB_SCHEMA = ROOT / "schemas" / "cad_job.schema.json"
-SDK_CATALOG = ROOT / "config" / "autocad_official_sdk_catalog.json"
-
-
-def test_router_exposes_cad_job_protocol_and_write_modes():
-    text = ROUTER.read_text(encoding="utf-8")
-
-    assert "JobPath" in text
-    assert "ARIADNE_CAD_JOB_IN" in text
-    assert "ARIADNE_CAD_JOB_OUT" in text
-    assert "ARIADNE_CAD_JOB" in text
-    assert "write_original" in text
-    assert "live_edit" in text
-    assert "SDK_OPERATION_NOT_IMPLEMENTED" not in text
-
-
-def test_autocad_plugin_exposes_cad_job_command():
-    commands = COMMANDS.read_text(encoding="utf-8")
-    runner = JOB_RUNNER.read_text(encoding="utf-8")
-    dtos = JOB_DTOS.read_text(encoding="utf-8")
-
-    assert '[CommandMethod("ARIADNE_CAD_JOB", CommandFlags.Session)]' in commands
-    assert "CadJobRunner" in commands
-    assert "inspect.database.summary" in runner
-    assert "write.layer.create" in runner
-    assert "write.entity.line" in runner
-    assert "write.xrecord.set" in runner
-    assert "CadJobRequest" in dtos
-    assert "CadJobResult" in dtos
-
-
-def test_cad_job_command_locks_document_before_write_operations():
-    commands = COMMANDS.read_text(encoding="utf-8")
-
-    command_index = commands.index("public void RunCadJob()")
-    lock_index = commands.index("LockDocument()", command_index)
-    runner_index = commands.index("runner.Run", command_index)
-    assert lock_index < runner_index
-
-
-def test_write_original_persistence_is_done_by_router_qsave_not_database_saveas():
-    commands = COMMANDS.read_text(encoding="utf-8")
-    router = ROUTER.read_text(encoding="utf-8")
-
-    command_index = commands.index("public void RunCadJob()")
-    assert "Database.SaveAs" not in commands[command_index:]
-    assert "QSAVE" in router
-    assert "write_original" in router
 
 
 def test_cad_job_schema_documents_supported_operations_and_safety_modes():
@@ -176,33 +125,3 @@ def test_cad_job_schema_documents_supported_operations_and_safety_modes():
         if rule["if"]["properties"]["operation"]["const"] == "write.layout.create"
     )
     assert layout_create_rule["then"]["properties"]["args"]["required"] == ["name"]
-
-
-def test_official_sdk_catalog_has_native_first_full_family_surface():
-    catalog = json.loads(SDK_CATALOG.read_text(encoding="utf-8"))
-
-    assert catalog["schema"] == "ariadne.autocad_official_sdk_catalog.v1"
-    assert catalog["real_dwg_policy"] == "excluded"
-    assert catalog["priority_order"][0] == "native_objectarx_objectdbx"
-    family_ids = {family["id"] for family in catalog["families"]}
-    assert {
-        "runtime_commands",
-        "objectdbx_database",
-        "entities",
-        "blocks_xrefs_clone",
-        "geometry_kernel",
-        "brep_solids",
-        "graphics_system",
-        "editor_input",
-        "reactors_events",
-        "custom_objects_protocols",
-        "constraints_associativity",
-        "layouts_plot_publish",
-        "ui_customization",
-        "com_activex",
-        "autolisp_visual_lisp",
-        "core_console",
-        "active_document_write_original",
-    }.issubset(family_ids)
-    assert catalog["local_sdk_evidence"]["managed_xml_member_total"] > 1000
-    assert catalog["local_sdk_evidence"]["native_header_count"] > 100

@@ -32,17 +32,17 @@ def _load(rel):
 
 
 def main() -> int:
-    cal = _load(r"reports/e1/annot_v1/calibration_v1.json")
-    cluster = _load(r"reports/e1/annot_v1/cluster_probe_v1.json")
-    b4 = _load(r"reports/e2/s5/b4_fold_v1.json")
-    real3 = _load(r"reports/e2/s4/real_defs_v3.json")
-    real2 = _load(r"reports/e2/s4/real_defs_v2.json")
-    real1 = _load(r"reports/e2/s4/real_defs_v1.json")
+    cal = _load(r"tools/e2/data/e1/annot_v1/calibration_v1.json")
+    cluster = _load(r"tools/e2/data/e1/annot_v1/cluster_probe_v1.json")
+    b4 = _load(r"tools/e2/data/s5/b4_fold_v1.json")
+    real3 = _load(r"tools/e2/data/s4/real_defs_v3.json")
+    real2 = _load(r"tools/e2/data/s4/real_defs_v2.json")
+    real1 = _load(r"tools/e2/data/s4/real_defs_v1.json")
     real = real3 or real2 or real1
 
     evals = {}
     for tier in ("S", "F", "M"):
-        ev = _load(rf"reports/e2/s4/eval_{tier}.json")
+        ev = _load(rf"tools/e2/data/s4/eval_{tier}.json")
         if ev:
             evals[tier] = ev
 
@@ -135,7 +135,7 @@ def main() -> int:
         },
         "status": "COMPLETE" if (real3 or real2) else "PARTIAL (name-blind arm pending)",
     }
-    out = os.path.join(ROOT, "reports", "e2", "w2_independence_audit_v1.json")
+    out = os.path.join(ROOT, "tools", "e2", "data", "w2_independence_audit_v1.json")
     json.dump(audit, open(out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(json.dumps({
         "A_silver": silver_internal["verdict"],

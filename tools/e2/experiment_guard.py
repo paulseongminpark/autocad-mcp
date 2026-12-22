@@ -48,7 +48,7 @@ EXIT_CODES = {
 }
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_OPERATIONS_PATH = _REPO_ROOT / "config" / "operations.v2.json"
+_OPERATIONS_PATH = _REPO_ROOT / "config" / "operations.json"
 
 
 # These are verified observation profiles, not claims that an executable can

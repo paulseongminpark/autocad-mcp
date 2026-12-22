@@ -1,0 +1,251 @@
+{
+ "schema": "ariadne.cad_diff.v1",
+ "diff_id": "diff-4d69cc1c3f5a5a73",
+ "before_ref": {
+  "kind": "ir",
+  "ref": "ariadne.dwg_graph_ir.v1",
+  "entity_count": 12,
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "after_ref": {
+  "kind": "ir",
+  "ref": "ariadne.dwg_graph_ir.v1",
+  "entity_count": 12,
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "changed_handles": [
+  {
+   "handle": "N1",
+   "change": "added",
+   "dxf_name": "LINE",
+   "layer": "신규"
+  },
+  {
+   "handle": "F2",
+   "change": "removed",
+   "dxf_name": "POINT",
+   "layer": "점"
+  },
+  {
+   "handle": "A2",
+   "change": "modified",
+   "fields": [
+    {
+     "field": "layer",
+     "before": "벽",
+     "after": "벽2"
+    }
+   ],
+   "dxf_name": "LINE",
+   "layer": "벽2"
+  },
+  {
+   "handle": "A3",
+   "change": "modified",
+   "fields": [
+    {
+     "field": "bbox",
+     "before": [
+      1000.0,
+      0.0,
+      0,
+      1000.0,
+      800.0,
+      0
+     ],
+     "after": [
+      1000,
+      0,
+      0,
+      1000,
+      850,
+      0
+     ]
+    },
+    {
+     "field": "geometry",
+     "before": {
+      "kind": "line",
+      "start": [
+       1000.0,
+       0.0,
+       0
+      ],
+      "end": [
+       1000.0,
+       800.0,
+       0
+      ]
+     },
+     "after": {
+      "kind": "line",
+      "start": [
+       1000.0,
+       0.0,
+       0
+      ],
+      "end": [
+       1000.0,
+       850.0,
+       0
+      ]
+     },
+     "changed_subfields": [
+      "geometry.end"
+     ]
+    }
+   ],
+   "dxf_name": "LINE",
+   "layer": "벽"
+  },
+  {
+   "handle": "B1",
+   "change": "modified",
+   "fields": [
+    {
+     "field": "xdata",
+     "before": null,
+     "after": [
+      {
+       "app": "TAGS",
+       "rows": [
+        {
+         "code": 1000,
+         "value": "door"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "dxf_name": "CIRCLE",
+   "layer": "문"
+  },
+  {
+   "handle": "D1",
+   "change": "modified",
+   "fields": [
+    {
+     "field": "geometry",
+     "before": {
+      "kind": "text",
+      "position": [
+       100.0,
+       600.0,
+       0
+      ],
+      "height": 40.0,
+      "text": "방 101 <A&B>"
+     },
+     "after": {
+      "kind": "text",
+      "position": [
+       100.0,
+       600.0,
+       0
+      ],
+      "height": 40.0,
+      "text": "방 102"
+     },
+     "changed_subfields": [
+      "geometry.text"
+     ]
+    }
+   ],
+   "dxf_name": "TEXT",
+   "layer": "글자"
+  }
+ ],
+ "summary": {
+  "added": 1,
+  "removed": 1,
+  "modified": 4,
+  "unchanged": 7,
+  "entity_count_before": 12,
+  "entity_count_after": 12,
+  "by_type": {
+   "LINE": {
+    "added": 1,
+    "removed": 0,
+    "modified": 2
+   },
+   "POINT": {
+    "added": 0,
+    "removed": 1,
+    "modified": 0
+   },
+   "CIRCLE": {
+    "added": 0,
+    "removed": 0,
+    "modified": 1
+   },
+   "TEXT": {
+    "added": 0,
+    "removed": 0,
+    "modified": 1
+   }
+  },
+  "created_count": 1,
+  "deleted_count": 1,
+  "modified_count": 4,
+  "unchanged_count": 7
+ },
+ "diagnostics": {
+  "comparison_basis": "handle",
+  "warnings": [],
+  "errors": [],
+  "unjoinable_before": 0,
+  "unjoinable_after": 0,
+  "pre_coverage_level": null,
+  "post_coverage_level": null,
+  "diff_scope": "modelspace_entities_only",
+  "scope_excluded_before": 0,
+  "scope_excluded_after": 0
+ },
+ "layer_changes": [
+  {
+   "handle": "A2",
+   "dxf_name": "LINE",
+   "before": "벽",
+   "after": "벽2"
+  }
+ ],
+ "geometry_changes": [
+  {
+   "handle": "A3",
+   "dxf_name": "LINE",
+   "changed_keys": [
+    "geometry.end"
+   ]
+  },
+  {
+   "handle": "D1",
+   "dxf_name": "TEXT",
+   "changed_keys": [
+    "geometry.text"
+   ]
+  }
+ ],
+ "bbox_changes": [
+  {
+   "handle": "A3",
+   "dxf_name": "LINE",
+   "before": [
+    1000.0,
+    0.0,
+    0,
+    1000.0,
+    800.0,
+    0
+   ],
+   "after": [
+    1000,
+    0,
+    0,
+    1000,
+    850,
+    0
+   ]
+  }
+ ]
+}

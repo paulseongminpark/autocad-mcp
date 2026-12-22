@@ -1,17 +1,3 @@
-# CAD OS — CORE control plane (DWG-native via AutoCAD).
-#
-# The AutoCAD/DWG core (cad.run_operation, inspect, patch, diff, validate, query,
-# and native ObjectARX operations) are PURE PYTHON STDLIB.  cadagent's MCP stdio
-# host uses the official Python SDK; the CAD/validator modules remain isolated
-# from that protocol dependency.
-#
-# So: this one tiny package is all you need for full AutoCAD control plus the
-# CADAgent stdio MCP host.
-# Python 3.10+ recommended (3.12 matches the build environment).
-
 jsonschema>=4.0
 fastjsonschema>=2.19
-# Keep the shared/default interpreter on the FastMCP v1 line.  The same
-# CADAgent entrypoint supports v2, but v2 must be installed only via the
-# isolated matrix target (requirements-mcp-sdk-v2.txt) until Grasshopper ports.
 mcp==1.27.1

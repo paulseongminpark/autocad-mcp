@@ -391,6 +391,15 @@ def summarize_matrix(
     return family_summaries, effects
 
 
+def resolve_sealed_path(repo_root: Path, sealed: str) -> Path:
+    path = Path(sealed)
+    if path.is_absolute():
+        return path
+    if path.parts[:2] == ("reports", "e2"):
+        return repo_root.joinpath("tools", "e2", "data", *path.parts[2:])
+    return repo_root / path
+
+
 def validate_preregistered_inputs(
     prereg: Mapping[str, Any], repo_root: Path
 ) -> List[Dict[str, Any]]:
@@ -407,8 +416,7 @@ def validate_preregistered_inputs(
     specs.extend(prereg.get("inputs") or [])
     results: List[Dict[str, Any]] = []
     for spec in specs:
-        raw_path = Path(str(spec.get("path", "")))
-        path = raw_path if raw_path.is_absolute() else repo_root / raw_path
+        path = resolve_sealed_path(repo_root, str(spec.get("path", "")))
         exists = path.is_file()
         actual = sha256_path(path) if exists else None
         expected = str(spec.get("sha256") or "").lower()
@@ -660,15 +668,15 @@ def render_files_changed(repo_root: Path, raw_dir: Path) -> str:
     paths = [
         repo_root / "tools/e2/instruments/f04_common_judge.py",
         repo_root / "tools/e2/instruments/f04_common_judge_selftest.py",
-        repo_root / "reports/e2/instruments/f04_REPORT.md",
-        repo_root / "reports/e2/cells/f04_completion/PREREG_local.json",
-        repo_root / "reports/e2/cells/f04_completion/evidence.json",
-        repo_root / "reports/e2/cells/f04_completion/transform_by_family.csv",
-        repo_root / "reports/e2/cells/f04_completion/transform_by_family.md",
-        repo_root / "reports/e2/cells/f04_completion/legacy_observations.csv",
-        repo_root / "reports/e2/cells/f04_completion/VALIDATION.md",
-        repo_root / "reports/e2/cells/f04_completion/FILES_CHANGED.md",
-        repo_root / "reports/e2/cells/f04_completion/evidence_manifest.json",
+        repo_root / "runs/e2/instruments/f04_REPORT.md",
+        repo_root / "tools/e2/data/cells/f04_completion/PREREG_local.json",
+        repo_root / "runs/e2/cells/f04_completion/evidence.json",
+        repo_root / "runs/e2/cells/f04_completion/transform_by_family.csv",
+        repo_root / "runs/e2/cells/f04_completion/transform_by_family.md",
+        repo_root / "runs/e2/cells/f04_completion/legacy_observations.csv",
+        repo_root / "runs/e2/cells/f04_completion/VALIDATION.md",
+        repo_root / "runs/e2/cells/f04_completion/FILES_CHANGED.md",
+        repo_root / "runs/e2/cells/f04_completion/evidence_manifest.json",
         raw_dir / "judge_result.json",
         raw_dir / "transform_by_family.csv",
         raw_dir / "legacy_observations.csv",
@@ -731,18 +739,18 @@ def build_result(
         )
         raise FileNotFoundError(f"sealed input unavailable or changed: {detail}")
 
-    plan_path = repo_root / "reports/e2/synthesis/FINAL_PROGRAM_PLAN.md"
+    plan_path = repo_root / "tools/e2/data/synthesis/FINAL_PROGRAM_PLAN.md"
     plan_text = plan_path.read_text(encoding="utf-8")
     if str(prereg["plan_f04_verbatim"]) not in plan_text:
         raise ValueError("sealed F04 wording is not present verbatim in FINAL_PROGRAM_PLAN.md")
 
     source_specs = {
         "w2_independence_audit_v1": {
-            "path": "reports/e2/w2_independence_audit_v1.json",
+            "path": "tools/e2/data/w2_independence_audit_v1.json",
             "precedence": 1,
         },
         "b4_fold_v2": {
-            "path": "reports/e2/s5/b4_fold_v2.json",
+            "path": "tools/e2/data/s5/b4_fold_v2.json",
             "precedence": 2,
         },
     }
@@ -855,7 +863,7 @@ def write_outputs(
     write_text(report_dir / "FILES_CHANGED.md", render_files_changed(repo_root, raw_dir))
 
     manifest_targets = [
-        prereg_path := report_dir / "PREREG_local.json",
+        Path(str(result["prereg_path"])),
         repo_root / "tools/e2/instruments/f04_common_judge.py",
         repo_root / "tools/e2/instruments/f04_common_judge_selftest.py",
         raw_result,
@@ -914,18 +922,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     prereg_path = (
         args.prereg.resolve()
         if args.prereg is not None
-        else repo_root / "reports/e2/cells/f04_completion/PREREG_local.json"
+        else repo_root / "tools/e2/data/cells/f04_completion/PREREG_local.json"
     )
     raw_dir = args.raw_dir.resolve()
     report_dir = (
         args.report_dir.resolve()
         if args.report_dir is not None
-        else repo_root / "reports/e2/cells/f04_completion"
+        else repo_root / "runs/e2/cells/f04_completion"
     )
     final_report = (
         args.final_report.resolve()
         if args.final_report is not None
-        else repo_root / "reports/e2/instruments/f04_REPORT.md"
+        else repo_root / "runs/e2/instruments/f04_REPORT.md"
     )
 
     raw_dir.mkdir(parents=True, exist_ok=True)

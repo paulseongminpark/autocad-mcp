@@ -1,24 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>14</LangVersion>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <NoWarn>$(NoWarn);CS0618</NoWarn>
-    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
-    <Deterministic>true</Deterministic>
-    <DebugType>embedded</DebugType>
-    <GenerateDependencyFile>false</GenerateDependencyFile>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <OutputPath>bin\</OutputPath>
-    <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2027</AcadDir>
-  </PropertyGroup>
+  <Import Project="..\AutocadMcp.Engine\Autocad.props" />
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
-    <Reference Include="accoremgd"><HintPath>$(AcadDir)\accoremgd.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="acdbmgd"><HintPath>$(AcadDir)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="acdbmgdbrep"><HintPath>$(AcadDir)\acdbmgdbrep.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="AcMPolygonMGD"><HintPath>$(AcadDir)\AcMPolygonMGD.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>

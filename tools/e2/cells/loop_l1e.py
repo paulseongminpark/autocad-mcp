@@ -58,7 +58,7 @@ SEAT4_BOUNDARY_PATH = Path(
     r"D:\runs\e2_program\chainverify_L1d\seat4_work\boundary_audit.py"
 )
 REPO_ROOT = Path(r"D:\dev\99_tools\autocad-sdk-router")
-REPO_SEAL_DIR = REPO_ROOT / "reports" / "e2" / "cells" / "loop_l1e"
+REPO_SEAL_DIR = REPO_ROOT / "tools" / "e2" / "data" / "cells" / "loop_l1e"
 V1_PATH = REPO_ROOT / "tools" / "e2" / "cells" / "feyerabend_c1.py"
 V2_PATH = REPO_ROOT / "tools" / "e2" / "cells" / "feyerabend_c1_v2.py"
 V3_PATH = REPO_ROOT / "tools" / "e2" / "cells" / "feyerabend_c1_v3.py"

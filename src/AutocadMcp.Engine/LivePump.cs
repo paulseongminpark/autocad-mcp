@@ -81,16 +81,25 @@ public static class LivePump
 
     static bool Answer(byte[] line, Stream to)
     {
-        using var never = HostApplicationServices.WorkingDatabase.TransactionManager.StartTransaction();
-        return Session.Answer(Encoding.UTF8.GetString(line), to, ReadingOnly);
+        Transaction? undone = null;
+        try
+        {
+            return Session.Answer(Encoding.UTF8.GetString(line), to, order =>
+            {
+                ReadingOnly(order);
+                if (!Asks(order, o => o.Needs == Needs.Window)) undone = HostApplicationServices.WorkingDatabase.TransactionManager.StartTransaction();
+            });
+        }
+        finally { undone?.Dispose(); }
     }
+
+    static bool Asks(Order order, Func<OpAttribute, bool> what) => order.Steps?.Any(s => Op.All.Any(o => o.Declared.Id == s.Operation && what(o.Declared))) == true;
 
     static void ReadingOnly(Order order)
     {
         if (order.Drawing is not null || order.SaveAs is not null || order.Steps?.Any(s => s.Answer is not null) == true)
             throw new OpError("READ_ONLY_PUMP", "the pump only reads the open drawing; send drawing, save_as and answer to AUTOCAD_MCP_SERVE");
-        if (order.Steps?.FirstOrDefault(s => Op.All.Any(o => o.Declared.Id == s.Operation && o.Declared.Writes)) is { } write)
-            throw new OpError("READ_ONLY_PUMP", $"{write.Operation} changes the drawing; run it as a job on a copy");
+        if (Asks(order, o => o.Writes)) throw new OpError("READ_ONLY_PUMP", "the pump only reads, and a step here changes the drawing; run it as a job on a copy");
     }
 
     static void Wait(Func<CancellationToken, Task> work) => Wait(async limit => { await work(limit).ConfigureAwait(false); return true; });

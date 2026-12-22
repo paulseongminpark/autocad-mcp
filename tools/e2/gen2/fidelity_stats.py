@@ -22,10 +22,10 @@ import ezdxf
 
 
 DEFAULT_REFERENCE_FIDELITY = Path(
-    r"D:\dev\99_tools\autocad-sdk-router\reports\e2\s2\fidelity_M_v2.json"
+    r"D:\dev\99_tools\autocad-sdk-router\tools\e2\data\s2\fidelity_M_v2.json"
 )
 DEFAULT_REFERENCE_ENTITY = Path(
-    r"D:\dev\99_tools\autocad-sdk-router\reports\e2\s2\fidelity_M_v1_tv.json"
+    r"D:\dev\99_tools\autocad-sdk-router\tools\e2\data\s2\fidelity_M_v1_tv.json"
 )
 
 

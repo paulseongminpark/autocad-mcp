@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace AutocadMcp.Engine.Ui;
 
 sealed class Shelf<T>(string kind) where T : class
@@ -37,9 +39,11 @@ static class Pick
 {
     public static T One<T>(string argument, string value) where T : struct, Enum =>
         Enum.TryParse<T>(value.Replace("_", ""), true, out var one) && Enum.IsDefined(one) ? one
-            : throw new OpError("INVALID_ARGUMENT", $"{argument}: '{value}' is not one of {string.Join(", ", Enum.GetNames<T>()).ToLowerInvariant()}");
+            : throw new OpError("INVALID_ARGUMENT", $"{argument}: '{value}' is not one of {string.Join(", ", Enum.GetNames<T>().Select(Snake))}");
 
-    public static string Name<T>(T value) where T : struct, Enum => value.ToString().ToLowerInvariant();
+    public static string Name<T>(T value) where T : struct, Enum => string.Join(", ", value.ToString().Split(", ").Select(Snake));
+
+    public static string Snake(string name) => JsonNamingPolicy.SnakeCaseLower.ConvertName(name);
 
     public static string NewFile(string path) => File.Exists(path) ? throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file") : Path.GetFullPath(path);
 

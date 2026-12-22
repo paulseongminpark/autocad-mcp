@@ -14,7 +14,7 @@ in place.
 > (`validate_patch_schema`, `classify_patch_risk`, `dry_run_plan`, the three guards) is **landed and
 > unchanged**. The M02 **`apply_staged(patch, dwg_path, out_dir)`** entrypoint and the full
 > staged-write lifecycle (§A) are **landed on disk** (`tools/patch_engine.py`), as is the sibling
-> **`tools/cad_diff.py` `compute_diff(...)`** it calls. The router write path is real and wired
+> **`lab/cad_diff.py` `compute_diff(...)`** it calls. The router write path is real and wired
 > (`write.layer.create`, `write.entity.line`, `write.entity.circle` → `write_mode="write_copy"` →
 > `_QSAVE` of a staged copy — see §B). `apply_staged` applies **one mutation per call**
 > (`operations[0]`; later ops are recorded `deferred`) and proves the original is untouched by
@@ -241,7 +241,7 @@ native job `.scr` only for `write_copy`/`write_original`/`live_edit`; `read` nev
 - **`apply_staged(patch, dwg_path, out_dir)`** — the full staged-write lifecycle (§A), with truthful
   statuses `ok`/`blocked`/`not_implemented`/`partial`, one mutation per call, and an
   original-unchanged proof (sha256 before == after).
-- **`tools/cad_diff.py` `compute_diff(pre_ir, post_ir)`** — handle-keyed, deterministic
+- **`lab/cad_diff.py` `compute_diff(pre_ir, post_ir)`** — handle-keyed, deterministic
   (`diff_id` is a content hash; no timestamps), `comparison_basis: "handle"`, with
   `summary.added/removed/modified` (+ `created_count/deleted_count` aliases) and
   `layer_changes`/`geometry_changes`/`bbox_changes` projections.

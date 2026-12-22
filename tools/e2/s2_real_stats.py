@@ -12,7 +12,7 @@ the annot_v1 judge annotations, and emits three distributions:
                             opus48_max as the reference judge.
   3. layer_tokens         -- layer-token frequency table ($ + non-alnum split).
 
-Output: reports/e2/s2/real_stats.{json,md}. The JSON is the S2-F comparator's
+Output: tools/e2/data/s2/real_stats.json and runs/e2/s2/real_stats.md. The JSON is the S2-F comparator's
 input. Stdlib only. Deterministic (sorted keys, fixed bin edges, no timestamp).
 
 Usage:
@@ -767,11 +767,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shards", default=str(repo_root / "bench" / "e1_shards"))
     parser.add_argument("--judges",
-                        default=str(repo_root / "reports" / "e1" / "annot_v1" / "raw"))
+                        default=str(repo_root / "tools" / "e2" / "data" / "e1" / "annot_v1" / "raw"))
     parser.add_argument("--out-json",
-                        default=str(repo_root / "reports" / "e2" / "s2" / "real_stats.json"))
+                        default=str(repo_root / "tools" / "e2" / "data" / "s2" / "real_stats.json"))
     parser.add_argument("--out-md",
-                        default=str(repo_root / "reports" / "e2" / "s2" / "real_stats.md"))
+                        default=str(repo_root / "runs" / "e2" / "s2" / "real_stats.md"))
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args(argv)
 
@@ -783,6 +783,7 @@ def main(argv=None):
     with open(args.out_json, "w", encoding="utf-8") as fh:
         json.dump(stats, fh, ensure_ascii=False, indent=2, sort_keys=True)
         fh.write("\n")
+    os.makedirs(os.path.dirname(args.out_md), exist_ok=True)
     with open(args.out_md, "w", encoding="utf-8") as fh:
         fh.write(render_md(stats))
 

@@ -155,6 +155,7 @@ public static class Session
     static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail)
     {
         w.WriteString("operation", step.Operation);
+        using var asserted = new Asserted();
         byte[]? result = null;
         try
         {
@@ -168,6 +169,7 @@ public static class Session
                 tr.Commit();
             }
             followers?.Update();
+            asserted.Tell(w);
             w.WriteString("status", "ok");
             return null;
         }
@@ -175,6 +177,7 @@ public static class Session
         catch (System.Exception e)
         {
             result = Result(w, (e as OpError)?.Result);
+            asserted.Tell(w);
             return Fault(w, e);
         }
         finally { trail.Add(step.Answer is null ? result : null); }
@@ -202,6 +205,7 @@ public static class Session
     static System.Exception Fault(Utf8JsonWriter w, System.Exception e)
     {
         var cause = e is Broken ? e.InnerException! : e;
+        if (cause is TypeInitializationException) cause = cause.GetBaseException();
         w.WriteString("status", "error");
         w.WriteString("error_code", cause switch { OpError o => o.Code, Autodesk.AutoCAD.Runtime.Exception a => a.ErrorStatus.ToString(), _ => cause.GetType().Name });
         w.WriteString("error", cause.Message);

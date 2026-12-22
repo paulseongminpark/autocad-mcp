@@ -1,0 +1,69 @@
+{
+ "schema": "ariadne.cad_diff.v1",
+ "diff_id": "diff-440af050be56d967",
+ "before_ref": {
+  "kind": "ir",
+  "ref": "C:\\run\\staged_input.dwg",
+  "entity_count": 0,
+  "sha256": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6"
+ },
+ "after_ref": {
+  "kind": "ir",
+  "ref": "C:\\run\\staged_output.dwg",
+  "entity_count": 2,
+  "sha256": "2e868daece7954830159a0a434d13e1e1ffbda00dfe02f5bffd39894ea685647"
+ },
+ "changed_handles": [
+  {
+   "handle": "285",
+   "change": "added",
+   "dxf_name": "LINE",
+   "layer": "A-WALL"
+  },
+  {
+   "handle": "291",
+   "change": "added",
+   "dxf_name": "TEXT",
+   "layer": "0"
+  }
+ ],
+ "summary": {
+  "added": 2,
+  "removed": 0,
+  "modified": 0,
+  "unchanged": 0,
+  "entity_count_before": 0,
+  "entity_count_after": 2,
+  "by_type": {
+   "LINE": {
+    "added": 1,
+    "removed": 0,
+    "modified": 0
+   },
+   "TEXT": {
+    "added": 1,
+    "removed": 0,
+    "modified": 0
+   }
+  },
+  "created_count": 2,
+  "deleted_count": 0,
+  "modified_count": 0,
+  "unchanged_count": 0
+ },
+ "diagnostics": {
+  "comparison_basis": "handle",
+  "warnings": [],
+  "errors": [],
+  "unjoinable_before": 0,
+  "unjoinable_after": 0,
+  "pre_coverage_level": "native_full",
+  "post_coverage_level": "native_full",
+  "diff_scope": "modelspace_entities_only",
+  "scope_excluded_before": 0,
+  "scope_excluded_after": 0
+ },
+ "layer_changes": [],
+ "geometry_changes": [],
+ "bbox_changes": []
+}

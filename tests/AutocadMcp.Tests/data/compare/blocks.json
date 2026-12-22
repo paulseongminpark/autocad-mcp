@@ -1,0 +1,39 @@
+{
+ "schema": "ariadne.blockdef_diff.v1",
+ "per_def": [
+  {
+   "name": "문짝",
+   "a_total": 2,
+   "b_total": 2,
+   "diff0": 1,
+   "removed": 0,
+   "added": 0,
+   "modified": 1,
+   "missing_side": null
+  }
+ ],
+ "totals": {
+  "a_def_count": 1,
+  "b_def_count": 1,
+  "a_entity_total": 2,
+  "b_entity_total": 2,
+  "diff0_total": 1,
+  "interior_diff0_fraction": 0.5,
+  "spline_fit_authored_a": 0,
+  "spline_fit_authored_b": 0,
+  "derived_cache_excluded": {
+   "name_pattern": "^\\*D\\d+$",
+   "a_def_count": 1,
+   "b_def_count": 1,
+   "a_entity_total": 1,
+   "b_entity_total": 1,
+   "reason": "*D anonymous blocks are per-dimension rendered caches; a rebuild's dimensions mint fresh *D names, so a name-matched def compare is a category error. The dimension entities themselves are verified by the L5 dim_semantic_gate."
+  }
+ },
+ "by_kind_gap": {
+  "line": {
+   "a_count": 2,
+   "b_count": 2
+  }
+ }
+}

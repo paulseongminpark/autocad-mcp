@@ -14,11 +14,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  python-tests:
+  native-integrity:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    env:
+      AUTOCAD_MCP_HOME: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Test the host, the IR and the prebuilt engine against the registry
+        run: dotnet run --project tests/AutocadMcp.Tests -- -trait- needs=autocad
+      - name: Build autocad-mcp.exe with NativeAOT
+        run: |
+          $env:Path += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          dotnet publish src/AutocadMcp.Host -c Release -o host "-p:SourceRevisionId=$env:GITHUB_SHA"
+      - name: Ask the built exe for its status
+        run: .\host\autocad-mcp.exe status
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host
+          path: |
+            host/autocad-mcp.exe
+            host/e_sqlite3.dll
+          if-no-files-found: error
+
+  python-tests:
+    needs: native-integrity
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      AUTOCAD_MCP_EXE: ${{ github.workspace }}\host\autocad-mcp.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: host
+          path: host
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -30,28 +63,44 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-ci.txt
-      - name: Run the complete non-live test suite
+      - name: Test the thin layer and what stands on it
         run: python -m pytest tests -q
+      - name: Test the lab tools
+        run: python -m pytest lab/tests -q
 
   mcp-sdk-matrix:
+    needs: native-integrity
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk: "1.27.1"
+            requirements: requirements.txt
+          - sdk: "2.0.0"
+            requirements: requirements-mcp-sdk-v2.txt
+    env:
+      AUTOCAD_MCP_EXE: ${{ github.workspace }}\host\autocad-mcp.exe
+      MCP_SDK_VERSION: ${{ matrix.sdk }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: host
+          path: host
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
-            requirements.txt
-            requirements-mcp-sdk-v2.txt
-      - name: Install the production MCP SDK
+            ${{ matrix.requirements }}
+      - name: Install the MCP SDK
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest -r requirements.txt
-      - name: Exercise official MCP SDK 1.x and isolated 2.x over stdio
-        shell: powershell
-        run: .\tools\test_cadagent_mcp_sdk_matrix.ps1 -PythonExe python -InstallV2
+          python -m pip install pytest -r ${{ matrix.requirements }}
+      - name: Talk to the server with the official client
+        run: python -m pytest tests/integration/test_cadagent_mcp_sdk_stdio.py -q
 
   powershell-syntax:
     runs-on: windows-latest
@@ -84,26 +133,3 @@ jobs:
             $allErrors | Write-Error
             exit 1
           }
-
-  native-integrity:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements.txt
-      - name: Install contract-test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install pytest -r requirements.txt
-      - name: Verify native source, deployment marker, and consumers agree
-        run: >-
-          python -m pytest -q
-          tests/unit/test_committed_native_deployment.py
-          tests/unit/test_build_native_manifest.py
-          tests/test_native_arx_dbx_contract.py
-          tests/unit/test_native_deployment_consumers.py
-          tests/unit/test_e2_display_membership_route.py
