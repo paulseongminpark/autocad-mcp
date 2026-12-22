@@ -8,7 +8,7 @@ namespace AutocadMcp.Tests;
 public sealed class SavingAutocadTests(LiveEngine live) : IClassFixture<LiveEngine>
 {
     static readonly string[] HangOnOtherFiles = ["graph_xrefs", "membership_xref", "membership_xref_lost"];
-    static readonly string[] MeasuredDifferently = ["graph_shown", "membership_cycle"];
+    static readonly string[] MeasuredDifferently = ["graph_shown", "membership_cycle", "unseen_parts"];
 
     public static TheoryData<string> OnTheirOwn => [.. ReadingAutocadTests.Fixtures.Select(f => f.Data).Except(HangOnOtherFiles)];
 

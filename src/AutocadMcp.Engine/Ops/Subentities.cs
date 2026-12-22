@@ -69,7 +69,7 @@ static class Subentities
         report["materialized"] = part is not null;
         if (part is null) return report;
         report["sub_class"] = part.GetRXClass().Name;
-        var (box, status) = Reading.Get(() => part.GeometricExtents);
+        var (box, status) = Reading.Get(() => EntityExtents.Exact(part));
         return status == 0 ? report.AddExtents(box) : report;
     }
 

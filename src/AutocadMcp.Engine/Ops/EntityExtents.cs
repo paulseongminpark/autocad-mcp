@@ -29,6 +29,8 @@ public sealed unsafe class EntityExtents
     public void Know(ObjectId block, Reach reach) => blocks[block] = reach;
     public Extents3d? Shown(ObjectId block) => blocks.GetValueOrDefault(block).Shown;
 
+    public static Extents3d Exact(Entity e) => e is Spline or BlockReference && new EntityExtents().Of(e).Box is { } box ? box : e.GeometricExtents;
+
     public Reach Of(Entity e, bool inBlock = false)
     {
         try
@@ -82,9 +84,15 @@ public sealed unsafe class EntityExtents
             case Ray or Xline: return default;
             case AttributeReference { IsMTextAttribute: true, MTextAttribute: { } lines }: using (lines) return Measured(lines);
             case Ole2Frame: using (var loaded = (Entity)e.Clone()) return Measured(loaded);
+            case Spline x: return SplineBox.Of(x) is { } box ? new(true, box, box) : Measured(e);
+            case DBText x: return Drawn(e, !string.IsNullOrWhiteSpace(x.TextString));
+            case MText x: return Drawn(e, !string.IsNullOrWhiteSpace(x.Text));
+            case RasterImage x and not Wipeout: using (var source = x.ImageDefId.Read<RasterImageDef>()) return Drawn(e, source is not null);
             default: return Measured(e);
         }
     }
+
+    static Reach Drawn(Entity e, bool something) => something ? Measured(e) : Measured(e) with { Shown = null };
 
     static Reach Measured(Entity e)
     {
@@ -119,6 +127,8 @@ public sealed unsafe class EntityExtents
         using var filters = extension.Child<DBDictionary>("ACAD_FILTER");
         using var filter = filters.Child<SpatialFilter>("SPATIAL");
         if (filter is null || filter.Inverted || !filter.Definition.Enabled) return shown;
+        using var block = x.BlockTableRecord.Read<BlockTableRecord>();
+        if (block is { IsFromExternalReference: true, XrefStatus: not XrefStatus.Resolved }) return shown;
         var move = x.BlockTransform * filter.OriginalInverseBlockTransform;
         var window = new Extents3d();
         foreach (var p in filter.Definition.Ring()) window.AddPoint(new Point3d(p.X, p.Y, 0).TransformBy(move));

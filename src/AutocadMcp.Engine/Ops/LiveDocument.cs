@@ -89,7 +89,7 @@ static class LiveDocument
     {
         const double margin = 1.15;
         var box = new Extents3d();
-        var used = Each(job, handles, e => box.AddExtents(e.GeometricExtents));
+        var used = Each(job, handles, e => box.AddExtents(EntityExtents.Exact(e)));
         if (used == 0) throw new OpError("ENTITY_NOT_FOUND", "no requested handle has extents");
         var size = box.MaxPoint - box.MinPoint;
         var center = box.MinPoint + size / 2;

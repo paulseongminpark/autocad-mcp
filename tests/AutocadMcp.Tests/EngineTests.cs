@@ -82,6 +82,41 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal(box, new[] { "extmin", "extmax" }.SelectMany(end => graph["database"]!["extents"]![end]!.AsArray()).Select(n => Math.Round((double)n!, 3)));
     }
 
+    [Theory]
+    [InlineData("write.entity.arc", """{"center":[1000,1000,0],"radius":100,"start_angle":0.3,"end_angle":2.0}""")]
+    [InlineData("write.entity.arc", """{"center":[-3000,500,0],"radius":7,"start_angle":3.0,"end_angle":5.5}""")]
+    [InlineData("write.entity.ellipse", """{"center":[40,90,0],"major_axis":[30,20,0],"radius_ratio":0.4}""")]
+    public async Task A_spline_has_the_box_of_the_curve_it_repeats(string operation, string args)
+    {
+        var body = await live.Did(live.Blank, null, Make(operation, args), Make("modify.curve.to_spline", """{"handle":{"$step":0}}"""),
+            Make("inspect.entity.geomextents", """{"handle":{"$step":0}}"""), Make("inspect.entity.geomextents", """{"handle":{"$step":1}}"""), Make("inspect.database.graph"));
+        var steps = body["steps"]!.AsArray().Select(s => s!["result"]!).ToArray();
+        double[][] boxes = [.. steps[2..4].Select(b => (double[])[.. Numbers(b["min"]!), .. Numbers(b["max"]!)]), .. steps[4]["entities"]!.AsArray().Select(e => Numbers(e!["bbox"]!))];
+        Assert.Equal(4, boxes.Length);
+        Assert.All(boxes, box => Assert.All(boxes[0].Zip(box), side => Assert.Equal(side.First, side.Second, 1e-4)));
+
+        static double[] Numbers(JsonNode list) => [.. list.AsArray().Select(n => (double)n!)];
+    }
+
+    [Fact]
+    public async Task A_missing_xref_is_shown_whole_and_an_image_without_a_file_is_not_shown()
+    {
+        var body = await live.Did(Repository.At("tests", "fixtures", "unseen_parts.dwg"), null, Make("inspect.database.graph"));
+        var extents = body["steps"]![0]!["result"]!["database"]!["extents"]!;
+        Assert.Equal((-100.06, 10, 5), (Math.Round((double)extents["extmin"]![1]!, 2), (double)extents["extmax"]![0]!, (double)extents["extmax"]![1]!));
+    }
+
+    [Theory]
+    [InlineData("", 5)]
+    [InlineData("\\P ", 5)]
+    [InlineData("가", 500)]
+    public async Task Text_that_shows_nothing_does_not_widen_the_drawing(string text, double top)
+    {
+        var note = new Step("write.entity.mtext", new JsonObject { ["position"] = new JsonArray(500, 500, 0), ["text"] = text });
+        var body = await live.Did(live.Blank, null, LiveEngine.Line(3), note, Make("inspect.database.graph"));
+        Assert.Equal(top, (double)body["steps"]![2]!["result"]!["database"]!["extents"]!["extmax"]![1]!);
+    }
+
     [Fact]
     public async Task Text_seen_from_behind_says_so()
     {

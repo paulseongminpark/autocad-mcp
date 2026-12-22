@@ -17,7 +17,7 @@ static class EntityRead
     {
         var entity = job.Find<Entity>(handle);
         var common = Values.Common(entity);
-        var (box, status) = Reading.Get(() => entity.GeometricExtents);
+        var (box, status) = Reading.Get(() => EntityExtents.Exact(entity));
         return status == 0 ? common.With(new { min = box.MinPoint, max = box.MaxPoint, has_extents = true }) : common.With(new { extents_status = status, has_extents = false });
     }
 

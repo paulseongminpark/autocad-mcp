@@ -159,7 +159,7 @@ static class DynamicBlocks
     {
         try
         {
-            var box = entity.GeometricExtents;
+            var box = EntityExtents.Exact(entity);
             return [box.MinPoint.X, box.MinPoint.Y, box.MinPoint.Z, box.MaxPoint.X, box.MaxPoint.Y, box.MaxPoint.Z];
         }
         catch (Autodesk.AutoCAD.Runtime.Exception) { return null; }
