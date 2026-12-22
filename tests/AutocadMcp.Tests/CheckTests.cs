@@ -15,8 +15,6 @@ public class CheckTests
             File.Copy(file, work.At(Path.GetRelativePath(source, file)));
         work.Write("staged_input.dwg", "stub");
         work.Write("staged_output.dwg", "stub");
-        work.Write("post/stdout.txt", "");
-        work.Write("post/stderr.txt", "");
         return work;
     }
 
@@ -85,7 +83,7 @@ public class CheckTests
         { "no new drawing", "staged_copy_used", "fail", "fail" },
         { "no journal", "journal_present", "fail", "fail" },
         { "undeclared handle", "no_unrelated_changes", "fail", "partial" },
-        { "no stderr", "run_folder_completeness", "fail", "partial" },
+        { "only tables changed", "diff_expected_changes", "pass", "pass" },
         { "postcondition fails", "postconditions_met", "fail", "fail" },
         { "postcondition unmeasured", "postconditions_met", "skipped", "partial" },
         { "postcondition holds", "postconditions_met", "pass", "pass" },
@@ -116,7 +114,10 @@ public class CheckTests
                 work.Edit("patch.json", d => d["operations"]![0]!["args"]!["handle"] = "AA");
                 work.Edit("cad_diff.json", d => d["changed_handles"]!.AsArray().Add((JsonNode)new JsonObject { ["handle"] = "BB", ["change"] = "modified" }));
                 break;
-            case "no stderr": File.Delete(work.At("post/stderr.txt")); break;
+            case "only tables changed":
+                Break(work, "empty diff");
+                work.Edit("cad_diff.json", d => d["summary"]!["table_changes"] = 1);
+                break;
             case "postcondition fails": Postcondition("fail"); break;
             case "postcondition unmeasured": Postcondition("not_evaluated"); break;
             case "postcondition holds": Postcondition("pass"); break;

@@ -168,6 +168,7 @@ public static partial class Diff
             diagnostics["seed_baseline_excluded_after"] = nowSkipped;
         }
 
+        var tables = Tables(before, after);
         return new JsonObject
         {
             ["schema"] = Names.Of("cad_diff.v1"),
@@ -187,12 +188,14 @@ public static partial class Diff
                 ["created_count"] = join.Added.Count,
                 ["deleted_count"] = join.Removed.Count,
                 ["modified_count"] = join.Modified.Count,
-                ["unchanged_count"] = join.Unchanged
+                ["unchanged_count"] = join.Unchanged,
+                ["table_changes"] = tables.Count
             },
             ["diagnostics"] = diagnostics,
             ["layer_changes"] = layers,
             ["geometry_changes"] = shapes,
-            ["bbox_changes"] = boxes
+            ["bbox_changes"] = boxes,
+            ["table_changes"] = tables
         };
     }
 

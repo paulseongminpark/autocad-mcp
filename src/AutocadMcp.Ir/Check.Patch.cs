@@ -23,7 +23,7 @@ public static partial class Check
 
     static JsonObject ExpectedChanges(Document diff)
     {
-        const string id = "diff_expected_changes", about = "the diff records at least one created, modified or deleted entity";
+        const string id = "diff_expected_changes", about = "the diff records at least one created, modified or deleted entity or table record";
         if (!diff.Named) return Skip(id, about, "no diff supplied; expected-changes gate skipped");
         if (diff.Root is not { } root) return Gate(id, "blocked", about, $"diff could not be loaded: {diff.Error}", ">=1 change", compare: "ge", evidence: diff.Path);
         var summary = At(root, "summary");
@@ -35,10 +35,11 @@ public static partial class Check
             var changes = Changes(root).Select(c => c.Kind).ToList();
             (created, modified, deleted) = (changes.Count(k => k == "added"), changes.Count(k => k == "modified"), changes.Count(k => k == "removed"));
         }
-        var total = created + modified + deleted;
+        var tables = Int(At(summary, "table_changes")) ?? 0;
+        var total = created + modified + deleted + tables;
         return Gate(id, total >= 1 ? "pass" : "fail", about,
-            total >= 1 ? $"{total} change(s): +{created} ~{modified} -{deleted}" : "diff has zero changes: the patch produced no effect",
-            ">=1 change", new JsonObject { ["created"] = created, ["modified"] = modified, ["deleted"] = deleted, ["total"] = total }, "ge", evidence: diff.Path);
+            total >= 1 ? $"{total} change(s): +{created} ~{modified} -{deleted}" + (tables > 0 ? $", {tables} in tables" : "") : "diff has zero changes: the patch produced no effect",
+            ">=1 change", new JsonObject { ["created"] = created, ["modified"] = modified, ["deleted"] = deleted, ["tables"] = tables, ["total"] = total }, "ge", evidence: diff.Path);
     }
 
     static IEnumerable<(string? Kind, string? Handle)> Changes(JsonElement diff) =>

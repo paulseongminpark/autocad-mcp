@@ -19,7 +19,7 @@ static class Layers
                 else problem = $"linetype '{linetype}' not found and could not be loaded from acad.lin";
             if (lineweight is { } weight) layer.LineWeight = (LineWeight)weight;
             if (plottable is { } plots) layer.IsPlottable = plots;
-            if (frozen is { } freezes) layer.IsFrozen = freezes;
+            if (frozen is { } freezes && freezes != layer.IsFrozen) layer.IsFrozen = freezes;
             if (off is { } hides) layer.IsOff = hides;
             if (locked is { } locks) layer.IsLocked = locks;
         }).With(new { linetype_error = problem });

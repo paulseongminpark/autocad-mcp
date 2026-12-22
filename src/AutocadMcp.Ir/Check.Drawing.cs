@@ -108,8 +108,12 @@ public static partial class Check
                     && At(at.SymbolTable ? At(root, "symbol_tables") : root, at.Key).ValueKind is JsonValueKind.Undefined)
                     Offender(section.Name, "marked implemented but IR emitted no such key");
         var entities = At(root, "entities");
-        if (Int(At(coverage, "modelspace_count_from_native")) is { } claimed && entities.ValueKind is JsonValueKind.Array && claimed != entities.GetArrayLength())
-            Offender("entities", $"coverage.modelspace_count_from_native={claimed} but len(entities)={entities.GetArrayLength()}");
+        if (Int(At(coverage, "modelspace_count_from_native")) is { } model && entities.ValueKind is JsonValueKind.Array)
+        {
+            var paper = Int(At(coverage, "paperspace_count_from_native")) ?? 0;
+            if (model + paper != entities.GetArrayLength())
+                Offender("entities", $"the engine counted {model} in model space and {paper} in paper space but len(entities)={entities.GetArrayLength()}");
+        }
         return Gate(id, said.Count == 0 ? "pass" : "fail", about,
             said.Count == 0 ? "coverage flags are honest (no fake-success contradiction)" : $"fake-success contradiction(s): {string.Join("; ", said)}",
             actual: new JsonObject { ["contradictions"] = found }, compare: "eq", evidence: ir.Path);

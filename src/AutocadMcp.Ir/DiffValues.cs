@@ -25,24 +25,28 @@ static class DiffValues
         _ => false
     };
 
-    public static bool Same(JsonElement a, JsonElement b)
+    public static bool Same(JsonElement a, JsonElement b) => Same(a, b, 0);
+
+    public static bool Near(JsonElement a, JsonElement b) => Same(a, b, 1e-9);
+
+    static bool Same(JsonElement a, JsonElement b, double tolerance)
     {
         if (a.Absent() || b.Absent()) return a.Absent() && b.Absent();
         if (a.ValueKind != b.ValueKind) return false;
         switch (a.ValueKind)
         {
-            case JsonValueKind.Number: return a.GetDouble() == b.GetDouble();
+            case JsonValueKind.Number: return a.GetDouble() is var x && b.GetDouble() is var y && (x == y || Math.Abs(x - y) <= tolerance * Math.Max(Math.Abs(x), Math.Abs(y)));
             case JsonValueKind.String: return JsonElement.DeepEquals(a, b);
             case JsonValueKind.Array:
                 if (a.GetArrayLength() != b.GetArrayLength()) return false;
                 using (var others = b.EnumerateArray())
                     foreach (var item in a.EnumerateArray())
-                        if (!others.MoveNext() || !Same(item, others.Current)) return false;
+                        if (!others.MoveNext() || !Same(item, others.Current, tolerance)) return false;
                 return true;
             case JsonValueKind.Object:
                 if (a.GetPropertyCount() != b.GetPropertyCount()) return false;
                 foreach (var property in a.EnumerateObject())
-                    if (!b.TryGetProperty(property.Name, out var other) || !Same(property.Value, other)) return false;
+                    if (!b.TryGetProperty(property.Name, out var other) || !Same(property.Value, other, tolerance)) return false;
                 return true;
             default: return true;
         }

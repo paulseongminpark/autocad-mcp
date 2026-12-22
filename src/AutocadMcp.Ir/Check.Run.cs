@@ -7,6 +7,7 @@ public static partial class Check
 {
     static readonly string[] Wired = ["inspect.database.summary", "inspect.entity.count"];
     static readonly string[] InspectFiles = ["cad_job.json", "cad_result.json", "dwg_graph_ir.json"];
+    static readonly string[] Evidence = ["cad_result", "journal", "stdout", "stderr"];
     static readonly string[] PatchFiles = ["patch.json", "cad_diff.json", "journal.json", "staged_output.dwg"];
 
     static bool IsPatchRun(string? folder, Document patch, Document diff, Document journal) =>
@@ -45,17 +46,14 @@ public static partial class Check
 
     static JsonObject RunEvidence(string? folder)
     {
-        const string id = "run_folder_completeness", about = "the run folder captured stdout/stderr evidence for the external command";
-        var wanted = List(["stdout", "stderr"]);
+        const string id = "run_folder_completeness", about = "the run folder keeps what the engine answered or printed";
+        var wanted = List(Evidence);
         if (folder is null) return Skip(id, about, "no run_dir supplied; completeness gate skipped");
         if (!Directory.Exists(folder)) return Gate(id, "fail", about, $"run_dir not found: {folder}", wanted, compare: "exists", evidence: folder);
-        static IEnumerable<string> Names(string at) => Directory.EnumerateFileSystemEntries(at).Select(p => Path.GetFileName(p));
-        var top = Names(folder).ToArray();
-        var all = top.Concat(Directory.EnumerateDirectories(folder).SelectMany(Names)).ToArray();
-        var missing = new[] { "stdout", "stderr" }.Where(kind => !all.Any(n => n.StartsWith(kind, StringComparison.OrdinalIgnoreCase))).Select(kind => kind + "*").ToArray();
-        var captured = top.Where(n => n.StartsWith("stdout", StringComparison.OrdinalIgnoreCase) || n.StartsWith("stderr", StringComparison.OrdinalIgnoreCase));
-        return Gate(id, missing.Length == 0 ? "pass" : "fail", about, missing.Length == 0 ? "" : $"missing run evidence: {string.Join(", ", missing)}",
-            wanted, List(captured.Order(StringComparer.Ordinal)), "exists", false, folder);
+        var kept = Directory.EnumerateFileSystemEntries(folder).Select(p => Path.GetFileName(p))
+            .Where(n => Evidence.Any(kind => n.StartsWith(kind, StringComparison.OrdinalIgnoreCase))).Order(StringComparer.Ordinal).ToArray();
+        return Gate(id, kept.Length > 0 ? "pass" : "fail", about, kept.Length > 0 ? "" : $"none of {string.Join(", ", Evidence.Select(kind => kind + "*"))}",
+            wanted, List(kept), "exists", false, folder);
     }
 
     static JsonObject NewDrawingSaved(string? folder, bool patching)

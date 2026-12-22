@@ -18,7 +18,12 @@ public class ComparingTests : IDisposable
 
     static string Data(string name) => Repository.Data("compare", name);
 
-    static JsonObject Expected(string name) => (JsonObject)JsonNode.Parse(File.ReadAllText(Data(name)))!;
+    static JsonObject Expected(string name)
+    {
+        var python = (JsonObject)JsonNode.Parse(File.ReadAllText(Data(name)))!;
+        if (python["summary"] is JsonObject summary) summary["table_changes"] = 0;
+        return python;
+    }
 
     Task<JsonObject> Run(string tool, JsonObject given) =>
         Tools.Find(tool)!.Answer(given, new Services(new Home(folder), new NoEngine()), TestContext.Current.CancellationToken);
@@ -67,6 +72,30 @@ public class ComparingTests : IDisposable
         var changed = Assert.Single(blocks)!;
         Assert.Equal("문짝", (string?)changed["name"]);
         Assert.Equal(1, (int)changed["modified"]!);
+    }
+
+    [Fact]
+    public async Task What_changed_in_tables_is_told_apart_from_entities()
+    {
+        string Ir(string name, string tables) => File_(name, $$"""{"entities":[],"layouts":[{"handle":"22","name":"Model"}],{{tables}}}""");
+        var before = Ir("a.json", """
+            "symbol_tables":{"layers":[{"handle":"10","name":"0","color_index":7},{"handle":"2A","name":"벽","color_index":1}],
+            "viewports":[{"handle":"57","name":"*Active","height":340.3636363636364}],"block_table_records":[{"handle":"1F","name":"*Model_Space","entity_count":0}],"ucs":[]}
+            """);
+        var after = Ir("b.json", """
+            "symbol_tables":{"layers":[{"handle":"10","name":"0","color_index":3},{"handle":"2B","name":"문","color_index":1}],
+            "viewports":[{"handle":"57","name":"*Active","height":340.36363636363643}],"block_table_records":[{"handle":"1F","name":"*Model_Space","entity_count":4}]}
+            """);
+
+        var answer = await Diffed(before, after);
+
+        Assert.Equal(3, (int)answer["summary"]!["table_changes"]!);
+        Same(JsonNode.Parse("""
+            [{"table":"layers","change":"added","handle":"2B","name":"문"},
+             {"table":"layers","change":"modified","handle":"10","name":"0","fields":[{"field":"color_index","before":7,"after":3}]},
+             {"table":"layers","change":"removed","handle":"2A","name":"벽"}]
+            """), answer["table_changes"]);
+        Assert.Empty((JsonArray)answer["changed_handles"]!);
     }
 
     [Fact]
