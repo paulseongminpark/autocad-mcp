@@ -44,7 +44,11 @@ static class AssocNetworks
     {
         if (HasNothingToCompute(action))
         {
-            foreach (ObjectId id in action.GetDependencies(true, true)) job.Open<AssocDependency>(id, true).SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
+            foreach (var changed in action.GetDependencies(true, true).Cast<ObjectId>().Select(id => job.Open<AssocDependency>(id)).Where(d => d.Status != AssocStatus.IsUpToDateAssocStatus))
+            {
+                changed.UpgradeOpen();
+                changed.SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
+            }
             action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
         }
         return Evaluate(job);
