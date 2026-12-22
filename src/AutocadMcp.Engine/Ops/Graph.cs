@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Autodesk.AutoCAD.DatabaseServices;
 
@@ -129,8 +130,8 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         if (order is null) return;
         using (w.List("sortents"))
             foreach (ObjectId id in order.GetFullDrawOrder(0))
-                if (order.GetSortHandle(id) is var place && place != id.Handle)
-                    using (w.List()) { w.Add(id.Handle); w.Add(place); }
+                if (SortAs(order.UnmanagedObject, id.OldIdPtr, out var place) != 0)
+                    using (w.List()) { w.Add(id.Handle); w.Add(new Handle(place)); }
     }
 
     void Reference(BlockTableRecord b)
@@ -154,4 +155,6 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         if (found is null) coverage.Missing();
         return found;
     }
+
+    [DllImport("acdb26.dll", EntryPoint = "?sortAs@AcDbSortentsTable@@QEBA_NVAcDbObjectId@@AEAVAcDbHandle@@@Z")] static extern byte SortAs(nint table, nint entity, out long place);
 }
