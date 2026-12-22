@@ -320,7 +320,9 @@ class TestNativeSourceContract(unittest.TestCase):
             '"xref_mode":"none"',
         ):
             self.assertIn(value, database)
-        self.assertIn('(populationComplete ? "implemented" : "error")', self.source)
+        self.assertIn('(populationComplete ? "implemented" : "partial")', self.source)
+        self.assertIn('(graphPopulationComplete ? completeProfile : "")', self.source)
+        self.assertIn('(graphPopulationComplete ? "" : incompleteError)', self.source)
 
     def test_population_and_xclip_access_fail_closed(self):
         for token in (

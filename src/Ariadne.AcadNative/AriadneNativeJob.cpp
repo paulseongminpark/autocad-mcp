@@ -869,6 +869,7 @@ struct RichGraphCounters
     int extensionXrecordItems = 0;
     int hatchLoops = 0;
     int hatchLoopVertices = 0;
+    std::vector<std::string> incompleteEntities;
 };
 
 //============================================================================
@@ -1798,9 +1799,14 @@ static bool collectEntitiesFromBlock(AcDbBlockTableRecord* pBTR, const char* spa
         AcDbEntity* pEnt = nullptr;
         if (pIt->getEntity(pEnt, AcDb::kForRead) != Acad::eOk || pEnt == nullptr) {
             populationComplete = false;
+            AcDbObjectId unreadable;
+            if (pIt->getEntityId(unreadable) == Acad::eOk)
+                richCounters.incompleteEntities.push_back(handleOfId(unreadable));
             continue;
         }
         ++successfulEntityOpens;
+        const bool completeBefore = populationComplete;
+        populationComplete = true;
         bool entityClosed = false;
 
         // handle (this entity's persistent objectId handle, ascii hex)
@@ -3153,6 +3159,9 @@ static bool collectEntitiesFromBlock(AcDbBlockTableRecord* pBTR, const char* spa
         arr << "}";
         if (!entityClosed)
             pEnt->close();
+        if (!populationComplete)
+            richCounters.incompleteEntities.push_back(handleStr);
+        populationComplete = populationComplete && completeBefore;
     }
 
     delete pIt;
@@ -3850,6 +3859,7 @@ static std::string textStylesRichJson(AcDbDatabase* pDb, int& count)
 static std::string blockTableRecordsJson(AcDbDatabase* pDb, int& btrCount,
                                          int& capturedBlockDefs,
                                          std::string& blockDefsJson,
+                                         std::vector<std::string>& incompleteEntities,
                                          bool& populationComplete)
 {
     btrCount = 0;
@@ -3918,6 +3928,9 @@ static std::string blockTableRecordsJson(AcDbDatabase* pDb, int& btrCount,
                     defExtDicts, defExtXrecords, localCounters);
                 if (!definitionPopulationComplete)
                     populationComplete = false;
+                incompleteEntities.insert(incompleteEntities.end(),
+                                          localCounters.incompleteEntities.begin(),
+                                          localCounters.incompleteEntities.end());
             } else {
                 AcDbBlockTableRecordIterator* pEIt = nullptr;
                 if (pBTR->newIterator(pEIt) != Acad::eOk || pEIt == nullptr) {
@@ -4280,8 +4293,10 @@ static std::string collectDatabaseGraph(AcDbDatabase* pDb,
     int btrCount = 0, capturedBlockDefs = 0;
     std::string blockDefsJson;
     bool blockPopulationComplete = false;
+    std::vector<std::string> incompleteEntities = richCounters.incompleteEntities;
     const std::string btrJson = blockTableRecordsJson(
-        pDb, btrCount, capturedBlockDefs, blockDefsJson, blockPopulationComplete);
+        pDb, btrCount, capturedBlockDefs, blockDefsJson, incompleteEntities,
+        blockPopulationComplete);
     if (!blockPopulationComplete)
         populationComplete = false;
     sec << ",\"block_table_records\":" << btrJson
@@ -4311,9 +4326,13 @@ static std::string collectDatabaseGraph(AcDbDatabase* pDb,
     addPresent("xdata");
     addPresent("hatch_loops");
 
+    std::ostringstream incomplete;
+    for (size_t i = 0; i < incompleteEntities.size(); ++i)
+        incomplete << (i ? "," : "") << "\"" << jsonEscape(incompleteEntities[i]) << "\"";
+
     std::ostringstream cov; cov.precision(kJsonDoublePrecision);
     cov << "{\"population_entities\":\""
-        << (populationComplete ? "implemented" : "error") << "\""
+        << (populationComplete ? "implemented" : "partial") << "\""
         << ",\"layers\":\"implemented\""
         << ",\"linetypes\":\"implemented\""
         << ",\"text_styles\":\"implemented\""
@@ -4355,6 +4374,7 @@ static std::string collectDatabaseGraph(AcDbDatabase* pDb,
         << ",\"hatch_loops\":" << richCounters.hatchLoops
         << ",\"hatch_loop_vertices\":" << richCounters.hatchLoopVertices << "}"
         << ",\"sections_present\":[" << present.str() << "]"
+        << ",\"incomplete_entities\":[" << incomplete.str() << "]"
         << ",\"sections_skipped\":[\"groups\",\"materials\",\"plot_settings\"]}";
     coverageJson = cov.str();
     return sec.str();
@@ -7096,7 +7116,7 @@ static std::string ariadneNativeJobResult(
         RichGraphCounters richCounters;
         const bool ok = collectModelSpaceGraph(
             pDb, total, entitiesJson, extensionDictionariesJson, extensionXrecordsJson, richCounters);
-        if (!ok) {
+        if (entitiesJson.empty()) {
             entitiesJson = "[]";
             extensionDictionariesJson = "[]";
             extensionXrecordsJson = "[]";
@@ -7160,9 +7180,9 @@ static std::string ariadneNativeJobResult(
                             const bool paperBlockComplete = collectEntitiesFromBlock(
                                 pBTR, "paper", paperCount, paperEntitiesJson,
                                 paperExtDicts, paperXrecords, richCounters);
-                            if (!paperBlockComplete) {
+                            if (!paperBlockComplete)
                                 paperPopulationComplete = false;
-                            } else {
+                            if (!paperEntitiesJson.empty()) {
                                 entitiesJson = mergeJsonArrays(entitiesJson, paperEntitiesJson);
                                 extensionDictionariesJson = mergeJsonArrays(
                                     extensionDictionariesJson, paperExtDicts);
@@ -7192,15 +7212,21 @@ static std::string ariadneNativeJobResult(
         const std::string richSections = collectDatabaseGraph(
             pDb, extensionDictionariesJson, extensionXrecordsJson, richCounters,
             coverageJson, graphPopulationComplete);
-        r << "\"result\":{\"producer_profile\":\"ariadne.dwg_graph_ir.e212_native_scene_v2\""
-          << ",\"profile_version\":\"1.0.0\""
-          << ",\"numeric_contract\":\"binary64_max_digits10;row_major;column_vector;right_handed\""
-          << ",\"modelspace_entities\":" << total
+        const char* const completeProfile =
+            "\"producer_profile\":\"ariadne.dwg_graph_ir.e212_native_scene_v2\""
+            ",\"profile_version\":\"1.0.0\""
+            ",\"numeric_contract\":\"binary64_max_digits10;row_major;column_vector;right_handed\",";
+        const char* const incompleteError =
+            ",\"error_code\":\"POPULATION_INCOMPLETE\""
+            ",\"error\":\"some entities could not be read completely; see coverage.incomplete_entities\"";
+        r << "\"result\":{" << (graphPopulationComplete ? completeProfile : "")
+          << "\"modelspace_entities\":" << total
           << ",\"paperspace_entities\":" << paperTotal
           << ",\"entities\":" << entitiesJson
           << "," << richSections
-          << ",\"coverage\":" << coverageJson << "},"
-          << "\"status\":\"" << (graphPopulationComplete ? "ok" : "error") << "\"}";
+          << ",\"coverage\":" << coverageJson << "}"
+          << (graphPopulationComplete ? "" : incompleteError)
+          << ",\"status\":\"" << (graphPopulationComplete ? "ok" : "error") << "\"}";
     }
     else if (op == "write.layer.create") {
         std::string name;
