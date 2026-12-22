@@ -97,6 +97,7 @@ _JSON_ENCODING = "utf-8-sig"
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 
+import patch_conditions
 import patch_ops  # native write-op map + arg-branches, split by family (PLAN F9)
 
 PATCH_SCHEMA_ID = "ariadne.cad_patch.v1"
@@ -359,9 +360,6 @@ def validate_patch_schema(patch: Any) -> Dict[str, Any]:
     elif "policy" in patch:
         errors.append("policy must be an object")
 
-    # condition op enums.
-    valid_cond_ops = {"eq", "ne", "gt", "ge", "lt", "le",
-                      "exists", "not_exists", "delta_eq", "delta_ge"}
     for field in ("preconditions", "postconditions"):
         conds = patch.get(field)
         if conds is None:
@@ -373,10 +371,17 @@ def validate_patch_schema(patch: Any) -> Dict[str, Any]:
             if not isinstance(c, dict):
                 errors.append("%s[%d] must be an object" % (field, j))
                 continue
-            if not isinstance(c.get("subject"), str) or not c["subject"].strip():
+            subject_ok = isinstance(c.get("subject"), str) and bool(c["subject"].strip())
+            op_ok = isinstance(c.get("op"), str) and c["op"] in patch_conditions.OPS
+            if not subject_ok:
                 errors.append("%s[%d].subject is required" % (field, j))
-            if c.get("op") not in valid_cond_ops:
+            if not op_ok:
                 errors.append("%s[%d].op invalid: %r" % (field, j, c.get("op")))
+            if subject_ok and op_ok:
+                problem = patch_conditions.problem(
+                    c, precondition=field == "preconditions")
+                if problem:
+                    errors.append("%s[%d] cannot be evaluated: %s" % (field, j, problem))
 
     return {"valid": not errors, "errors": errors, "warnings": warnings}
 
@@ -1219,6 +1224,50 @@ def _normalize_batch_options(batch_options: Optional[Dict[str, Any]]) -> Dict[st
     return cfg
 
 
+def _preconditions_verdict(patch: Dict[str, Any], pre_ir: Optional[Dict[str, Any]],
+                           *, inspect_skipped: bool = False
+                           ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+    held = patch_conditions.evaluate(patch.get("preconditions"),
+                                     pre_ir=pre_ir, current_ir=pre_ir)
+    failed = patch_conditions.with_status(held, patch_conditions.FAIL)
+    if failed:
+        return held, ("preconditions failed, nothing was applied: %s"
+                      % patch_conditions.describe(failed))
+    if not inspect_skipped:
+        rehearsal = patch_conditions.evaluate(patch.get("postconditions"),
+                                              pre_ir=pre_ir, current_ir=pre_ir)
+        unknown = patch_conditions.with_status(held + rehearsal,
+                                               patch_conditions.NOT_EVALUATED)
+        if unknown:
+            return held, ("conditions cannot be evaluated on this drawing, nothing was "
+                          "applied: %s" % patch_conditions.describe(unknown))
+    return held, None
+
+
+def _conditions_step_status(records: List[Dict[str, Any]], *, refused: bool = False,
+                            inspect_skipped: bool = False) -> str:
+    if refused:
+        return "blocked"
+    statuses = {r["status"] for r in records}
+    if patch_conditions.FAIL in statuses:
+        return "fail"
+    if patch_conditions.NOT_EVALUATED in statuses:
+        return "skipped_by_option" if inspect_skipped else "partial"
+    return "pass"
+
+
+def _postconditions_problem(records: List[Dict[str, Any]], *,
+                            inspect_skipped: bool = False) -> Optional[str]:
+    failed = patch_conditions.with_status(records, patch_conditions.FAIL)
+    if failed:
+        return "postconditions failed: %s" % patch_conditions.describe(failed)
+    unknown = patch_conditions.with_status(records, patch_conditions.NOT_EVALUATED)
+    if unknown and not inspect_skipped:
+        return ("postconditions could not be evaluated: %s"
+                % patch_conditions.describe(unknown))
+    return None
+
+
 def _batch_resume_point(patch: Any, dwg_path: str, out_dir: str,
                         batch_cfg: Dict[str, Any]) -> Tuple[int, Optional[str]]:
     batches_dir = os.path.join(out_dir, "apply_batches")
@@ -1237,7 +1286,7 @@ def _batch_resume_point(patch: Any, dwg_path: str, out_dir: str,
 
 def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
                           artifacts, staged_path, original_path,
-                          _original_unchanged, applied_records, deferred_ops,
+                          _original_unchanged, patch, applied_records, deferred_ops,
                           ir_builder, run_job, batch_cfg,
                           patch_json_path, handle_map_doc,
                           resumed) -> Dict[str, Any]:
@@ -1304,6 +1353,22 @@ def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
         _step("pre_inspect", "skipped_by_option",
               reason="batch_options.pre_inspect=skip (large-drawing batch mode)")
 
+    pre_ir = _load_json_bom(pre["ir_path"]) if pre and pre["ok"] else None
+    conditions: Dict[str, Any] = {}
+    pre_skipped = batch_cfg["pre_inspect"] == "skip"
+    conditions["preconditions"], refusal = _preconditions_verdict(
+        patch, pre_ir, inspect_skipped=pre_skipped)
+    _step("preconditions",
+          _conditions_step_status(conditions["preconditions"], refused=bool(refusal),
+                                  inspect_skipped=pre_skipped),
+          results=conditions["preconditions"], reason=refusal)
+    if refusal:
+        return _finish(_result_envelope(
+            "blocked", patch_id=patch_id, out_dir=out_dir,
+            journal_path=journal_path, artifacts=artifacts,
+            original_unchanged=_original_unchanged(), reason=refusal,
+            deferred_ops=deferred_ops, extra={"conditions": conditions}))
+
     # batched apply -----------------------------------------------------------
     def _pre_batch(recs, batch_id, batch_dir):
         # .pat synthesis mutates the hatch args in place (pattern_pat_path)
@@ -1350,7 +1415,8 @@ def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
             journal_path=journal_path, artifacts=artifacts,
             original_unchanged=_original_unchanged(),
             reason=exec_res.get("reason") or "batched apply did not complete",
-            deferred_ops=deferred_ops, extra={"batch": exec_res}))
+            deferred_ops=deferred_ops,
+            extra={"batch": exec_res, "conditions": conditions}))
 
     staged_output = os.path.join(out_dir, "staged_output.dwg")
     shutil.copy2(staged_path, staged_output)
@@ -1373,14 +1439,25 @@ def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
         _step("post_inspect", "skipped_by_option",
               reason="batch_options.post_inspect=skip (large-drawing batch mode)")
 
+    post_ir = _load_json_bom(post["ir_path"]) if post and post["ok"] else None
+    conditions["postconditions"] = patch_conditions.evaluate(
+        patch.get("postconditions"), pre_ir=pre_ir, current_ir=post_ir)
+    inspect_skipped = "skip" in (batch_cfg["pre_inspect"], batch_cfg["post_inspect"])
+    postconditions_problem = _postconditions_problem(
+        conditions["postconditions"], inspect_skipped=inspect_skipped)
+    journal["postconditions"] = conditions["postconditions"]
+    _step("postconditions",
+          _conditions_step_status(conditions["postconditions"],
+                                  inspect_skipped=inspect_skipped),
+          reason=postconditions_problem)
+
     diff_summary = None
     diff_path = None
-    if pre and pre.get("ok") and post and post.get("ok"):
+    if pre_ir is not None and post_ir is not None:
         cad_diff_mod, diff_err = _import_optional("cad_diff")
         if cad_diff_mod is not None and hasattr(cad_diff_mod, "compute_diff"):
             try:
-                diff = cad_diff_mod.compute_diff(_load_json_bom(pre["ir_path"]),
-                                                 _load_json_bom(post["ir_path"]))
+                diff = cad_diff_mod.compute_diff(pre_ir, post_ir)
                 diff_path = os.path.join(out_dir, "cad_diff.json")
                 _write_json(diff_path, diff)
                 diff_summary = (diff or {}).get("summary")
@@ -1438,12 +1515,14 @@ def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
     _step("original_unchanged_proof", "pass", proof=orig_proof)
 
     return _finish(_result_envelope(
-        "ok", patch_id=patch_id, out_dir=out_dir,
+        "partial" if postconditions_problem else "ok", patch_id=patch_id, out_dir=out_dir,
         journal_path=journal_path, artifacts=artifacts,
-        original_unchanged=orig_proof, diff_summary=diff_summary,
+        original_unchanged=orig_proof, reason=postconditions_problem,
+        diff_summary=diff_summary,
         validation_status=validation_status, deferred_ops=deferred_ops,
         extra={"staged_output": staged_output,
                "staged_pre": staged_pre,
+               "conditions": conditions,
                "batch": exec_res,
                "op_count_applied": exec_res.get("ops_ok"),
                "inspects": {"pre": batch_cfg["pre_inspect"],
@@ -1473,13 +1552,15 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
 
     Truthful statuses (no-fake-success):
       blocked          -- schema invalid / risk blocked / guard failed / input
-                          missing
+                          missing / a precondition does not hold
       not_implemented  -- patch op has no native write handler, OR a required
                           sibling lane (ir_builder / router host / cad_diff /
                           validator) is unavailable
-      partial          -- an inspect/apply ran but did not return a usable result
-      ok               -- the mutation applied, both IRs built, diff computed,
-                          validation ran, and the original is byte-identical
+      partial          -- an operation failed, a postcondition does not hold, or an
+                          inspect did not return a usable result
+      ok               -- the mutation applied, both IRs built, the postconditions
+                          hold, diff computed, validation ran, and the original is
+                          byte-identical
 
     ``batch_options=None`` (or enabled=False) preserves the legacy per-op
     launch path exactly. ``batch_options={"enabled": True, ...}`` routes to the
@@ -1657,7 +1738,7 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             patch_id=patch_id, out_dir=out_dir, journal=journal, _step=_step,
             _finish=_finish, artifacts=artifacts, staged_path=staged_path,
             original_path=original_path,
-            _original_unchanged=_original_unchanged,
+            _original_unchanged=_original_unchanged, patch=patch,
             applied_records=applied_records, deferred_ops=deferred_ops,
             ir_builder=ir_builder, run_job=run_job, batch_cfg=batch_cfg,
             patch_json_path=patch_json_path, handle_map_doc=handle_map_doc,
@@ -1682,6 +1763,18 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             original_unchanged=_original_unchanged(),
             reason="pre-inspect failed: %s" % pre.get("reason")))
     artifacts.append({"kind": "ir", "ref": pre["ir_path"]})
+    pre_ir = _load_json_bom(pre["ir_path"])
+    conditions: Dict[str, Any] = {}
+    conditions["preconditions"], refusal = _preconditions_verdict(patch, pre_ir)
+    _step("preconditions",
+          _conditions_step_status(conditions["preconditions"], refused=bool(refusal)),
+          results=conditions["preconditions"], reason=refusal)
+    if refusal:
+        return _finish(_result_envelope(
+            "blocked", patch_id=patch_id, out_dir=out_dir,
+            journal_path=journal_path, artifacts=artifacts,
+            original_unchanged=_original_unchanged(), reason=refusal,
+            deferred_ops=deferred_ops, extra={"conditions": conditions}))
 
     # 6. apply EACH native write op on the staged copy, in order (write_copy).
     # Each op mutates the current staged copy; the router stages + _QSAVEs a copy
@@ -1735,6 +1828,7 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
                                                       failure["reason"]),
                 deferred_ops=deferred_ops,
                 extra={"applied_ops": applied_ok,
+                       "conditions": conditions,
                        "failed_op": dict(failure, index=op_record["index"],
                                          step_id=op_record.get("step_id"),
                                          operation=op_record.get("patch_op"),
@@ -1772,6 +1866,13 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             reason="post-inspect failed: %s" % post.get("reason"),
             deferred_ops=deferred_ops))
     artifacts.append({"kind": "ir", "ref": post["ir_path"]})
+    post_ir = _load_json_bom(post["ir_path"])
+    conditions["postconditions"] = patch_conditions.evaluate(
+        patch.get("postconditions"), pre_ir=pre_ir, current_ir=post_ir)
+    postconditions_problem = _postconditions_problem(conditions["postconditions"])
+    journal["postconditions"] = conditions["postconditions"]
+    _step("postconditions", _conditions_step_status(conditions["postconditions"]),
+          reason=postconditions_problem)
 
     # 8. compute the diff (cad_diff sibling lane) ------------------------------
     diff_path = os.path.join(out_dir, "cad_diff.json")
@@ -1789,8 +1890,6 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             extra=dict(pre_ir=pre["ir_path"], post_ir=post["ir_path"],
                        staged_output=staged_output)))
     try:
-        pre_ir = _load_json_bom(pre["ir_path"])
-        post_ir = _load_json_bom(post["ir_path"])
         diff = cad_diff_mod.compute_diff(pre_ir, post_ir)
         _write_json(diff_path, diff)
         diff_summary = (diff or {}).get("summary")
@@ -1873,12 +1972,13 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
     _step("original_unchanged_proof", "pass", proof=orig_proof)
 
     return _finish(_result_envelope(
-        "ok", patch_id=patch_id, out_dir=out_dir,
+        "partial" if postconditions_problem else "ok", patch_id=patch_id, out_dir=out_dir,
         journal_path=journal_path, artifacts=artifacts,
-        original_unchanged=orig_proof,
+        original_unchanged=orig_proof, reason=postconditions_problem,
         diff_summary=diff_summary, validation_status=validation_status,
         deferred_ops=deferred_ops,
         extra=dict(pre_ir=pre["ir_path"], post_ir=post["ir_path"],
+                   conditions=conditions,
                    staged_output=staged_output,
                    diff=diff_path,
                    applied_ops=applied_ok,
