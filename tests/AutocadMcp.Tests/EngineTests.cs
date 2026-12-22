@@ -5,13 +5,15 @@ namespace AutocadMcp.Tests;
 
 public sealed class LiveEngine
 {
+    public LiveEngine() : this(2) { }
+
     public string Folder { get; } = Scratch.New("엔진");
     public Services Services { get; }
 
-    public LiveEngine()
+    internal LiveEngine(int seats)
     {
         var home = new Home(Repository.Root, Path.Combine(Folder, "local"));
-        Services = new(home, new Consoles(home, seats: 2));
+        Services = new(home, new Consoles(home, seats));
     }
 
     public string Blank => Repository.At("tests", "fixtures", "blank_seed.dwg");
@@ -22,7 +24,8 @@ public sealed class LiveEngine
     {
         try { _ = Services.Home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
-        return (await Services.Engine.Run(order, TestContext.Current.CancellationToken)).Body;
+        try { return (await Services.Engine.Run(order, TestContext.Current.CancellationToken)).Body; }
+        catch (EngineFailure e) when (e.Log is { } log) { throw new EngineFailure(e.Code, $"{e.Message}: {log}"); }
     }
 
     public Task<JsonObject> Did(string drawing, string? saved, params Step[] steps) => Did(new Order(drawing, steps, saved));

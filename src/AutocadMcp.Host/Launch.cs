@@ -7,7 +7,7 @@ namespace AutocadMcp.Host;
 
 static unsafe partial class Launch
 {
-    const uint NoWindow = 0x08000000, ExtendedStartup = 0x00080000;
+    const uint NoWindow = 0x08000000, ExtendedStartup = 0x00080000, Inherited = 1;
     const int UseHandles = 0x100;
     const nint HandleList = 0x00020002;
 
@@ -40,6 +40,10 @@ static unsafe partial class Launch
     [LibraryImport("kernel32", EntryPoint = "DeleteProcThreadAttributeList")]
     private static partial void Release(void* list);
 
+    [LibraryImport("kernel32", EntryPoint = "SetHandleInformation", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool Mark(nint handle, uint which, uint how);
+
     [LibraryImport("kernel32", EntryPoint = "CloseHandle")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool Close(nint handle);
@@ -64,6 +68,7 @@ static unsafe partial class Launch
         try
         {
             Check(Prepare(list, 1, 0, &size));
+            Check(Mark(handles[1], Inherited, Inherited));
             Check(Set(list, 0, HandleList, handles, (nuint)(2 * sizeof(nint)), 0, 0));
             var startup = new Startup { Size = sizeof(Startup), Flags = UseHandles, Input = handles[0], Output = handles[1], Error = handles[1], Attributes = list };
             Made made;
@@ -74,6 +79,7 @@ static unsafe partial class Launch
         }
         finally
         {
+            Mark(handles[1], Inherited, 0);
             Release(list);
             NativeMemory.Free(list);
         }
