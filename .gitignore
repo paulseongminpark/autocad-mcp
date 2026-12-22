@@ -48,6 +48,7 @@ graphify-out/
 # a read-only fixture copy.
 !tests/fixtures/*.dwg
 !tests/fixtures/*.dxf
+!tools/e2/data/s2/packs/**/*.dxf
 
 # F10 fixture_foundry.py golden per-kind fixtures (Lane-A create -> re-inspect
 # -> commit; tools/fixture_foundry.py). Same reasoning as tests/fixtures/

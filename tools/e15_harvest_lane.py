@@ -16,7 +16,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW_BASE = ROOT / "reports" / "e1" / "annot_v1"
+DATA_DIR = ROOT / "tools" / "e2" / "data" / "e1" / "annot_v1"
+OUT_BASES = {"raw": DATA_DIR, "raw_canary": ROOT / "runs" / "e1" / "annot_v1"}
 ROLES = {"평면 부분도", "심볼", "치수캐시", "가구", "기타"}
 PACKET_RE = re.compile(r"e15-(?P<judge>[a-z0-9]+)-s(?P<shard>\d{2})")
 JUDGE_MAP = {"sol56": "sol56_xhigh", "grok45": "grok45_xhigh", "sonnet5": "sonnet5_xhigh"}
@@ -76,8 +77,8 @@ def validate(arr: list, expect_n: int | None) -> tuple[bool, str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir", required=True)
-    ap.add_argument("--out", default="raw", choices=["raw", "raw_canary"])
-    ap.add_argument("--units-manifest", default=str(RAW_BASE / "prompts" / "prompts_manifest.json"))
+    ap.add_argument("--out", default="raw", choices=list(OUT_BASES))
+    ap.add_argument("--units-manifest", default=str(DATA_DIR / "prompts" / "prompts_manifest.json"))
     args = ap.parse_args()
 
     manifest = json.loads(Path(args.units_manifest).read_text(encoding="utf-8"))["shards"]
@@ -100,7 +101,7 @@ def main() -> None:
         if not good:
             failed.append({"judge": judge, "shard": shard, "swarm": status, "why": why, "parse": how})
             continue
-        out = RAW_BASE / args.out / judge
+        out = OUT_BASES[args.out] / args.out / judge
         out.mkdir(parents=True, exist_ok=True)
         (out / f"{shard}.json").write_text(
             json.dumps(arr, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n"

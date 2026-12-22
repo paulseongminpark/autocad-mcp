@@ -35,8 +35,8 @@ SCHEMA = "e2.s1.bbox_units/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 SHARD_GLOB = os.path.join(REPO, "bench", "e1_shards", "shard_*.jsonl")
-OUT_JSON = os.path.join(REPO, "reports", "e2", "s1", "bbox_units.json")
-OUT_MD = os.path.join(REPO, "reports", "e2", "s1", "bbox_units.md")
+OUT_JSON = os.path.join(REPO, "runs", "e2", "s1", "bbox_units.json")
+OUT_MD = os.path.join(REPO, "runs", "e2", "s1", "bbox_units.md")
 
 # --- projection grammar ------------------------------------------------------
 

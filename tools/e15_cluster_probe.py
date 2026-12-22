@@ -3,13 +3,15 @@
 # Is this a vocabulary-interpretation split (same block, different label convention)
 # or genuine capability disagreement? Deterministic, stdlib-only, local CPU.
 #
-# Inputs : reports/e1/annot_v1/raw/<judge>/shard_NN.json  (list of {def, role, wall_likelihood, rationale...})
-# Outputs: reports/e1/annot_v1/cluster_probe_v1.json / .md
+# Inputs : tools/e2/data/e1/annot_v1/raw/<judge>/shard_NN.json  (list of {def, role, wall_likelihood, rationale...})
+# Outputs: tools/e2/data/e1/annot_v1/cluster_probe_v1.json, runs/e1/annot_v1/cluster_probe_v1.md
 import json
 import os
 from collections import Counter, defaultdict
 
-BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'reports', 'e1', 'annot_v1')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.join(ROOT, 'tools', 'e2', 'data', 'e1', 'annot_v1')
+OUT = os.path.join(ROOT, 'runs', 'e1', 'annot_v1')
 RAW = os.path.join(BASE, 'raw')
 
 JUDGES = ['opus48_max', 'fable5_high', 'sol56_xhigh', 'sonnet5_xhigh', 'grok45_xhigh']
@@ -153,7 +155,8 @@ def main():
             md.append('  - rule: {0}'.format(e['rule']))
             md.append('  - evidence: {0}'.format(e['evidence']))
         md.append('')
-    with open(os.path.join(BASE, 'cluster_probe_v1.md'), 'w', encoding='utf-8') as f:
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, 'cluster_probe_v1.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(md) + '\n')
 
     print(json.dumps({k: out[k] for k in

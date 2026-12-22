@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """E1.5 collector: validate judge outputs, compute the preregistered metrics.
 
-Reads reports/e1/annot_v1/raw/<judge>/shard_NN.json (JSON array per shard, schema v1)
-plus the v0 ornith baseline, joins by unit_id, and emits calibration_v1.{json,md}
-and e15_evidence.xlsx. All metrics here are the ones preregistered in
-reports/e1/annot_v1/prereg_e15.json - nothing added post hoc without an
+Reads tools/e2/data/e1/annot_v1/raw/<judge>/shard_NN.json (JSON array per shard,
+schema v1) plus the v0 ornith baseline, joins by unit_id, and emits
+calibration_v1.json beside the raw answers, and calibration_v1.md and
+e15_evidence.xlsx under runs/e1/annot_v1. All metrics here are the ones
+preregistered in tools/e2/data/e1/annot_v1/prereg_e15.json - nothing added post hoc without an
 "exploratory" tag.
 """
 from __future__ import annotations
@@ -16,9 +17,10 @@ from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-V1_DIR = ROOT / "reports" / "e1" / "annot_v1"
+V1_DIR = ROOT / "tools" / "e2" / "data" / "e1" / "annot_v1"
+OUT_DIR = ROOT / "runs" / "e1" / "annot_v1"
 RAW_DIR = V1_DIR / "raw"
-ORNITH_V0 = ROOT / "reports" / "e1" / "ornith_annot_v0.jsonl"
+ORNITH_V0 = ROOT / "tools" / "e2" / "data" / "e1" / "ornith_annot_v0.jsonl"
 
 ROLES = {"평면 부분도", "심볼", "치수캐시", "가구", "기타"}
 LIVE_JUDGES = ["opus48_max", "fable5_high", "sol56_xhigh", "sonnet5_xhigh", "grok45_xhigh"]
@@ -223,7 +225,7 @@ def main() -> None:
 
     result = {
         "schema": "ariadne.e15_calibration.v1",
-        "prereg": "reports/e1/annot_v1/prereg_e15.json",
+        "prereg": "tools/e2/data/e1/annot_v1/prereg_e15.json",
         "judges_present": sorted(all_sets),
         "validity": validity,
         "pairwise": pairs,
@@ -253,7 +255,8 @@ def main() -> None:
               f"Top-tier mean role agreement: {top_role}",
               f"Top-tier mean likelihood pearson: {top_pearson}",
               f"Verdicts: {json.dumps(result['verdicts'], ensure_ascii=False)}", ""]
-    (V1_DIR / "calibration_v1.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUT_DIR / "calibration_v1.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
     try:
         from openpyxl import Workbook
@@ -276,7 +279,7 @@ def main() -> None:
                 a = all_sets[j][u]
                 ws3.append([j, u, a.get("def"), a.get("role"), a.get("wall_likelihood"),
                             len(a.get("wall_line_handles") or []), _rationale_complete(a)])
-        wb.save(V1_DIR / "e15_evidence.xlsx")
+        wb.save(OUT_DIR / "e15_evidence.xlsx")
         xlsx = "written"
     except Exception as exc:  # noqa: BLE001
         xlsx = f"SKIPPED: {exc}"

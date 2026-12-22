@@ -13,8 +13,8 @@ staged copy only, via the same injected-module pattern as detect/cli.py.
 
 Usage:
   python tools/e2/w1_real_defs.py --dxf runs/e2_b3_dxfout_20260717/1_export.dxf \
-      --raw-dir reports/e1/annot_v1/raw --out-json reports/e2/s4/real_defs_v1.json \
-      --out-xlsx reports/e2/s4/real_defs_v1.xlsx
+      --raw-dir tools/e2/data/e1/annot_v1/raw --out-json tools/e2/data/s4/real_defs_v1.json \
+      --out-xlsx tools/e2/data/s4/real_defs_v1.xlsx
 """
 from __future__ import annotations
 

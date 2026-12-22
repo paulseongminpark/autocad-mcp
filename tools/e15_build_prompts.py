@@ -3,7 +3,8 @@
 
 Reads bench/e1_shards/shard_NN.jsonl (the sha-pinned E1 projections, commit 6772935)
 and emits one self-contained oneshot prompt per shard under
-reports/e1/annot_v1/prompts/shard_NN.txt plus a prompts_manifest.json with
+runs/e1/annot_v1/prompts/shard_NN.txt plus
+tools/e2/data/e1/annot_v1/prompts/prompts_manifest.json with
 per-file sha256 + unit ids. The projections are byte-identical to v0 — only the
 instruction block changes (adds the mandatory rationale fields). Judges answer a
 strict JSON array so results parse without repair.
@@ -16,7 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARDS_DIR = ROOT / "bench" / "e1_shards"
-OUT_DIR = ROOT / "reports" / "e1" / "annot_v1" / "prompts"
+OUT_DIR = ROOT / "runs" / "e1" / "annot_v1" / "prompts"
+MANIFEST_PATH = ROOT / "tools" / "e2" / "data" / "e1" / "annot_v1" / "prompts" / "prompts_manifest.json"
 _SPLIT = "\nInstructions / 지시사항:"
 
 HEADER = """DWG block definition annotation task v1 / DWG 블록 정의 주석 작업 v1
@@ -71,8 +73,7 @@ def build() -> None:
             "unit_ids": unit_ids,
             "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         }
-    manifest_path = OUT_DIR / "prompts_manifest.json"
-    manifest_path.write_text(
+    MANIFEST_PATH.write_text(
         json.dumps({"schema": "ariadne.e15_prompts.v1", "shards": manifest}, ensure_ascii=False, indent=1),
         encoding="utf-8",
         newline="\n",

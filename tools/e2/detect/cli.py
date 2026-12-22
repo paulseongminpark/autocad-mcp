@@ -24,7 +24,7 @@ eval    --pred O.json --truth T.json --out E.json [--threshold F]
         + ARC + a nested INSERT; 2 walls + 1 door). If all siblings exist,
         run detect+eval end-to-end; otherwise degrade to a wiring check.
         Always exercises the (self-contained) eval path. Writes
-        reports/e2/s4/selftest_demo.json with whatever ran.
+        runs/e2/s4/selftest_demo.json with whatever ran.
 
 Graceful degradation: if a sibling module is missing at import time, the
 command prints which one(s) and exits 3 (parallel build tolerated).
@@ -531,7 +531,7 @@ def cmd_eval(args):
 
 
 def cmd_selftest(args):
-    out = args.out or os.path.join(HERE, "..", "..", "..", "reports", "e2", "s4", "selftest_demo.json")
+    out = args.out or os.path.join(HERE, "..", "..", "..", "runs", "e2", "s4", "selftest_demo.json")
     out = os.path.abspath(out)
     result = run_selftest(out)
     # human-readable tail

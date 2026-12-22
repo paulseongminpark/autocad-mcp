@@ -209,7 +209,7 @@ def _is_annotation(payload: dict) -> bool:
 
 
 def load_live_judge(raw_dir: Path, judge: str) -> tuple[list, list]:
-    """reports/e1/annot_v1/raw/<judge>/shard_NN.json -> list of annotation records."""
+    """tools/e2/data/e1/annot_v1/raw/<judge>/shard_NN.json -> list of annotation records."""
     records: list[dict] = []
     problems: list[dict] = []
     jdir = raw_dir / judge
@@ -240,7 +240,7 @@ def load_live_judge(raw_dir: Path, judge: str) -> tuple[list, list]:
 
 
 def load_v0(path: Path) -> tuple[list, list, list]:
-    """reports/e1/ornith_annot_v0.jsonl -> records. Payload is nested under 'parsed'.
+    """tools/e2/data/e1/ornith_annot_v0.jsonl -> records. Payload is nested under 'parsed'.
 
     Returns (records, problems, bare_handle_records). The v0 file has known pollution:
     a few lines whose 'parsed' is a swarm run-receipt, and a few whose 'parsed' is a
@@ -475,10 +475,10 @@ def negative_control(judge_records: dict, projections: dict) -> dict:
 
 def run_audit(repo_root: Path, top: int = 10) -> dict:
     shard_dir = repo_root / "bench" / "e1_shards"
-    raw_dir = repo_root / "reports" / "e1" / "annot_v1" / "raw"
-    v0_path = repo_root / "reports" / "e1" / "ornith_annot_v0.jsonl"
-    probe_path = repo_root / "reports" / "e1" / "annot_v1" / "cluster_probe_v1.json"
-    calib_path = repo_root / "reports" / "e1" / "panel_20260717" / "evidence" / "calibration_v0.json"
+    raw_dir = repo_root / "tools" / "e2" / "data" / "e1" / "annot_v1" / "raw"
+    v0_path = repo_root / "tools" / "e2" / "data" / "e1" / "ornith_annot_v0.jsonl"
+    probe_path = repo_root / "tools" / "e2" / "data" / "e1" / "annot_v1" / "cluster_probe_v1.json"
+    calib_path = repo_root / "tools" / "e2" / "data" / "e1" / "panel_20260717" / "evidence" / "calibration_v0.json"
 
     projections, proj_problems = load_projections(shard_dir)
 
@@ -824,7 +824,7 @@ def _build_fixture(root: Path):
            "\n" +  # blank line must be tolerated
            "{ this is not json\n")  # malformed line must be tolerated
 
-    raw = root / "reports" / "e1" / "annot_v1" / "raw"
+    raw = root / "tools" / "e2" / "data" / "e1" / "annot_v1" / "raw"
 
     # judge 1: dict-form handles, 1 fabricated of 10 -> exactly 10.00% -> INSTRUMENTATION_BUG
     j1 = [{"unit_id": "u-1", "def": "*TEST1", "role": "심볼", "wall_likelihood": 0.5,
@@ -870,9 +870,9 @@ def _build_fixture(root: Path):
                                                  "contract_ok": True, "merge_eligible": False}}),
         "not json at all",
     ])
-    _write(root / "reports" / "e1" / "ornith_annot_v0.jsonl", v0)
+    _write(root / "tools" / "e2" / "data" / "e1" / "ornith_annot_v0.jsonl", v0)
 
-    _write(root / "reports" / "e1" / "annot_v1" / "cluster_probe_v1.json",
+    _write(root / "tools" / "e2" / "data" / "e1" / "annot_v1" / "cluster_probe_v1.json",
            json.dumps({"full_split_defs": ["*TEST1"], "soft_split_defs": ["*TEST2"]}))
     # calibration file deliberately absent -> must not crash
 
@@ -1043,8 +1043,8 @@ def main(argv=None) -> int:
         return selftest()
 
     root = args.repo_root.resolve()
-    out_json = args.out_json or (root / "reports" / "e2" / "s1" / "handle_audit.json")
-    out_md = args.out_md or (root / "reports" / "e2" / "s1" / "handle_audit.md")
+    out_json = args.out_json or (root / "runs" / "e2" / "s1" / "handle_audit.json")
+    out_md = args.out_md or (root / "runs" / "e2" / "s1" / "handle_audit.md")
 
     rep = run_audit(root, top=args.top)
 

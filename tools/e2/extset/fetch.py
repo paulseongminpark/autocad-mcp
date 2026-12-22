@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-SOURCES_REL = Path("reports") / "e2" / "s3" / "sources.json"
+SOURCES_REL = Path("tools") / "e2" / "data" / "s3" / "sources.json"
 URL_RE = re.compile(
     r"^https?://[^\s/$.?#].[^\s]*$",
     re.IGNORECASE,

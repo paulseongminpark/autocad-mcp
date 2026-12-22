@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def fold_tier(tier: str) -> dict:
-    evald = os.path.join(ROOT, "reports", "e2", "s4", f"eval_{tier}")
+    evald = os.path.join(ROOT, "tools", "e2", "data", "s4", f"eval_{tier}")
     out = {"tier": tier, "metric": "per-handle score >= 0.5 (eval.json ablation.full)",
            "arms": {}}
     for arm in ("full", "name_blind"):
@@ -56,7 +56,8 @@ def main() -> int:
               "tiers": {}}
     for tier in ("S", "F", "M"):
         report["tiers"][tier] = fold_tier(tier)
-    out = os.path.join(ROOT, "reports", "e2", "s4", "eval_fold_v2.json")
+    out = os.path.join(ROOT, "runs", "e2", "s4", "eval_fold_v2.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     json.dump(report, open(out, "w", encoding="utf-8"), indent=1)
     for tier, rec in report["tiers"].items():
         print(tier, {a: rec["arms"][a]["micro"] for a in rec["arms"]})

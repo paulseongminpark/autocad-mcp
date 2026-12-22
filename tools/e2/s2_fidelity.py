@@ -16,7 +16,7 @@ Distances (own stdlib implementations, no scipy):
   * thickness  : two-sample Kolmogorov-Smirnov (KS) statistic
   * categorical: total-variation (TV) distance
 
-Verdicts come from reports/e2/s2/fidelity_bands.json (DRAFT, not yet sealed by
+Verdicts come from tools/e2/data/s2/fidelity_bands.json (DRAFT, not yet sealed by
 pre-registration). Every verdict carries a ``_DRAFT`` suffix on purpose: this
 machinery is complete but the *thresholds* are provisional until prereg seals
 them. Do not cite a ``*_DRAFT`` verdict as a passing/failing result.
@@ -27,7 +27,7 @@ pack DXFs and (in --selftest) to build a tiny fixture in the OS temp dir.
 
 Run:
   python s2_fidelity.py --selftest
-  python s2_fidelity.py compare --pack DIR --real reports/e2/s2/real_stats.json --out R.json
+  python s2_fidelity.py compare --pack DIR --real tools/e2/data/s2/real_stats.json --out R.json
 """
 from __future__ import annotations
 
@@ -45,8 +45,8 @@ REPORT_SCHEMA = "s2.fidelity.v1"
 
 # Repo-root-relative defaults (this file lives at <root>/tools/e2/s2_fidelity.py).
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_BANDS = REPO_ROOT / "reports" / "e2" / "s2" / "fidelity_bands.json"
-DEFAULT_REAL = REPO_ROOT / "reports" / "e2" / "s2" / "real_stats.json"
+DEFAULT_BANDS = REPO_ROOT / "tools" / "e2" / "data" / "s2" / "fidelity_bands.json"
+DEFAULT_REAL = REPO_ROOT / "tools" / "e2" / "data" / "s2" / "real_stats.json"
 
 # Fixed thickness histogram bin edges (mm). 0..620 in 20mm steps -> 31 bins.
 # Fixed so pack and real share identical bins (required for a binned KS fallback).
