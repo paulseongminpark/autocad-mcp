@@ -3552,12 +3552,12 @@
   "dwg": "blank",
   "differs": [
    {
-    "at": "drawing\\.objects\\.[0-9A-F]+\\.dxf\\[(9|11|12|19|20|32)\\]",
-    "why": "C++의 기본 셀 글자 Ariadne가 AutocadMcp로 바뀌어 글자 폭, 행 높이, 위치가 다르다"
+    "at": "step0\\..*",
+    "why": "C++는 정수 인자의 소수 자리를 말없이 버린다. C#의 공통 엔진은 INVALID_ARGUMENT를 낸다"
    },
    {
-    "at": "drawing\\.header\\.Ext(min|max)",
-    "why": "기본 셀 글자가 달라 도면 범위가 다르다"
+    "at": "drawing\\..*",
+    "why": "C++는 소수 자리를 버리고 표를 만든다"
    }
   ]
  },
