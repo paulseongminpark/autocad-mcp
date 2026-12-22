@@ -80,9 +80,10 @@ static class Dictionaries
 
     static void Store(Job job, string dictionary, string key, string value)
     {
+        Tables.Given(key);
         var named = Named(job, dictionary, true)!;
         using var text = new ResultBuffer(new TypedValue((int)DxfCode.Text, value));
-        if (named.Contains(Tables.Given(key)))
+        if (named.Contains(key))
         {
             var id = named.GetAt(key);
             if (!IsRecord(id)) throw new Autodesk.AutoCAD.Runtime.Exception(ErrorStatus.WrongObjectType, $"{dictionary}/{key} is a {id.ObjectClass.Name}, not an xrecord");

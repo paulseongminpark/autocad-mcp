@@ -2920,7 +2920,13 @@
   "args": {
    "key": "a<b",
    "value": "v"
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.279",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
+   }
+  ]
  },
  {
   "name": "long_value",
@@ -6774,7 +6780,7 @@
   ],
   "differs": [
    {
-    "at": "step1\\.result\\..*|drawing\\.objects\\..*",
+    "at": "step1\\.result\\..*|drawing\\.objects\\..*|drawing\\.header\\.Ext...",
     "why": "C++는 entity 안의 block_name을 바깥 block_name으로 읽어, 블록을 자기 자신 안에 넣는다. C#은 모델 공간에 넣는다"
    }
   ]
@@ -7346,6 +7352,12 @@
       "is_associative": true
      }
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[11\\]",
+    "why": "문서에서는 명령이 끝날 때 AutoCAD가 출처 객체가 없는 해치의 연관 표시(71)를 지운다. C++는 transaction 밖에서 넣어 표시만 남고, 해치를 한 번 고치면 C++에서도 지워진다"
    }
   ]
  },
@@ -9095,7 +9107,7 @@
   },
   "differs": [
    {
-    "at": "step0\\.(result|status)|drawing\\.objects\\.(1F|279|27A)",
+    "at": "step0\\.(result|status)|drawing\\.objects\\.(1F|279|27A)|drawing\\.header\\.Ext...",
     "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
    }
   ]
@@ -9254,6 +9266,12 @@
      },
      "layer": "NEW"
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|279)",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
    }
   ]
  },
