@@ -38,6 +38,17 @@ class TestGeometryBasisRehandle(unittest.TestCase):
         self.assertEqual(diff["changed_handles"], [])
 
 
+    def test_an_insert_is_the_same_when_only_its_block_has_another_handle(self):
+        import cad_diff
+
+        def insert(handle, block):
+            geometry = {"kind": "block_reference", "position": [1.0, 2.0, 0.0], "block_name": "DOOR", "block_record_handle": block, "loops": [{"source_handles": [block]}]}
+            return {**_line_entity(handle, (0, 0, 0), (1, 1, 0)), "dxf_name": "INSERT", "geometry": geometry}
+
+        diff = cad_diff.compute_diff(_ir([insert("AAA", "1F")]), _ir([insert("ZZZ", "2E")]), comparison_basis="geometry")
+        self.assertEqual((diff["summary"]["modified"], diff["summary"]["unchanged"]), (0, 1))
+
+
 class TestGeometryBasisCoordShift(unittest.TestCase):
     def test_geometry_diff_detects_coord_shift(self):
         import cad_diff
