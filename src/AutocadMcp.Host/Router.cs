@@ -62,7 +62,7 @@ public static class Router
         var ran = route switch
         {
             RouterRoutes.Drawing => await new RouterDrawing(services, asked, attach).Run(stop),
-            RouterRoutes.Libredwg => await Libredwg.Run(asked.InputPath, () => home.NewRun(route), stop),
+            RouterRoutes.Libredwg => await Libredwg.Run(Libredwg.Program, asked.InputPath, () => home.NewRun(route), stop),
             _ => await tools.Python.Run(route, asked, stop)
         };
         return Told("autocad_router_run.v2", ran.Code == 0 ? "PASS" : "ROUTE_NONZERO", ("selection", selection), ("executed_route", route),

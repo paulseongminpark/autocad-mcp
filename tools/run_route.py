@@ -76,7 +76,7 @@ def _libredwg_search_dirs(libredwg_bin=None):
         dirs.append(libredwg_bin)
     dirs.extend([
         os.environ.get("ARIADNE_LIBREDWG_BIN_DIR"),
-        r"D:\10_data\20_vendor\libredwg\bin",
+        r"D:\10_data\25_toolkits\libredwg\bin",
         r"C:\msys64\mingw64\bin",
         r"C:\msys64\ucrt64\bin",
     ])

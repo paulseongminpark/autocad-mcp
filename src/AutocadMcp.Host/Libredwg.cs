@@ -6,14 +6,14 @@ public static class Libredwg
 {
     static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
 
-    public static string? Program => Programs.Find("dwgread", Home.Setting("AUTOCAD_MCP_LIBREDWG"), @"C:\msys64\mingw64\bin", @"C:\msys64\ucrt64\bin");
+    public static string? Program => Programs.Find("dwgread", Home.Setting("AUTOCAD_MCP_LIBREDWG"), @"D:\10_data\25_toolkits\libredwg\bin", @"C:\msys64\mingw64\bin", @"C:\msys64\ucrt64\bin");
 
-    public static async Task<Executed> Run(string drawing, Func<string> folder, CancellationToken stop)
+    public static async Task<Executed> Run(string? program, string drawing, Func<string> folder, CancellationToken stop)
     {
         var answer = new JsonObject { ["route"] = RouterRoutes.Libredwg, ["status"] = "error", ["input"] = drawing };
         if (drawing.Length == 0) return Failed(4, "input_required", $"{RouterRoutes.Libredwg} requires -InputPath <dwg>");
         if (!File.Exists(drawing)) return Failed(4, "input_not_found", drawing);
-        if (Program is not { } program)
+        if (program is null)
         {
             answer["status"] = "unavailable";
             answer["missing_tool"] = "dwgread";
