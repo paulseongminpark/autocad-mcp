@@ -69,6 +69,10 @@ from typing import Any, Callable, Dict, List, Optional
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ROUTER_HOME = os.path.dirname(_THIS_DIR)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from xdata_blocks import rows_of  # noqa: E402
 
 SCHEMA_ID = "ariadne.op_roundtrip_probe.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -3249,7 +3253,7 @@ def probe_entity_xdata_roundtrip(app_name: str, values: List[Dict[str, Any]],
     actual_blocks = final_entity.get("xdata") or []
     actual_app_block = next((b for b in actual_blocks if b.get("app") == app_name), None)
     actual_items = [{"code": it["code"], "value": it["value"]}
-                   for it in (actual_app_block or {}).get("items", [])]
+                   for it in rows_of(actual_app_block or {})]
     expected_items = expected_xdata_items(values)
     diff_ok = (actual_items == expected_items)
 

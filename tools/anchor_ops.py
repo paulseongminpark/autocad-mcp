@@ -58,6 +58,8 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from xdata_blocks import rows_of
+
 SCHEMA_ID = "ariadne.semantic_anchor.v1"
 SCHEMA_VERSION = 1
 
@@ -206,8 +208,8 @@ def encode_anchor_values(envelope: Dict[str, Any], *,
 
 def decode_anchor_values(items: List[Dict[str, Any]]) -> Dict[str, Any]:
     """Reassemble the envelope dict from a ``values``-shaped xdata item list
-    (the same ``{"code","value"}`` shape ``entity["xdata"][i]["items"]``
-    already carries in the extracted IR, or ``inspect.entity.get_xdata``'s
+    (the same ``{"code","value"}`` shape the ``entity["xdata"]`` blocks
+    already carry in the extracted IR, or ``inspect.entity.get_xdata``'s
     result). Raises AnchorError on any malformed/tampered/truncated chunk set
     -- this never guesses at a partial reconstruction.
     """
@@ -270,7 +272,7 @@ def find_anchor_xdata_items(entity: Dict[str, Any]) -> Optional[List[Dict[str, A
     just "no anchor here")."""
     for block in (entity.get("xdata") or []):
         if isinstance(block, dict) and block.get("app") == APP_NAME:
-            return block.get("items") or []
+            return rows_of(block)
     return None
 
 
