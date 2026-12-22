@@ -186,7 +186,7 @@ static class DatabaseFiles
         if (new[] { input, job.Db.OriginalFileName, Copies.Contains(full) ? "" : job.Db.Filename }.Any(o => o.Length > 0 && string.Equals(Path.GetFullPath(o), full, StringComparison.OrdinalIgnoreCase)))
             throw new OpError("ORIGINAL_WRITE_FORBIDDEN", $"{output} is the drawing itself");
         if (!overwrite && File.Exists(full)) throw new OpError("OUTPUT_EXISTS", $"{output} exists; pass overwrite to replace it");
-        return Tables.Attempt(() => { write(full); Copies.Add(full); }, status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
+        return Tables.Attempt(() => { Drawing.Apart(() => write(full)); Copies.Add(full); }, status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
     }
 
     static ObjectIdCollection Ids(Job job, string[]? handles, string handle)

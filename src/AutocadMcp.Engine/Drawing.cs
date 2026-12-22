@@ -20,11 +20,13 @@ public static class Drawing
         catch { db.Dispose(); throw; }
     }
 
-    public static void ReadDxf(Database db, string path)
+    public static void ReadDxf(Database db, string path) => Apart(() => db.DxfIn(path, null));
+
+    public static void Apart(Action work)
     {
         var working = HostApplicationServices.WorkingDatabase;
         HostApplicationServices.WorkingDatabase = Application.DocumentManager.MdiActiveDocument?.Database ?? working;
-        try { db.DxfIn(path, null); }
+        try { work(); }
         finally { HostApplicationServices.WorkingDatabase = working; }
     }
 
@@ -32,8 +34,9 @@ public static class Drawing
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
         var made = Path.Combine(Path.GetDirectoryName(path)!, $"~{Guid.NewGuid():N}.dwg");
-        db.UpdateExt(true);
-        db.SaveAs(made, db.OriginalFileVersion is DwgVersion.Unknown or DwgVersion.MC0To0 ? DwgVersion.Current : db.OriginalFileVersion);
+        db.UpdateExt(false);
+        var version = db.OriginalFileVersion is DwgVersion.Unknown or DwgVersion.MC0To0 ? DwgVersion.Current : db.OriginalFileVersion;
+        Apart(() => db.SaveAs(made, version));
         using (var again = Open(made))
             if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
         File.Move(made, path);
@@ -44,7 +47,7 @@ public static class Drawing
     static (int Blocks, int Entities) Contents(Database db)
     {
         using var tr = db.TransactionManager.StartOpenCloseTransaction();
-        var blocks = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).ToArray();
-        return (blocks.Length, blocks.Sum(b => b.Cast<ObjectId>().Count()));
+        var blocks = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Where(b => !b.IsDependent).ToArray();
+        return (blocks.Length, blocks.Where(b => !b.IsFromExternalReference).Sum(b => b.Cast<ObjectId>().Count()));
     }
 }
