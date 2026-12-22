@@ -27,30 +27,48 @@ public static class Session
         });
     }
 
-    public static void Serve(string pipeName)
+    public static void Serve(string name, TimeSpan idle)
     {
-        using var pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
-        pipe.WaitForConnection();
-        using var reader = new StreamReader(pipe, new UTF8Encoding(false));
-        while (reader.ReadLine() is { } line)
+        using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+        while (Connected(pipe, idle))
         {
-            using var answer = new MemoryStream();
-            var stop = false;
-            Reply(answer, w =>
+            using var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 1 << 16, true);
+            try
             {
-                var order = JsonSerializer.Deserialize<Order>(line, Wire.Options)!;
-                stop = order.Stop;
-                if (stop) return Close(w, true);
-                if (order.Answer is null) return Run(order, w);
-                using var file = File.Create(order.Answer);
-                var ok = Reply(file, x => Run(order, x));
-                w.WriteString("answer", order.Answer);
-                return Close(w, ok);
-            });
-            answer.WriteByte((byte)'\n');
-            answer.WriteTo(pipe);
-            if (stop) return;
+                while (reader.ReadLine() is { } line)
+                    if (Answer(line, pipe)) return;
+            }
+            catch (IOException) { }
+            pipe.Disconnect();
         }
+    }
+
+    static bool Connected(NamedPipeServerStream pipe, TimeSpan idle)
+    {
+        using var limit = new CancellationTokenSource(idle);
+        try { pipe.WaitForConnectionAsync(limit.Token).GetAwaiter().GetResult(); return true; }
+        catch (OperationCanceledException) { return false; }
+    }
+
+    public static bool Answer(string line, Stream to, Action<Order>? admit = null)
+    {
+        using var answer = new MemoryStream();
+        var stop = false;
+        Reply(answer, w =>
+        {
+            var order = JsonSerializer.Deserialize<Order>(line, Wire.Options)!;
+            admit?.Invoke(order);
+            stop = order.Stop;
+            if (stop) return Close(w, true);
+            if (order.Answer is null) return Run(order, w);
+            using var file = File.Create(order.Answer);
+            var ok = Reply(file, x => Run(order, x));
+            w.WriteString("answer", order.Answer);
+            return Close(w, ok);
+        });
+        answer.WriteByte((byte)'\n');
+        answer.WriteTo(to);
+        return stop;
     }
 
     static bool Reply(Stream to, Func<Utf8JsonWriter, bool> body)
@@ -111,8 +129,10 @@ public static class Session
         try
         {
             var op = Op.Find(step.Operation);
+            var host = Host(db);
+            op.Admit(host);
             using var tr = db.TransactionManager.StartTransaction();
-            Result(w, op.Run(new Job(db, tr, Host(db)), step.Args));
+            Result(w, op.Run(new Job(db, tr, host), step.Args));
             tr.Commit();
             return Close(w, true);
         }
