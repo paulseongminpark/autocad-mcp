@@ -12,8 +12,10 @@ SIDE = os.path.join(LAB, "measure", "parity", "Dump", "bin-side", "Parity.Dump.d
 CPP = os.path.join(LAB, "wt", "prebuilt", "2027")
 CS = os.path.join(REPO, "src", "AutocadMcp.Engine", "bin", "AutocadMcp.Engine.dll")
 DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "native": "native_sample.dwg", "array": "assoc_array_seed.dwg"}
+INTERNAL = re.compile(r"(live|inspect)\.selection\.monitor\.|\.deep_native\.|^e2\.")
 RENAME = [("ARIADNE", "AUTOCAD_MCP"), ("Ariadne", "AutocadMcp"), ("ariadne", "autocad_mcp")]
 SEATS = 14
+LOT = 60
 CRASH = re.compile(r"Access Violation|치명적 오류|FATAL ERROR")
 fwd = lambda p: p.replace("\\", "/")
 
@@ -52,9 +54,13 @@ def job(case, folder, i, step):
     return fwd(path)
 
 
+def cpp_command(case):
+    return "ARIADNE_NATIVE_JOB_MAILBOX" if any(INTERNAL.search(step["op"]) for step in case["steps"]) else "ARIADNE_NATIVE_JOB"
+
+
 def script(engine, case, folder):
     lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(DUMP)}")']
-    prefix, command = ("ARIADNE_CAD", "ARIADNE_NATIVE_JOB") if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
+    prefix, command = ("ARIADNE_CAD", cpp_command(case)) if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
     if engine == "cpp":
         lines += [f'(arxload "{fwd(CPP)}/Ariadne.AcadNativeDbx.dbx")', f'(arxload "{fwd(CPP)}/Ariadne.AcadNative.crx")']
     else:
@@ -153,7 +159,7 @@ def together(todo):
 
 def stamp(case):
     crx = os.path.join(CPP, "Ariadne.AcadNative.crx")
-    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + str(os.path.getsize(crx)) + DUMP).encode()).hexdigest()[:16]
+    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + str(os.path.getsize(crx)) + DUMP + cpp_command(case).removeprefix("ARIADNE_NATIVE_JOB")).encode()).hexdigest()[:16]
 
 
 def sound(answer):
@@ -189,11 +195,14 @@ def noise(case, old, found):
     return {at for at, _, _ in differences(old, recorded(case, "cpp2"))}
 
 
+CHECKOUT = re.compile(r"[A-Za-z]:[\\/][^\"|]*?[\\/](?=tests[\\/]fixtures[\\/])")
+
+
 def rename(value):
     if isinstance(value, str):
         for old, new in RENAME:
             value = value.replace(old, new)
-        return value
+        return CHECKOUT.sub("<checkout>/", value)
     if isinstance(value, list):
         return [rename(v) for v in value]
     if isinstance(value, dict):
@@ -234,7 +243,7 @@ def differences(old, new):
         out += [d for d in compare(strip(a), strip(b), f"step{i}") if d[1] != "<none>"]
     failed = all(isinstance(r, dict) and r.get("status") == "error" for r in old["results"])
     a, b = state(old["dump"]), state(new["dump"])
-    if failed and not b.get("objects") and not b.get("header"): return out
+    if failed and (new.get("side") or not b["objects"] and not b["header"]): return out
     return out + [d for d in compare(a, b, "drawing") if not (new.get("side") and re.match(r"drawing\.header\.Ext(min|max)$", d[0]))]
 
 
@@ -264,7 +273,8 @@ def main():
     alone = todo
     done = {}
     if a.action == "check" and not a.document:
-        lots = [todo[i::a.jobs] for i in range(a.jobs) if todo[i::a.jobs]]
+        count = max(min(a.jobs, len(todo)), -(-len(todo) // LOT))
+        lots = [todo[i::count] for i in range(count)]
         done = {c["id"]: r for lot, rs in zip(lots, pool.map(together, lots)) for c, r in zip(lot, rs)}
         lost = [c for c in todo if done[c["id"]]["crash"] or None in done[c["id"]]["results"]]
         done.update(zip([c["id"] for c in lost], pool.map(lambda c: together([c])[0], lost)))
