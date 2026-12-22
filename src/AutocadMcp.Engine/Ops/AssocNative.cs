@@ -81,7 +81,7 @@ static unsafe class AssocNative
     }
 
     [StructLayout(LayoutKind.Explicit, Size = 48, CharSet = CharSet.Unicode)]
-    struct Text(char* text, int length)
+    internal struct Text(char* text, int length)
     {
         const uint OnHeap = 0x80000000;
 
