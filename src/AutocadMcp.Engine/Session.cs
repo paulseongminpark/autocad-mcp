@@ -31,6 +31,7 @@ public static class Session
     public static void Serve(string name, TimeSpan idle)
     {
         var pipe = Listen(name);
+        Deadline.EndTheProcessWhenPassed();
         Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage("\nAUTOCAD_MCP_SERVE: ready\n");
         try
         {

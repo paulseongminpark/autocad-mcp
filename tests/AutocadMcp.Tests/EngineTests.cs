@@ -40,6 +40,17 @@ public sealed class LiveEngine
     public async Task<JsonObject[]> Entities(string drawing) =>
         [.. (await Did(drawing, null, Make("inspect.database.graph")))["steps"]![0]!["result"]!["entities"]!.AsArray().Select(e => e!.AsObject())];
 
+    public string Sample(params string[] parts)
+    {
+        try
+        {
+            var drawing = Path.Combine([Services.Home.Autocad.At.Folder, "Sample", .. parts]);
+            Assert.SkipUnless(File.Exists(drawing), $"this AutoCAD has no {drawing}");
+            return drawing;
+        }
+        catch (EngineFailure e) { Assert.Skip(e.Message); throw; }
+    }
+
     public string New(string name) => Path.Combine(Folder, $"{Guid.NewGuid():N} {name}.dwg");
 
     public static Step Make(string operation, string args = "{}") => new(operation, JsonNode.Parse(args)!.AsObject());
@@ -142,11 +153,34 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal(["[0,0,1]", "[0,0,-1]"], (await live.Entities(drawing)).Select(e => e["normal"]!.ToJsonString()));
     }
 
-    string Dxf(string entities)
+    [Fact]
+    public async Task A_text_with_a_big_font_for_its_normal_font_is_measured_in_simplex_whatever_came_before_it()
+    {
+        string[] fonts = ["simplex.shx", "whgtxt.shx", "txt.shx", "whgtxt.shx", "arial.ttf", "whgtxt.shx"];
+        var styles = string.Concat(fonts.Select((font, i) => $"0 STYLE 2 S{i} 70 0 40 0 41 1 50 0 71 0 42 2.5 3 {font} "));
+        var texts = string.Join(' ', fonts.Select((_, i) => $"0 TEXT 8 0 10 0 20 0 30 0 40 2 1 AB(#) 7 S{i}"));
+        var boxes = (await live.Entities(Dxf(texts, $"0 TABLE 2 STYLE 70 {fonts.Length} {styles}0 ENDTAB"))).Select(e => e["bbox"]!.ToJsonString()).ToArray();
+        Assert.Equal([boxes[0], boxes[0], boxes[2], boxes[0], boxes[4], boxes[0]], boxes);
+        Assert.Equal(3, boxes.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task The_frozen_layers_of_a_viewport_come_in_the_order_of_the_layers()
+    {
+        const int Layer = 1003;
+        var graph = (await live.Did(live.Sample("Sheet Sets", "Architectural", "S-02.dwg"), null, Make("inspect.database.graph")))["steps"]![0]!["result"]!;
+        var layers = graph["symbol_tables"]!["layers"]!.AsArray().Select((l, i) => ((string)l!["name"]!, i)).ToDictionary();
+        var frozen = graph["entities"]!.AsArray().SelectMany(e => e!["xdata"]?.AsArray() ?? [])
+            .Select(app => app!["rows"]!.AsArray().Where(r => (int)r!["code"]! == Layer).Select(r => layers[(string)r!["value"]!]).ToArray()).Where(list => list.Length > 1).ToArray();
+        Assert.NotEmpty(frozen);
+        Assert.All(frozen, list => Assert.Equal(list.Order(), list));
+    }
+
+    string Dxf(string entities, string tables = "")
     {
         var path = Path.ChangeExtension(live.New("글"), ".dxf");
         var block = "0 BLOCK 8 0 2 S 70 0 10 0 20 0 30 0 0 LINE 8 0 10 0 20 0 30 0 11 1 21 0 31 0 0 ENDBLK 8 0";
-        File.WriteAllText(path, $"0 SECTION 2 BLOCKS {block} 0 ENDSEC 0 SECTION 2 ENTITIES {entities} 0 ENDSEC 0 EOF".Replace(' ', '\n'));
+        File.WriteAllText(path, $"0 SECTION 2 TABLES {tables} 0 ENDSEC 0 SECTION 2 BLOCKS {block} 0 ENDSEC 0 SECTION 2 ENTITIES {entities} 0 ENDSEC 0 EOF".Replace("  ", " ").Replace(' ', '\n'));
         return path;
     }
 

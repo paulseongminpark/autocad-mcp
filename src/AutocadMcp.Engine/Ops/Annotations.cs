@@ -21,7 +21,9 @@ static class Annotations
 
     public static void Measure(DBObject text)
     {
-        if (text is MText mtext) _ = mtext.ActualWidth;
+        if (text is not MText mtext) return;
+        LastFont.BecomeOurs();
+        _ = mtext.ActualWidth;
     }
 
     public static void Must(string code, Action step)

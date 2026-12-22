@@ -24,10 +24,10 @@ public static class Values
 
     public static object[] Items(ResultBuffer? data) => data is null ? [] : [.. data.Cast<TypedValue>().Select(Item)];
 
-    public static List<(string App, List<object> Rows)> ByApp(ResultBuffer? data)
+    public static List<(string App, List<object> Rows)> ByApp(IEnumerable<TypedValue> xdata)
     {
         var blocks = new List<(string App, List<object> Rows)>();
-        foreach (var v in data?.Cast<TypedValue>() ?? [])
+        foreach (var v in xdata)
             if (v.TypeCode == (int)DxfCode.ExtendedDataRegAppName) blocks.Add((v.Value?.ToString() ?? "", []));
             else
             {

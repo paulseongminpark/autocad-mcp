@@ -22,6 +22,7 @@ public static class Drawing
     static Database Read(string path)
     {
         var db = new Database(false, true);
+        db.DatabaseToBeDestroyed += (_, _) => LastFont.BecomeOurs();
         try
         {
             if (IsDxf(path)) ReadDxf(db, path);

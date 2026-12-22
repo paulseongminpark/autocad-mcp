@@ -55,8 +55,7 @@ static class Materials
                 channel_flags = (int)m.ChannelFlags,
                 illumination_model = (int)m.IlluminationModel
             });
-        using var data = found.XData;
-        var blocks = Values.ByApp(data);
+        var blocks = Values.ByApp(Xdata.Of(found));
         return report.With(new
         {
             xdata_present = blocks.Count > 0,

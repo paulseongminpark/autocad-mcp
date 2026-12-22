@@ -54,8 +54,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
             using (w.Object("true_color")) w.Put("r", color.Red).Put("g", color.Green).Put("b", color.Blue);
         w.Put("linetype", Linetype(e)).Put("lineweight", (int)e.LineWeight);
         if (!e.Visible) w.Put("visible", false);
-        using (var data = e.XData)
-            if (data is not null) Xdata(data.AsArray());
+        if (Ops.Xdata.Of(e) is { Length: > 0 } data) Xdata(data);
     }
 
     void Xdata(TypedValue[] data)

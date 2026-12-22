@@ -36,8 +36,7 @@ static class Xdata
     {
         var target = job.Open<DBObject>(Objects.Required(job, handle));
         var filter = regapp is { Length: > 0 } ? regapp : null;
-        using var data = filter is null ? target.XData : target.GetXDataForApplication(filter);
-        var blocks = Values.ByApp(data);
+        var blocks = Values.ByApp(Of(target, filter));
         return new
         {
             handle = target.Handle,
@@ -50,11 +49,25 @@ static class Xdata
         };
     }
 
-    public static object[] Blocks(DBObject target)
+    public static TypedValue[] Of(DBObject target, string? app = null)
     {
-        using var data = target.XData;
-        return Shape(Values.ByApp(data));
+        using var data = app is null ? target.XData : target.GetXDataForApplication(app);
+        var all = data?.AsArray() ?? [];
+        if (target is Viewport) OrderFrozenLayers(all, target.Database);
+        return all;
     }
+
+    static void OrderFrozenLayers(TypedValue[] data, Database db)
+    {
+        using var layers = db.LayerTableId.Read<LayerTable>()!;
+        for (int start = 0, end; start < data.Length; start = end + 1)
+        {
+            for (end = start; end < data.Length && data[end].TypeCode == (short)DxfCode.ExtendedDataLayerName;) end++;
+            data[start..end].OrderBy(v => layers.Has((string)v.Value) ? layers[(string)v.Value].Handle.Value : long.MaxValue).ToArray().CopyTo(data, start);
+        }
+    }
+
+    public static object[] Blocks(DBObject target) => Shape(Values.ByApp(Of(target)));
 
     static object[] Shape(List<(string App, List<object> Rows)> blocks) => [.. blocks.Select(b => new { app = b.App, rows = b.Rows })];
 

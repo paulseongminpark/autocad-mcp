@@ -23,13 +23,19 @@ public readonly record struct Reach(bool Known, Extents3d? Box, Extents3d? Shown
 
 public sealed unsafe class EntityExtents
 {
+    static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
     readonly Dictionary<ObjectId, Reach> blocks = [];
     readonly Dictionary<ObjectId, bool> frozen = [];
 
     public void Know(ObjectId block, Reach reach) => blocks[block] = reach;
     public Extents3d? Shown(ObjectId block) => blocks.GetValueOrDefault(block).Shown;
 
-    public static Extents3d Exact(Entity e) => e is Spline or BlockReference && new EntityExtents().Of(e).Box is { } box ? box : e.GeometricExtents;
+    public static Extents3d Exact(Entity e)
+    {
+        if (e is Spline or BlockReference && new EntityExtents().Of(e).Box is { } box) return box;
+        LastFont.BecomeOurs();
+        return e.GeometricExtents;
+    }
 
     public Reach Of(Entity e, bool inBlock = false)
     {
@@ -97,7 +103,10 @@ public sealed unsafe class EntityExtents
     static Reach Measured(Entity e)
     {
         var at = stackalloc double[] { 1e20, 1e20, 1e20, -1e20, -1e20, -1e20 };
+        if (e is not (Curve or Hatch)) LastFont.BecomeOurs();
+        Deadline.In(Longest);
         var status = getGeomExtents(e.UnmanagedObject, at);
+        Deadline.Lift();
         if (status is not (ErrorStatus.OK or ErrorStatus.NullExtents or ErrorStatus.InvalidExtents)) return default;
         if (status != ErrorStatus.OK || at[0] > at[3] || at[1] > at[4] || at[2] > at[5]) return Reach.Nothing;
         var box = new Extents3d(new(at[0], at[1], at[2]), new(at[3], at[4], at[5]));
