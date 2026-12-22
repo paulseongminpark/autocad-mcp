@@ -8,10 +8,9 @@ static class Graph
     [Op("inspect.database.graph", "The whole drawing in one answer: every entity with its geometry, block definitions, symbol tables, layouts, xrefs, dictionaries, xrecords, and what could not be read")]
     static Action<Utf8JsonWriter> Read(Job job)
     {
-        if (job.Host == "side_database") job.Db.ResolveXrefs(false, true);
         var spool = new Spool();
         Action<Utf8JsonWriter> answer = spool.Replay;
-        return new GraphWriter(spool.Writer, job.Db).Write() ? answer
+        return new GraphWriter(spool.Writer, job.Resolved()).Write() ? answer
             : throw new OpError("POPULATION_INCOMPLETE", "some entities could not be read completely; see coverage.incomplete_entities", answer);
     }
 }

@@ -5,6 +5,15 @@ namespace AutocadMcp.Engine.Ops;
 
 public static class ObjectReading
 {
+    extension(Job job)
+    {
+        public Database Resolved()
+        {
+            if (job.Host == "side_database") job.Db.ResolveXrefs(false, true);
+            return job.Db;
+        }
+    }
+
     extension(ObjectId id)
     {
         public T? Read<T>() where T : DBObject
