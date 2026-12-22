@@ -35,11 +35,11 @@ def fill(answer):
     return True
 
 
-def call(tool, arguments, home=None, timeout=None):
-    done = run(["call", tool, "-"], json.dumps(arguments).encode("ascii"), home, timeout)
+def call(verb, arguments, home=None, timeout=None):
+    done = run([*verb.split(), "-"], json.dumps(arguments).encode("ascii"), home, timeout)
     try:
         answer = json.loads(done.stdout)
     except ValueError:
-        raise RuntimeError(f"{tool}: autocad-mcp exited {done.returncode}: {done.stderr.decode('utf-8', 'replace').strip()}")
+        raise RuntimeError(f"{verb}: autocad-mcp exited {done.returncode}: {done.stderr.decode('utf-8', 'replace').strip()}")
     fill(answer)
     return answer

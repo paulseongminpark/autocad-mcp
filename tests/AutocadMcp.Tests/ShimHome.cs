@@ -37,6 +37,16 @@ sealed class ShimHome : IDisposable
         return (string)envelope["error"]!;
     }
 
+    public async Task<(int Exit, JsonObject Answer)> Command(string command, JsonObject args)
+    {
+        Write("args.json", args.ToJsonString());
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        var exit = await CommandLine.Run([.. command.Split(' '), "@" + Path.Combine(Root, "args.json")],
+            new Services(new Home(Root), new NoEngine()), output, errors, TestContext.Current.CancellationToken);
+        return (exit, (JsonObject)JsonNode.Parse(output.ToString())!);
+    }
+
     public void Dispose() => Directory.Delete(Root, true);
 
     sealed class NoEngine : IEngine
