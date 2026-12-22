@@ -6,7 +6,7 @@ public sealed class Spool
 {
     readonly FileStream file = new(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
 
-    public Spool() => Writer = new(file, new() { Encoder = Wire.Options.Encoder, SkipValidation = true });
+    public Spool() => Writer = Wire.Writer(file);
 
     public Utf8JsonWriter Writer { get; }
 
