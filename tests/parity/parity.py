@@ -15,6 +15,7 @@ DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "nat
 INTERNAL = re.compile(r"(live|inspect)\.selection\.monitor\.|\.deep_native\.|^e2\.")
 RENAME = [("ARIADNE", "AUTOCAD_MCP"), ("Ariadne", "AutocadMcp"), ("ariadne", "autocad_mcp")]
 SEATS = 14
+LOT = 60
 CRASH = re.compile(r"Access Violation|치명적 오류|FATAL ERROR")
 fwd = lambda p: p.replace("\\", "/")
 
@@ -272,7 +273,8 @@ def main():
     alone = todo
     done = {}
     if a.action == "check" and not a.document:
-        lots = [todo[i::a.jobs] for i in range(a.jobs) if todo[i::a.jobs]]
+        count = max(min(a.jobs, len(todo)), -(-len(todo) // LOT))
+        lots = [todo[i::count] for i in range(count)]
         done = {c["id"]: r for lot, rs in zip(lots, pool.map(together, lots)) for c, r in zip(lot, rs)}
         lost = [c for c in todo if done[c["id"]]["crash"] or None in done[c["id"]]["results"]]
         done.update(zip([c["id"] for c in lost], pool.map(lambda c: together([c])[0], lost)))
