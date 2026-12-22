@@ -11,7 +11,6 @@ SIDE = os.path.join(LAB, "measure", "parity", "Dump", "bin-side", "Parity.Dump.d
 CPP = os.path.join(LAB, "wt", "prebuilt", "2027")
 CS = os.path.join(REPO, "src", "AutocadMcp.Engine", "bin", "AutocadMcp.Engine.dll")
 DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "native": "native_sample.dwg", "array": "assoc_array_seed.dwg"}
-DOCUMENT_SEED = {"enriched": 0x1924B, "blank": 0x279, "native": 0x19190, "array": 0x191B4}
 RENAME = [("ARIADNE", "AUTOCAD_MCP"), ("Ariadne", "AutocadMcp"), ("ariadne", "autocad_mcp")]
 SEATS = 14
 CRASH = re.compile(r"Access Violation|치명적 오류|FATAL ERROR")
@@ -122,6 +121,14 @@ def run(engine, case):
     return answer
 
 
+def document_seed(name):
+    path = os.path.join(OUT, "seeds", hashlib.sha256((drawing(name) + str(os.path.getsize(drawing(name)))).encode()).hexdigest()[:16])
+    if not os.path.exists(os.path.join(path, "dump.json")):
+        os.makedirs(path, exist_ok=True)
+        console(drawing(name), path, "\n".join(['(setvar "FILEDIA" 0)', f'(command "_.NETLOAD" "{fwd(SIDE)}")', "PARITY_WATCH", "PARITY_DUMP", "QUIT", "Y", ""]), PARITY_OUT=os.path.join(path, "dump.json"))
+    return int(read(os.path.join(path, "dump.json"))["seed"], 16)
+
+
 def together(todo):
     folders = [fresh("side", c) for c in todo]
     for c, folder in zip(todo, folders):
@@ -137,7 +144,8 @@ def together(todo):
         dump, results = read(os.path.join(folder, "dump.json")), [read(os.path.join(folder, f"{i}.result.json")) for i in range(len(c["steps"]))]
         if dump and "seed" in dump:
             seed = int(dump.pop("seed"), 16)
-            dump, results = shift(dump, seed, DOCUMENT_SEED[c["dwg"]] - seed), shift(results, seed, DOCUMENT_SEED[c["dwg"]] - seed)
+            by = document_seed(c["dwg"]) - seed
+            dump, results = shift(dump, seed, by), shift(results, seed, by)
         out.append({"exit": code, "crash": bool(CRASH.search(log)), "seconds": seconds, "results": results, "dump": dump})
     return out
 
