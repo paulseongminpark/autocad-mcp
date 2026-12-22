@@ -20,7 +20,7 @@ public static class Comparing
             new("kind", Kind.Text, "png, jpg, svg or pdf. diff_overlay needs two IRs, which this tool does not take.", Default: "png"),
             new("artifact_id", Kind.Text, "Id recorded in the answer; the files are named before.*."),
             new("out_dir", Kind.Text, "Folder for the picture."),
-            new("route", Kind.Text, "Only ir_svg, which draws from the IR.")
+            new("route", Kind.Text, "ir_svg or ir, both drawing from the IR; nothing else is available.")
         ], Draw)
     ];
 
@@ -86,7 +86,7 @@ public static class Comparing
         var (source, kind, route, folder) = (call.Text("source_ref"), call.Maybe("kind") is { Length: > 0 } asked ? asked : "png", call.Maybe("route"), call.Maybe("out_dir"));
         var id = call.Maybe("artifact_id") is { Length: > 0 } given ? given : "vis-" + Guid.NewGuid().ToString("N")[..12];
 
-        JsonObject NoPicture(string status, string reason, string note)
+        JsonObject NoPicture(string status, string reason, string warning, string note = "no artifact (no-fake-success).")
         {
             var answer = new JsonObject
             {
@@ -96,10 +96,10 @@ public static class Comparing
                 ["status"] = status,
                 ["reason"] = reason,
                 ["source_ref"] = source,
-                ["route"] = route ?? "ir_svg",
+                ["route"] = route,
                 ["refs"] = new JsonArray(),
-                ["diagnostics"] = new JsonObject { ["warnings"] = new JsonArray(note) },
-                ["notes"] = "no artifact (no-fake-success)."
+                ["diagnostics"] = new JsonObject { ["warnings"] = new JsonArray(warning) },
+                ["notes"] = note
             };
             if (folder is not null) answer["run_dir"] = folder;
             return answer;
@@ -110,17 +110,18 @@ public static class Comparing
             var why = kind == "diff_overlay" ? "diff_overlay needs a second IR and a diff, which this tool does not take" : $"nothing draws kind '{kind}'";
             return Task.FromResult(NoPicture("not_implemented", why, $"{why}; kinds drawn here: {string.Join(", ", Media.Keys)}"));
         }
-        if (route is not (null or "" or "ir_svg"))
-            return Task.FromResult(NoPicture("not_implemented", $"nothing draws by route '{route}'", "only the ir_svg route draws a picture from an IR"));
+        if (route is not (null or "" or "ir_svg" or "ir"))
+            return Task.FromResult(NoPicture("not_implemented", $"nothing draws by route '{route}'", "only the ir_svg route (also named ir) draws a picture from an IR"));
 
+        const string noSource = "no before IR -> no artifact (no-fake-success).";
         var unreadable = $"source_ref is not a readable dwg_graph_ir.v1 IR (no entities[]): {source}";
-        if (!File.Exists(source)) return Task.FromResult(NoPicture("blocked", "source_ref not found", unreadable));
+        if (!File.Exists(source)) return Task.FromResult(NoPicture("blocked", "source_ref not found", unreadable, noSource));
 
         Picture picture;
         int entityCount;
         using (var document = Read(source, out var problem))
         {
-            if (document is null) return Task.FromResult(NoPicture("error", $"source_ref {problem}", unreadable));
+            if (document is null) return Task.FromResult(NoPicture("error", $"source_ref {problem}", unreadable, noSource));
             entityCount = document.RootElement.GetProperty("entities").GetArrayLength();
             picture = Picture.Of(document.RootElement);
         }
@@ -161,7 +162,7 @@ public static class Comparing
             ["kind"] = kind,
             ["status"] = status,
             ["source_ref"] = source,
-            ["route"] = "ir_svg",
+            ["route"] = route,
             ["media_type"] = media,
             ["refs"] = refs,
             ["run_dir"] = folder,

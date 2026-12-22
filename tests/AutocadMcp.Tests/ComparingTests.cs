@@ -223,8 +223,16 @@ public class ComparingTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(folder, "picture")));
     }
 
-    [Fact]
-    public async Task The_ir_route_can_be_named() => Assert.Equal("ok", (string?)(await Drawn(Data("pre.json"), "svg", "ir_svg"))["status"]);
+    [Theory]
+    [InlineData(null)]
+    [InlineData("ir_svg")]
+    [InlineData("ir")]
+    public async Task The_ir_route_can_be_named_and_is_recorded_as_given(string? route)
+    {
+        var answer = await Drawn(Data("pre.json"), "svg", route);
+        Assert.Equal("ok", (string?)answer["status"]);
+        Assert.Equal(route, (string?)answer["route"]);
+    }
 
     [Fact]
     public async Task A_missing_source_blocks_the_picture()
