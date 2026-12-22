@@ -81,7 +81,7 @@ static class Field
 {
     static readonly FrozenDictionary<string, Lift>.AlternateLookup<ReadOnlySpan<char>> known = new (Lift Lift, string Names)[]
     {
-        (Lift.Skip, "dxf_name kind"),
+        (Lift.Skip, "dxf_name kind layout"),
         (Lift.Handle, "handle"),
         (Lift.Layer, "layer"),
         (Lift.Owner, "owner_handle"),

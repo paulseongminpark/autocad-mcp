@@ -8,9 +8,12 @@ public sealed class Autocad(string folder, string engines)
 {
     const string Engine = "AutocadMcp.Engine.dll";
     readonly Lazy<string> version = new(() => Hash(engines));
-    readonly Lazy<Maker> maker = new(() => new(
-        Path.Combine(folder, "accoreconsole.exe"), FileVersionInfo.GetVersionInfo(Path.Combine(folder, "accoreconsole.exe")).FileVersion,
-        Engine, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(engines, Engine))))));
+    readonly Lazy<Maker> maker = new(() =>
+    {
+        var console = Path.Combine(folder, "accoreconsole.exe");
+        var made = FileVersionInfo.GetVersionInfo(console);
+        return new(console, $"{made.FileMajorPart}.{made.FileMinorPart}.{made.FileBuildPart}.{made.FilePrivatePart}", Engine, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(engines, Engine)))));
+    });
 
     public string Console => Path.Combine(folder, "accoreconsole.exe");
     public string Window => Path.Combine(folder, "acad.exe");
