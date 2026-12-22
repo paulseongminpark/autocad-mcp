@@ -45,7 +45,7 @@ sealed class DisplayWalk(Database db, ObjectId[] targets, bool linear)
     readonly Dictionary<ObjectId, bool?> reached = [];
     readonly Dictionary<ObjectId, Shape> shapes = [];
     readonly Dictionary<ObjectId, Insert> inserts = [];
-    readonly Dictionary<ObjectId, (bool Frozen, bool Off)> layers = [];
+    readonly Dictionary<ObjectId, (bool Frozen, bool Off, bool Xref)> layers = [];
 
     public ObjectId Root { get; } = SymbolUtilityServices.GetBlockModelSpaceId(db);
     public Dictionary<ObjectId, LayerTally> Tallies { get; } = targets.ToDictionary(id => id, _ => new LayerTally());
@@ -53,7 +53,10 @@ sealed class DisplayWalk(Database db, ObjectId[] targets, bool linear)
 
     public void Run()
     {
-        if (Reaches(Root)) Visit(Root, new(Matrix3d.Identity, ObjectId.Null, true, [], []));
+        var found = Reaches(Root);
+        if (Missing.Count > 0 && targets.Any(id => id == db.LayerZero || State(id).Xref))
+            throw new OpError("XREF_UNRESOLVED", $"the target layers can hold lines of drawings that were not found: {string.Join(", ", Missing)}");
+        if (found) Visit(Root, new(Matrix3d.Identity, ObjectId.Null, true, [], []));
     }
 
     static T Known<T>(Dictionary<ObjectId, T> kept, ObjectId id, Func<ObjectId, T> read) => kept.TryGetValue(id, out var known) ? known : kept[id] = read(id);
@@ -77,7 +80,7 @@ sealed class DisplayWalk(Database db, ObjectId[] targets, bool linear)
     Member[] Members(ObjectId block)
     {
         using var record = block.Need<BlockTableRecord>("BLOCK_DEFINITION_OPEN_FAILED");
-        if (record.IsFromExternalReference && record.XrefStatus != XrefStatus.Resolved) Missing.Add(record.Name);
+        if (record.IsFromExternalReference && record.XrefStatus is not (XrefStatus.Resolved or XrefStatus.Unloaded)) Missing.Add(record.Name);
         return [.. record.Cast<ObjectId>().Select(Read).Where(m => m.Layer.IsValid).OrderBy(m => m.Handle, StringComparer.Ordinal)];
 
         static Member Read(ObjectId id)
@@ -118,10 +121,10 @@ sealed class DisplayWalk(Database db, ObjectId[] targets, bool linear)
 
     ObjectId Effective(Member member, Place at) => member.Layer == db.LayerZero && !at.Layer.IsNull ? at.Layer : member.Layer;
 
-    (bool Frozen, bool Off) State(ObjectId layer) => Known(layers, layer, id =>
+    (bool Frozen, bool Off, bool Xref) State(ObjectId layer) => Known(layers, layer, id =>
     {
         using var record = id.Need<LayerTableRecord>("LAYER_STATE_UNRESOLVED");
-        return (record.IsFrozen, record.IsOff);
+        return (record.IsFrozen, record.IsOff, record.IsDependent);
     });
 
     void Show(ObjectId block, Member member, LayerTally tally, Place at)
