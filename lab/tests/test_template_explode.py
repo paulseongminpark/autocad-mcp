@@ -31,7 +31,7 @@ class TestExplodeTemplateRegistered(unittest.TestCase):
 class TestExplodeInjectionGuard(unittest.TestCase):
     """edit.assocarray.explode's real command_sequence is EXPLODE/L with zero
     agent-controllable slots (v1 scope: 'L' Last-object selection only, see
-    the template's own notes in config/command_templates.json). The
+    the template's own notes in config/command_templates/). The
     universal hostile-character gate in _validate_slot_value applies to
     every slot type regardless of which template declares it -- exercise it
     here with representative slot definitions to prove a hostile value

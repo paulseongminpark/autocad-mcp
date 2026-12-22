@@ -24,31 +24,15 @@ Pinned procedure (PINNED_CLEAR_PROCEDURE below is the executable form of this):
   7. write_baseline_json      -- fixtures/pilot_cleared_seed.baseline.json,
                                  schema lab/schemas/pilot_cleared_seed_baseline.v1.schema.json.
 
-Honest capability gap (verified 2026-07-01, this session -- see report.md):
-step 3 has NO implemented op anywhere in this codebase. config/operations.v2.json
-has zero erase/delete-entity operations in ANY family (entities, write,
-objectdbx_database, symbol_tables_dictionaries, blocks_xrefs_clone all checked);
-patch_engine.NATIVE_WRITE_OP_MAP grows continuously as tools/promote_op.py F2
-promotions land (30 entries as of this ticket's re-check, up from the 4 this
-paragraph originally measured -- check ``len(patch_ops.NATIVE_WRITE_OP_MAP)``
-for the live count, never trust a frozen number here), but every entry is
-create/set-only -- none erase, delete, or remove an entity. ERASE_MODELSPACE_OP_ID
-below is a PROPOSED name for the missing native handler -- it is NOT registered
-in config/operations.v2.json (that file is out of scope for this node; RT-FOLD
-R2-A9 excludes it from all worker diffs) and calling it via
-cadctl.Cad.run_operation() today returns a truthful not_found refusal (never a
-fake pass). Separately, step 4's op (transform.database.save_as) IS registered
-as status=='implemented', but its evidence_refs mark the native job smoke test
-'deferred_attended' (never proven outside attended/GUI AutoCAD) -- so a green
-exit code there must not be trusted as PASS either, per that op's own registry
-notes. (Its nested policy block used to say 'catalogued_not_runnable' too; the
-2026-07-07 policy hygiene pass made status_policy mirror top-level status, so
-the deferred_attended evidence ref is now the load-bearing caution signal.)
+Capability gap: step 3 needs an operation that clears the whole model space.
+The registry (config/operations.json) has ``modify.entity.erase``, which takes
+ONE entity handle per call, so the call of step 3 is refused and mint() stops
+truthfully there (never a fake pass).
 
 mint() therefore runs everything real today (stage -> pre-baseline, both
 read-only against a staged copy) and stops at step 3 with a truthful
 status='blocked' -- never fabricates the fixture. Re-run
-render_deferred_command() once the erase op exists and is promoted.
+render_deferred_command() once an operation clears a space.
 
 Standard library only (matches tools/cadctl.py's own constraint). This module
 never parses a DWG itself -- all CAD access goes through cadctl.Cad(), the
@@ -173,9 +157,7 @@ RETAINED_TOP_LEVEL_KEYS = (
 # modelspace graphical entities: MUST go to zero across the clear.
 CLEARED_COUNT_KEYS = ("modelspace_entity_count", "block_references")
 
-# PROPOSED op_id for the missing native handler (see module docstring). NOT
-# present in config/operations.v2.json; run_operation() refuses it truthfully
-# (registry status 'not_found') until a real ARX handler is built and promoted.
+# Takes one entity handle per call; it refuses to clear a space (see module docstring).
 ERASE_MODELSPACE_OP_ID = "modify.entity.erase"
 
 PINNED_CLEAR_PROCEDURE = [
@@ -206,19 +188,8 @@ PINNED_CLEAR_PROCEDURE = [
         "method": "cadctl.Cad().run_operation(ERASE_MODELSPACE_OP_ID, "
                   "args={'space': 'model'}, write_mode='write_copy', "
                   "dwg_path=staged_source, out_dir=...)",
-        "note": "NOT YET IMPLEMENTED (verified 2026-07-01): zero erase/"
-                "delete-entity ops exist in config/operations.v2.json across "
-                "families entities/write/objectdbx_database/"
-                "symbol_tables_dictionaries/blocks_xrefs_clone; "
-                "patch_engine.NATIVE_WRITE_OP_MAP grows continuously (30 "
-                "entries as of this ticket's re-check, up from the 4 "
-                "originally measured here) but every entry is create/set-"
-                "only -- none erase, delete, or remove an entity. Needs a "
-                "new native ARX handler: open the *MODEL_SPACE BTR "
-                "(inspect.block.iterate "
-                "gives the enumerator pattern), open each member for write, "
-                "call AcDbEntity::erase(true); then promote the op to "
-                "status='implemented' before this step is callable.",
+        "note": "REFUSED: the operation erases one entity by handle and has "
+                "no argument for a whole space.",
     },
     {
         "step": 4,
@@ -229,16 +200,7 @@ PINNED_CLEAR_PROCEDURE = [
                   "write_mode='write_copy', dwg_path=erase_result.path, "
                   "out_dir=run_local_dir); verify; then publish bytes to "
                   "FIXTURE_PATH",
-        "note": "CAUTION (verified 2026-07-01): top-level registry status is "
-                "'implemented' (passes the run_operation allow-list) but the "
-                "op's own nested policy block says "
-                "status_policy=='catalogued_not_runnable' / "
-                "runtime_behavior=='not_runnable_until_promoted_to_"
-                "implemented_or_wired', and its evidence_refs mark "
-                "runtime_native_job_smoke as 'deferred_attended' (never "
-                "smoke-tested outside attended/GUI AutoCAD). Confirm a real "
-                "successful run -- not just exit_code==0 -- before trusting "
-                "the written .dwg.",
+        "note": "Confirm the written .dwg by step 5, not by the status alone.",
     },
     {
         "step": 5,
@@ -488,7 +450,7 @@ def _mint_locked(
     pre = extract_baseline_counts(pre_ir)
     result["pre_clear"] = pre
 
-    # --- step 3: erase (the real gap -- expect a truthful refusal today) ---
+    # --- step 3: erase (expect a truthful refusal, see module docstring) ---
     erase_env = cad.run_operation(
         ERASE_MODELSPACE_OP_ID, args={"space": "model"},
         write_mode="write_copy", dwg_path=str(src), out_dir=str(out_root / "erase"),
@@ -497,7 +459,7 @@ def _mint_locked(
     if not erase_env.get("executed"):
         result["status"] = "blocked"
         result["reason"] = (
-            "erase step refused -- no erase op is implemented yet (see "
+            "erase step refused -- the op does not clear a whole space (see "
             f"PINNED_CLEAR_PROCEDURE step 3): {erase_env.get('reason')}"
         )
         return result

@@ -87,7 +87,7 @@ plus a live engine (accoreconsole/AutoCAD for ``engine="accoreconsole"``; ezdxf,
 already vendored behind the router's ``dxf_fast_secondary`` route, for
 ``engine="ezdxf"``) and is therefore environment-dependent. It is written with
 injectable ``router_extract`` / ``ir_from_extract`` callables (defaulting to
-sibling modules ``run_job.run_router_extract`` / ``ir_builder.build_ir_from_extract``)
+``_router_extract`` / ``ir_builder.build_ir_from_extract``)
 specifically so its control flow -- truthful degradation on every failure mode,
 never a fake ok -- can be unit-tested without a live router. NOTE: the router's
 CURRENT ``dxf_fast_secondary`` route (``run_route.py::r_dxf_fast_secondary``)
@@ -121,6 +121,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
 from collections import Counter
 from datetime import datetime
@@ -673,6 +675,26 @@ def _import_optional(module_name: str):
         return None
 
 
+def _router_extract(dwg_path: str, run_dir: str, *, intent: str) -> Dict[str, Any]:
+    command = [shutil.which("powershell") or "powershell", "-NoProfile", "-NonInteractive",
+               "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools" / "autocad-router.ps1"),
+               "-Action", "run", "-Intent", intent, "-InputPath", os.path.abspath(dwg_path),
+               "-ExtractMode", "geometry_native", "-Out", os.path.abspath(run_dir)]
+    done: Dict[str, Any] = {"command": command, "exit_code": None, "envelope": None, "error": None}
+    try:
+        ran = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        done["error"] = "%s: %s" % (type(exc).__name__, exc)
+        return done
+    done["exit_code"] = ran.returncode
+    try:
+        done["envelope"] = json.loads(ran.stdout)
+    except ValueError:
+        done["error"] = "the router exited %s without an answer: %s" % (ran.returncode, ran.stderr.strip())
+    return done
+
+
 def _timestamp() -> str:
     return datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
 
@@ -694,7 +716,7 @@ def run_live_cross_oracle(staged_dwg_path: str, native_ir: Dict[str, Any], *,
     Wraps ``autocad-router.ps1 -Action run -Intent dwg`` (``engine=
     "accoreconsole"``, ObjectARX/ObjectDBX/AutoLISP ground-truth via the same
     lane ``cadctl.inspect`` drives) or ``-Intent dxf`` (``engine="ezdxf"``,
-    fast/lossy) by delegating to sibling module ``run_job.run_router_extract``
+    fast/lossy) through ``_router_extract``
     (default; injectable as ``router_extract`` purely for testability) and
     normalizing the router's ``dwg_geometry_extract.v1`` output to an IR via
     sibling module ``ir_builder.build_ir_from_extract`` (default; injectable as
@@ -703,7 +725,7 @@ def run_live_cross_oracle(staged_dwg_path: str, native_ir: Dict[str, Any], *,
     Every failure mode degrades truthfully to ``status="unavailable"``
     (``exit_code=EXIT_UNAVAILABLE``) -- never a fake ``ok``:
       * unknown ``engine``;
-      * ``run_job``/``ir_builder`` not importable (sibling module missing);
+      * ``ir_builder`` not importable (sibling module missing);
       * the router process itself errored/timed out/could not be spawned
         (``router_extract`` returned ``{"error": ...}``);
       * the router ran but did not report ``PASS`` (route unavailable on this
@@ -724,15 +746,7 @@ def run_live_cross_oracle(staged_dwg_path: str, native_ir: Dict[str, Any], *,
         }
     intent = _ENGINE_INTENT[engine]
 
-    if router_extract is None:
-        run_job_mod = _import_optional("run_job")
-        router_extract = getattr(run_job_mod, "run_router_extract", None)
-    if router_extract is None:
-        return {
-            "schema": SCHEMA_ID, "status": STATUS_UNAVAILABLE, "exit_code": EXIT_UNAVAILABLE,
-            "engine": engine, "intent": intent,
-            "reason": "run_job.run_router_extract unavailable (sibling module not importable)",
-        }
+    router_extract = router_extract or _router_extract
 
     if ir_from_extract is None:
         ir_builder_mod = _import_optional("ir_builder")

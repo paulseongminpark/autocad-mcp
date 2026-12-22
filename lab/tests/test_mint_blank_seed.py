@@ -14,21 +14,14 @@ Intent (WHY):
     2. No-fake-success -- a missing template or a failed/unavailable router
        run must report DONE_NEEDS_RUNTIME with the exact deferred command, and
        must NEVER leave a half-written .dwg claimed as done.
-    3. The AcDbDatabase::saveAs(bBakAndRename=true) + router's write_copy
-       _QSAVE combination is empirically known (see F4 report) to leave a
-       stray "<stem>.bak" of the SUPERSEDED first save next to the real
-       output; the mint must clean it up and say so (cleaned_bak_sidecar).
-    4. modelspace_entities must be checked, not just copied through -- a
+    3. modelspace_entities must be checked, not just copied through -- a
        non-zero count on what is supposed to be a blank seed is a concern,
        not a silent pass.
 
-This does NOT require AutoCAD/accoreconsole: run_job.run_router_cad_job is
-monkeypatched (module-attribute swap, restored in tearDown -- same pattern as
-tests/unit/test_patch_engine_policy.py's _FakeRunJob) with a fake that mimics
-the real router's ariadne.autocad_router_run.v2 envelope shape (envelope.status
-== "PASS", inner "result" dict) and performs the fake's own on-disk write, so
-mint_blank_seed's real control flow (mint -> sha256 -> baseline -> cleanup) is
-genuinely exercised end to end.
+This does NOT require AutoCAD: autocad_mcp_exe.call is replaced with a fake
+that answers like the host's ``run`` and writes the file save_as would write, so
+mint_blank_seed's real control flow (mint -> sha256 -> baseline) is genuinely
+exercised end to end.
 
 Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
 """
@@ -41,7 +34,9 @@ import unittest
 from pathlib import Path
 
 
-import run_job  # noqa: E402  (sibling helper; module attr gets swapped per-test)
+from unittest import mock
+
+import autocad_mcp_exe
 import mint_blank_seed  # noqa: E402  (module under test)
 
 
@@ -63,70 +58,25 @@ _GRAPH_RESULT_ZERO_ENTITIES = {
 }
 
 
-class _FakeRunJob:
-    """Stand-in for run_job.run_router_cad_job -- no accoreconsole needed.
-
-    Mirrors the REAL envelope shape observed from a live run (F4 report):
-    envelope.status == "PASS", exit_code == 0, and result == the INNER native
-    payload (run_job.run_router_cad_job already unwraps doc["result"]).
-    """
-
-    def __init__(self, *, save_as_result=None, save_as_error=None,
-                graph_result=None, graph_error=None,
-                write_bytes=b"FAKE-DWG-BYTES", also_write_bak=False):
+class _FakeHost:
+    def __init__(self, *, save_as_error=None, graph_result=None, graph_error=None,
+                 write_bytes=b"FAKE-DWG-BYTES"):
         self.calls: list[dict] = []
-        self._save_as_result = save_as_result
-        self._save_as_error = save_as_error
-        self._graph_result = graph_result
-        self._graph_error = graph_error
-        self._write_bytes = write_bytes
-        self._also_write_bak = also_write_bak
+        self.save_as_error = save_as_error
+        self.graph_result = graph_result or _GRAPH_RESULT_ZERO_ENTITIES
+        self.graph_error = graph_error
+        self.write_bytes = write_bytes
 
-    def run_router_cad_job(self, staged_dwg, run_dir, operation, *,
-                           write_mode="read", job_path=None, timeout=600,
-                           intent="dwg"):
-        self.calls.append({"staged": staged_dwg, "operation": operation,
-                           "write_mode": write_mode, "job_path": job_path})
-        os.makedirs(run_dir, exist_ok=True)
-
-        if operation == mint_blank_seed.MINT_OPERATION:
-            if self._save_as_error:
-                return self._envelope(exit_code=1, error=self._save_as_error, result=None)
-            job = json.loads(Path(job_path).read_text(encoding="utf-8"))
-            out_path = Path(job["output_path"])
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            # Simulate AcDbDatabase::saveAs actually persisting bytes.
-            out_path.write_bytes(self._write_bytes)
-            if self._also_write_bak:
-                out_path.with_suffix(".bak").write_bytes(b"STALE-SUPERSEDED-SAVE")
-            result = self._save_as_result if self._save_as_result is not None else {
-                "written": True, "errorstatus": 0,
-                "output_path": str(out_path), "staged_db_only": True,
-            }
-            return self._envelope(exit_code=0, result=result)
-
-        if operation == mint_blank_seed.BASELINE_OPERATION:
-            if self._graph_error:
-                return self._envelope(exit_code=1, error=self._graph_error, result=None)
-            result = self._graph_result if self._graph_result is not None else _GRAPH_RESULT_ZERO_ENTITIES
-            return self._envelope(exit_code=0, result=result)
-
-        return self._envelope(exit_code=1, error=f"unexpected operation {operation}", result=None)
-
-    @staticmethod
-    def _envelope(*, exit_code, result=None, error=None):
-        return {
-            "command": ["fake-router"],
-            "exit_code": exit_code,
-            "stdout_path": None,
-            "stderr_path": None,
-            "envelope": {"status": "PASS" if exit_code == 0 and result is not None else "ROUTE_NONZERO"},
-            "result_json": None,
-            "result": result,
-            "staged_used": None,
-            "timed_out": False,
-            "error": error,
-        }
+    def call(self, verb, arguments, home=None, timeout=None):
+        self.calls.append({"verb": verb, **arguments})
+        if arguments["op_id"] == mint_blank_seed.MINT_OPERATION:
+            if self.save_as_error:
+                return {"status": "error", "reason": self.save_as_error}
+            Path(arguments["args"]["output_path"]).write_bytes(self.write_bytes)
+            return {"status": "ok", "result": {"written": True}}
+        if self.graph_error:
+            return {"status": "error", "reason": self.graph_error}
+        return {"status": "ok", "result": self.graph_result}
 
 
 class MintBlankSeedTestCase(unittest.TestCase):
@@ -134,14 +84,11 @@ class MintBlankSeedTestCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.tmp_path = Path(self._tmp.name)
-        self._orig_run_router_cad_job = run_job.run_router_cad_job
-        self.addCleanup(self._restore_run_job)
 
-    def _restore_run_job(self):
-        run_job.run_router_cad_job = self._orig_run_router_cad_job
-
-    def _install_fake(self, fake: _FakeRunJob) -> _FakeRunJob:
-        run_job.run_router_cad_job = fake.run_router_cad_job
+    def _install_fake(self, fake: _FakeHost) -> _FakeHost:
+        patched = mock.patch.object(autocad_mcp_exe, "call", fake.call)
+        patched.start()
+        self.addCleanup(patched.stop)
         return fake
 
     def _make_template_file(self) -> Path:
@@ -200,7 +147,7 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
     def test_already_minted_short_circuits_without_touching_router(self):
         output = self.tmp_path / "blank_seed.dwg"
         output.write_bytes(b"ALREADY-HERE")
-        fake = self._install_fake(_FakeRunJob())  # would record a call if (wrongly) invoked
+        fake = self._install_fake(_FakeHost())  # would record a call if (wrongly) invoked
 
         result = mint_blank_seed.mint_blank_seed(
             template=str(self._make_template_file()), output=output,
@@ -213,7 +160,7 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
 
     def test_missing_template_reports_done_needs_runtime_with_deferred_command(self):
         output = self.tmp_path / "blank_seed.dwg"
-        fake = self._install_fake(_FakeRunJob())
+        fake = self._install_fake(_FakeHost())
 
         result = mint_blank_seed.mint_blank_seed(
             template=str(self.tmp_path / "no_such_template.dwt"), output=output,
@@ -228,7 +175,7 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
     def test_router_mint_failure_reports_done_needs_runtime_with_real_template_path(self):
         output = self.tmp_path / "blank_seed.dwg"
         template = self._make_template_file()
-        self._install_fake(_FakeRunJob(save_as_error="accoreconsole not found"))
+        self._install_fake(_FakeHost(save_as_error="accoreconsole not found"))
 
         result = mint_blank_seed.mint_blank_seed(
             template=str(template), output=output, run_dir=self.tmp_path / "runs",
@@ -242,7 +189,7 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
         output = self.tmp_path / "blank_seed.dwg"
         template = self._make_template_file()
         payload = b"REAL-ENOUGH-DWG-BYTES-FOR-A-HASH"
-        fake = self._install_fake(_FakeRunJob(write_bytes=payload))
+        fake = self._install_fake(_FakeHost(write_bytes=payload))
 
         result = mint_blank_seed.mint_blank_seed(
             template=str(template), output=output, run_dir=self.tmp_path / "runs",
@@ -251,7 +198,6 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
         self.assertEqual(result["status"], "DONE")
         self.assertIsNone(result["concern"])
         self.assertEqual(result["modelspace_entities"], 0)
-        self.assertFalse(result["cleaned_bak_sidecar"])
 
         # dwg on disk, byte-for-byte what the (fake) native op wrote.
         self.assertEqual(output.read_bytes(), payload)
@@ -270,31 +216,17 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
         self.assertEqual(baseline_doc["minted_from_template"], str(template))
 
         # exactly two router round trips: mint, then baseline capture.
-        ops = [c["operation"] for c in fake.calls]
+        ops = [c["op_id"] for c in fake.calls]
         self.assertEqual(ops, [mint_blank_seed.MINT_OPERATION, mint_blank_seed.BASELINE_OPERATION])
         # the second (read) call must target the MINTED file, never the template.
-        self.assertEqual(fake.calls[1]["staged"], str(output))
+        self.assertEqual(fake.calls[1]["dwg"], str(output))
         self.assertEqual(fake.calls[1]["write_mode"], "read")
-
-    def test_stray_bak_sidecar_from_the_qsave_double_save_is_cleaned_up(self):
-        output = self.tmp_path / "blank_seed.dwg"
-        template = self._make_template_file()
-        self._install_fake(_FakeRunJob(also_write_bak=True))
-
-        result = mint_blank_seed.mint_blank_seed(
-            template=str(template), output=output, run_dir=self.tmp_path / "runs",
-        )
-
-        self.assertEqual(result["status"], "DONE")
-        self.assertTrue(result["cleaned_bak_sidecar"])
-        self.assertFalse(output.with_suffix(".bak").exists(),
-                         "the superseded first-save .bak must not survive as a stray file")
 
     def test_nonzero_modelspace_entities_is_a_surfaced_concern_not_a_silent_pass(self):
         output = self.tmp_path / "blank_seed.dwg"
         template = self._make_template_file()
         dirty_graph = dict(_GRAPH_RESULT_ZERO_ENTITIES, modelspace_entities=3)
-        self._install_fake(_FakeRunJob(graph_result=dirty_graph))
+        self._install_fake(_FakeHost(graph_result=dirty_graph))
 
         result = mint_blank_seed.mint_blank_seed(
             template=str(template), output=output, run_dir=self.tmp_path / "runs",
@@ -307,7 +239,7 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
     def test_baseline_capture_failure_after_a_successful_mint_is_a_concern_not_silently_dropped(self):
         output = self.tmp_path / "blank_seed.dwg"
         template = self._make_template_file()
-        self._install_fake(_FakeRunJob(graph_error="router timed out"))
+        self._install_fake(_FakeHost(graph_error="router timed out"))
 
         result = mint_blank_seed.mint_blank_seed(
             template=str(template), output=output, run_dir=self.tmp_path / "runs",

@@ -11,7 +11,6 @@ _COMPARE = {"eq": operator.eq, "ne": operator.ne, "gt": operator.gt,
             "ge": operator.ge, "lt": operator.lt, "le": operator.le}
 _DELTA = {"delta_eq": operator.eq, "delta_ge": operator.ge}
 _EXISTENCE = {"exists": True, "not_exists": False}
-OPS = frozenset(_COMPARE) | frozenset(_DELTA) | frozenset(_EXISTENCE)
 
 _BY_TYPE = "entity_count_by_type."
 _TABLE_BY_SUBJECT = {
@@ -80,31 +79,6 @@ def _existence_reader(subject: str) -> Optional[Callable[[Dict[str, Any], str], 
         return _has_handle
     table = _TABLE_BY_SUBJECT.get(subject)
     return (lambda ir, name: _has_name(ir, table, name)) if table else None
-
-
-def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def problem(condition: Dict[str, Any], *, precondition: bool) -> Optional[str]:
-    subject, op, value = condition.get("subject"), condition.get("op"), condition.get("value")
-    if _count_reader(subject) is not None:
-        if op in _DELTA and precondition:
-            return ("%s %s compares after with before, and a precondition only has before"
-                    % (subject, op))
-        if op in _EXISTENCE:
-            return None
-        if not _is_number(value):
-            return "%s %s needs a number, got %r" % (subject, op, value)
-        return None
-    if _existence_reader(subject) is not None:
-        if op not in _EXISTENCE:
-            return "%s takes exists or not_exists, got %s" % (subject, op)
-        if not isinstance(value, str) or not value.strip():
-            return "%s needs the name or handle to look for in value, got %r" % (subject, value)
-        return None
-    return ("unknown subject %r (known: entity_count, %s<TYPE>, block_count, handle_exists, %s)"
-            % (subject, _BY_TYPE, ", ".join(sorted(_TABLE_BY_SUBJECT))))
 
 
 def _measure(condition: Dict[str, Any], pre_ir: Optional[Dict[str, Any]],

@@ -1,19 +1,8 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 
-_TOOLS = Path(__file__).resolve().parents[2] / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
-
-import cad_diff  # noqa: E402
-import cadctl  # noqa: E402
-import run_job  # noqa: E402
-
-from tests.unit import fake_router  # noqa: E402
+import cad_diff
 
 WALL = {"app": "TAGS", "rows": [{"code": 1000, "value": "wall"}]}
 DOOR = {"app": "TAGS", "rows": [{"code": 1000, "value": "door"}]}
@@ -62,16 +51,3 @@ def test_a_geometry_basis_diff_still_answers_about_geometry_only():
 
     assert diff["summary"]["unchanged"] == 1
     assert diff["changed_handles"] == []
-
-
-def test_setting_an_anchor_passes_validation(tmp_path, monkeypatch):
-    fake_router.FakeRouter(tmp_path / "home").install(monkeypatch, run_job)
-    dwg = fake_router.save(tmp_path / "input.dwg",
-                           fake_router.drawing([fake_router.line("7F")]))
-
-    answer = cadctl.Cad().anchor_set(str(dwg), "7F", {"meaning": "wall"},
-                                     str(tmp_path / "out"), author_agent="t")
-
-    assert answer["status"] == "ok", answer["patch_result"].get("reason")
-    assert answer["patch_result"]["diff_summary"]["modified_count"] == 1
-    assert answer["patch_result"]["validation_status"] == "pass"

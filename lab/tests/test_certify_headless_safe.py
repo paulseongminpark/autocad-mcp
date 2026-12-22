@@ -8,7 +8,7 @@ WHY:
   registry serialization strictly offline by stubbing cadctl's live call.
 
   The AUTHORITATIVE effect signal is the router's handle-based logical IR diff
-  (finding 6): whole-file DWG sha always changes because run_template _QSAVEs on
+  (finding 6): whole-file DWG sha always changes because a template run saves its copy on
   every save, so a raw-sha delta cannot distinguish a real edit from a no-op.
   The FakeCad below therefore drives `effect_took` through diff_before_after's
   summary, NOT through staged bytes -- and one test proves a byte-changed but
@@ -53,12 +53,10 @@ def _write_json(path: Path, doc) -> None:
 
 
 def _synthetic_router(root: Path, template: dict) -> tuple[Path, Path]:
-    config = root / "config"
-    frag_dir = config / "command_templates.d"
-    frag_dir.mkdir(parents=True)
-    _write_json(config / "command_templates.json", {"templates": []})
-    frag_path = frag_dir / f"{template['template_id'].replace('.', '_')}.json"
-    _write_json(frag_path, {"templates": [template]})
+    folder = root / "config" / "command_templates"
+    folder.mkdir(parents=True)
+    frag_path = folder / f"{template['template_id']}.json"
+    _write_json(frag_path, template)
     return root, frag_path
 
 
@@ -551,7 +549,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(seen, [47])
 
     def test_apply_flips_headless_safe_only_for_certified_and_matches_serialization_style(self):
-        """WHY: runtime apply is the only registry-changing path, and it must serialize exactly like merge_fragments."""
+        """WHY: runtime apply is the only registry-changing path, and it changes nothing but the bit."""
         tmp, router, frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -572,14 +570,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(envelopes[0]["verdict"], chs.CERTIFIED)
 
-        expected_doc = {
-            "templates": [
-                _minimal_template("tmpl.audit", headless_safe=True)
-            ]
-        }
-        expected_doc["templates"][0]["evidence_refs"] = [
-            chs._repo_relative_ref(router, chs.envelope_path(out_dir, "tmpl.audit"))
-        ]
+        expected_doc = _minimal_template("tmpl.audit", headless_safe=True)
         expected_text = json.dumps(expected_doc, indent=2, ensure_ascii=False) + "\n"
         expected_bytes = expected_text.replace("\n", os.linesep).encode("utf-8")
         self.assertEqual(frag_path.read_bytes(), expected_bytes)
@@ -608,8 +599,8 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(exit_code, 1)
         self.assertEqual(envelopes[0]["verdict"], chs.NOT_CERTIFIED)
         doc = json.loads(frag_path.read_text(encoding="utf-8-sig"))
-        self.assertFalse(doc["templates"][0]["headless_safe"])
-        self.assertNotIn("evidence_refs", doc["templates"][0])
+        self.assertFalse(doc["headless_safe"])
+        self.assertNotIn("evidence_refs", doc)
 
     def test_apply_preserves_compact_fragment_style(self):
         """WHY: apply_certification edits a hand-authored compact fragment IN PLACE so a
@@ -619,14 +610,11 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        frag_dir = root / "config" / "command_templates.d"
+        frag_dir = root / "config" / "command_templates"
         frag_dir.mkdir(parents=True)
-        _write_json(root / "config" / "command_templates.json", {"templates": []})
-        frag = frag_dir / "define_arrayrect.json"
+        frag = frag_dir / "define.arrayrect.json"
         compact = (
             '{\n'
-            '  "templates": [\n'
-            '    {\n'
             '      "template_id": "define.arrayrect",\n'
             '      "headless_safe": false,\n'
             '      "write_mode": {\n'
@@ -640,8 +628,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
             '      "evidence_refs": [\n'
             '        "docs/GOVERNED_COMMAND_TEMPLATES.md#5-live-verification"\n'
             '      ]\n'
-            '    }\n'
-            '  ]\n'
             '}\n'
         )
         frag.write_text(compact, encoding="utf-8")
@@ -666,7 +652,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertNotIn('"literal": "ARRAYRECT"\n', out.replace('{ "literal": "ARRAYRECT" }', ''))
         # structure is valid JSON with the flip + appended ref
         doc = json.loads(out)
-        t = doc["templates"][0]
+        t = doc
         self.assertTrue(t["headless_safe"])
         self.assertEqual(len(t["evidence_refs"]), 2)
         self.assertEqual(t["evidence_refs"][-1], "out/define_arrayrect.certification.json")
@@ -703,8 +689,8 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertGreaterEqual(exit_code, 1)
         self.assertIn("apply_refused_reason", envelopes[0])
         doc = json.loads(frag_path.read_text(encoding="utf-8-sig"))
-        self.assertFalse(doc["templates"][0]["headless_safe"])
-        self.assertNotIn("evidence_refs", doc["templates"][0])
+        self.assertFalse(doc["headless_safe"])
+        self.assertNotIn("evidence_refs", doc)
 
     def test_apply_trust_check_matches_and_rejects(self):
         """Unit: _apply_trust_check passes only on schema + template_id + fixture-sha match,
@@ -756,7 +742,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
 
         # post-certification template edit (append a step to command_sequence)
         doc = json.loads(frag_path.read_text(encoding="utf-8-sig"))
-        doc["templates"][0]["command_sequence"].append({"literal": "EXTRA"})
+        doc["command_sequence"].append({"literal": "EXTRA"})
         frag_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
 
@@ -768,7 +754,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertGreaterEqual(exit_code, 1)
         self.assertIn("drifted", envelopes[0].get("apply_refused_reason", ""))
         doc = json.loads(frag_path.read_text(encoding="utf-8-sig"))
-        self.assertFalse(doc["templates"][0]["headless_safe"])
+        self.assertFalse(doc["headless_safe"])
 
     def test_resume_skip_reuses_existing_envelope_without_invoking_cad(self):
         """WHY: certification is resumable; an existing envelope is the source of truth unless --force reruns it."""

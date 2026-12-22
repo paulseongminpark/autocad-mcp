@@ -6,18 +6,11 @@
 drawing.
 
 This module is a DRIVER, not a new engine. It reuses, unmodified:
-  * tools/patch_engine.py       -- create_staged_copy / apply_staged (the
-                                    real staged-write lifecycle: staging,
-                                    per-op native writes, post-extraction,
-                                    original-unchanged proof).
-  * tools/run_job.py            -- run_router_cad_job (the native inspect/
-                                    write host invocation + capture).
-  * lab/ir_builder.py         -- build_ir_from_database_graph (native
-                                    result -> dwg_graph_ir.v1), via patch_
-                                    engine._native_full_ir (the SAME helper
-                                    apply_staged's own pre/post-inspect steps
-                                    use, so census IRs are shaped identically
-                                    to regen's pre/post IRs).
+  * tools/patch_engine.py       -- apply_staged (the staged-write lifecycle:
+                                    writes, post-extraction, original-
+                                    unchanged proof).
+  * tools/cadctl.py             -- inspect (the census IR, the same IR the
+                                    pre/post inspects of apply_staged write).
   * lab/ir_to_patch.py + lab/patch_ops/*  -- IR entity -> cad_patch op,
                                     per-family dispatch. NOT edited here:
                                     whatever ir_op_for cannot map today is
@@ -78,13 +71,13 @@ import hashlib
 import importlib
 import json
 import os
-import shutil
 import sys
 import time
 from collections import Counter, defaultdict
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from places import LAB, ROOT
+import cadctl
 _ROUTER_HOME = str(ROOT)
 
 # The mission cited input.dwg in the ALM build folder, now D:\80_archive\dev-retirement-20261012\alm-build\data;
@@ -1016,20 +1009,10 @@ def resolvable_ops_report(patch: Dict[str, Any], patch_ops_mod=None) -> Dict[str
 #    this line is pure and independently unit-testable without one.
 # --------------------------------------------------------------------------- #
 
-def run_census(staged_path: str, original_path: str, run_dir: str, *,
-               run_job_mod=None, ir_builder_mod=None, patch_engine_mod=None) -> Dict[str, Any]:
-    """inspect.database.graph on ``staged_path`` -> a native_full IR, reusing
-    patch_engine._native_full_ir (the SAME helper apply_staged's own pre/
-    post-inspect steps use), so census IRs are shaped identically to regen's
-    pre/post IRs (same source_meta/diagnostics conventions)."""
-    run_job_mod = run_job_mod or importlib.import_module("run_job")
-    ir_builder_mod = ir_builder_mod or importlib.import_module("ir_builder")
-    patch_engine_mod = patch_engine_mod or importlib.import_module("patch_engine")
-    run_res = run_job_mod.run_router_cad_job(
-        staged_path, run_dir, "inspect.database.graph", write_mode="read")
-    ir_path = os.path.join(run_dir, "dwg_graph_ir.json")
-    return patch_engine_mod._native_full_ir(
-        ir_builder_mod, run_res, staged_path, original_path, ir_path, "census")
+def run_census(dwg_path: str, run_dir: str) -> Dict[str, Any]:
+    answer = cadctl.Cad().inspect(dwg_path, run_dir, mode="rich", include_rich=True)
+    return {"ok": answer.get("status") == "ok", "ir_path": answer.get("dwg_graph_ir"),
+            "entity_count": answer.get("entity_count"), "reason": answer.get("reason")}
 
 
 def census_extraction_vacuous(census_ir: Dict[str, Any]) -> bool:
@@ -1039,7 +1022,7 @@ def census_extraction_vacuous(census_ir: Dict[str, Any]) -> bool:
             and not (census_ir.get("block_definitions") or []))
 
 
-def run_census_with_vacuous_retry(staged_path: str, original_path: str, out_dir: str,
+def run_census_with_vacuous_retry(dwg_path: str, out_dir: str,
                                   *, retries: int = 2, pause_seconds: float = 10.0,
                                   allow_empty: bool = False, census_fn=None):
     """run_census plus a fail-closed vacuous-extraction guard.
@@ -1064,7 +1047,7 @@ def run_census_with_vacuous_retry(staged_path: str, original_path: str, out_dir:
         attempts += 1
         census_dir = os.path.join(
             out_dir, "census" if attempts == 1 else "census_retry%d" % (attempts - 1))
-        census = census_fn(staged_path, original_path, census_dir)
+        census = census_fn(dwg_path, census_dir)
         if not census.get("ok"):
             return census, None, attempts, False
         census_ir = json.load(open(census["ir_path"], encoding="utf-8-sig"))
@@ -1376,18 +1359,17 @@ def main(argv=None) -> int:
         summary["identity"] = identity
         _write_json(os.path.join(out_dir, "identity.json"), identity)
 
-    patch_engine_mod = importlib.import_module("patch_engine")
-    staged = patch_engine_mod.create_staged_copy(args.dwg, os.path.join(out_dir, "census_stage"))
-    summary["staged"] = staged
-    if not staged.get("ok"):
+    original_sha256 = sha256_file(args.dwg)
+    summary["staged"] = {"original_path": os.path.abspath(args.dwg), "original_sha256": original_sha256}
+    if original_sha256 is None:
         summary["status"] = "blocked"
-        summary["reason"] = staged.get("reason")
+        summary["reason"] = "input DWG not found: %s" % args.dwg
         _write_json(os.path.join(out_dir, "summary.json"), summary)
         print(json.dumps(summary, ensure_ascii=False, indent=2, default=str))
         return 2
 
     census, census_ir, census_attempts, census_vacuous = run_census_with_vacuous_retry(
-        staged["staged_path"], staged["original_path"], out_dir,
+        args.dwg, out_dir,
         allow_empty=args.allow_empty_census)
     summary["census_ok"] = bool(census.get("ok")) and not census_vacuous
     summary["census_attempts"] = census_attempts

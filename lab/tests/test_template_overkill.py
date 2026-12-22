@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """lab/tests/test_template_overkill.py -- offline contract test for the
-config/command_templates.d/maintenance.drawing.overkill.json drop-in template.
+config/command_templates/maintenance.drawing.overkill.json drop-in template.
 
 Pins three things, fully offline (no accoreconsole, no staging, no network):
-  1. The real repo registry (base command_templates.json + every fragment
-     under command_templates.d/) loads this template through
+  1. The real repo registry (every file
+     under config/command_templates/) loads this template through
      command_template_engine.load_templates() -- i.e. the drop-in file is
      actually wired into the governed registry, not just sitting on disk.
   2. Its write_mode.allowed never contains "write_original" -- write_original
@@ -32,7 +32,7 @@ class TestOverkillTemplate(unittest.TestCase):
         self.assertIn(
             TEMPLATE_ID, self.templates,
             f"{TEMPLATE_ID!r} not found via load_templates() -- is "
-            "config/command_templates.d/maintenance.drawing.overkill.json present?",
+            "config/command_templates/maintenance.drawing.overkill.json present?",
         )
         self.template = self.templates[TEMPLATE_ID]
 

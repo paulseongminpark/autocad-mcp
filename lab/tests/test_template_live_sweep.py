@@ -15,11 +15,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
 
 
 import template_live_sweep as tls  # noqa: E402
-import command_template_engine as cte  # noqa: E402
 
 
 def _minimal_template(tid: str, *, headless_safe: bool = True, allowed=("read", "write_copy")):
@@ -54,35 +52,23 @@ def _write_json(path: Path, doc) -> None:
     path.write_text(json.dumps(doc), encoding="utf-8")
 
 
-def _synthetic_registry(
-    tmp_path: Path,
-    fragments: dict[str, list],
-    *,
-    base_templates: list[dict] | None = None,
-) -> Path:
-    """Build config/command_templates.json + command_templates.d/*.json."""
-    config = tmp_path / "config"
-    config.mkdir(parents=True)
-    base = config / "command_templates.json"
-    _write_json(base, {"templates": list(base_templates or [])})
-    frag_dir = config / "command_templates.d"
-    frag_dir.mkdir()
-    for name, templates in fragments.items():
-        _write_json(frag_dir / name, {"templates": templates})
+def _synthetic_registry(tmp_path: Path, *templates: dict) -> Path:
+    folder = tmp_path / "config" / "command_templates"
+    folder.mkdir(parents=True)
+    for template in templates:
+        _write_json(folder / f"{template['template_id']}.json", template)
     return tmp_path
 
 
-def test_plan_generation_emits_one_row_per_fragment_template(tmp_path):
-    """Plan mode enumerates .d fragments and validates against merged registry."""
-    router = _synthetic_registry(tmp_path, {
-        "alpha.json": [_minimal_template("define.alpha")],
-        "beta.json": [_minimal_template("define.beta")],
-    })
-    rows = tls.run_plan(router_home=router)
+def test_plan_emits_one_row_per_template(capsys, tmp_path):
+    router = _synthetic_registry(tmp_path, _minimal_template("define.alpha"), _minimal_template("define.beta"))
 
-    assert len(rows) == 2
-    tids = {r["template_id"] for r in rows}
-    assert tids == {"define.alpha", "define.beta"}
+    exit_code = tls.main(["--router-home", str(router)])
+    out, err = capsys.readouterr()
+    rows = [json.loads(line) for line in out.splitlines()]
+
+    assert exit_code == 0
+    assert [r["template_id"] for r in rows] == ["define.alpha", "define.beta"]
     for row in rows:
         assert row["schema"] == tls.PLAN_SCHEMA
         assert row["validation_status"] == "ok"
@@ -90,51 +76,29 @@ def test_plan_generation_emits_one_row_per_fragment_template(tmp_path):
         assert row["sample_args"] == {"fix_answer": "Y"}
         assert row["required_args"] == []
         assert row["expected_assertions"]
-        assert row["file"].startswith("command_templates.d/")
-        assert row["provenance"] == "fragment_declared"
-
-
-def test_plan_includes_base_registry_and_duplicate_guard_rows(capsys, tmp_path):
-    """Plan mode must surface base-only templates and zero-template guard files."""
-    router = _synthetic_registry(
-        tmp_path,
-        {
-            "alpha.json": [_minimal_template("define.alpha")],
-            "edit.assocarray.explode.json": [],
-        },
-        base_templates=[_minimal_template("base.audit")],
-    )
-
-    exit_code = tls.main(["--router-home", str(router)])
-    out, err = capsys.readouterr()
-
-    assert exit_code == 0
-    rows = [json.loads(line) for line in out.splitlines()]
-    assert len(rows) == 3
-
-    fragment_row = next(r for r in rows if r["template_id"] == "define.alpha")
-    assert fragment_row["provenance"] == "fragment_declared"
-    assert fragment_row["file"] == "command_templates.d/alpha.json"
-
-    base_row = next(r for r in rows if r["template_id"] == "base.audit")
-    assert base_row["provenance"] == "base_registry"
-    assert base_row["file"] == "command_templates.json"
-
-    guard_row = next(r for r in rows if r["provenance"] == "fragment_duplicate_guard")
-    assert guard_row["template_id"] is None
-    assert guard_row["file"] == "command_templates.d/edit.assocarray.explode.json"
-    assert guard_row["validation_status"] == "skipped_with_reason"
-
+    assert rows[0]["file"] == "command_templates/define.alpha.json"
     summary = json.loads(err)
-    assert summary["total_governed"] == 2
-    assert summary["planned"] == 2
-    assert summary["skipped_with_reason"] == 1
+    assert (summary["planned"], summary["ok"], summary["refused"]) == (2, 2, 0)
+
+
+def test_plan_reports_a_file_that_is_not_json(tmp_path):
+    router = _synthetic_registry(tmp_path, _minimal_template("define.alpha"))
+    (router / "config" / "command_templates" / "broken.json").write_text("{", encoding="utf-8")
+    rows = {r["file"]: r for r in tls.run_plan(router_home=router)}
+
+    assert rows["command_templates/broken.json"]["validation_status"] == "refused"
+    assert "parse error" in rows["command_templates/broken.json"]["validation_reason"]
+    assert rows["command_templates/define.alpha.json"]["validation_status"] == "refused"
+
+
+def test_every_template_of_the_repository_is_planned_ok():
+    assert {r["template_id"]: r["validation_reason"] for r in tls.run_plan() if r["validation_status"] != "ok"} == {}
 
 
 def test_malformed_template_refused_in_plan(tmp_path):
-    """write_original in a fragment must refuse validation (cadctl contract)."""
+    """write_original in a template must refuse validation (cadctl contract)."""
     evil = _minimal_template("evil.write_original", allowed=("read", "write_original"))
-    router = _synthetic_registry(tmp_path, {"evil.json": [evil]})
+    router = _synthetic_registry(tmp_path, evil)
     rows = tls.run_plan(router_home=router)
 
     assert len(rows) == 1
@@ -147,9 +111,7 @@ def test_malformed_template_refused_in_plan(tmp_path):
 
 def test_resume_skip_does_not_reinvoke_cadctl(monkeypatch, tmp_path):
     """--live is resumable: an existing envelope file skips cadctl execution."""
-    router = _synthetic_registry(tmp_path, {
-        "one.json": [_minimal_template("sweep.one")],
-    })
+    router = _synthetic_registry(tmp_path, _minimal_template("sweep.one"))
     dwg = tmp_path / "fixture.dwg"
     dwg.write_bytes(b"FAKE_DWG_FOR_RESUME_TEST")
     out_dir = tmp_path / "envelopes"
@@ -192,9 +154,7 @@ def test_resume_skip_does_not_reinvoke_cadctl(monkeypatch, tmp_path):
 
 def test_live_path_monkeypatch_cadctl(monkeypatch, tmp_path):
     """--live delegates to cadctl.Cad.run_command_template (same code path)."""
-    router = _synthetic_registry(tmp_path, {
-        "live.json": [_minimal_template("sweep.live", headless_safe=True)],
-    })
+    router = _synthetic_registry(tmp_path, _minimal_template("sweep.live", headless_safe=True))
     dwg = tmp_path / "fixture.dwg"
     dwg.write_bytes(b"FAKE_DWG_FOR_LIVE_MONKEYPATCH")
     out_dir = tmp_path / "live_out"
@@ -244,9 +204,7 @@ def test_live_path_monkeypatch_cadctl(monkeypatch, tmp_path):
 
 def test_live_refusal_maps_to_exit_code_2(monkeypatch, tmp_path):
     """cadctl blocked/not_found statuses are refusals (sweep exit 2)."""
-    router = _synthetic_registry(tmp_path, {
-        "blocked.json": [_minimal_template("sweep.blocked")],
-    })
+    router = _synthetic_registry(tmp_path, _minimal_template("sweep.blocked"))
     dwg = tmp_path / "fixture.dwg"
     dwg.write_bytes(b"FAKE_DWG")
     out_dir = tmp_path / "refusal_out"
@@ -273,8 +231,7 @@ def test_live_refusal_maps_to_exit_code_2(monkeypatch, tmp_path):
 
 
 def test_derive_sample_args_staged_path_is_engine_supplied():
-    """staged_path slots are auto-filled by run_template with its own staged copy
-    (cert wave 2 wiring), so derivation must neither sample them nor block the
+    """staged_path slots are filled by the host with its own copy, so derivation must neither sample them nor block the
     template with a note -- an all-staged_path template derives to ({}, None)."""
     template = {
         "command_sequence": [{"literal": "RECOVER"}, {"slot": "recover_target_path"}],

@@ -78,10 +78,10 @@ except Exception:  # noqa: BLE001
     _jsonschema = None  # type: ignore
 
 # The operation registry that records which ops are actually wired ("implemented").
-_OPERATIONS_V2 = os.path.join(_ROUTER_HOME, "config", "operations.v2.json")
+_OPERATIONS = os.path.join(_ROUTER_HOME, "config", "operations.json")
 
 # Ops the CAD OS Layer treats as the wired inspection/query baseline. These MUST
-# be present AND status=="implemented" in operations.v2.json for the registry
+# be present AND status=="implemented" in operations.json for the registry
 # consistency gate to pass. (Deliberately a small, stable subset -- not all 29 --
 # so the gate stays meaningful without coupling to every catalog edit.)
 _REQUIRED_WIRED_OPS = (
@@ -339,28 +339,28 @@ def _gate_no_original_write_evidence(ir: Optional[Dict[str, Any]], run_dir: Opti
 def _gate_registry_status_consistency() -> Dict[str, Any]:
     """
     Assert the wired-baseline ops are present and status=='implemented' in
-    config/operations.v2.json. Pure file read; no router invocation.
+    config/operations.json. Pure file read; no router invocation.
     """
     gid = "registry_status_consistency"
-    desc = "wired baseline ops present and implemented in operations.v2.json"
-    if not os.path.isfile(_OPERATIONS_V2):
+    desc = "wired baseline ops present and implemented in operations.json"
+    if not os.path.isfile(_OPERATIONS):
         return _gate(gid, "blocked", description=desc, operator="exists",
                      expected=list(_REQUIRED_WIRED_OPS),
-                     message="operations.v2.json not found: %s" % _OPERATIONS_V2)
+                     message="operations.json not found: %s" % _OPERATIONS)
     try:
-        reg = _load_json(_OPERATIONS_V2)
+        reg = _load_json(_OPERATIONS)
     except (OSError, ValueError) as exc:
         return _gate(gid, "blocked", description=desc,
-                     message="could not read operations.v2.json: %s" % exc,
-                     evidence_ref=_OPERATIONS_V2)
+                     message="could not read operations.json: %s" % exc,
+                     evidence_ref=_OPERATIONS)
 
     ops = reg.get("operations")
     if not isinstance(ops, list):
         return _gate(gid, "fail", description=desc,
                      expected="operations[] list",
                      actual=type(ops).__name__,
-                     message="operations.v2.json has no operations[] list",
-                     evidence_ref=_OPERATIONS_V2)
+                     message="operations.json has no operations[] list",
+                     evidence_ref=_OPERATIONS)
 
     status_by_id = {o.get("id"): o.get("status") for o in ops if isinstance(o, dict)}
     bad: List[str] = []
@@ -379,7 +379,7 @@ def _gate_registry_status_consistency() -> Dict[str, Any]:
                 "required_ops_status": {op: status_by_id.get(op)
                                         for op in _REQUIRED_WIRED_OPS}},
         message="" if ok else "wired-baseline ops not implemented: %s" % ", ".join(bad),
-        evidence_ref=_OPERATIONS_V2,
+        evidence_ref=_OPERATIONS,
     )
 
 

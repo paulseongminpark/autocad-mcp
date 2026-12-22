@@ -2,8 +2,8 @@
 
 These are the synthetic/mocked proof required because the live pinned-clear
 procedure needs two things this headless suite cannot assume: a real CAD
-runtime AND a native "erase modelspace entity" op that does not exist yet in
-config/operations.v2.json (verified below, against the REAL registry). Every
+runtime AND an operation that clears a whole model space, which
+config/operations.json does not have (verified below). Every
 test here exercises lab/mint_pilot_seed.py's actual logic (baseline
 extraction, clear verification, mint-once idempotency, the never-fabricate
 guard) against a `cad` test double built from the REAL field shapes
@@ -33,7 +33,7 @@ try:
 except ImportError:  # optional, matches lab/tests/test_dwg_graph_ir_schema.py
     jsonschema = None
 
-_REGISTRY = _ROOT / "config" / "operations.v2.json"
+_REGISTRY = _ROOT / "config" / "operations.json"
 _BASELINE_SCHEMA = LAB / "schemas" / "pilot_cleared_seed_baseline.v1.schema.json"
 
 
@@ -539,11 +539,10 @@ def test_pinned_clear_procedure_is_well_formed():
     erase_step = steps[2]
     assert erase_step["action"] == "erase_modelspace_entities"
     assert erase_step["op_id"] == mps.ERASE_MODELSPACE_OP_ID
-    assert "NOT YET IMPLEMENTED" in erase_step["note"]
+    assert "REFUSED" in erase_step["note"]
 
     save_step = steps[3]
     assert save_step["op_id"] == "transform.database.save_as"
-    assert "catalogued_not_runnable" in save_step["note"]
 
 
 def test_render_deferred_command_names_the_real_script_and_default_source():
@@ -553,27 +552,11 @@ def test_render_deferred_command_names_the_real_script_and_default_source():
     assert "--source" in cmd
 
 
-def test_erase_op_truly_absent_and_save_as_truly_not_runnable_in_the_real_registry():
-    """Ties the honesty claims in PINNED_CLEAR_PROCEDURE to the REAL registry
-    shipped in this repo (config/operations.v2.json), not just to prose. If
-    either op's status ever changes, THIS test must be the one that breaks --
-    a signal to re-check whether F4b can now mint live."""
+def test_erase_takes_one_handle_so_the_model_space_cannot_be_cleared_in_one_call():
+    """Ties the gap of PINNED_CLEAR_PROCEDURE step 3 to the registry. If the
+    operation learns to clear a space, THIS test must be the one that breaks."""
     ops = json.loads(_REGISTRY.read_text(encoding="utf-8-sig"))["operations"]
-    ids = {o["id"] for o in ops}
-    assert mps.ERASE_MODELSPACE_OP_ID not in ids, (
-        f"{mps.ERASE_MODELSPACE_OP_ID} now exists in the registry -- F4b may be "
-        "unblocked; update PINNED_CLEAR_PROCEDURE step 3 and re-check DONE_NEEDS_RUNTIME."
-    )
-
+    erase = next(o for o in ops if o["id"] == mps.ERASE_MODELSPACE_OP_ID)
+    assert (erase["status"], list(erase["args"]["properties"])) == ("implemented", ["handle"])
     save_as = next(o for o in ops if o["id"] == "transform.database.save_as")
     assert save_as["status"] == "implemented"
-    # policy.status_policy now mirrors top-level status by legislation
-    # (tools/policy_hygiene.py, 2026-07-07), so it can no longer serve as the
-    # not-yet-proven-headless tripwire. The durable signal is the evidence ref
-    # marking the native job smoke as deferred/attended-only.
-    evidence = "\n".join(save_as.get("evidence_refs") or [])
-    assert "runtime_native_job_smoke:deferred_attended" in evidence, (
-        "transform.database.save_as no longer carries the deferred_attended smoke "
-        "marker -- it may now be genuinely runnable headless; re-check step 4's "
-        "CAUTION note and F4b's blocked status."
-    )

@@ -30,7 +30,7 @@ Five requirements (R1-5):
   R5. registry re-pin            -- look up all 4 op-ids above (plus the decoy
                                     "write.entity.solid3d.boolean", which does
                                     NOT exist) against the LIVE registry
-                                    (config/operations.v2.json via
+                                    (config/operations.json via
                                     cadctl.Cad().registry_explain) instead of
                                     trusting a remembered/hardcoded id.
 

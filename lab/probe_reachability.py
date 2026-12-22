@@ -393,9 +393,9 @@ FIXTURES: dict[str, dict] = {
     # reports-20261222:reports/crash_triage_20260707.md.
     "write.entity.solid3d.primitive": {
         "args": {"layer": _F1_LAYER, "primitive": "wedge",
-                 "x_len": 2.0, "y_len": 1.5, "z_len": 3.5},
+                 "x": 2.0, "y": 1.5, "z": 3.5},
         "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
-                    "(write.entity.solid3d.primitive: layer/primitive/x_len/y_len/z_len keys)",
+                    "(write.entity.solid3d.primitive: layer/primitive/x/y/z keys)",
     },
     "write.entity.solid3d.revolve": {
         "args": {"layer": _F1_LAYER, "width": 1.25, "height": 2.75, "angle": 4.71238898},

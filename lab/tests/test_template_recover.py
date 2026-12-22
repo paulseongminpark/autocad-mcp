@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Offline tests for the maintenance.drawing.recover governed command template
-(config/command_templates.d/maintenance.drawing.recover.json).
+(config/command_templates/maintenance.drawing.recover.json).
 
 Pins the same 3 guarantees every drop-in command template must satisfy (see
 lab/tests/test_command_templates_dropin.py for the drop-in loader's own
 generic contract, and lab/tests/test_command_template_engine.py for the
 generic injection-guard tests this mirrors for THIS template specifically):
 
-  1. The real registry load (config/command_templates.json plus its
-     config/command_templates.d/*.json fragments) includes this template.
+  1. The real registry load (config/command_templates/
+     config/command_templates/*.json fragments) includes this template.
   2. Its write_mode.allowed never contains "write_original" -- the same
      write_original-impossible invariant every template must hold.
   3. A hostile value in its one real slot (recover_target_path) is rejected

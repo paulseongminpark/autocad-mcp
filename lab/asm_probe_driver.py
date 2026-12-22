@@ -2,33 +2,22 @@
 # -*- coding: utf-8 -*-
 """asm_probe_driver.py -- WaveS0 ASM/solids headless reachability probe.
 
-PROBE-ONLY, not merged, not wired into tools/patch_ops (that split registry has
-no entries for write.entity.{region,body,solid3d.*,surface,nurbsurface} yet --
-that is the S-wave's job). This script drives those 9 native op_ids DIRECTLY
-against the same run_job.run_router_cad_job / ir_builder / cad_diff plumbing
-patch_engine.apply_staged uses internally, building the native job doc itself
-(op_roundtrip_probe.py's resolve_native_op would return None for all 9 today --
-NATIVE_WRITE_OP_MAP has no entries for this family, confirmed by inspection).
-
-No C++ edits. Uses the worktree's existing prebuilt/2027 native modules as-is
-(verified via string search that all 9 target op_ids + 3 AcBr op_ids ARE
-present as literal byte strings in Ariadne.AcadNative.crx/.arx -- no rebuild
-required to test the CURRENT dispatcher).
+PROBE-ONLY. This script drives the 9 native op_ids of the ASM/solids family
+through ``cadctl.Cad`` and judges what they made with ir_builder's IR, cad_diff
+and the AcBr read ops.
 
 For each write op:
   1. sha256 the tracked fixture (tests/fixtures/native_sample.dwg) -- BEFORE.
-  2. stage a fresh copy into runs/waveS0_asmprobe/<tag>/staged_input.dwg.
-  3. pre-inspect (inspect.database.graph, write_mode=read) -> IR.
-  4. apply the write op (write_mode=write_copy) with a hand-authored job doc
-     (ariadne.autocad_sdk_job.v2 shape, mirrors patch_engine._native_job_doc).
-  5. sha256 the tracked fixture again -- AFTER (must be unchanged, every time).
-  6. post-inspect the mutated staged_output.dwg -> IR.
-  7. cad_diff.compute_diff(pre_ir, post_ir) -> added/removed/modified handles.
-  8. classify: CREATED_REAL / CREATED_DEGENERATE / ENGINE_MISSING / HANDLER_BUG
+  2. pre-inspect -> IR.
+  3. apply the write op (write_mode=write_copy); the host saves a new drawing.
+  4. sha256 the tracked fixture again -- AFTER (must be unchanged, every time).
+  5. post-inspect the new drawing -> IR.
+  6. cad_diff.compute_diff(pre_ir, post_ir) -> added/removed/modified handles.
+  7. classify: CREATED_REAL / CREATED_DEGENERATE / ENGINE_MISSING / HANDLER_BUG
      (non-degeneracy confirmed via a THIRD pass: AcBr read ops --
      inspect.brep.from_entity/validate/bounds, compute.brep.volume/
      surface_area/massprops -- run against the new entity's handle on
-     staged_output.dwg, write_mode=read).
+     the new drawing, write_mode=read).
 
 write.entity.region needs a pre-existing curve: a closed write.entity.polyline
 (already a PROVEN native op, in patch_ops today) is created first on the SAME
@@ -49,15 +38,14 @@ import math
 import os
 import shutil
 import sys
-import time
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from places import ROOT
 ROUTER_HOME = str(ROOT)
 
-import run_job          # noqa: E402  (sibling, ROUTER_HOME derived from THIS file's path)
-import ir_builder        # noqa: E402
-import cad_diff          # noqa: E402
+import cad_diff
+import cadctl
 
 FIXTURE = os.path.join(ROUTER_HOME, "tests", "fixtures", "native_sample.dwg")
 RUNS_ROOT = os.path.join(ROUTER_HOME, "runs", "waveS0_asmprobe")
@@ -80,75 +68,21 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
-def _now_iso() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+def read_ir(drawing: str, run_dir: str) -> Dict[str, Any]:
+    answer = cadctl.Cad().inspect(drawing, run_dir, mode="rich", include_rich=True)
+    if answer.get("status") != "ok":
+        return {"error": answer.get("reason") or answer.get("status")}
+    with open(answer["dwg_graph_ir"], encoding="utf-8-sig") as fh:
+        return json.load(fh)
 
 
-def native_job_doc(operation: str, args: Dict[str, Any], write_mode: str) -> Dict[str, Any]:
-    return {
-        "schema": "ariadne.autocad_sdk_job.v2",
-        "operation": operation,
-        "write_mode": write_mode,
-        "policy": {"write_mode": write_mode, "require_staged_copy": True,
-                   "save": write_mode != "read", "lock_document": True},
-        "source_agent": "s0-asmprobe",
-        "args": args,
-    }
+def run_native_write(drawing: str, op_id: str, args: Dict[str, Any], run_dir: str) -> Dict[str, Any]:
+    return cadctl.Cad().run_operation(op_id, args, "write_copy", drawing, run_dir)
 
 
-def write_job(path: str, doc: Dict[str, Any]) -> str:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, ensure_ascii=False, indent=2)
-    return path
-
-
-def run_graph(dwg_path: str, run_dir: str) -> Dict[str, Any]:
-    return run_job.run_router_cad_job(dwg_path, run_dir, "inspect.database.graph", write_mode="read")
-
-
-def build_ir(result_obj: Dict[str, Any], dwg_path: str, phase: str, run_dir: str):
-    source_meta = {
-        "dwg_path": dwg_path, "original_path": FIXTURE,
-        "dwg_name": os.path.basename(FIXTURE), "format": "dwg",
-        "byte_size": os.path.getsize(dwg_path), "sha256": sha256_file(dwg_path),
-        "extractor": "native_objectarx", "engine_tier": "native_arx",
-        "route": "dwg_truth_autocad", "extracted_at": _now_iso(), "phase": phase,
-    }
-    ir = ir_builder.build_ir_from_database_graph(result_obj, source_meta)
-    ir_path = os.path.join(run_dir, "dwg_graph_ir_%s.json" % phase)
-    ir_builder.write_ir(ir, ir_path)
-    return ir, ir_path
-
-
-def run_native_write(input_dwg: str, op_id: str, args: Dict[str, Any], run_dir: str) -> Dict[str, Any]:
-    """Apply ONE native write op to input_dwg (write_copy). Returns a dict with
-    exit_code/error/result/staged_used/staged_output (staged_output only set on
-    success)."""
-    os.makedirs(run_dir, exist_ok=True)
-    job_doc = native_job_doc(op_id, args, "write_copy")
-    job_path = write_job(os.path.join(run_dir, "cad_job.json"), job_doc)
-    res = run_job.run_router_cad_job(input_dwg, run_dir, op_id, write_mode="write_copy", job_path=job_path)
-    mutated = res.get("staged_used")
-    if mutated and os.path.isfile(mutated):
-        staged_output = os.path.join(run_dir, "staged_output.dwg")
-        shutil.copy2(mutated, staged_output)
-        res["staged_output"] = staged_output
-    else:
-        res["staged_output"] = None
-    return res
-
-
-def run_brep_read(dwg_path: str, op_id: str, handle: str, run_dir: str) -> Dict[str, Any]:
-    # each brep op gets its OWN subdir -- run_router_cad_job hardcodes
-    # stdout.txt/stderr.txt at run_dir root, so sharing one dir across the 6
-    # brep ops silently overwrote all but the last op's raw output (found
-    # when the first full sweep was killed at the 10-minute cap and left no
-    # per-case evidence to reconstruct from disk for the completed cases).
-    op_dir = os.path.join(run_dir, op_id.replace(".", "_"))
-    job_doc = native_job_doc(op_id, {"handle": handle}, "read")
-    job_path = write_job(os.path.join(op_dir, "cad_job.json"), job_doc)
-    return run_job.run_router_cad_job(dwg_path, op_dir, op_id, write_mode="read", job_path=job_path)
+def run_brep_read(drawing: str, op_id: str, handle: str, run_dir: str) -> Dict[str, Any]:
+    return cadctl.Cad().run_operation(
+        op_id, {"handle": handle}, "read", drawing, os.path.join(run_dir, op_id.replace(".", "_")))
 
 
 def probe_one(op_id: str, tag: str, args: Dict[str, Any],
@@ -185,22 +119,17 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
     os.makedirs(run_dir, exist_ok=True)
 
     original_sha_before = sha256_file(FIXTURE)
-    staged_input = os.path.join(run_dir, "staged_input.dwg")
-    shutil.copy2(FIXTURE, staged_input)
 
     out: Dict[str, Any] = {"op": op_id, "tag": tag, "args": args, "run_dir": run_dir}
 
     # pre-inspect
-    pre_dir = os.path.join(run_dir, "pre")
-    pre_run = run_graph(staged_input, pre_dir)
-    if not isinstance(pre_run.get("result"), dict):
+    pre_ir = read_ir(FIXTURE, os.path.join(run_dir, "pre"))
+    if "error" in pre_ir:
         out["classification"] = "PROBE_ERROR"
-        out["reason"] = "pre-inspect produced no result (exit=%r err=%r)" % (
-            pre_run.get("exit_code"), pre_run.get("error"))
+        out["reason"] = "pre-inspect produced no result (%s)" % pre_ir["error"]
         return out
-    pre_ir, pre_ir_path = build_ir(pre_run["result"], staged_input, "pre", run_dir)
 
-    current_input = staged_input
+    current_input = FIXTURE
     curve_handle = None
     if precreate_curve:
         # Closed 4-vertex rectangle polyline -- write.entity.polyline is a
@@ -214,10 +143,10 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
                      "closed": 1, "layer": "ARIADNE_ASM_PROBE"}
         poly_res = run_native_write(current_input, "write.entity.polyline", poly_args, poly_dir)
         out["precreate_polyline_result"] = {
-            "exit_code": poly_res.get("exit_code"), "error": poly_res.get("error"),
+            "status": poly_res.get("status"), "error": poly_res.get("reason"),
             "result": poly_res.get("result"),
         }
-        if not poly_res.get("staged_output"):
+        if not poly_res.get("staged_result"):
             out["classification"] = "PROBE_ERROR"
             out["reason"] = "precreate polyline failed, cannot test write.entity.region"
             return out
@@ -227,7 +156,7 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
             out["classification"] = "PROBE_ERROR"
             out["reason"] = "precreate polyline returned no handle"
             return out
-        current_input = poly_res["staged_output"]
+        current_input = poly_res["staged_result"]
         args = dict(args)
         args["curves"] = [curve_handle]
         out["args"] = args
@@ -236,8 +165,8 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
     # apply the target write op
     apply_dir = os.path.join(run_dir, "apply")
     apply_res = run_native_write(current_input, op_id, args, apply_dir)
-    out["exit_code"] = apply_res.get("exit_code")
-    out["native_error"] = apply_res.get("error")
+    out["status"] = apply_res.get("status")
+    out["native_error"] = apply_res.get("reason")
     out["native_result"] = apply_res.get("result")
 
     original_sha_after = sha256_file(FIXTURE)
@@ -248,20 +177,18 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
         out["classification"] = "CRITICAL_ORIGINAL_MUTATED"
         return out
 
-    staged_output = apply_res.get("staged_output")
+    staged_output = apply_res.get("staged_result")
     if not staged_output:
         out["classification"] = "ENGINE_MISSING_OR_ERROR"
-        out["reason"] = apply_res.get("error") or "no mutated staged copy returned"
+        out["reason"] = apply_res.get("reason") or "no new drawing returned"
         return out
 
     # post-inspect
-    post_dir = os.path.join(run_dir, "post")
-    post_run = run_graph(staged_output, post_dir)
-    if not isinstance(post_run.get("result"), dict):
+    post_ir = read_ir(staged_output, os.path.join(run_dir, "post"))
+    if "error" in post_ir:
         out["classification"] = "PROBE_ERROR"
-        out["reason"] = "post-inspect produced no result"
+        out["reason"] = "post-inspect produced no result (%s)" % post_ir["error"]
         return out
-    post_ir, post_ir_path = build_ir(post_run["result"], staged_output, "post", run_dir)
 
     diff = cad_diff.compute_diff(pre_ir, post_ir)
     added = [r for r in diff["changed_handles"] if r["change"] == "added"]
@@ -297,7 +224,7 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
     for brep_op in BREP_READ_OPS:
         r = run_brep_read(staged_output, brep_op, new_handle, brep_dir)
         brep_results[brep_op] = {
-            "exit_code": r.get("exit_code"), "error": r.get("error"), "result": r.get("result"),
+            "status": r.get("status"), "error": r.get("reason"), "result": r.get("result"),
         }
     out["brep_results"] = brep_results
 
@@ -348,8 +275,8 @@ CASES = [
      {"layer": "ARIADNE_ASM_PROBE"}, False),  # wS-solids/S6: no width/height -> default 1x1 (regression case)
     ("write.entity.nurbsurface", "nurbsurface_custom",
      {"width": 7.0, "height": 4.0, "layer": "ARIADNE_ASM_PROBE"}, False),  # wS-solids/S6: caller-controlled patch
-    ("write.entity.body", "body_empty",
-     {"layer": "ARIADNE_ASM_PROBE"}, False),  # handler builds an empty AcDbBody -- no content setter called
+    ("write.entity.body", "body_box",
+     {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "ARIADNE_ASM_PROBE"}, False),
 ]
 
 
@@ -451,9 +378,8 @@ def _expected_nurbsurface(args: Dict[str, Any]) -> Dict[str, Any]:
 
 # op_id -> (expected-invariant builder, tolerance tier). solid3d.primitive's
 # builder branches internally on args["primitive"] (one op_id, 6 shapes).
-# write.entity.body deliberately has NO entry -- see b6_gate's dedicated
-# EXPECTED_DEGENERATE branch (G5: no content setter exists, AcBr cannot bind).
 _EXPECTED_BUILDERS = {
+    "write.entity.body": (_expected_solid3d_primitive, TIER1_RELATIVE_TOLERANCE),
     "write.entity.solid3d.primitive": (_expected_solid3d_primitive, TIER1_RELATIVE_TOLERANCE),
     "write.entity.solid3d.extrude": (_expected_solid3d_extrude, TIER1_RELATIVE_TOLERANCE),
     "write.entity.solid3d.revolve": (_expected_solid3d_revolve, TIER1_RELATIVE_TOLERANCE),
@@ -477,9 +403,7 @@ def b6_gate(case: Dict[str, Any]) -> Dict[str, Any]:
     """B6 non-degeneracy gate (WaveS0 design 5.2): bind_ok AND status_code==0
     for whichever invariant is asserted AND measured-vs-expected within the
     op-kind's tolerance tier AND the measured value clears an absolute
-    non-degeneracy floor. write.entity.body has no builder (structurally
-    degenerate per G5) -- its gate explicitly REQUIRES bind failure; a bind
-    success there would be the regression, not a bind failure."""
+    non-degeneracy floor."""
     op = case.get("op")
     # wS-solids: probe_one()'s own DRIVER_EXCEPTION fallback (main()'s per-case
     # try/except, "never let one op's crash kill the sweep") has no "args" or
@@ -494,15 +418,6 @@ def b6_gate(case: Dict[str, Any]) -> Dict[str, Any]:
     if case.get("classification") == "DRIVER_EXCEPTION":
         return {"op": op, "tag": case.get("tag"), "gate": "DRIVER_EXCEPTION", "pass": False,
                 "reason": case.get("reason") or "probe_one raised before producing a result"}
-    if op == "write.entity.body":
-        bind_ok = bool(case.get("brep_bind_ok"))
-        return {
-            "op": op, "tag": case.get("tag"), "gate": "EXPECTED_DEGENERATE",
-            "pass": (not bind_ok),
-            "reason": "AcDbBody has no content-setting C++ path (G5) -- AcBr bind "
-                      "MUST fail; a bind success here would be an undocumented "
-                      "regression/capability change, not a pass.",
-        }
     builder = _EXPECTED_BUILDERS.get(op)
     if builder is None:
         return {"op": op, "tag": case.get("tag"), "gate": "NO_BUILDER", "pass": False,
@@ -615,7 +530,7 @@ def main(argv=None) -> int:
     fixture_sha_end = sha256_file(FIXTURE)
     summary = {
         "schema": "s0_asmprobe.summary.v1",
-        "generated_at": _now_iso(),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
         "fixture": FIXTURE,
         "fixture_sha256_start": fixture_sha_start,
         "fixture_sha256_end": fixture_sha_end,

@@ -55,8 +55,6 @@ def _fake_patch_engine(*, dry_status="planned", apply_status="ok", original_unch
         }
 
     return SimpleNamespace(
-        PATCH_SCHEMA_ID=PATCH_SCHEMA_ID,
-        NATIVE_WRITE_OP_MAP=dict(NATIVE_MAP),
         dry_run_plan=dry_run_plan,
         apply_staged=apply_staged,
     )

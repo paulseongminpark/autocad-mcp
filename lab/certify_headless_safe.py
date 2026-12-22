@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -20,8 +21,6 @@ import re
 
 from places import ROOT
 ROUTER_HOME = ROOT
-CONFIG_DIR = ROUTER_HOME / "config"
-TEMPLATES_JSON = CONFIG_DIR / "command_templates.json"
 
 
 import cadctl  # noqa: E402
@@ -81,29 +80,6 @@ def _load_json_doc(path: Path | str):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
-def _templates_of(raw) -> list:
-    return raw if isinstance(raw, list) else raw.get("templates", [])
-
-
-def _iter_template_docs(templates_path: Path | str):
-    base = Path(templates_path)
-    yield base
-    frag_dir = base.parent / (base.stem + cte.FRAGMENT_DIRNAME_SUFFIX)
-    if frag_dir.is_dir():
-        for frag in sorted(frag_dir.glob("*.json")):
-            yield frag
-
-
-def _find_template_entry(template_id: str, templates_path: Path | str):
-    for doc_path in _iter_template_docs(templates_path):
-        raw = _load_json_doc(doc_path)
-        templates = _templates_of(raw)
-        for idx, template in enumerate(templates):
-            if template.get("template_id") == template_id:
-                return doc_path, raw, templates, idx, template
-    raise KeyError(template_id)
-
-
 def _write_json_style(path: Path | str, doc) -> None:
     path = Path(path)
     with path.open("w", encoding="utf-8") as fh:
@@ -128,7 +104,7 @@ def _derive_slots(template: dict, sample_args):
 
 
 def _load_template_registry(router_home: Path | str = ROUTER_HOME) -> dict[str, dict]:
-    return cte.load_templates(Path(router_home) / "config" / "command_templates.json")
+    return cte.load_templates(Path(router_home) / tls.TEMPLATES)
 
 
 def uncertified_template_ids(router_home: Path | str = ROUTER_HOME) -> list[str]:
@@ -139,19 +115,13 @@ def uncertified_template_ids(router_home: Path | str = ROUTER_HOME) -> list[str]
 def _clone_router_with_forced_template(router_home: Path | str, template_id: str) -> Path:
     router_home = Path(router_home)
     temp_root = Path(tempfile.mkdtemp(prefix="certify_headless_safe_"))
-    config_dir = temp_root / "config"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    base = router_home / "config" / "command_templates.json"
-    shutil.copy2(base, config_dir / "command_templates.json")
-    frag_dir = router_home / "config" / "command_templates.d"
-    temp_frag_dir = config_dir / "command_templates.d"
-    if frag_dir.is_dir():
-        shutil.copytree(frag_dir, temp_frag_dir)
-
-    temp_templates = config_dir / "command_templates.json"
-    doc_path, raw, templates, idx, _template = _find_template_entry(template_id, temp_templates)
-    templates[idx]["headless_safe"] = True
-    _write_json_style(doc_path, raw)
+    for part in ("config", "prebuilt"):
+        if (router_home / part).is_dir():
+            shutil.copytree(router_home / part, temp_root / part)
+    path = temp_root / tls.TEMPLATES / f"{template_id}.json"
+    template = _load_json_doc(path)
+    template["headless_safe"] = True
+    _write_json_style(path, template)
     return temp_root
 
 
@@ -277,9 +247,8 @@ def _structural_effect(cad, *, original_dwg: str | Path, staged_result: str | No
                        tag: str = "adhoc") -> dict:
     """QSAVE-immune logical effect signal.
 
-    Whole-file DWG sha is non-discriminating: command_template_engine.run_template
-    unconditionally _QSAVEs, and QSAVE rewrites volatile header bytes (timestamp +
-    next-handle seed) on EVERY save -- so a raw-sha delta is always True even for a
+    Whole-file DWG sha is non-discriminating: a template run always saves its
+    copy, and a save rewrites volatile header bytes (timestamp + next-handle seed) on EVERY save -- so a raw-sha delta is always True even for a
     logical no-op (finding 6). Instead, diff the ORIGINAL (== pristine staged input)
     against the post-template staged_result via the router's handle-based IR diff:
     existing entity handles are preserved across a save, so only genuinely
@@ -581,67 +550,47 @@ def _append_evidence_ref_text(text: str, new_ref: str) -> tuple[str, bool, str |
 
 def apply_certification(template_id: str, envelope: dict, *,
                         router_home: Path | str = ROUTER_HOME) -> bool:
-    """Flip headless_safe=true (+ append the certification evidence_ref) only for a
-    CERTIFIED envelope.
+    """Flip headless_safe=true only for a CERTIFIED envelope, and append the
+    certification evidence_ref when the template keeps an evidence_refs array.
 
-    The registry document is edited IN PLACE as text so a fragment's hand-authored
+    The registry document is edited IN PLACE as text so its hand-authored
     compact-array formatting is preserved -- a whole-doc re-dump would reflow every
-    array on each --apply (collateral diff; the arrays are compact-single-line for
-    some keys and multi-line for others, which no mechanical serializer reproduces).
-    Falls back to a structure-level re-dump ONLY when the surgical edit is not safely
-    applicable (a multi-template doc, or a template with no evidence_refs array), and
-    says so on stderr -- never a silent reformat."""
+    array on each --apply. Falls back to a re-dump ONLY when the text edit does not
+    apply, and says so on stderr -- never a silent reformat."""
     if envelope.get("verdict") != CERTIFIED:
         return False
 
     router_home = Path(router_home)
-    templates_path = router_home / "config" / "command_templates.json"
-    doc_path, raw, templates, idx, template = _find_template_entry(template_id, templates_path)
+    doc_path = router_home / tls.TEMPLATES / f"{template_id}.json"
+    template = _load_json_doc(doc_path)
 
     evidence_ref = _repo_relative_ref(router_home, envelope["evidence_paths"]["envelope"])
     already_safe = bool(template.get("headless_safe"))
     existing_refs = template.get("evidence_refs")
     has_refs_array = isinstance(existing_refs, list)
-    already_ref = has_refs_array and evidence_ref in existing_refs
+    already_ref = not has_refs_array or evidence_ref in existing_refs
     if already_safe and already_ref:
         return False
 
-    # Surgical, style-preserving path: single-template doc with an existing
-    # evidence_refs array (the certification-fragment shape).
-    if len(templates) == 1 and has_refs_array:
-        with open(doc_path, "r", encoding="utf-8-sig", newline="") as fh:
-            text = fh.read()
-        ok = True
-        if not already_safe:
-            text, ok = _flip_headless_safe_text(text)
-        if ok and not already_ref:
-            text, ok, _reason = _append_evidence_ref_text(text, evidence_ref)
-        if ok:
-            with open(doc_path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-            return True
-        # fall through to the structural re-dump if the surgical edit did not apply
-
-    print(
-        f"[apply_certification] NOTE: structural re-dump of {doc_path} "
-        f"(style-preserving edit not applicable: templates={len(templates)}, "
-        f"has_evidence_refs={has_refs_array}); array formatting may reflow.",
-        file=sys.stderr,
-    )
-    changed = False
+    with open(doc_path, "r", encoding="utf-8-sig", newline="") as fh:
+        text = fh.read()
+    ok = True
     if not already_safe:
-        templates[idx]["headless_safe"] = True
-        changed = True
-    if not has_refs_array:
-        existing_refs = []
-        templates[idx]["evidence_refs"] = existing_refs
-        changed = True
-    if evidence_ref not in existing_refs:
+        text, ok = _flip_headless_safe_text(text)
+    if ok and not already_ref:
+        text, ok, _reason = _append_evidence_ref_text(text, evidence_ref)
+    if ok:
+        with open(doc_path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        return True
+
+    print(f"[apply_certification] NOTE: re-dump of {doc_path}; array formatting may reflow.",
+          file=sys.stderr)
+    template["headless_safe"] = True
+    if not already_ref:
         existing_refs.append(evidence_ref)
-        changed = True
-    if changed:
-        _write_json_style(doc_path, raw)
-    return changed
+    _write_json_style(doc_path, template)
+    return True
 
 
 def _is_safety_envelope(envelope: dict) -> bool:
@@ -812,6 +761,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     ns = _build_arg_parser().parse_args(argv)
+    os.environ.setdefault("AUTOCAD_MCP_RUNS", str((Path(ns.out_dir) / "runs").resolve()))
     if ns.all_uncertified:
         template_ids = uncertified_template_ids()
     else:

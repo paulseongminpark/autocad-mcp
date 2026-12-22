@@ -10,7 +10,7 @@ deterministic: the first N manifest rows in file order (not random, not sorted
 by path) so reruns are comparable.
 
 Hard rules: write_original is NEVER permitted; only patch ops with a live entry
-in patch_engine.NATIVE_WRITE_OP_MAP are accepted; the source DWG byte-sha must
+in patch_ops.NATIVE_WRITE_OP_MAP are accepted; the source DWG byte-sha must
 match the manifest when sha256 is present and must remain unchanged after apply.
 """
 from __future__ import annotations
@@ -30,6 +30,7 @@ os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 import places
 
 import corpus_batch  # noqa: E402
+from patch_ops import NATIVE_WRITE_OP_MAP
 
 ENVELOPE_FILE = "write_probe_envelope.json"
 ENVELOPE_SCHEMA = "ariadne.corpus_write_probe.result.v1"
@@ -39,6 +40,8 @@ PROBE_LAYER_PREFIX = "ARIADNE_WPROBE_"
 EXIT_OK = 0
 EXIT_FAILURE = 1
 EXIT_SAFETY = 2
+
+PATCH_SCHEMA_ID = "ariadne.cad_patch.v1"
 
 SAFETY_ERROR_CLASSES = frozenset({"sha_mismatch", "safety_refusal", "unsupported_op"})
 
@@ -300,7 +303,7 @@ def run_probe_file(
         entry.ordinal,
         source_path,
         apply_out_dir,
-        patch_schema_id=patch_engine.PATCH_SCHEMA_ID,
+        patch_schema_id=PATCH_SCHEMA_ID,
     )
 
     if patch.get("policy", {}).get("write_mode") == "write_original":
@@ -448,8 +451,7 @@ def run_probe(
     force: bool = False,
 ) -> Tuple[List[Dict[str, Any]], int]:
     entries = load_sample_entries(manifest_path, sample)
-    native_map = dict(patch_engine.NATIVE_WRITE_OP_MAP)
-    resolved_op = resolve_patch_op(patch_op, native_map)
+    resolved_op = resolve_patch_op(patch_op, NATIVE_WRITE_OP_MAP)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     envelopes: List[Dict[str, Any]] = []
@@ -502,7 +504,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     import patch_engine  # local import for CLI and test injection symmetry
 
     try:
-        resolve_patch_op(args.op, patch_engine.NATIVE_WRITE_OP_MAP)
+        resolve_patch_op(args.op, NATIVE_WRITE_OP_MAP)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return EXIT_SAFETY

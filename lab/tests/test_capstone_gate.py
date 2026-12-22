@@ -77,6 +77,17 @@ def test_regen_gate_report_non_ok_status_passes_through_unchanged():
     assert gate["dropped_count"] == 1  # all 3 unaccounted for
 
 
+def test_regen_gate_report_tells_drops_from_a_failed_condition():
+    dropped = {"status": "partial", "op_count_applied": 1,
+               "deferred_ops": [{"index": 0, "operation": "delete_entity", "reason": "no handler"}],
+               "conditions": {"postconditions": [{"status": "pass"}]}}
+    assert frc.regen_gate_report(2, dropped)["gate_status"] == "ok_with_drops"
+    assert frc.regen_gate_report(2, dropped)["dropped_count"] == 1
+
+    broken = dict(dropped, conditions={"postconditions": [{"status": "fail"}]})
+    assert frc.regen_gate_report(2, broken)["gate_status"] == "partial"
+
+
 def test_regen_gate_report_none_apply_result_and_zero_ops_is_unknown_not_ok():
     gate = frc.regen_gate_report(0, None)
     assert gate["applied_count"] == 0

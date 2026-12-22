@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """CAD OS Layer W6-DYNBLK INTEGRATION -- live dynamic block reference property
-read/write, driven end-to-end through the router.
+read/write, driven end-to-end through the host.
 
 Intent (WHY):
   * The census gap this wave closes (sdk_census_reaudit_20260706.md #1 P1) is dynamic
@@ -16,24 +16,22 @@ Intent (WHY):
     uses a STAGED COPY of an official Autodesk-shipped sample instead: "Sample/ko-KR/Dynamic
     Blocks/Architectural - Metric.dwg" under the AutoCAD 2027 install, which ships doors/
     windows authored as real dynamic blocks -- exactly the ALM/Sunapse-relevant case. The
-    original sample is READ-ONLY: the router always stages a copy before any write, and this
+    original sample is READ-ONLY: the host writes only to a copy, and this
     test additionally asserts the sample's sha256 is byte-identical before/after.
   * Doubly ENV-GATED: runs ONLY when CADOS_LIVE=1 (explicit opt-in) AND accoreconsole AND the
     Autodesk sample DWG are present. Otherwise SKIPS with an explicit reason -- never a hard
     failure because the box lacks AutoCAD or that locale's sample pack.
-  * No-fake-success: every byte comes from the router (autocad-router.ps1 -> the native
-    ARIADNE_NATIVE_JOB lane -> this family's w6dynblkDispatch). Read counts, the write's
-    before/after value and bbox, and the fresh-process readback are all taken from the
-    router's own on-disk result JSON, never asserted from memory.
+  * No-fake-success: every value comes from the engine through ``cadctl.run_operation``.
 
 Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
 """
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import unittest
+
+import cadctl
 
 from places import ROOT
 _REPO = str(ROOT)
@@ -66,20 +64,6 @@ def _sha256(path):
     return h.hexdigest()
 
 
-def _write_job(run_dir, operation, args):
-    # The router copies -JobPath's content through VERBATIM (it does not inject -Operation
-    # into the file) and the managed .NET CadJobRunner path also requires "operation" IN the
-    # JSON -- so every job file needs it explicitly, matching what the native dispatcher's
-    # own jsonFindString(job, "operation", ...) parse expects too.
-    path = os.path.join(run_dir, "job_args.json")
-    os.makedirs(run_dir, exist_ok=True)
-    payload = {"operation": operation}
-    payload.update(args)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False)
-    return path
-
-
 class TestDynBlockReferencePropertiesLive(unittest.TestCase):
     def setUp(self):
         if not _live_enabled():
@@ -92,8 +76,6 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
                 reasons.append("no Autodesk Dynamic Blocks sample (locale/edition-dependent)")
             self.skipTest("SKIPPED_ENV: live dynamic-block test disabled (%s)"
                           % ", ".join(reasons))
-        import run_job
-        self.run_job = run_job
         self.sha_before = _sha256(_DYNBLOCK_SAMPLE)
         self.size_before = os.path.getsize(_DYNBLOCK_SAMPLE)
         self.run_dir = os.path.join(_REPO, "runs", "test_w6_dynblk_live_%s" % os.getpid())
@@ -105,23 +87,17 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
                          "ORIGINAL Autodesk sample DWG MODIFIED during a live test run")
         self.assertEqual(os.path.getsize(_DYNBLOCK_SAMPLE), self.size_before)
 
+    def _answer(self, dwg, operation, args, write_mode="read"):
+        return cadctl.Cad().run_operation(
+            operation, args, write_mode, dwg, os.path.join(self.run_dir, operation.replace(".", "_")))
+
     def _run(self, operation, args, write_mode="read"):
-        job_path = _write_job(os.path.join(self.run_dir, operation.replace(".", "_")), operation, args)
-        res = self.run_job.run_router_cad_job(
-            _DYNBLOCK_SAMPLE, self.run_dir, operation,
-            write_mode=write_mode, job_path=job_path, timeout=180)
-        self.assertIsNone(res.get("error"), "router invocation error: %r" % res.get("error"))
-        self.assertIsNotNone(res.get("result"), "no result parsed; stdout=%s stderr=%s"
-                             % (res.get("stdout_path"), res.get("stderr_path")))
-        self._last_staged = res.get("staged_used")
-        return res["result"]
+        answer = self._answer(_DYNBLOCK_SAMPLE, operation, args, write_mode)
+        self.assertEqual(answer["status"], "ok", answer.get("reason"))
+        self._last_staged = answer.get("staged_result")
+        return answer["result"]
 
     def test_references_finds_real_dynamic_blocks(self):
-        # run_router_cad_job() unwraps to the op's inner "result" object -- the sibling
-        # "status":"ok"/"error" envelope key lives one level up (native_cad_job_result.json's
-        # {"result":{...},"status":"ok"}), so a successful call here has no "status" key at
-        # all; a real failure would instead be caught by run_router_cad_job's own error/None
-        # checks in _run() plus the field assertions below actually finding real data.
         result = self._run("inspect.dynblock.references", {"dynamic_only": 0})
         self.assertGreater(result.get("block_reference_count", 0), 0)
         self.assertGreater(result.get("dynamic_block_reference_count", 0), 0,
@@ -166,21 +142,15 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
         write_res = self._run("write.dynblock.property",
                               {"handle": handle, "property_name": prop["name"], "value": new_value},
                               write_mode="write_copy")
-        # A successful write has no "status" key at this unwrapped level (see the
-        # test_references_finds_real_dynamic_blocks comment) -- errorstatus==0 plus the field
-        # assertions below are the truthful success check.
         self.assertEqual(write_res["value_before"], prop["value"])
         self.assertEqual(write_res["value_after"], new_value)
         self.assertTrue(write_res["changed"])
         self.assertEqual(write_res["errorstatus"], 0)
 
-        # Fresh process: read back the staged (mutated) DWG the write produced, from a brand
-        # new accoreconsole invocation -- this is the honest "survives reopen" proof. The
-        # staged path comes from the run_job result envelope (staged_used), not the op's own
-        # JSON, and was captured by _run() during the write call above.
-        self.assertIsNotNone(self._last_staged, "no staged DWG path captured from the write run")
-        readback = self._run_against(self._last_staged, "inspect.dynblock.properties",
-                                     {"handle": handle})
+        self.assertIsNotNone(self._last_staged, "the write named no new drawing")
+        read = self._answer(self._last_staged, "inspect.dynblock.properties", {"handle": handle})
+        self.assertEqual(read["status"], "ok", read.get("reason"))
+        readback = read["result"]
         for p in readback["properties"]:
             if p["name"] == prop["name"]:
                 self.assertEqual(p["value"], new_value,
@@ -188,14 +158,6 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
                 break
         else:
             self.fail("property %r missing on readback" % prop["name"])
-
-    def _run_against(self, dwg_path, operation, args):
-        job_path = _write_job(os.path.join(self.run_dir, "readback"), operation, args)
-        res = self.run_job.run_router_cad_job(
-            dwg_path, self.run_dir, operation, write_mode="read",
-            job_path=job_path, timeout=180)
-        self.assertIsNone(res.get("error"))
-        return res["result"]
 
     def test_write_rejects_read_only_property(self):
         refs = self._run("inspect.dynblock.references", {"dynamic_only": 1})
@@ -209,14 +171,9 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
                 break
         self.assertIsNotNone(target, "no read-only property found in the sample")
         handle, prop = target
-        job_path = _write_job(os.path.join(self.run_dir, "readonly"), "write.dynblock.property",
-                              {"handle": handle, "property_name": prop["name"], "value": 1})
-        res = self.run_job.run_router_cad_job(
-            _DYNBLOCK_SAMPLE, self.run_dir, "write.dynblock.property",
-            write_mode="write_copy", job_path=job_path, timeout=180)
-        result = res["result"]
-        self.assertEqual(result.get("status"), "error")
-        self.assertEqual(result.get("error_code"), "PROPERTY_READ_ONLY")
+        answer = self._answer(_DYNBLOCK_SAMPLE, "write.dynblock.property",
+                              {"handle": handle, "property_name": prop["name"], "value": 1}, "write_copy")
+        self.assertEqual((answer["status"], answer["error_code"]), ("error", "PROPERTY_READ_ONLY"))
 
     def test_write_rejects_value_outside_allowed_list(self):
         refs = self._run("inspect.dynblock.references", {"dynamic_only": 1})
@@ -231,14 +188,9 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
         self.assertIsNotNone(target, "no numeric list-restricted writable property found")
         handle, prop = target
         bogus = max(prop["allowed_values"]) + 999999.0
-        job_path = _write_job(os.path.join(self.run_dir, "invalid"), "write.dynblock.property",
-                              {"handle": handle, "property_name": prop["name"], "value": bogus})
-        res = self.run_job.run_router_cad_job(
-            _DYNBLOCK_SAMPLE, self.run_dir, "write.dynblock.property",
-            write_mode="write_copy", job_path=job_path, timeout=180)
-        result = res["result"]
-        self.assertEqual(result.get("status"), "error")
-        self.assertEqual(result.get("error_code"), "VALUE_NOT_ALLOWED")
+        answer = self._answer(_DYNBLOCK_SAMPLE, "write.dynblock.property",
+                              {"handle": handle, "property_name": prop["name"], "value": bogus}, "write_copy")
+        self.assertEqual((answer["status"], answer["error_code"]), ("error", "VALUE_NOT_ALLOWED"))
 
 
 if __name__ == "__main__":

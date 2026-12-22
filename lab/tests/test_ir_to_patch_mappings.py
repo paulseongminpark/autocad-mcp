@@ -26,26 +26,12 @@ Intent (WHY):
   create_polyline3d; a "polyline"-kind entity of any other class defers
   honestly instead of guessing.
 
-  #119 (ticket point 3): config/operations.v2.json's totals/coverage rollup
-  scalars must equal what the operations[] array itself recomputes to --
-  totals.total (521), totals.by_engine_tier (233/222), and
-  coverage.wired_ops (33) were stale generator snapshots left behind as the
-  array grew past them. This file pins the corrected values as a live
-  reconciliation, not a hardcoded snapshot, so a future array edit that
-  reintroduces drift fails here.
-
-Stdlib only; BOM-tolerant (utf-8-sig, the registry's own encoding).
+Stdlib only.
 Discoverable by pytest and ``python -m unittest discover -s tests``.
 """
 from __future__ import annotations
 
-import collections
-import json
-import os
 import unittest
-
-from places import ROOT
-_REPO = str(ROOT)
 
 import ir_to_patch  # noqa: E402
 import patch_ops  # noqa: E402
@@ -191,54 +177,20 @@ class TestBuildPatchFromIrBlockDefDependency(unittest.TestCase):
         self.assertEqual(deferred[0]["kind"], "hatch")
 
 
-class TestOperationsRegistryTotalsReconcileWithRecords(unittest.TestCase):
-    """#119 ticket point 3: totals/coverage rollup scalars must equal what
-    the operations[] array itself recomputes to. declared_coverage catalog_*
-    keys are a deliberately separate, historical axis (the frozen 480-op SDK
-    catalog census, config/operations.v2.json's own additive_to_v1/
-    derived_from provenance) and are exempt -- not covered here."""
+def test_a_rebuild_of_block_definitions_only_does_not_promise_an_entity():
+    source = {"entities": [], "block_definitions": [
+        {"name": "DOOR", "handle": "B1", "origin": [0.0, 0.0, 0.0], "def_entities": []}]}
+    target = {"staged_path": "staged.dwg", "original_path": "input.dwg"}
 
-    @classmethod
-    def setUpClass(cls):
-        path = os.path.join(_REPO, "config", "operations.v2.json")
-        with open(path, encoding="utf-8-sig") as fh:
-            cls.registry = json.load(fh)
-        cls.ops = cls.registry["operations"]
+    only_blocks, _ = ir_to_patch.build_patch_from_ir(source, target, "p")
+    assert only_blocks["operations"]
+    assert only_blocks["postconditions"] == [
+        {"subject": "entity_count", "op": "delta_ge", "value": 0}]
 
-    def test_totals_total_equals_record_count(self):
-        self.assertEqual(self.registry["totals"]["total"], len(self.ops))
-
-    def test_totals_operations_equals_record_count(self):
-        self.assertEqual(self.registry["totals"]["operations"], len(self.ops))
-
-    def test_totals_by_status_matches_recomputation(self):
-        recomputed = dict(collections.Counter(o.get("status") for o in self.ops))
-        self.assertEqual(self.registry["totals"]["by_status"], recomputed)
-
-    def test_totals_by_family_matches_recomputation(self):
-        recomputed = dict(collections.Counter(o.get("family") for o in self.ops))
-        self.assertEqual(self.registry["totals"]["by_family"], recomputed)
-
-    def test_totals_by_engine_tier_matches_recomputation(self):
-        recomputed = dict(collections.Counter(o.get("engine_tier") for o in self.ops))
-        self.assertEqual(self.registry["totals"]["by_engine_tier"], recomputed)
-
-    def test_coverage_operation_records_matches_array_length(self):
-        self.assertEqual(self.registry["coverage"]["operation_records"], len(self.ops))
-
-    def test_coverage_status_breakdown_matches_recomputation(self):
-        recomputed = collections.Counter(o.get("status") for o in self.ops)
-        cov = self.registry["coverage"]
-        for key in ("implemented", "wired", "stub", "catalogued", "blocked", "deprecated", "unknown"):
-            self.assertEqual(cov[key], recomputed.get(key, 0), key)
-
-    def test_coverage_wired_ops_matches_wired_v1_true_count(self):
-        recomputed = sum(1 for o in self.ops if o.get("wired_v1") is True)
-        self.assertEqual(self.registry["coverage"]["wired_ops"], recomputed)
-
-    def test_coverage_wired_native_plus_managed_equals_wired_ops(self):
-        cov = self.registry["coverage"]
-        self.assertEqual(cov["wired_native"] + cov["wired_managed"], cov["wired_ops"])
+    source["entities"] = [{"handle": "7F", "layer": "0", "geometry": {
+        "kind": "line", "start": [0.0, 0.0, 0.0], "end": [1.0, 0.0, 0.0]}}]
+    with_line, _ = ir_to_patch.build_patch_from_ir(source, target, "p")
+    assert with_line["postconditions"][0]["value"] == 1
 
 
 if __name__ == "__main__":

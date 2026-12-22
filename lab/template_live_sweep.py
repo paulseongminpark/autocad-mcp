@@ -2,19 +2,16 @@
 """template_live_sweep.py -- governed-template live-proof driver (Lane W5-TMPL).
 
 WHY this exists:
-  config/command_templates.d/ holds drop-in governed command templates (utf-8-sig
-  JSON fragments). Most are catalogued but not yet live-measured. An orchestrator
+  config/command_templates/ holds the governed command templates, one JSON file
+  each. Most are catalogued but not yet live-measured. An orchestrator
   runs the live sweep on a machine with accoreconsole; this module is the
   offline-safe driver + plan emitter that mirrors cadctl.Cad.run_command_template
   validation exactly (closed registry, hostile-slot refusal, write_original
   impossible) without inventing a parallel schema.
 
 Two modes:
-  --plan (default): enumerate the full governed template surface cadctl can
-      dispatch (base registry + command_templates.d/ drop-ins), validate each
-      template against the same contract cadctl uses, and emit note rows for
-      fragment files that intentionally declare zero templates. Zero AutoCAD
-      interaction.
+  plan (default): enumerate the governed template folder and validate each
+      template against the same contract cadctl uses. Zero AutoCAD interaction.
   --live --dwg <path> --out-dir <dir>: execute each template through
       cadctl.Cad().run_command_template (never shell out to accoreconsole
       directly) against a STAGED COPY of the supplied DWG; per-template envelope
@@ -34,9 +31,7 @@ from pathlib import Path
 
 from places import ROOT
 ROUTER_HOME = ROOT
-CONFIG_DIR = ROUTER_HOME / "config"
-FRAGMENT_DIR = CONFIG_DIR / "command_templates.d"
-TEMPLATES_JSON = CONFIG_DIR / "command_templates.json"
+TEMPLATES = Path("config") / "command_templates"
 
 
 import command_template_engine as cte  # noqa: E402
@@ -65,30 +60,6 @@ def sha256_file(path: Path | str) -> str:
 
 def _safe_name(template_id: str) -> str:
     return template_id.replace(".", "_").replace(":", "_")
-
-
-def _templates_of(raw) -> list:
-    return raw if isinstance(raw, list) else raw.get("templates", [])
-
-
-def enumerate_fragment_files(frag_dir: Path | str = FRAGMENT_DIR) -> list[Path]:
-    """Sorted list of drop-in fragment JSON paths (deterministic sweep order)."""
-    frag_dir = Path(frag_dir)
-    if not frag_dir.is_dir():
-        return []
-    return sorted(frag_dir.glob("*.json"))
-
-
-def _fragment_rel_path(frag_path: Path, router_home: Path) -> str:
-    try:
-        rel = frag_path.resolve().relative_to((router_home / "config").resolve())
-        return rel.as_posix()
-    except ValueError:
-        return frag_path.name
-
-
-def _load_json_doc(path: Path | str):
-    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def derive_required_args(template: dict) -> list[str]:
@@ -142,9 +113,9 @@ def derive_sample_args(template: dict) -> tuple[dict | None, str | None]:
         elif stype == "point2":
             sample[slot_name] = "0,0"
         elif stype == "staged_path":
-            # Engine-supplied: run_template auto-fills staged_path slots with its
-            # own freshly-staged copy path (cert wave 2 wiring); nothing to derive
-            # here and its absence from the sample must NOT block the template.
+            # Host-supplied: the host fills staged_path slots with its own copy;
+            # nothing to derive here and its absence from the sample must NOT
+            # block the template.
             continue
         else:
             notes.append(f"{slot_name}: no default/example derivable in registry")
@@ -153,6 +124,11 @@ def derive_sample_args(template: dict) -> tuple[dict | None, str | None]:
     if not sample and notes:
         return None, note
     return sample, note
+
+
+def _host_supplied(template: dict) -> dict:
+    return {name: str(cte.STAGING_DIR / "input.dwg")
+            for name, slot in (template.get("slots") or {}).items() if slot.get("type") == "staged_path"}
 
 
 def commands_or_action_summary(template: dict) -> str:
@@ -198,7 +174,7 @@ def expected_assertions(template: dict) -> list[dict]:
 
 
 def _validate_write_mode(template: dict) -> str | None:
-    """Mirror command_template_engine._ingest_templates write_mode guard."""
+    """Mirror command_template_engine.load_templates write_mode guard."""
     tid = template.get("template_id", "<unknown>")
     allowed = (template.get("write_mode") or {}).get("allowed") or []
     bad = [m for m in allowed if m not in _ALLOWED_WRITE_MODES]
@@ -259,172 +235,60 @@ def validate_template_contract(
         return "refused", seq_err
 
     if require_merged and tid not in merged_registry:
-        return "refused", f"template {tid!r} is not in command_templates.json merged registry"
+        return "refused", f"template {tid!r} is not in the loaded registry"
 
     merged = merged_registry.get(tid, template)
 
-    sample_args, _note = derive_sample_args(merged)
-    if sample_args is not None:
+    sample_args, note = derive_sample_args(merged)
+    if note is None:
         try:
-            cte.render_script(merged, sample_args)
+            cte.render_script(merged, {**sample_args, **_host_supplied(merged)})
         except cte.TemplateError as exc:
             return "refused", f"{exc.code}: {exc.message}"
 
     return "ok", None
 
 
-def load_merged_registry(templates_json: Path | str) -> dict[str, dict]:
-    """Load the full governed registry (base + .d/ fragments)."""
-    return cte.load_templates(templates_json)
-
-
-def _build_note_row(
-    source_path: Path,
-    router_home: Path,
-    *,
-    provenance: str,
-    validation_status: str,
-    validation_reason: str,
-) -> dict:
-    return {
-        "schema": PLAN_SCHEMA,
-        "template_id": None,
-        "file": _fragment_rel_path(source_path, router_home),
-        "provenance": provenance,
-        "validation_status": validation_status,
-        "validation_reason": validation_reason,
-        "commands_or_action_summary": None,
-        "required_args": [],
-        "sample_args": None,
-        "sample_args_note": None,
-        "expected_assertions": [],
-    }
-
-
-def build_plan_row(
-    template: dict,
-    source_path: Path,
-    router_home: Path,
-    merged_registry: dict[str, dict],
-    *,
-    provenance: str = "fragment_declared",
-    validation_status: str | None = None,
-    validation_reason: str | None = None,
-) -> dict:
+def build_plan_row(template: dict, source_path: Path, registry: dict[str, dict]) -> dict:
     """One JSONL plan row for a single governed template."""
-    tid = template["template_id"]
-    merged = merged_registry.get(tid, template)
-    if validation_status is None:
-        validation_status, validation_reason = validate_template_contract(
-            template, merged_registry,
-        )
-    sample_args, sample_args_note = derive_sample_args(merged)
+    validation_status, validation_reason = validate_template_contract(
+        template, registry, require_merged=bool(registry))
+    sample_args, sample_args_note = derive_sample_args(template)
     return {
         "schema": PLAN_SCHEMA,
-        "template_id": tid,
-        "file": _fragment_rel_path(source_path, router_home),
-        "provenance": provenance,
+        "template_id": template.get("template_id"),
+        "file": f"{source_path.parent.name}/{source_path.name}",
         "validation_status": validation_status,
         "validation_reason": validation_reason,
-        "commands_or_action_summary": commands_or_action_summary(merged),
-        "required_args": derive_required_args(merged),
+        "commands_or_action_summary": commands_or_action_summary(template),
+        "required_args": derive_required_args(template),
         "sample_args": sample_args,
         "sample_args_note": sample_args_note,
-        "expected_assertions": expected_assertions(merged),
+        "expected_assertions": expected_assertions(template),
     }
 
 
-def run_plan(
-    *,
-    router_home: Path | str = ROUTER_HOME,
-    frag_dir: Path | str | None = None,
-    templates_json: Path | str | None = None,
-) -> list[dict]:
-    """Enumerate the full governed template surface and emit plan rows."""
-    router_home = Path(router_home)
-    frag_dir = Path(frag_dir) if frag_dir else router_home / "config" / "command_templates.d"
-    templates_json = Path(templates_json) if templates_json else router_home / "config" / "command_templates.json"
-
-    merged_registry: dict[str, dict] = {}
+def run_plan(*, router_home: Path | str = ROUTER_HOME) -> list[dict]:
+    """Enumerate the governed template folder and emit plan rows."""
+    folder = Path(router_home) / TEMPLATES
     registry_error: str | None = None
     try:
-        merged_registry = load_merged_registry(templates_json)
-    except cte.TemplateError as exc:
-        registry_error = f"{exc.code}: {exc.message}"
+        registry = cte.load_templates(folder)
+    except (cte.TemplateError, KeyError, ValueError) as exc:
+        registry, registry_error = {}, f"{type(exc).__name__}: {exc}"
 
     rows: list[dict] = []
-    fragment_declared_ids: set[str] = set()
-    for frag_path in enumerate_fragment_files(frag_dir):
+    for path in sorted(folder.glob("*.json")):
         try:
-            raw = _load_json_doc(frag_path)
-        except (OSError, json.JSONDecodeError) as exc:
-            rows.append(_build_note_row(
-                frag_path,
-                router_home,
-                provenance="fragment_parse_error",
-                validation_status="refused",
-                validation_reason=f"fragment parse error: {type(exc).__name__}: {exc}",
-            ))
-            continue
-
-        templates = _templates_of(raw)
-        if not templates:
-            notice = raw.get("notice") if isinstance(raw, dict) else None
-            rows.append(_build_note_row(
-                frag_path,
-                router_home,
-                provenance="fragment_duplicate_guard",
-                validation_status="skipped_with_reason",
-                validation_reason=(
-                    str(notice)
-                    if notice
-                    else "fragment declares zero templates; likely a duplicate-guard stub"
-                ),
-            ))
-            continue
-
-        for template in templates:
-            if not template.get("template_id"):
-                rows.append(_build_note_row(
-                    frag_path,
-                    router_home,
-                    provenance="fragment_invalid_entry",
-                    validation_status="refused",
-                    validation_reason="template entry missing template_id",
-                ))
-                continue
-            tid = template["template_id"]
-            fragment_declared_ids.add(tid)
-            validation_status, validation_reason = validate_template_contract(
-                template,
-                merged_registry,
-                require_merged=registry_error is None,
-            )
-            if validation_status == "ok" and registry_error:
-                validation_status = "refused"
-                validation_reason = f"registry load refused: {registry_error}"
-            rows.append(build_plan_row(
-                template,
-                frag_path,
-                router_home,
-                merged_registry,
-                provenance="fragment_declared",
-                validation_status=validation_status,
-                validation_reason=validation_reason,
-            ))
-
-    if registry_error is None:
-        for template in _templates_of(_load_json_doc(templates_json)):
-            tid = template.get("template_id")
-            if not tid or tid in fragment_declared_ids or tid not in merged_registry:
-                continue
-            rows.append(build_plan_row(
-                template,
-                templates_json,
-                router_home,
-                merged_registry,
-                provenance="base_registry",
-            ))
+            template = json.loads(path.read_text(encoding="utf-8-sig"))
+        except ValueError as exc:
+            template, broken = {}, f"parse error: {exc}"
+        else:
+            broken = f"registry load refused: {registry_error}" if registry_error else None
+        row = build_plan_row(template, path, registry)
+        if broken and (row["validation_status"] == "ok" or not template):
+            row["validation_status"], row["validation_reason"] = "refused", broken
+        rows.append(row)
     return rows
 
 
@@ -474,75 +338,19 @@ def summarize_exit_codes(envelopes: list[dict]) -> int:
     return 0
 
 
-def _collect_live_templates(
-    frag_dir: Path,
-    router_home: Path,
-    templates_json: Path,
-    merged_registry: dict[str, dict],
-) -> list[tuple[str, dict | None, str | None]]:
+def _collect_live_templates(registry: dict[str, dict]) -> list[tuple[str, dict | None, str | None]]:
     """(template_id, sample_args, sample_args_note) in deterministic order."""
-    items: list[tuple[str, dict | None, str | None]] = []
-    seen: set[str] = set()
-    for frag_path in enumerate_fragment_files(frag_dir):
-        try:
-            raw = _load_json_doc(frag_path)
-        except (OSError, json.JSONDecodeError):
-            continue
-        for template in _templates_of(raw):
-            tid = template.get("template_id")
-            if not tid or tid in seen or tid not in merged_registry:
-                continue
-            merged = merged_registry[tid]
-            validation_status, _reason = validate_template_contract(
-                template, merged_registry,
-            )
-            if validation_status != "ok":
-                continue
-            sample_args, note = derive_sample_args(merged)
-            items.append((tid, sample_args, note))
-            seen.add(tid)
-    for template in _templates_of(_load_json_doc(templates_json)):
-        tid = template.get("template_id")
-        if not tid or tid in seen or tid not in merged_registry:
-            continue
-        merged = merged_registry[tid]
-        validation_status, _reason = validate_template_contract(
-            template, merged_registry,
-        )
-        if validation_status != "ok":
-            continue
-        sample_args, note = derive_sample_args(merged)
-        items.append((tid, sample_args, note))
-        seen.add(tid)
-    return items
+    return [(tid, *derive_sample_args(template)) for tid, template in sorted(registry.items())
+            if validate_template_contract(template, registry)[0] == "ok"]
 
 
-def build_plan_summary(
-    rows: list[dict],
-    *,
-    templates_json: Path | str = TEMPLATES_JSON,
-) -> dict:
-    total_governed = None
-    try:
-        total_governed = len(load_merged_registry(templates_json))
-    except Exception:  # pragma: no cover - keep summary honest, never crash main()
-        total_governed = None
-
-    refused = sum(1 for r in rows if r.get("validation_status") == "refused")
-    ok = sum(1 for r in rows if r.get("validation_status") == "ok")
-    planned = sum(1 for r in rows if r.get("template_id") is not None)
-    skipped_with_reason = sum(
-        1 for r in rows if r.get("validation_status") == "skipped_with_reason"
-    )
+def build_plan_summary(rows: list[dict]) -> dict:
     return {
         "schema": SUMMARY_SCHEMA,
         "mode": "plan",
-        "total_rows": len(rows),
-        "total_governed": total_governed,
-        "planned": planned,
-        "skipped_with_reason": skipped_with_reason,
-        "refused": refused,
-        "ok": ok,
+        "planned": len(rows),
+        "refused": sum(1 for r in rows if r["validation_status"] == "refused"),
+        "ok": sum(1 for r in rows if r["validation_status"] == "ok"),
     }
 
 
@@ -551,8 +359,6 @@ def run_live(
     out_dir: Path | str,
     *,
     router_home: Path | str = ROUTER_HOME,
-    frag_dir: Path | str | None = None,
-    templates_json: Path | str | None = None,
     cad_factory=None,
 ) -> tuple[list[dict], int]:
     """Execute templates via cadctl; resumable per-template envelopes on disk."""
@@ -560,14 +366,12 @@ def run_live(
     dwg_path = Path(dwg_path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    frag_dir = Path(frag_dir) if frag_dir else router_home / "config" / "command_templates.d"
-    templates_json = Path(templates_json) if templates_json else router_home / "config" / "command_templates.json"
 
     if not dwg_path.is_file():
         raise SweepError(f"--live requires an existing DWG: {dwg_path}")
 
     try:
-        merged_registry = load_merged_registry(templates_json)
+        registry = cte.load_templates(router_home / TEMPLATES)
     except cte.TemplateError as exc:
         raise SweepError(f"registry load refused: {exc.code}: {exc.message}") from exc
 
@@ -575,9 +379,7 @@ def run_live(
     original_sha = sha256_file(dwg_path)
     envelopes: list[dict] = []
 
-    for template_id, sample_args, sample_args_note in _collect_live_templates(
-        frag_dir, router_home, templates_json, merged_registry,
-    ):
+    for template_id, sample_args, sample_args_note in _collect_live_templates(registry):
         env_path = envelope_path(out_dir, template_id)
         if env_path.is_file():
             existing = json.loads(env_path.read_text(encoding="utf-8-sig"))
@@ -640,7 +442,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--out-dir", default=None, help="per-template envelope directory (--live)")
     ap.add_argument("--out", default=None, help="plan JSONL output path (default: stdout)")
     ap.add_argument("--router-home", default=str(ROUTER_HOME),
-                    help="autocad-sdk-router root (config/command_templates.json)")
+                    help="repository root (config/command_templates/)")
     return ap
 
 
@@ -682,10 +484,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         emit_jsonl(rows, sys.stdout)
 
-    summary = build_plan_summary(
-        rows,
-        templates_json=router_home / "config" / "command_templates.json",
-    )
+    summary = build_plan_summary(rows)
     print(json.dumps(summary, ensure_ascii=False, indent=2), file=sys.stderr)
     return 2 if summary["refused"] else 0
 

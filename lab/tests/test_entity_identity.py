@@ -38,6 +38,12 @@ class TestEntityIdentityKey(unittest.TestCase):
         )
 
 
+    def test_both_spellings_of_xdata_items_are_read(self):
+        for key in ("rows", "items"):
+            entity = {"handle": "7F", "xdata": [{"app": "TAGS", key: [{"code": 1000, "value": "wall"}]}]}
+            self.assertIn("xval:wall", entity_identity.entity_identity_key(entity))
+
+
 class TestVerifyIdentityStability(unittest.TestCase):
     def test_buckets_stable_drifted_added_removed(self):
         before = [

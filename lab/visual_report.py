@@ -91,7 +91,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from places import ROOT
 _ROUTER_HOME = str(ROOT)
 _STATUS_JSON = os.path.join(_ROUTER_HOME, "runs", "router_status_latest.json")
-_OPERATIONS_V2 = os.path.join(_ROUTER_HOME, "config", "operations.v2.json")
+_OPERATIONS = os.path.join(_ROUTER_HOME, "config", "operations.json")
 _CAPABILITIES = os.path.join(_ROUTER_HOME, "config", "autocad_router_capabilities.json")
 _RUNS_DIR = os.path.join(_ROUTER_HOME, "runs")
 _JSON_ENCODING = "utf-8-sig"
@@ -637,7 +637,7 @@ def available_render_routes() -> Dict[str, Any]:
     }
 
     render_layout_status = None
-    reg = _load_json(_OPERATIONS_V2)
+    reg = _load_json(_OPERATIONS)
     if isinstance(reg, dict):
         for o in reg.get("operations", []):
             if isinstance(o, dict) and o.get("id") == "render.layout":
