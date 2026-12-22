@@ -4,12 +4,13 @@
     <AssemblyName>autocad-mcp</AssemblyName>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishAot>true</PublishAot>
-    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
     <InvariantGlobalization>true</InvariantGlobalization>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AutocadMcp.Ir\AutocadMcp.Ir.csproj" />
     <PackageReference Include="ModelContextProtocol.Core" />
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="10.0.16" />
+    <KnownILLinkPack Update="Microsoft.NET.ILLink.Tasks" ILLinkPackVersion="10.0.16" />
   </ItemGroup>
 </Project>

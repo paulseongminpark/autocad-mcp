@@ -50,6 +50,7 @@ public static class Operating
         if (operation is null) return Report("not_found", $"operation '{id}' is not in the operation registry");
         if (operation.Status != "implemented") return Report("blocked", $"operation '{id}' is {operation.Status}: {operation.Reason}");
         if (operation.Tool is { } tool) return Report("blocked", $"'{id}' is the tool {tool}; call that");
+        if (operation.Script is { } script) return Report("blocked", $"'{id}' is the script {script}; run that with python");
         if (given?.ContainsKey("operation") == true) return Report("blocked", "INVALID_ARGUMENT: args must not contain 'operation'; op_id names the operation");
         if (mode is "write_original" or "original") return Report("blocked", "write_original is never permitted here; the original drawing is only read");
         if (!operation.Modes.Contains(mode)) return Report("blocked", $"write_mode '{mode}' is not one of {string.Join(", ", operation.Modes)} for '{id}'");

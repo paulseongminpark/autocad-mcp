@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
 using AutocadMcp.Ir;
@@ -22,7 +21,7 @@ public sealed class MembershipTests : IDisposable
     string Out => Path.Combine(root, "out");
     string At(string name) => Path.Combine(Out, name);
     JsonObject Receipt => Json.ReadObject(At("display_membership_receipt.json"));
-    static string Data(string name, [CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "data", "membership", name);
+    static string Data(string name) => Repository.Data("membership", name);
 
     sealed class Scripted(List<Order> orders, Func<Order, Answer> play) : IEngine
     {

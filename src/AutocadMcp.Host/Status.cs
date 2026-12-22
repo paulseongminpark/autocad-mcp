@@ -38,7 +38,7 @@ public static class Status
     static JsonObject Flat(JsonObject report, Home home)
     {
         var (autocad, engine) = Installed(home);
-        var coverage = Registry.Coverage(home.Operations);
+        var coverage = Registry.Coverage(home);
         report["commit"] = Checkout.Revision(home.Root);
         report["registry"] = new JsonObject
         {
@@ -68,7 +68,7 @@ public static class Status
     static JsonObject Projected(JsonObject report, Home home, string? expected)
     {
         var (autocad, engine) = Installed(home);
-        var coverage = Registry.Coverage(home.Operations);
+        var coverage = Registry.Coverage(home);
         string[] listed = [.. AutocadMcp.Host.Tools.All.Where(t => t.Listed).Select(t => t.Name).Order(StringComparer.Ordinal)];
         report["status"] = "PASS";
         report["status_scope"] = "projection_assembly_only";

@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
@@ -157,5 +156,5 @@ static class PatchTexts
     public static JsonObject Make(string operations, string after = Grows, string before = "[]", string policy = """{"staged_copy":true,"write_mode":"write_copy"}""") => Json.ParseObject(
         $$"""{"schema":"ariadne.cad_patch.v1","patch_id":"case","target_dwg":{"staged_path":"staged.dwg"},"operations":[{{operations}}],"preconditions":{{before}},"postconditions":{{after}},"policy":{{policy}}}""");
 
-    public static JsonObject Recorded(string name, [CallerFilePath] string here = "") => Json.ReadObject(Path.Combine(Path.GetDirectoryName(here)!, "data", "patch", $"{name}.json"));
+    public static JsonObject Recorded(string name) => Json.ReadObject(Repository.Data("patch", $"{name}.json"));
 }

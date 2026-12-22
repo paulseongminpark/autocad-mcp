@@ -73,6 +73,14 @@ public sealed class RegistrySyncTests : IDisposable
     }
 
     [Fact]
+    public async Task An_operation_done_by_a_script_is_not_missing()
+    {
+        box.Registry("""{"id":"run.batch","family":"run","status":"implemented","summary":"Many drawings.","write_mode":"read","script":"lab/batch.py"}""");
+        Assert.Equal("ok", (string?)(await Sync(false))["status"]);
+        Assert.Equal("lab/batch.py", Operations.Load(Path.Combine(box.Root, "config", "operations.json")).Find("run.batch")!.Script);
+    }
+
+    [Fact]
     public async Task An_operation_the_engine_lost_is_an_error()
     {
         var answer = await Sync(false, Made("inspect.layers"));

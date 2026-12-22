@@ -23,7 +23,7 @@ public static class RegistrySync
             .Select(id => declared.TryGetValue(id, out var made) ? Row(made, known.GetValueOrDefault(id), known.Values) : known[id]).ToArray();
         var added = declared.Keys.Except(known.Keys).ToArray();
         var changed = rows.Where(r => known.TryGetValue(Id(r), out var old) && !JsonNode.DeepEquals(r, old)).Select(Id).ToArray();
-        var missing = known.Values.Where(o => (string?)o["status"] == "implemented" && o["tool"] is null && !declared.ContainsKey(Id(o))).Select(Id).ToArray();
+        var missing = known.Values.Where(o => (string?)o["status"] == "implemented" && o["tool"] is null && o["script"] is null && !declared.ContainsKey(Id(o))).Select(Id).ToArray();
         var differs = added.Length + changed.Length > 0;
         var check = call.Flag("check");
         if (differs && !check)

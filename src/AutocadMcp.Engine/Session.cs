@@ -116,6 +116,7 @@ public static class Session
             var ran = clock.Elapsed.TotalMilliseconds;
             if (failure is null && order.SaveAs is not null)
             {
+                if (side is not null) Followers.EvaluateFields(side);
                 w.WritePropertyName("saved");
                 JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs), Wire.Options);
             }
@@ -160,9 +161,13 @@ public static class Session
             var op = Op.Find(step.Operation);
             var host = Host(db);
             op.Admit(host);
-            using var tr = db.TransactionManager.StartTransaction();
-            result = Result(w, op.Run(new Job(db, tr, host), trail.Fill(step.Args)));
-            tr.Commit();
+            using var followers = op.Declared.Writes && host == "side_database" ? new Followers(db) : null;
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                result = Result(w, op.Run(new Job(db, tr, host), trail.Fill(step.Args)));
+                tr.Commit();
+            }
+            followers?.Update();
             w.WriteString("status", "ok");
             return null;
         }

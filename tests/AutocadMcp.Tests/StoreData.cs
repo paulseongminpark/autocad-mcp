@@ -7,15 +7,7 @@ static class StoreData
 {
     public static readonly Services Services = new(Home.Find(), new NoEngine());
 
-    public static string PathOf(string name)
-    {
-        for (var at = new DirectoryInfo(AppContext.BaseDirectory); at is not null; at = at.Parent)
-        {
-            var found = Path.Combine(at.FullName, "tests", "AutocadMcp.Tests", "data", "store", name);
-            if (File.Exists(found) || Directory.Exists(found)) return found;
-        }
-        throw new FileNotFoundException($"no test data {name}");
-    }
+    public static string PathOf(string name) => Repository.Data("store", name);
 
     public static JsonObject Read(string name) => (JsonObject)JsonNode.Parse(File.ReadAllText(PathOf(name)))!;
 
