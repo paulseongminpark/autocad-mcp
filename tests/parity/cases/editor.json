@@ -2,12 +2,49 @@
  {
   "name": "empty",
   "op": "doc.current",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "op": "doc.current",
+  "args": {},
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "doc.lock",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
+ },
+ {
+  "name": "execute",
+  "op": "doc.lock",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -15,9 +52,93 @@
   "args": {}
  },
  {
+  "name": "template",
+  "op": "doc.new",
+  "args": {
+   "template_path": "acadiso.dwt"
+  }
+ },
+ {
+  "name": "execute",
+  "op": "doc.new",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_default",
+  "op": "doc.new",
+  "args": {
+   "execute": true
+  },
+  "host": "full"
+ },
+ {
+  "name": "full_template",
+  "op": "doc.new",
+  "args": {
+   "execute": true,
+   "template_path": "acadiso.dwt"
+  },
+  "host": "full"
+ },
+ {
   "name": "empty",
   "op": "doc.syncopen",
   "args": {}
+ },
+ {
+  "name": "path",
+  "op": "doc.syncopen",
+  "args": {
+   "dwg_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "execute",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true,
+   "dwg_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "full_open",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true,
+   "dwg_path": "$FIXTURES/blank_seed.dwg"
+  },
+  "host": "full"
+ },
+ {
+  "name": "full_no_path",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 열 파일이 없는데도 ok로 답한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing_file",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true,
+   "dwg_path": "$OUT/none.dwg"
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 열지 못하고도 ok로 답한다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -27,42 +148,563 @@
  {
   "name": "empty",
   "op": "input.get.angle",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.angle",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.angle",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.angle",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "45"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.corner",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.corner",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.corner",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.corner",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "9,8"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.dist",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
  },
  {
-  "name": "empty",
-  "op": "input.get.int",
-  "args": {}
+  "name": "prompt",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
  },
  {
-  "name": "empty",
-  "op": "input.get.keyword",
-  "args": {}
+  "name": "execute",
+  "op": "input.get.dist",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.dist",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.dist",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "12.5"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.point",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.point",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.point",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.point",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.point",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "input.get.int",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.int",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.int",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.int",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.int",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "7"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.real",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.real",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.real",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.real",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.real",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "2.75"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.string",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.string",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.string",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.string",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.string",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "hello world"
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "input.get.keyword",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.keyword",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.keyword",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.keyword",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.keyword",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "No"
+  ]
+ },
+ {
+  "name": "keywords",
+  "op": "input.get.keyword",
+  "args": {
+   "keywords": "Left Right",
+   "prompt": "p"
+  }
+ },
+ {
+  "name": "full_keywords",
+  "op": "input.get.keyword",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "keywords": "Left Right"
+  },
+  "host": "full",
+  "answers": [
+   "Right"
+  ]
  },
  {
   "name": "empty",
@@ -70,24 +712,117 @@
   "args": {}
  },
  {
-  "name": "empty",
-  "op": "interact.inputcontext.react",
-  "args": {}
+  "name": "all",
+  "op": "input.initget.constrain",
+  "args": {
+   "bits": 7,
+   "keywords": "Left Right"
+  }
  },
  {
-  "name": "empty",
-  "op": "interact.inputpoint.filter",
-  "args": {}
+  "name": "execute",
+  "op": "input.initget.constrain",
+  "args": {
+   "bits": 1,
+   "keywords": "Left Right",
+   "execute": true
+  }
  },
  {
-  "name": "empty",
-  "op": "interact.inputpoint.monitor",
-  "args": {}
+  "name": "execute_defaults",
+  "op": "input.initget.constrain",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_then_point",
+  "steps": [
+   {
+    "op": "input.initget.constrain",
+    "args": {
+     "bits": 1,
+     "keywords": "Left Right",
+     "execute": true
+    }
+   },
+   {
+    "op": "input.get.point",
+    "args": {
+     "execute": true,
+     "prompt": "\nq: "
+    }
+   }
+  ],
+  "host": "full",
+  "answers": [
+   "Right"
+  ]
  },
  {
   "name": "empty",
   "op": "interact.jig.acquire",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "point",
+  "op": "interact.jig.acquire",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "interact.jig.acquire",
+  "args": {
+   "prompt": "p",
+   "base": [
+    4,
+    5
+   ]
+  }
+ },
+ {
+  "name": "execute",
+  "op": "interact.jig.acquire",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "interact.jig.acquire",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "interact.jig.acquire",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ]
  },
  {
   "name": "empty",
@@ -95,49 +830,319 @@
   "args": {}
  },
  {
+  "name": "point",
+  "op": "interact.jig.run",
+  "args": {
+   "point": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "interact.jig.run",
+  "args": {
+   "base": {
+    "x": 4,
+    "y": 5
+   }
+  }
+ },
+ {
+  "name": "execute",
+  "op": "interact.jig.run",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "interact.jig.run",
+  "args": {
+   "execute": true,
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ]
+ },
+ {
   "name": "empty",
-  "op": "prompt.alert",
+  "op": "interact.inputcontext.react",
   "args": {}
+ },
+ {
+  "name": "execute",
+  "op": "interact.inputcontext.react",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 붙였다가 곧바로 떼기만 하고 execute를 버려 사건을 하나도 받지 못한다. C#은 점을 하나 묻는 동안 붙여 두므로 완전한 AutoCAD가 필요하다"
+   }
+  ]
+ },
+ {
+  "name": "full_execute",
+  "op": "interact.inputcontext.react",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(monitor_events|filter_events|context_begins|context_ends)",
+    "why": "C++는 묻지 않아 언제나 0이다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "interact.inputpoint.filter",
+  "args": {}
+ },
+ {
+  "name": "execute",
+  "op": "interact.inputpoint.filter",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 붙였다가 곧바로 떼기만 하고 execute를 버려 사건을 하나도 받지 못한다. C#은 점을 하나 묻는 동안 붙여 두므로 완전한 AutoCAD가 필요하다"
+   }
+  ]
+ },
+ {
+  "name": "full_execute",
+  "op": "interact.inputpoint.filter",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(monitor_events|filter_events|context_begins|context_ends)",
+    "why": "C++는 묻지 않아 언제나 0이다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "interact.inputpoint.monitor",
+  "args": {}
+ },
+ {
+  "name": "execute",
+  "op": "interact.inputpoint.monitor",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 붙였다가 곧바로 떼기만 하고 execute를 버려 사건을 하나도 받지 못한다. C#은 점을 하나 묻는 동안 붙여 두므로 완전한 AutoCAD가 필요하다"
+   }
+  ]
+ },
+ {
+  "name": "full_execute",
+  "op": "interact.inputpoint.monitor",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(monitor_events|filter_events|context_begins|context_ends)",
+    "why": "C++는 묻지 않아 언제나 0이다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "prompt.print",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.text",
+    "why": "기본 글에서 옛 작업 번호 M08N을 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "text",
+  "op": "prompt.print",
+  "args": {
+   "text": "A&B '외벽' 6\" {0} %s"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "prompt.alert",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.text",
+    "why": "기본 글에서 옛 작업 번호 M08N을 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "text",
+  "op": "prompt.alert",
+  "args": {
+   "text": "외벽 확인"
+  }
+ },
+ {
+  "name": "execute",
+  "op": "prompt.alert",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_execute",
+  "op": "prompt.alert",
+  "args": {
+   "execute": true,
+   "text": "close me"
+  },
+  "host": "full"
  },
  {
   "name": "empty",
   "op": "select.entity.pick",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "select.entity.pick",
+  "args": {
+   "prompt": "\nPick: "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "select.entity.pick",
+  "args": {
+   "execute": true
+  }
  },
  {
   "name": "empty",
   "op": "select.nentity.pick",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
  },
  {
-  "name": "empty",
-  "op": "select.pickfirst.get",
-  "args": {}
+  "name": "prompt",
+  "op": "select.nentity.pick",
+  "args": {
+   "prompt": "\nPick: "
+  }
  },
  {
-  "name": "empty",
-  "op": "select.pickfirst.set",
-  "args": {}
+  "name": "execute",
+  "op": "select.nentity.pick",
+  "args": {
+   "execute": true
+  }
  },
  {
-  "name": "empty",
-  "op": "select.ss.addremove",
-  "args": {}
+  "name": "full_answer",
+  "steps": [
+   {
+    "op": "write.entity.line",
+    "args": {
+     "start": [
+      0,
+      0,
+      0
+     ],
+     "end": [
+      10,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "op": "select.entity.pick",
+    "args": {
+     "execute": true,
+     "prompt": "\nq: "
+    }
+   }
+  ],
+  "host": "full",
+  "answers": [
+   "5,0"
+  ],
+  "dwg": "blank"
  },
  {
-  "name": "empty",
-  "op": "select.ss.count",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "select.ss.free",
-  "args": {}
+  "name": "full_answer",
+  "steps": [
+   {
+    "op": "write.entity.line",
+    "args": {
+     "start": [
+      0,
+      0,
+      0
+     ],
+     "end": [
+      10,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "op": "select.nentity.pick",
+    "args": {
+     "execute": true,
+     "prompt": "\nq: "
+    }
+   }
+  ],
+  "host": "full",
+  "answers": [
+   "5,0"
+  ],
+  "dwg": "blank"
  },
  {
   "name": "empty",
@@ -145,29 +1150,522 @@
   "args": {}
  },
  {
+  "name": "line",
+  "op": "select.ssget.interactive",
+  "args": {
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "dxf_name",
+  "op": "select.ssget.interactive",
+  "args": {
+   "dxf_name": "LWPOLYLINE,CIRCLE"
+  }
+ },
+ {
+  "name": "none",
+  "op": "select.ssget.interactive",
+  "args": {
+   "entity_type": "NOSUCH"
+  }
+ },
+ {
+  "name": "x",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "X",
+   "entity_type": "INSERT"
+  }
+ },
+ {
+  "name": "x_contract",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_X",
+   "execute": false,
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "window_contract",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_W"
+  }
+ },
+ {
+  "name": "window_execute",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_W",
+   "execute": true
+  }
+ },
+ {
+  "name": "blank",
+  "op": "select.ssget.interactive",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "wrong_mode",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": 3
+  }
+ },
+ {
+  "name": "full_window",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_C",
+   "execute": true,
+   "points": [
+    [
+     -1000000,
+     -1000000
+    ],
+    [
+     1000000,
+     1000000
+    ]
+   ],
+   "entity_type": "LINE"
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0\\.result\\.(status_code|status_name|selection_set.*|emitted_handles)",
+    "why": "C++는 창의 두 점을 받지 않아 이 방식으로는 언제나 실패한다"
+   }
+  ]
+ },
+ {
+  "name": "full_last",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_L",
+   "execute": true
+  },
+  "host": "full"
+ },
+ {
   "name": "empty",
   "op": "select.ssget.preview",
   "args": {}
  },
  {
+  "name": "line",
+  "op": "select.ssget.preview",
+  "args": {
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "dxf_name",
+  "op": "select.ssget.preview",
+  "args": {
+   "dxf_name": "LWPOLYLINE,CIRCLE"
+  }
+ },
+ {
+  "name": "none",
+  "op": "select.ssget.preview",
+  "args": {
+   "entity_type": "NOSUCH"
+  }
+ },
+ {
+  "name": "x",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "X",
+   "entity_type": "INSERT"
+  }
+ },
+ {
+  "name": "x_contract",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_X",
+   "execute": false,
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "window_contract",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_W"
+  }
+ },
+ {
+  "name": "window_execute",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_W",
+   "execute": true
+  }
+ },
+ {
+  "name": "blank",
+  "op": "select.ssget.preview",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "wrong_mode",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": 3
+  }
+ },
+ {
+  "name": "full_window",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_C",
+   "execute": true,
+   "points": [
+    [
+     -1000000,
+     -1000000
+    ],
+    [
+     1000000,
+     1000000
+    ]
+   ],
+   "entity_type": "LINE"
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0\\.result\\.(status_code|status_name|selection_set.*|emitted_handles)",
+    "why": "C++는 창의 두 점을 받지 않아 이 방식으로는 언제나 실패한다"
+   }
+  ]
+ },
+ {
+  "name": "full_last",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_L",
+   "execute": true
+  },
+  "host": "full"
+ },
+ {
+  "name": "empty",
+  "op": "select.pickfirst.get",
+  "args": {}
+ },
+ {
+  "name": "full_set_then_get",
+  "steps": [
+   {
+    "op": "select.pickfirst.set",
+    "args": {}
+   },
+   {
+    "op": "select.pickfirst.get",
+    "args": {}
+   }
+  ],
+  "host": "full"
+ },
+ {
+  "name": "empty",
+  "op": "select.pickfirst.set",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.pickfirst.set",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.pickfirst.set",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.pickfirst.set",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.addremove",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.ss.addremove",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.ss.addremove",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.ss.addremove",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.count",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.ss.count",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.ss.count",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.ss.count",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.free",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.ss.free",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.ss.free",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.ss.free",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
   "name": "empty",
   "op": "command.register.define",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "command.register.define",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.ads.register_symbol",
-  "args": {}
+  "op": "editor.command.register",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "editor.command.register",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.app.accessor",
-  "args": {}
+  "op": "module.command.register_auto",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "module.command.register_auto",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.class.register_object",
+  "op": "module.command.register_manual",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "module.command.register_manual",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "editor.command.unregister",
   "args": {}
+ },
+ {
+  "name": "after_register",
+  "steps": [
+   {
+    "op": "editor.command.register",
+    "args": {}
+   },
+   {
+    "op": "editor.command.unregister",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -176,38 +1674,104 @@
  },
  {
   "name": "empty",
-  "op": "module.command.register_auto",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "module.command.register_manual",
-  "args": {}
- },
- {
-  "name": "empty",
   "op": "module.command.stack_handle",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.stack_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.group_count",
+    "why": "C++는 세지 않고 언제나 0을 적는다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.register_mdi",
-  "args": {}
+  "op": "module.ads.register_symbol",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.symbol",
+    "why": "옛 작업 번호 M08N을 뺐다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "module.register_service",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.service",
+    "why": "옛 작업 번호 M08N을 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "steps": [
+   {
+    "op": "module.register_service",
+    "args": {}
+   },
+   {
+    "op": "module.register_service",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[01]\\.result\\.service",
+    "why": "옛 작업 번호 M08N을 뺐다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "editor.command.register",
-  "args": {}
+  "op": "module.app.accessor",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.hinstance",
+    "why": "모듈이 실린 주소는 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.module_name",
+    "why": "엔진 모듈의 이름이 바뀌었다"
+   },
+   {
+    "at": "step0\\.result\\.app_ptr",
+    "why": "C++는 구하지 않고 언제나 0을 적는다. C#은 AutoCAD 실행 파일의 모듈 핸들을 적는다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "editor.command.unregister",
-  "args": {}
+  "op": "module.register_mdi",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(api|source)",
+    "why": "관리형 모듈은 accoremgd.dll이 MDI를 아는 모듈로 등록하므로 등록하는 자리와 부르는 함수가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "module.class.register_object",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.custom_class",
+    "why": "C++는 DBX의 AriadneProbe가 있는지만 본다. C#은 실행 시간 클래스를 직접 등록하고 찾아본 뒤 지운다"
+   },
+   {
+    "at": "step0\\.result\\.(property_count|protocol_available|registered_by_dbx_core)",
+    "why": "DBX 사용자 클래스가 없어졌다. 속성과 protocol은 custom 갈래의 연산이 다룬다"
+   }
+  ]
  },
  {
   "name": "empty",
