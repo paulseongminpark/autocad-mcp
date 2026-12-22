@@ -23,7 +23,7 @@ $Seed = Join-Path $RepoRoot 'tests\fixtures\blank_seed.dwg'
 $NightDir = Join-Path $RepoRoot ("runs\" + $NightId)
 $StateFile = Join-Path $NightDir 'night_state.json'
 $LogFile = Join-Path $NightDir 'night_log.jsonl'
-$ReportDir = Join-Path $RepoRoot 'reports\e2e_roundtrip_20260708'
+$ReportDir = Join-Path $RepoRoot 'runs\e2e_roundtrip_20260708'
 New-Item -ItemType Directory -Force -Path $NightDir, $ReportDir | Out-Null
 Set-Location $RepoRoot
 
