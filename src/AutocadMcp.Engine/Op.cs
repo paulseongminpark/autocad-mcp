@@ -8,7 +8,7 @@ namespace AutocadMcp.Engine;
 
 public enum Needs { Database, Document, Window }
 
-[AttributeUsage(AttributeTargets.Method)]
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
 public sealed class OpAttribute(string id, string summary = "") : Attribute
 {
     public string Id => id;

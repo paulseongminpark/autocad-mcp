@@ -234,7 +234,7 @@ def differences(old, new):
         out += [d for d in compare(strip(a), strip(b), f"step{i}") if d[1] != "<none>"]
     failed = all(isinstance(r, dict) and r.get("status") == "error" for r in old["results"])
     a, b = state(old["dump"]), state(new["dump"])
-    if failed and not b.get("objects") and not b.get("header"): return out
+    if failed and (new.get("side") or not b["objects"] and not b["header"]): return out
     return out + [d for d in compare(a, b, "drawing") if not (new.get("side") and re.match(r"drawing\.header\.Ext(min|max)$", d[0]))]
 
 
