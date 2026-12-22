@@ -57,9 +57,9 @@ static class InputWatch
     [Op("editor.react.events", "Attach to command start and end events and detach again", Needs = Needs.Document)]
     static object React(Job job)
     {
-        var before = CommandReactor.On;
-        var created = CommandReactor.Switch(true);
-        var removed = created && CommandReactor.Switch(false);
+        var before = CommandReactor.Watch.On;
+        var created = CommandReactor.Watch.Switch(true);
+        var removed = created && CommandReactor.Watch.Switch(false);
         return new
         {
             host_mode = job.Host, editor_present = true, was_registered = before, registered_for_probe = true, created, removed_before_return = removed,

@@ -194,11 +194,14 @@ def noise(case, old, found):
     return {at for at, _, _ in differences(old, recorded(case, "cpp2"))}
 
 
+CHECKOUT = re.compile(r"[A-Za-z]:[\\/][^\"|]*?[\\/](?=tests[\\/]fixtures[\\/])")
+
+
 def rename(value):
     if isinstance(value, str):
         for old, new in RENAME:
             value = value.replace(old, new)
-        return value
+        return CHECKOUT.sub("<checkout>/", value)
     if isinstance(value, list):
         return [rename(v) for v in value]
     if isinstance(value, dict):
