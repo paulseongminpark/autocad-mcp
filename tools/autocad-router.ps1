@@ -843,6 +843,7 @@ function Test-NativeAcadModules {
     '(close f)',
     '(princ)',
     'QUIT',
+    'Y',
     ''
   )
   $scrLines | Set-Content -LiteralPath $scrPath -Encoding Unicode
@@ -1178,7 +1179,7 @@ function Get-AutoLispExtractScr {
   )
   $lispLines | Set-Content -LiteralPath $lispPath -Encoding ASCII
   $lispFwd = $lispPath.Replace('\', '/')
-  return @('FILEDIA', '0', 'CMDECHO', '0', "(load `"$lispFwd`")", 'SDKDWGXTRACT', 'QUIT', '')
+  return @('FILEDIA', '0', 'CMDECHO', '0', "(load `"$lispFwd`")", 'SDKDWGXTRACT', 'QUIT', 'Y', '')
 }
 
 function Get-EffectiveDwgWriteMode {
@@ -2314,14 +2315,14 @@ function Invoke-AutoCadRoute {
     if ($mode -eq 'arx') {
       if (-not $dll) { $attempts += [ordered]@{ mode = 'arx'; status = 'skipped_no_dll' }; continue }
       $dllFwd = $dll.Replace('\', '/')
-      $scrLines = @('FILEDIA', '0', 'CMDECHO', '0') + (Get-TrustedLoadLines (Split-Path -Parent $dll) @('NETLOAD', "`"$dllFwd`"")) + @('ARIADNE_DWG_GEOM_EXTRACT', 'QUIT', '')
+      $scrLines = @('FILEDIA', '0', 'CMDECHO', '0') + (Get-TrustedLoadLines (Split-Path -Parent $dll) @('NETLOAD', "`"$dllFwd`"")) + @('ARIADNE_DWG_GEOM_EXTRACT', 'QUIT', 'Y', '')
       $envVars = @{ ARIADNE_DWG_GEOM_OUT = $modeOut }
     }
     elseif ($mode -eq 'dbx') {
       if (-not $dll) { $attempts += [ordered]@{ mode = 'dbx'; status = 'skipped_no_dll' }; continue }
       $activeDwg = $null
       $dllFwd = $dll.Replace('\', '/')
-      $scrLines = @('FILEDIA', '0', 'CMDECHO', '0') + (Get-TrustedLoadLines (Split-Path -Parent $dll) @('NETLOAD', "`"$dllFwd`"")) + @('ARIADNE_DWG_DBX_EXTRACT', 'QUIT', '')
+      $scrLines = @('FILEDIA', '0', 'CMDECHO', '0') + (Get-TrustedLoadLines (Split-Path -Parent $dll) @('NETLOAD', "`"$dllFwd`"")) + @('ARIADNE_DWG_DBX_EXTRACT', 'QUIT', 'Y', '')
       $envVars = @{ ARIADNE_DWG_DBX_IN = $sourceDwg; ARIADNE_DWG_GEOM_OUT = $modeOut }
     }
     elseif ($mode -eq 'autolisp') {
