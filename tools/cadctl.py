@@ -56,9 +56,9 @@ class Cad(Writes):
     def diff_before_after(self, pre_ir_path, post_ir_path):
         return self._call("diff", pre_ir=pre_ir_path, post_ir=post_ir_path)
 
-    def visual_report(self, source_ref, kind="png", artifact_id=None, out_dir=None, route=None):
-        return self._call("visual", source_ref=source_ref, kind=kind, artifact_id=artifact_id,
-                          out_dir=out_dir, route=route)
+    def visual_report(self, source_ref, kind="png", artifact_id=None, out_dir=None, route=None, post_ir=None):
+        return self._call("visual", source_ref=source_ref, post_ir=post_ir, kind=kind,
+                          artifact_id=artifact_id, out_dir=out_dir, route=route)
 
     def inspect_display_membership(self, dwg_path, target_layers, out_dir=None, *,
                                    geometry_scope=DISPLAY_MEMBERSHIP_STRICT_LAYER_ENTITIES_V1, timeout=240):

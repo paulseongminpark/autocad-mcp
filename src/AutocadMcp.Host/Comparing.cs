@@ -13,15 +13,7 @@ public static class Comparing
             new("pre_ir", Kind.Text, "Path of dwg_graph_ir.json before.", true, Also: ["pre_ir_path", "pre"]),
             new("post_ir", Kind.Text, "Path of dwg_graph_ir.json after.", true, Also: ["post_ir_path", "post"]),
             new("out", Kind.Text, "Folder to write cad_diff.json to.")
-        ], Changes),
-        new("cad.visual_report", "Draw a drawing's IR as a picture. Says so when a kind cannot be drawn.",
-        [
-            new("source_ref", Kind.Text, "Path of dwg_graph_ir.json.", true, Also: ["source", "ir", "dwg"]),
-            new("kind", Kind.Text, "png, jpg, svg or pdf. diff_overlay needs two IRs, which this tool does not take.", Default: "png"),
-            new("artifact_id", Kind.Text, "Id recorded in the answer; the files are named before.*."),
-            new("out_dir", Kind.Text, "Folder for the picture."),
-            new("route", Kind.Text, "ir_svg or ir, both drawing from the IR; nothing else is available.")
-        ], Draw)
+        ], Changes)
     ];
 
     static Task<JsonObject> Changes(Call call)
@@ -60,7 +52,7 @@ public static class Comparing
     static bool Changed(JsonNode? row) =>
         (int)row!["added"]! + (int)row["removed"]! + (int)row["modified"]! > 0 || row["missing_side"] is not null;
 
-    static JsonDocument? Read(string path, out string problem)
+    public static JsonDocument? Read(string path, out string problem)
     {
         JsonDocument document;
         try { document = Json.Open(path); }
@@ -78,116 +70,4 @@ public static class Comparing
 
     static JsonObject NoDiff(string status, string reason, string pre, string post) =>
         new() { ["schema"] = Names.Of("cad_diff.v1"), ["status"] = status, ["reason"] = reason, ["pre_ir"] = pre, ["post_ir"] = post };
-
-    static readonly Dictionary<string, string> Media = new() { ["png"] = "image/png", ["jpg"] = "image/jpeg", ["svg"] = "image/svg+xml", ["pdf"] = "application/pdf" };
-
-    static Task<JsonObject> Draw(Call call)
-    {
-        var (source, kind, route, folder) = (call.Text("source_ref"), call.Maybe("kind") is { Length: > 0 } asked ? asked : "png", call.Maybe("route"), call.Maybe("out_dir"));
-        var id = call.Maybe("artifact_id") is { Length: > 0 } given ? given : "vis-" + Guid.NewGuid().ToString("N")[..12];
-
-        JsonObject NoPicture(string status, string reason, string warning, string note = "no artifact (no-fake-success).")
-        {
-            var answer = new JsonObject
-            {
-                ["schema"] = Names.Of("visual_artifact.v1"),
-                ["artifact_id"] = id,
-                ["kind"] = "other",
-                ["status"] = status,
-                ["reason"] = reason,
-                ["source_ref"] = source,
-                ["route"] = route,
-                ["refs"] = new JsonArray(),
-                ["diagnostics"] = new JsonObject { ["warnings"] = new JsonArray(warning) },
-                ["notes"] = note
-            };
-            if (folder is not null) answer["run_dir"] = folder;
-            return answer;
-        }
-
-        if (!Media.TryGetValue(kind, out var media))
-        {
-            var why = kind == "diff_overlay" ? "diff_overlay needs a second IR and a diff, which this tool does not take" : $"nothing draws kind '{kind}'";
-            return Task.FromResult(NoPicture("not_implemented", why, $"{why}; kinds drawn here: {string.Join(", ", Media.Keys)}"));
-        }
-        if (route is not (null or "" or "ir_svg" or "ir"))
-            return Task.FromResult(NoPicture("not_implemented", $"nothing draws by route '{route}'", "only the ir_svg route (also named ir) draws a picture from an IR"));
-
-        const string noSource = "no before IR -> no artifact (no-fake-success).";
-        var unreadable = $"source_ref is not a readable dwg_graph_ir.v1 IR (no entities[]): {source}";
-        if (!File.Exists(source)) return Task.FromResult(NoPicture("blocked", "source_ref not found", unreadable, noSource));
-
-        Picture picture;
-        int entityCount;
-        using (var document = Read(source, out var problem))
-        {
-            if (document is null) return Task.FromResult(NoPicture("error", $"source_ref {problem}", unreadable, noSource));
-            entityCount = document.RootElement.GetProperty("entities").GetArrayLength();
-            picture = Picture.Of(document.RootElement);
-        }
-        call.Stop.ThrowIfCancellationRequested();
-
-        folder ??= call.Services.Home.NewRun("visual_report");
-        Directory.CreateDirectory(folder);
-        var warnings = new JsonArray();
-        var refs = new JsonArray();
-        var status = "ok";
-        PictureSize? size = null;
-
-        var vector = Path.Combine(folder, "before.svg");
-        PictureSvg.Save(picture, vector);
-        if (kind != "svg")
-        {
-            var file = Path.Combine(folder, "before." + kind);
-            size = kind switch { "png" => PictureRaster.SavePng(picture, file), "jpg" => PictureRaster.SaveJpeg(picture, file), _ => PicturePdf.Save(picture, file) };
-            refs.Add((JsonNode)Ref(file, "before", media));
-        }
-        refs.Add((JsonNode)Ref(vector, kind == "svg" ? "before" : "vector", Media["svg"]));
-
-        if (size is { Undrawn: > 0 })
-        {
-            status = "partial";
-            warnings.Add((JsonNode)$"{size.Undrawn} shapes could not be drawn into the {kind}; they are in before.svg");
-        }
-        if (entityCount > 0 && picture.MarkCount == 0)
-        {
-            status = "partial";
-            warnings.Add((JsonNode)"no entity has geometry or a bbox to draw; the picture is blank");
-        }
-
-        var result = new JsonObject
-        {
-            ["schema"] = Names.Of("visual_artifact.v1"),
-            ["artifact_id"] = id,
-            ["kind"] = kind,
-            ["status"] = status,
-            ["source_ref"] = source,
-            ["route"] = route,
-            ["media_type"] = media,
-            ["refs"] = refs,
-            ["run_dir"] = folder,
-            ["diagnostics"] = new JsonObject
-            {
-                ["warnings"] = warnings,
-                ["before"] = new JsonObject
-                {
-                    ["element_count"] = picture.MarkCount,
-                    ["viewbox"] = new JsonArray(Rounded(picture.Left), Rounded(picture.Bottom), Rounded(picture.Width), Rounded(picture.Height)),
-                    ["entity_count"] = entityCount
-                }
-            },
-            ["notes"] = $"real IR->{kind.ToUpperInvariant()} render via ir_svg route (before); artifacts exist on disk."
-        };
-        if (size is not null)
-        {
-            result["width"] = size.Width;
-            result["height"] = size.Height;
-        }
-        return Task.FromResult(result);
-    }
-
-    static double Rounded(double value) => Math.Round(value, 4);
-
-    static JsonObject Ref(string path, string role, string media) =>
-        new() { ["ref"] = path, ["role"] = role, ["media_type"] = media, ["byte_size"] = new FileInfo(path).Length, ["sha256"] = Digest.OfFile(path) };
 }
