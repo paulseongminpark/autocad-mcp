@@ -2516,6 +2516,10 @@
    {
     "at": "step\\d\\.result\\.note",
     "why": "늘 같은 설명 글이라 답에서 뺐다"
+   },
+   {
+    "at": "step\\d\\.result\\.last_(command|global_command)",
+    "why": "명령 이름이 바뀌었다"
    }
   ]
  },
@@ -2679,6 +2683,10 @@
    {
     "at": "step\\d\\.result\\.note",
     "why": "늘 같은 설명 글이라 답에서 뺐다"
+   },
+   {
+    "at": "step\\d\\.result\\.last_lisp",
+    "why": "시험이 보낸 LISP의 변수 이름과 경로가 다르다"
    }
   ]
  },
@@ -3005,6 +3013,10 @@
    {
     "at": "step\\d\\.result\\.note",
     "why": "늘 같은 설명 글이라 답에서 뺐다"
+   },
+   {
+    "at": "step\\d\\.result\\..*",
+    "why": "C++는 창에서 시스템 변수를 바꾸지 못해 사건을 하나도 세지 못했다"
    }
   ]
  },
@@ -3168,6 +3180,10 @@
    {
     "at": "step\\d\\.result\\.note",
     "why": "늘 같은 설명 글이라 답에서 뺐다"
+   },
+   {
+    "at": "step1\\.result\\.probe_restore_status",
+    "why": "선택을 비우는 C++ 호출은 1을 돌려준다. 새 엔진은 성공을 5100으로 답한다"
    }
   ]
  },
@@ -3331,6 +3347,14 @@
    {
     "at": "step\\d\\.result\\.note",
     "why": "늘 같은 설명 글이라 답에서 뺐다"
+   },
+   {
+    "at": "step\\d\\.result\\.last_(command|global_command)",
+    "why": "명령 이름이 바뀌었다"
+   },
+   {
+    "at": "step\\d\\.result\\.lockmode_(will_change|changed)",
+    "why": "C++ 명령은 스스로 도면을 한 번 더 잠갔다"
    }
   ]
  },
@@ -3494,6 +3518,14 @@
    {
     "at": "step\\d\\.result\\.note",
     "why": "늘 같은 설명 글이라 답에서 뺐다"
+   },
+   {
+    "at": "step\\d\\.result\\.last_(command|global_command)",
+    "why": "명령 이름이 바뀌었다"
+   },
+   {
+    "at": "step\\d\\.result\\.lockmode_(will_change|changed)",
+    "why": "C++ 명령은 스스로 도면을 한 번 더 잠갔다"
    }
   ]
  },
