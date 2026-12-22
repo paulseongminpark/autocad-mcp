@@ -114,9 +114,9 @@ def refusals():
     a = pump.order(steps=[{"operation": "write.entity.line", "args": {"start": [0, 0, 0], "end": [1, 1, 0]}}])
     check("refuses an operation that writes", refused(a), a)
     for extra in ({"drawing": "C:/x.dwg"}, {"save_as": "C:/x.dwg"}, {"answer": "C:/x.json"}):
-        a = pump.order(steps=[{"operation": "live.status", "args": {}}], **extra)
+        a = pump.order(steps=[{"operation": "live.status"}], **extra)
         check(f"refuses {next(iter(extra))}", refused(a), a)
-    a = pump.order(steps=[{"operation": "live.status", "args": {}}])
+    a = pump.order(steps=[{"operation": "live.status"}])
     check("nothing was written", a["steps"][0]["result"] == before["result"], a)
     pump.raw(b"not json\n")
     a = pump.line()
