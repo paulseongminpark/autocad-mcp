@@ -62,6 +62,7 @@ static class Curves
         return Curve.CreateFromGeCurve(curve);
     }
 
+    [Op("write.entity.polyline2d", "Same as write.entity.polyline (LWPOLYLINE); write.entity.polyline2d.deep makes the old 2D POLYLINE", Writes = true)]
     [Op("write.entity.polyline", "Create a lightweight polyline (LWPOLYLINE)", Writes = true)]
     static object Polyline(Job job, [Description(FlatPoints)] Vertex[] points, bool closed = false, string layer = "")
     {
@@ -70,9 +71,6 @@ static class Curves
         line.Closed = closed;
         return job.Create(line, layer);
     }
-
-    [Op("write.entity.polyline2d", "Same as write.entity.polyline (LWPOLYLINE); write.entity.polyline2d.deep makes the old 2D POLYLINE", Writes = true)]
-    static object SamePolyline(Job job, [Description(FlatPoints)] Vertex[] points, bool closed = false, string layer = "") => Polyline(job, points, closed, layer);
 
     [Op("write.entity.polyline2d.deep", "Create an old-style 2D POLYLINE with its own vertex objects", Writes = true)]
     static object Polyline2d(Job job, [Description(FlatPoints)] Vertex[] points, double? elevation = null, bool closed = false, double defaultStartWidth = 0, double defaultEndWidth = 0, string layer = "")
