@@ -21,6 +21,7 @@ static class AssociativeDimension
         var anchors = Anchors(job.Open<BlockTableRecord>(dimension.OwnerId)).Where(a => wanted.Any(w => Same(w.Point, a.Point))).ToArray();
         var found = wanted.Select(w => (w.Index, Anchor: anchors.FirstOrDefault(a => Same(a.Point, w.Point)))).Where(f => !f.Anchor.Entity.IsNull).ToArray();
         if (found.Length == 0) throw new OpError("NO_GEOMETRY_AT_DIMENSION", "no end of a line, arc or polyline, middle of a line, or centre of an arc or circle lies on the definition points of this dimension");
+        if (Present(dimension.ObjectId, out var old) == ErrorStatus.OK && !old.IsNull) Remove(job.Open<DBObject>(old, true).UnmanagedObject, 1);
         var id = AssocNetworks.Try("DIMASSOC_POST_FAILED", () => Post(dimension.ObjectId, found));
         return new { created = true, dimassoc_handle = id, dimension_handle = dimensionHandle, geometry_driven = true, definition_points = wanted.Length, attached_points = found.Length };
     }
@@ -68,6 +69,8 @@ static class AssociativeDimension
     [DllImport(Acdb, EntryPoint = "?setDimObjId@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@AEBVAcDbObjectId@@@Z")] static extern ErrorStatus SetDimension(nint assoc, in ObjectId dimension);
     [DllImport(Acdb, EntryPoint = "?setPointRef@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@HPEAVAcDbPointRef@@@Z")] static extern ErrorStatus SetPointRef(nint assoc, int index, nint pointRef);
     [DllImport(Acdb, EntryPoint = "?post@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@AEAV4@_N@Z")] static extern ErrorStatus Post(nint assoc, ObjectId dimension, out ObjectId id, byte active);
+    [DllImport(Acdb, EntryPoint = "?acdbGetDimAssocId@@YA?AW4ErrorStatus@Acad@@VAcDbObjectId@@AEAV3@@Z")] static extern ErrorStatus Present(ObjectId dimension, out ObjectId id);
+    [DllImport(Acdb, EntryPoint = "?removeAssociativity@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@_N@Z")] static extern ErrorStatus Remove(nint assoc, byte force);
     [DllImport(Acdb, EntryPoint = "?close@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@XZ")] static extern ErrorStatus Close(nint entity);
     [DllImport(Acdb, EntryPoint = "??0AcDbFullSubentPath@@QEAA@VAcDbObjectId@@I_J@Z")] static extern nint NewPath(nint memory, ObjectId entity, uint subentType, long marker);
     [DllImport(Acdb, EntryPoint = "??1AcDbFullSubentPath@@QEAA@XZ")] static extern void FreePath(nint path);

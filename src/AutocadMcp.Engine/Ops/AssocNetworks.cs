@@ -33,25 +33,38 @@ static class AssocNetworks
 
     public static void Try(string code, Action change) => Try(code, () => { change(); return true; });
 
-    public static bool Evaluate(Job job)
+    public static bool Evaluate(Job job, string? refusal = null)
     {
         if (AssocNative.EvaluationDisabled(job.Db)) return false;
+        var failing = refusal is null ? [] : Failing(job);
         AssocManager.EvaluateTopLevelNetwork(job.Db, null, 0);
+        if (refusal is not null && Failing(job).Except(failing).Any()) throw new OpError(refusal, "AutoCAD cannot solve the constraints with this change; it conflicts with the ones already there");
         return true;
+    }
+
+    static ObjectId[] Failing(Job job)
+    {
+        IEnumerable<AssocAction> Within(ObjectId network) => job.Open<AssocNetwork>(network).GetActions.Cast<ObjectId>().Select(id => job.Open<AssocAction>(id)).SelectMany(a => a is AssocNetwork ? Within(a.ObjectId) : [a]);
+        return Find(job) is { IsNull: false } top ? [.. Within(top).Where(a => a.Status == AssocStatus.FailedToEvaluateAssocStatus).Select(a => a.ObjectId)] : [];
     }
 
     public static bool Settle(Job job, AssocAction action)
     {
-        if (HasNothingToCompute(action))
+        MarkComputed(job, action);
+        var evaluated = Evaluate(job);
+        MarkComputed(job, action);
+        return evaluated;
+    }
+
+    static void MarkComputed(Job job, AssocAction action)
+    {
+        if (action.IsErased || !HasNothingToCompute(action)) return;
+        foreach (var changed in action.GetDependencies(true, true).Cast<ObjectId>().Select(id => job.Open<AssocDependency>(id)).Where(d => d.Status != AssocStatus.IsUpToDateAssocStatus))
         {
-            foreach (var changed in action.GetDependencies(true, true).Cast<ObjectId>().Select(id => job.Open<AssocDependency>(id)).Where(d => d.Status != AssocStatus.IsUpToDateAssocStatus))
-            {
-                changed.UpgradeOpen();
-                changed.SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
-            }
-            action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
+            changed.UpgradeOpen();
+            changed.SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
         }
-        return Evaluate(job);
+        if (action.Status != AssocStatus.IsUpToDateAssocStatus) action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
     }
 
     static bool HasNothingToCompute(AssocAction action) => action switch

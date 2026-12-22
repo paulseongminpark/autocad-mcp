@@ -65,7 +65,7 @@ static class Parameters
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
         if (expression.Length == 0) expression = Text(value ?? 0);
         var variable = Create(job, Network(job, true), name, expression);
-        return new { created = true, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job) };
+        return new { created = true, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job, "EVALUATION_FAILED") };
     }
 
     [Op("define.parameter.merge", "Set the expression of a named parameter, creating the parameter when it is not there", Writes = true)]
@@ -81,7 +81,7 @@ static class Parameters
             SetExpression(found, expression);
         }
         var variable = found ?? Create(job, network, name, expression);
-        return new { merged = true, created = found is null, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job) };
+        return new { merged = true, created = found is null, variable_handle = variable.Handle, name, expression, expr_status = 0, value = Read(variable), evaluated = AssocNetworks.Evaluate(job, "EVALUATION_FAILED") };
     }
 
     [Op("inspect.parameter.evaluate", "Evaluate a formula with the parameters of the drawing, without storing it")]

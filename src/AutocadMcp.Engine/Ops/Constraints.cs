@@ -105,7 +105,7 @@ static class Constraints
         second.Length == 0 ? [job.Id(first, missing)] : [job.Id(first, missing), job.Id(second, missing)];
 
     static object Made(Job job, Assoc2dConstraintGroup group, int paths) =>
-        new { created = true, errorstatus = 0, group_handle = group.Handle, path_count = paths, evaluated = Evaluate(job), constraint_count = group.Constraints.Length };
+        new { created = true, errorstatus = 0, group_handle = group.Handle, path_count = paths, evaluated = Evaluate(job, "CONSTRAINT_CREATE_FAILED"), constraint_count = group.Constraints.Length };
 
     [Op("define.constraint.dimensional.distance", "Fix the length of one entity, or the distance between two, at its present value. Lines are measured across, circles and arcs from their centre", Writes = true)]
     static object Distance(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "", [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "") =>
@@ -150,7 +150,7 @@ static class Constraints
             add(group, geometry, value.ObjectId);
             return made;
         });
-        var evaluated = Evaluate(job);
+        var evaluated = Evaluate(job, "DIMENSIONAL_CONSTRAINT_FAILED");
         return new { created = true, errorstatus = 0, group_handle = group.Handle, target_handle = first, target_handle2 = second, evaluated, variable_handle = variable.Handle, name = variable.Name, value = Parameters.Read(variable) };
     }
 
