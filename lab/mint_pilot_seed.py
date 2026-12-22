@@ -25,8 +25,6 @@ from operation_provenance import ExecutionReceiptError, parse_execution_receipt
 SCHEMA_ID = "autocad_mcp.mint_pilot_seed.v1"
 BASELINE_SCHEMA_ID = "autocad_mcp.pilot_cleared_seed_baseline.v1"
 
-DEFAULT_SOURCE_DWG = r"D:\dev\.build\test.dws"
-
 FIXTURE_NAME = "pilot_cleared_seed.dwg"
 FIXTURE_PATH = FIXTURES_DIR / FIXTURE_NAME
 SHA_PATH = FIXTURES_DIR / (FIXTURE_NAME + ".sha256")
@@ -281,7 +279,7 @@ def build_baseline_document(
     }
 
 
-def render_deferred_command(source: str = DEFAULT_SOURCE_DWG) -> str:
+def render_deferred_command(source: str) -> str:
     return (
         '$env:PYTHONUTF8=1; python lab/mint_pilot_seed.py '
         f'--source "{source}"'
@@ -297,7 +295,7 @@ def _read_ir(inspect_envelope: dict) -> "dict | None":
 
 
 def mint(
-    source_path: str = DEFAULT_SOURCE_DWG,
+    source_path: str,
     *,
     force: bool = False,
     out_dir: "str | None" = None,
@@ -525,7 +523,7 @@ def _mint_locked(
 
 def main(argv: "list[str] | None" = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
-    ap.add_argument("--source", default=DEFAULT_SOURCE_DWG, help="source DWG/DWS to clear (default: %(default)s)")
+    ap.add_argument("--source", required=True, help="source DWG/DWS to clear")
     ap.add_argument("--force", action="store_true", help="re-mint even if the fixture already exists")
     ap.add_argument("--out-dir", default=None, help="run directory for intermediate artifacts")
     args = ap.parse_args(argv)

@@ -1,12 +1,14 @@
 param(
+  [Parameter(Mandatory)][string]$Dwg,
+  [string[]]$Corpus = @(),
+  [string]$Python = 'python',
   [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
   [string]$NightId = 'night_20260708'
 )
 $ErrorActionPreference = 'Continue'
 $env:PYTHONUTF8 = '1'
-$Py = 'C:\Users\PAUL\AppData\Local\Programs\Python\Python312\python.exe'
-$Dwg = 'D:\dev\.build\1.dwg'
-$DwgSha = '14EB65EB292D8A07F38AB5662DCAFE9761C6185BC5FF0C8A9A008BE15B598961'
+$Dwg = (Resolve-Path -LiteralPath $Dwg -ErrorAction Stop).Path
+$DwgSha = (Get-FileHash -LiteralPath $Dwg -Algorithm SHA256).Hash
 $Seed = Join-Path $RepoRoot 'tests\fixtures\blank_seed.dwg'
 $NightDir = Join-Path $RepoRoot ("runs\" + $NightId)
 $StateFile = Join-Path $NightDir 'night_state.json'
@@ -51,7 +53,7 @@ function End-Stage($St, [string]$Status, [string]$Detail, [string[]]$Artifacts =
 }
 function Invoke-Py([string[]]$PyArgs, [string]$StdoutLog) {
   Add-Log 'py_start' @{ args = ($PyArgs -join ' ') }
-  & $Py @PyArgs *> $StdoutLog
+  & $Python @PyArgs *> $StdoutLog
   $code = $LASTEXITCODE
   Add-Log 'py_end' @{ args = ($PyArgs -join ' '); exit = $code }
   return $code
@@ -127,7 +129,7 @@ if ($equivOk) {
   $args4 = @('lab\full_roundtrip_capstone.py', '--dwg', $Dwg, '--seed', $Seed,
     '--out-dir', 'runs\e2e_1dwg_R3_full_20260708', '--max-def-entities-per-block', '25000',
     '--batch-size', '100', '--with-records', '--skip-identity')
-  $proc = Start-Process -FilePath $Py -ArgumentList $args4 -WorkingDirectory $RepoRoot `
+  $proc = Start-Process -FilePath $Python -ArgumentList $args4 -WorkingDirectory $RepoRoot `
     -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $NightDir 's4_stdout.log') `
     -RedirectStandardError (Join-Path $NightDir 's4_stderr.log')
   $s4Deadline = (Get-Date).AddHours(9)
@@ -154,13 +156,13 @@ if ($s4.status -eq 'success') {
 
 $s6 = Start-Stage 'S6_corpus_census'
 $dwgList = Join-Path $NightDir 'corpus_dwgs.txt'
-$corpus = @(Get-ChildItem 'D:\dev\.build\*.dwg', 'D:\dev\_autocad_mcp\alm\build\*.dwg' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName -Unique)
-if ($corpus.Count -gt 0) {
-  $corpus | Set-Content -LiteralPath $dwgList -Encoding utf8
+$drawings = @(if ($Corpus) { Get-ChildItem -Path $Corpus -File | Select-Object -ExpandProperty FullName -Unique })
+if ($drawings.Count -gt 0) {
+  $drawings | Set-Content -LiteralPath $dwgList -Encoding utf8
   $code = Invoke-Py @('lab\roundtrip_corpus_sweep.py', '--dwg-list', $dwgList,
-    '--out-root', 'runs\corpus_census_20260708', '--python', $Py) (Join-Path $NightDir 's6_stdout.log')
+    '--out-root', 'runs\corpus_census_20260708', '--python', $Python) (Join-Path $NightDir 's6_stdout.log')
   $sumJson = Join-Path $RepoRoot 'runs\corpus_census_20260708\corpus_census_summary.json'
-  if (Test-Path $sumJson) { End-Stage $s6 'success' ("swept " + $corpus.Count + " dwgs (exit=" + $code + ")") @($sumJson) }
+  if (Test-Path $sumJson) { End-Stage $s6 'success' ("swept " + $drawings.Count + " dwgs (exit=" + $code + ")") @($sumJson) }
   else { End-Stage $s6 'blocked' ("sweep exit=" + $code + ", no summary") @($dwgList) }
 } else { End-Stage $s6 'clean_no_op' 'no corpus dwgs found' @() }
 

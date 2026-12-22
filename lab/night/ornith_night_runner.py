@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-DEFAULT_OCTAVIUS = r"D:\dev\99_tools\octoloop"
 
 
 def now_iso() -> str:
@@ -435,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--per-call-timeout", type=float, default=240)
     parser.add_argument("--max-consecutive-failures", type=int, default=5)
     parser.add_argument("--deadline", default="07:00")
-    parser.add_argument("--octavius", default=DEFAULT_OCTAVIUS)
+    parser.add_argument("--octavius", required=True, help="folder of octoloop, with bin/octavius.mjs in it")
     args = parser.parse_args(argv)
     state = run_queue(args)
     return 0 if state in {"exhausted", "deadline", "breaker"} else 1

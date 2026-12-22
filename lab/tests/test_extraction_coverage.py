@@ -10,10 +10,6 @@ _REPO = str(ROOT)
 
 import extraction_coverage as ec
 
-_DEV_ROOT = os.path.dirname(os.path.dirname(_REPO))
-_M4_SAMPLE_IR = os.path.join(_DEV_ROOT, ".build", "cados_plan", "measure",
-                              "m4_inspect", "dwg_graph_ir.json")
-
 
 def _entity(handle, kind, **geom_fields):
     geom = {"kind": kind}
@@ -189,37 +185,13 @@ class TestMainCli(unittest.TestCase):
         self.assertEqual(rc, 1)
 
 
-class TestM4SampleAcceptance(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if not os.path.isfile(_M4_SAMPLE_IR):
-            raise unittest.SkipTest(
-                "M4 sample IR not present at %s (shared .build scratch dir "
-                "absent from this checkout) -- skipping live-sample assertion, "
-                "never faking it" % _M4_SAMPLE_IR)
-        cls.report = ec.build_report(ec.load_ir(_M4_SAMPLE_IR), source_path=_M4_SAMPLE_IR)
+def test_the_kinds_a_real_drawing_holds_are_read_in_full(sample_ir):
+    report = ec.build_report(sample_ir)
 
-    def test_dimension_bucket_reports_empty(self):
-        dimension = self.report["buckets"]["dimension"]
-        self.assertEqual(dimension["status"], ec.STATUS_EMPTY)
-        self.assertEqual(dimension["full"], 0)
-        self.assertEqual(dimension["partial"], 0)
-        self.assertEqual(dimension["count"], 113)
-        self.assertEqual(dimension["empty"], 113)
-
-    def test_known_wired_kinds_report_full(self):
-        for kind in ("line", "circle", "text", "lwpolyline", "block_reference"):
-            with self.subTest(kind=kind):
-                self.assertEqual(self.report["buckets"][kind]["status"], ec.STATUS_FULL)
-                self.assertEqual(self.report["buckets"][kind]["partial"], 0)
-                self.assertEqual(self.report["buckets"][kind]["empty"], 0)
-
-    def test_entity_count_matches_known_sample_size(self):
-        self.assertEqual(self.report["entity_count"], 375)
-        self.assertTrue(self.report["diagnostics_entity_count_match"])
-
-    def test_totals_kinds_empty_includes_dimension(self):
-        self.assertIn("dimension", self.report["totals"]["kinds_empty"])
+    assert report["diagnostics_entity_count_match"]
+    assert report["entity_count"] == len(sample_ir["entities"])
+    for kind in ("arc", "block_reference", "circle", "hatch", "line", "polyline", "text"):
+        assert (kind, report["buckets"][kind]["status"]) == (kind, ec.STATUS_FULL)
 
 
 if __name__ == "__main__":

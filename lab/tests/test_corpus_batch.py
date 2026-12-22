@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,8 +8,6 @@ from pathlib import Path
 import pytest
 
 from places import LAB, ROOT
-_ROOT = ROOT
-_TOOLS = LAB
 
 import corpus_batch
 
@@ -95,50 +92,18 @@ def test_build_summary_counts_statuses_and_error_classes():
     assert summary["total_elapsed_sec"] == 8.5
 
 
-def _live_smoke_dwg() -> str | None:
-    configured = os.environ.get("CADOS_CORPUS_BATCH_SMOKE_DWG")
-    if configured and os.path.isfile(configured):
-        return configured
-    fixture = _ROOT / "tests" / "fixtures" / "native_sample.dwg"
-    if fixture.is_file():
-        return str(fixture)
-    return None
-
-
-def _live_smoke_available() -> bool:
-    return os.environ.get("CADOS_LIVE") == "1" and _live_smoke_dwg() is not None
-
-
-def _live_smoke_skip_reason() -> str:
-    reasons = []
-    if os.environ.get("CADOS_LIVE") != "1":
-        reasons.append("CADOS_LIVE!=1")
-    if _live_smoke_dwg() is None:
-        reasons.append("no smoke dwg available")
-    return "corpus batch live smoke skipped: " + ", ".join(reasons)
-
-
-@pytest.mark.skipif(not _live_smoke_available(), reason=_live_smoke_skip_reason())
-def test_corpus_batch_live_smoke(tmp_path):
-    dwg_path = _live_smoke_dwg()
-    assert dwg_path is not None
+def test_two_drawings_are_read_one_after_the_other(cad, tmp_path):
     manifest_path = tmp_path / "manifest.json"
-    manifest_path.write_text(json.dumps([{"path": dwg_path}]), encoding="utf-8")
+    drawings = [ROOT / "tests" / "fixtures" / name for name in ("native_sample.dwg", "graph_kinds.dwg")]
+    manifest_path.write_text(json.dumps([{"path": str(drawing)} for drawing in drawings]), encoding="utf-8")
     out_dir = tmp_path / "run"
 
-    cmd = (
-        f'set PYTHONUTF8=1 && "{sys.executable}" -X utf8 "{_TOOLS / "corpus_batch.py"}" '
-        f'--manifest "{manifest_path}" --out-dir "{out_dir}" --timeout-sec 180'
-    )
     proc = subprocess.run(
-        ["cmd.exe", "/d", "/s", "/c", cmd],
-        cwd=_ROOT,
-        text=True,
-        capture_output=True,
-        timeout=300,
-    )
+        [sys.executable, "-X", "utf8", str(LAB / "corpus_batch.py"),
+         "--manifest", str(manifest_path), "--out-dir", str(out_dir), "--timeout-sec", "180"],
+        text=True, encoding="utf-8", capture_output=True, timeout=300)
 
     assert proc.returncode == 0, proc.stdout + proc.stderr
     summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
-    assert summary["total_inputs"] == 1
-    assert summary["counts_by_status"]["ok"] == 1
+    assert summary["total_inputs"] == 2
+    assert summary["counts_by_status"]["ok"] == 2

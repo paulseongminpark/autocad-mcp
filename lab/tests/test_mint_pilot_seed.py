@@ -485,11 +485,10 @@ def test_pinned_clear_procedure_is_well_formed():
     assert save_step["op_id"] == "transform.database.save_as"
 
 
-def test_render_deferred_command_names_the_real_script_and_default_source():
-    cmd = mps.render_deferred_command()
+def test_render_deferred_command_names_the_real_script_and_its_source():
+    cmd = mps.render_deferred_command("a b.dws")
     assert "lab/mint_pilot_seed.py" in cmd
-    assert mps.DEFAULT_SOURCE_DWG in cmd
-    assert "--source" in cmd
+    assert '--source "a b.dws"' in cmd
 
 
 def test_erase_takes_one_handle_so_the_model_space_cannot_be_cleared_in_one_call():

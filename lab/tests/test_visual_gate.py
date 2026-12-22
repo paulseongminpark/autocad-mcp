@@ -10,6 +10,7 @@ import pytest
 
 import ir_builder
 import visual_gate as vg
+from places import ROOT
 
 
 def _write_json(path: Path, obj) -> Path:
@@ -106,25 +107,27 @@ def test_svg_raster_artifacts_are_written():
         assert Path(gate["visual_artifact"]).is_file()
 
 
-@pytest.mark.skipif(
-    not Path(r"D:\dev\.build\cados_plan\runs\t1_cert\pre_shared\dwg_graph_ir.json").exists(),
-    reason="real ARX IR artifacts not present",
-)
-def test_visual_gate_live_real_ir_pair_records_real_numbers():
-    pre_ir = Path(r"D:\dev\.build\cados_plan\runs\t1_cert\pre_shared\dwg_graph_ir.json")
-    post_ir = Path(r"D:\dev\.build\cados_plan\runs\t1_cert\text\post\dwg_graph_ir.json")
-    if not post_ir.exists():
-        pytest.skip("real post-write IR artifact not present")
+def test_a_line_added_to_a_real_drawing_is_the_one_change_the_gate_sees(cad, tmp_path):
+    patch = {
+        "schema": "autocad_mcp.cad_patch.v1",
+        "patch_id": "visual-gate",
+        "target_dwg": {"staged_path": "staged.dwg"},
+        "operations": [{"operation": "create_line", "args": {"start": [0, 0, 0], "end": [50, 50, 0]}}],
+        "postconditions": [{"subject": "entity_count", "op": "delta_eq", "value": 1}],
+        "policy": {"staged_copy": True},
+    }
+    out = tmp_path / "patched"
+    applied = cad.patch_apply_staged(patch, ROOT / "tests" / "fixtures" / "geometry_shapes.dwg", out)
+    assert applied["status"] == "ok", applied
 
-    with tempfile.TemporaryDirectory() as td:
-        gate = vg.visual_gate_from_ir_paths(
-            str(pre_ir),
-            str(post_ir),
-            diff_path=None,
-            out_dir=td,
-        )
+    gate = vg.visual_gate_from_ir_paths(
+        str(out / "pre" / "dwg_graph_ir.json"),
+        str(out / "post" / "dwg_graph_ir.json"),
+        diff_path=str(out / "cad_diff.json"),
+        out_dir=str(tmp_path / "gate"),
+    )
 
-    assert gate["baseline"]["status"] == "ok"
     assert gate["baseline"]["baseline_ssim"] == pytest.approx(1.0, abs=1e-6)
-    assert gate["status"] in {"ok", "mismatch"}
-    assert 0.0 <= gate["ssim"] <= 1.0
+    assert gate["status"] == "mismatch", gate
+    assert gate["ssim"] < 1.0
+    assert gate["visual_diff_counts"] == {"created": 1, "modified": 0, "deleted": 0}

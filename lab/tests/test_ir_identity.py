@@ -9,18 +9,9 @@ import unittest
 from pathlib import Path
 
 from places import ROOT
-_REPO = str(ROOT)
 
 import ir_builder
 import ir_identity
-
-
-_EXTERNAL_RUNS = Path("D:/00_dev/01_agent-setup/50_tools/02_autocad-mcp/autocad-mcp/runs")
-_CAPSTONE_RUNS = Path("D:/20_runs/E301_20260706_e2e-roundtrip-regen/e01_capstone/runs")
-_MCP_VERDICT_PRE = _EXTERNAL_RUNS / "mcp_verdict_20260706" / "pre" / "dwg_graph_ir.json"
-_MCP_VERDICT_POST = _EXTERNAL_RUNS / "mcp_verdict_20260706" / "post" / "dwg_graph_ir.json"
-_CAPSTONE_CENSUS_IR = _CAPSTONE_RUNS / "capstone_composed_20260706" / "census" / "dwg_graph_ir.json"
-_CAPSTONE_REGEN_POST = _CAPSTONE_RUNS / "capstone_composed_20260706" / "regen" / "post" / "dwg_graph_ir.json"
 
 
 def _source_meta() -> dict:
@@ -52,7 +43,7 @@ def _build_extract_ir(entities: list[dict]) -> dict:
 
 
 def _schema_declared_ir_version() -> str:
-    schema = json.loads((Path(_REPO) / "schemas" / "dwg_graph_ir.v1.schema.json").read_text(encoding="utf-8"))
+    schema = json.loads((ROOT / "schemas" / "dwg_graph_ir.v1.schema.json").read_text(encoding="utf-8"))
     return schema["allOf"][0]["then"]["properties"]["ir_version"]["const"]
 
 
@@ -256,28 +247,24 @@ class TestIrIdentityMatcher(unittest.TestCase):
             self.assertEqual(report["summary"]["moved"], 1)
 
 
-class TestRealArtifactSmoke(unittest.TestCase):
-    def test_mcp_verdict_pair(self):
-        if not (_MCP_VERDICT_PRE.exists() and _MCP_VERDICT_POST.exists()):
-            self.skipTest("mcp_verdict_20260706 IR pair missing")
+def test_two_lines_added_to_a_real_drawing_are_the_only_new_entities(cad, tmp_path):
+    line = {"operation": "create_line", "args": {"start": [0, 0, 0], "end": [100, 0, 0]}}
+    patch = {
+        "schema": "autocad_mcp.cad_patch.v1",
+        "patch_id": "two-lines",
+        "target_dwg": {"staged_path": "staged.dwg"},
+        "operations": [line, {**line, "args": {"start": [0, 50, 0], "end": [100, 50, 0]}}],
+        "postconditions": [{"subject": "entity_count", "op": "delta_eq", "value": 2}],
+        "policy": {"staged_copy": True},
+    }
+    applied = cad.patch_apply_staged(patch, ROOT / "tests" / "fixtures" / "native_sample.dwg", tmp_path)
+    assert applied["status"] == "ok", applied.get("reason")
 
-        report = ir_identity.match_ir_paths(str(_MCP_VERDICT_PRE), str(_MCP_VERDICT_POST))
+    report = ir_identity.match_ir_paths(str(tmp_path / "pre" / "dwg_graph_ir.json"),
+                                        str(tmp_path / "post" / "dwg_graph_ir.json"))
 
-        self.assertEqual(report["summary"]["matched"], 21747)
-        self.assertEqual(report["summary"]["added"], 2)
-        self.assertEqual(report["summary"]["removed"], 0)
-        self.assertEqual(report["summary"]["moved"], 0)
-
-    def test_capstone_regen_pair(self):
-        if not (_CAPSTONE_CENSUS_IR.exists() and _CAPSTONE_REGEN_POST.exists()):
-            self.skipTest("capstone_composed_20260706 census/regen IR pair missing")
-
-        report = ir_identity.match_ir_paths(str(_CAPSTONE_CENSUS_IR), str(_CAPSTONE_REGEN_POST))
-
-        self.assertEqual(report["summary"]["matched"], 7)
-        self.assertEqual(report["summary"]["added"], 0)
-        self.assertEqual(report["summary"]["removed"], 21740)
-        self.assertEqual(report["summary"]["moved"], 7)
+    assert {name: report["summary"][name] for name in ("matched", "added", "removed", "moved")} == {
+        "matched": 21747, "added": 2, "removed": 0, "moved": 0}
 
 
 if __name__ == "__main__":

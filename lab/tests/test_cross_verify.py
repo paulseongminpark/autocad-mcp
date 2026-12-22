@@ -122,9 +122,7 @@ def test_build_verdict_reports_total_kind_and_layer_deltas():
     ]
 
 
-def test_two_readers_count_the_same_drawing(tmp_path):
-    if not cv.cadctl.Cad().status()["autocad"]["found"]:
-        pytest.skip("AutoCAD is not installed")
+def test_two_readers_count_the_same_drawing(cad, tmp_path):
     verdict = cv.cross_verify_dwg(str(ROOT / "tests" / "fixtures" / "native_sample.dwg"), out_dir=str(tmp_path))
     if verdict["status"] == "unavailable":
         pytest.skip("dwgread is not installed")
