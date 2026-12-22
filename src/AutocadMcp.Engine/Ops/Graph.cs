@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -7,11 +8,11 @@ namespace AutocadMcp.Engine.Ops;
 static class Graph
 {
     [Op("inspect.database.graph", "The whole drawing in one answer: every entity with its geometry, block definitions, symbol tables, layouts, xrefs, dictionaries, xrecords, and what could not be read")]
-    static Action<Utf8JsonWriter> Read(Job job)
+    static Action<Utf8JsonWriter> Read(Job job, [Description("false leaves attached drawings unloaded, to read only what is stored in this file")] bool xrefs = true)
     {
         var spool = new Spool();
         Action<Utf8JsonWriter> answer = spool.Replay;
-        return new GraphWriter(spool.Writer, job.Resolved(), new()).Write() ? answer
+        return new GraphWriter(spool.Writer, xrefs ? job.Resolved() : job.Db, new()).Write() ? answer
             : throw new OpError("POPULATION_INCOMPLETE", "some entities could not be read completely; see coverage.incomplete_entities", answer);
     }
 }

@@ -91,7 +91,7 @@ public sealed class PatchRun
     {
         var file = folder.Graph(when);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return new("inspect.database.graph") { Answer = file };
+        return new("inspect.database.graph", new JsonObject { ["xrefs"] = false }) { Answer = file };
     }
 
     async Task<PatchEnd?> Read(string when, string file, bool wanted)
