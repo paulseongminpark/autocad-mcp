@@ -9,6 +9,14 @@ public sealed class PatchCompareAutocadTests
 {
     static CancellationToken Stop => TestContext.Current.CancellationToken;
 
+    static Services Real(string folder)
+    {
+        var home = new Home(Home.Find().Root, folder);
+        try { _ = home.Autocad.Engine.Version; }
+        catch (EngineFailure e) { Assert.Skip(e.Message); }
+        return new(home, new Consoles(home));
+    }
+
     static async Task<JsonObject> Apply(Services services, string drawing, string run, int grows, JsonObject step)
     {
         var patch = new JsonObject
@@ -30,14 +38,31 @@ public sealed class PatchCompareAutocadTests
     static JsonNode Change(JsonObject answer) =>
         Assert.Single((JsonArray)JsonNode.Parse(File.ReadAllText((string)answer["diff"]!))!["changed_handles"]!)!;
 
+    [Theory]
+    [InlineData("every_kind")]
+    [InlineData("graph_kinds")]
+    [InlineData("graph_xrefs")]
+    [InlineData("membership_xref_lost")]
+    [InlineData("membership_cycle")]
+    [InlineData("native_sample")]
+    public async Task A_patch_that_only_makes_a_layer_changes_nothing_else(string fixture)
+    {
+        var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
+        var services = Real(folder);
+        var drawing = Path.Combine(services.Home.Root, "tests", "fixtures", fixture + ".dwg");
+        var made = await Apply(services, drawing, Path.Combine(folder, "o"), 0, new JsonObject { ["step_id"] = "layer", ["operation"] = "create_layer", ["args"] = new JsonObject { ["name"] = "A-NEW" } });
+        var diff = Json.ReadObject((string)made["diff"]!);
+        Assert.Empty(diff["changed_handles"]!.AsArray());
+        var change = Assert.Single(diff["table_changes"]!.AsArray())!;
+        Assert.Equal(("layers", "added", "A-NEW"), ((string)change["table"]!, (string)change["change"]!, (string)change["name"]!));
+        Assert.Equal("pass", (string?)made["validation_status"]);
+    }
+
     [Fact]
     public async Task A_real_patch_run_reports_the_added_line_and_then_the_xdata_only_change()
     {
         var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
-        var home = new Home(Home.Find().Root, folder);
-        try { _ = home.Autocad.Engine.Version; }
-        catch (EngineFailure e) { Assert.Skip(e.Message); }
-        var services = new Services(home, new Consoles(home));
+        var services = Real(folder);
         var drawing = Path.Combine(folder, "blank.dwg");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), drawing);
         var original = Digest.OfFile(drawing);
