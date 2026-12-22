@@ -143,7 +143,7 @@ def resolve_native_op(op_name: str, *, patch_ops_mod=None) -> Optional[str]:
 def _point_to_list(coords: Any) -> list:
     """The IR's OWN geometry representation is a plain ``[x, y, z]`` list (see
     ``added_entities_ir`` / the native extractor's ``actual_ir``) -- distinct
-    from the job-args point-OBJECT shape schemas/cad_job.v2.schema.json
+    from the job-args point-OBJECT shape config/operations.json
     requires (``{"x":.., "y":.., "z":..}``, confirmed by test_native/
     job_line_create.json). Accepts either shape so this stays correct for
     both CLI-built args (point-object, see ``_as_point_arg``) and any
@@ -3612,7 +3612,7 @@ def main(argv=None) -> int:
 
     def _point_arg(xyz):  # CLI [X, Y, Z] -> the {"x","y","z"} point-object
         return {"x": xyz[0], "y": xyz[1], "z": xyz[2]}  # shape write.entity.line/
-        # circle actually require (schemas/cad_job.v2.schema.json + test_native/
+        # circle actually require (config/operations.json + test_native/
         # job_line_create.json) -- a bare list is NOT recognized by the native
         # dispatcher and silently degenerates to a unit line/circle instead of
         # erroring, so this must match on the wire, not just satisfy Python.

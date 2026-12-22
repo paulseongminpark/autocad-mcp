@@ -31,7 +31,6 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             var original = inPlace ? new Original(drawing, folder) : null;
             var saveAs = original?.Beside() ?? (saves ? Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(drawing)}.{Guid.NewGuid().ToString("N")[..8]}.dwg") : null);
             var ran = await services.Engine.Run(new Order(drawing, [new Step(job.Id, job.Request) { Answer = result }], saveAs) { AsDocument = job.Known.Needs == "document", Limit = Limit }, stop);
-            if (NativeResult.Finished(result)) NativeResult.Settle(result);
             if (!ran.Ok) return Failed((string?)(ran.Body["steps"]?[0] ?? ran.Body)["error_code"] ?? (string?)ran.Body["error_code"], (string?)(ran.Body["steps"]?[0] ?? ran.Body)["error"] ?? (string?)ran.Body["error"], null);
             if (original is not null)
             {

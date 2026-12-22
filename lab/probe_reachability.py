@@ -206,7 +206,7 @@ def _policy_note(op: dict, cls: str) -> str:
 # Per-op valid-arg fixtures (first-class deliverable, PLAN.md sec 0.6 v2-A4).
 # Each entry is evidence-grounded: harvested from an existing, already-used
 # job fixture (test_native/job_*.json), the v2 job schema's per-op if/then arg
-# rules (schemas/cad_job.v2.schema.json), or the C++ handler's own arg-key
+# rules (config/operations.json), or the C++ handler's own arg-key
 # reads (the C++ engine's m08g_handlers.inc / m08h_handlers.inc /
 # NativeJob.cpp) -- never a blind guess. The remaining intentional gaps
 # are ops whose handler reads no meaningful caller args in this single-call

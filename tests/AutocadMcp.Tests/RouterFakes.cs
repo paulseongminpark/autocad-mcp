@@ -80,8 +80,8 @@ sealed class RouterBench : IEngine
             if (step.Answer is { } file)
             {
                 var filed = done.DeepClone().AsObject();
-                filed.Insert(0, "engine", "autocad_dotnet");
-                filed.Insert(0, "schema", "autocad_mcp.native_job_result.v1");
+                filed.Insert(0, "engine", "native_objectarx");
+                filed.Insert(0, "schema", "autocad_mcp.autocad_native_job_result.v1");
                 File.WriteAllText(file, filed.ToJsonString());
                 done.Remove("result");
             }

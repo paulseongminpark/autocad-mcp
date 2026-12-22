@@ -31,11 +31,7 @@ public sealed class WindowJob(Home home, RouterArguments asked, Func<IWindow?> a
             string? code = null, why = null;
             try
             {
-                if (edits)
-                {
-                    await engine.Edit(request, result, Limit, stop);
-                    NativeResult.Settle(result);
-                }
+                if (edits) await engine.Edit(request, result, Limit, stop);
                 else NativeResult.Write(result, await engine.Read(new Step(job.Id, job.Request), Limit, stop));
                 var told = Json.ReadObject(result);
                 if ((string?)told["status"] != "ok") (code, why) = ((string?)told["error_code"] ?? "ERROR", (string?)told["error"]);

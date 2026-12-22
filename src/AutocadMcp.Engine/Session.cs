@@ -18,7 +18,7 @@ public sealed record Order(string? Drawing = null, Step[]? Steps = null, string?
 public static class Session
 {
     const long Enough = 2L << 30;
-    public const string ResultSchema = "autocad_mcp.native_job_result.v1";
+    const string ResultSchema = "autocad_mcp.autocad_native_job_result.v1", Native = "native_objectarx";
 
     public static bool Single(string input, string output, Database db) => Filed(output, db, () =>
     {
@@ -150,7 +150,7 @@ public static class Session
         {
             var asked = step();
             w.WriteString("schema", ResultSchema);
-            w.WriteString("engine", "autocad_dotnet");
+            w.WriteString("engine", Native);
             return Run(asked, db, w, trail);
         });
     }

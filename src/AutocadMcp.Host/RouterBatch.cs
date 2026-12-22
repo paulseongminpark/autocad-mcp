@@ -155,7 +155,6 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         return [.. items.Select((item, i) =>
         {
             if (i >= steps.Count) return new Outcome(item, "no_result", steps.Count == 0 ? (string?)answer.Body["error_code"] ?? "" : "");
-            NativeResult.Settle(item.File);
             return new Outcome(item, (string?)steps[i]!["status"] ?? "error", (string?)steps[i]!["error_code"] ?? "");
         })];
     }
@@ -165,7 +164,6 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         if (!NativeResult.Finished(item.File)) return new(item, "no_result", code);
         try
         {
-            NativeResult.Settle(item.File);
             using var result = Json.Open(item.File);
             return new(item, result.RootElement.GetProperty("status").GetString()!, result.RootElement.TryGetProperty("error_code", out var given) ? given.GetString()! : "");
         }
