@@ -210,8 +210,47 @@ public class ComparingTests : IDisposable
     }
 
     [Theory]
+    [InlineData("svg", "image/svg+xml")]
+    [InlineData("diff_overlay", "image/png")]
+    [InlineData("pdf", "application/pdf")]
+    public async Task What_a_change_did_is_drawn_in_red_over_the_drawing_after_it(string kind, string media)
+    {
+        var answer = await Run("cad.visual_report", new JsonObject { ["source_ref"] = Data("pre.json"), ["post_ir"] = Data("post.json"), ["kind"] = kind, ["out_dir"] = Path.Combine(folder, "picture") });
+
+        Assert.Equal("ok", (string?)answer["status"]);
+        Assert.Equal("diff_overlay", (string?)answer["kind"]);
+        Assert.Equal(media, (string?)answer["media_type"]);
+        var files = ((JsonArray)answer["refs"]!).ToLookup(r => (string)r!["role"]!, r => (string)r!["ref"]!);
+        foreach (var role in (string[])["before", "after", "overlay"]) Assert.True(new FileInfo(Assert.Single(files[role])).Length > 0);
+        var overlay = File.ReadAllText(Path.Combine(folder, "picture", "overlay.svg"));
+        Assert.Equal(["A2", "A3", "B1", "D1", "N1"], Red(overlay));
+        Assert.Empty(Red(File.ReadAllText(Path.Combine(folder, "picture", "after.svg"))));
+        Assert.Equal(5, (int)answer["diagnostics"]!["overlay"]!["highlighted"]!);
+        Same(Expected("diff.json")["summary"], answer["diagnostics"]!["changes"]);
+        Same(Expected("diff.json")["changed_handles"], JsonNode.Parse(File.ReadAllText(Assert.Single(files["diff"])))!["changed_handles"]);
+
+        static string[] Red(string svg) => [.. System.Text.RegularExpressions.Regex.Matches(svg, "class=\"hl\" data-handle=\"([^\"]+)\"").Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal)];
+    }
+
+    [Theory]
+    [InlineData(null, "blocked", "diff_overlay needs post_ir")]
+    [InlineData("none.json", "blocked", "post_ir not found")]
+    [InlineData("bad.json", "error", "post_ir is not a dwg_graph_ir.v1 IR")]
+    public async Task An_overlay_without_a_drawing_record_after_the_change_is_not_drawn(string? after, string status, string reason)
+    {
+        File_("bad.json", "{}");
+        var given = new JsonObject { ["source_ref"] = Data("pre.json"), ["kind"] = "diff_overlay", ["out_dir"] = Path.Combine(folder, "picture") };
+        if (after is not null) given["post_ir_path"] = Path.Combine(folder, after);
+
+        var answer = await Run("cad.visual_report", given);
+
+        Assert.Equal(status, (string?)answer["status"]);
+        Assert.StartsWith(reason, (string?)answer["reason"]);
+        Assert.False(Directory.Exists(Path.Combine(folder, "picture")));
+    }
+
+    [Theory]
     [InlineData("hologram", null)]
-    [InlineData("diff_overlay", null)]
     [InlineData("png", "accoreconsole_plot")]
     public async Task What_cannot_be_drawn_is_not_reported_as_drawn(string kind, string? route)
     {
