@@ -1,0 +1,30 @@
+{
+  "template_id": "maintenance.drawing.audit",
+  "op_id": "maintenance.drawing.audit",
+  "status": "implemented",
+  "summary": "Run the built-in AUDIT command against the staged drawing; optionally fix detected errors.",
+  "headless_safe": true,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "AUDIT" },
+    { "slot": "fix_answer" }
+  ],
+  "slots": {
+    "fix_answer": {
+      "type": "enum",
+      "values": ["Y", "N"],
+      "description": "Whether AUDIT fixes the errors it finds.",
+      "default": "Y"
+    }
+  },
+  "postconditions": [
+    {
+      "kind": "regex_capture",
+      "pattern": "전체\\s*(\\d+)\\s*건의\\s*오류를\\s*찾아서\\s*(\\d+)\\s*건이\\s*수정됨",
+      "bind": ["errors_found", "errors_fixed"],
+      "required": true,
+      "locale": "KO"
+    },
+    { "kind": "entity_count_probe", "expect_unchanged": true }
+  ]
+}

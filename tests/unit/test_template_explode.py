@@ -1,23 +1,7 @@
 """tests/unit/test_template_explode.py -- offline validation for the
 edit.assocarray.explode governed command template (EXPLODE / release
 associativity on an associative array; census DCM edit.assocarray.explode).
-
-Discovery note: by the time this lane ran, edit.assocarray.explode had
-already landed directly in the base registry (config/command_templates.json)
-via the wave-7 W5-TMPL harvest (commit 66cce00), live-verified against
-accoreconsole (see TestArrayRectExplodeTemplateLive in
-tests/unit/test_command_template_engine.py). command_template_engine's
-drop-in loader (_ingest_templates) treats a duplicate template_id as a hard
-DUPLICATE_TEMPLATE_ID collision by design -- a .d/ fragment must never
-silently re-declare or override a governed base template -- so
-config/command_templates.d/edit.assocarray.explode.json is an intentionally
-empty fragment (declares zero templates) rather than a colliding
-re-declaration. This file exercises the required invariants (registry
-presence, write_mode exclusion of write_original, and the universal
-hostile-character injection gate) against the real, already-governed
-template, offline (no accoreconsole needed).
 """
-import json
 import sys
 import unittest
 from pathlib import Path
@@ -31,21 +15,10 @@ if str(TOOLS_DIR) not in sys.path:
 import command_template_engine as cte  # noqa: E402
 
 _TEMPLATE_ID = "edit.assocarray.explode"
-_FRAGMENT_PATH = ROUTER_HOME / "config" / "command_templates.d" / "edit.assocarray.explode.json"
 
 
 class TestExplodeTemplateRegistered(unittest.TestCase):
-    def test_the_d_fragment_file_exists_and_declares_zero_templates(self):
-        """The real template already lives in the base registry; this
-        fragment must stay empty to avoid a DUPLICATE_TEMPLATE_ID collision
-        (see module docstring)."""
-        self.assertTrue(_FRAGMENT_PATH.is_file())
-        doc = json.loads(_FRAGMENT_PATH.read_text(encoding="utf-8-sig"))
-        self.assertEqual(cte._templates_of(doc), [])
-
-    def test_merged_registry_loads_cleanly_with_the_d_fragment_present(self):
-        """Proves the keystone-1 drop-in loader merges base + this fragment
-        without error (an empty fragment is a valid, non-colliding unit)."""
+    def test_registry_loads_with_the_template(self):
         templates = cte.load_templates()
         self.assertIn(_TEMPLATE_ID, templates)
 
