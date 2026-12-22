@@ -50,6 +50,7 @@ public sealed class OperatingTests
         var answer = await Run("inspect.layers", drawing: drawing);
         Assert.Equal("blocked", (string)answer["status"]!);
         Assert.Contains(reason, (string)answer["reason"]!);
+        Assert.All((string[])["result", "result_ref", "staged_result", "original_sha256_before", "original_sha256_after", "original_unchanged"], name => Assert.True(answer.ContainsKey(name) && answer[name] is null, name));
     }
 
     [Fact]

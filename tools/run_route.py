@@ -405,7 +405,7 @@ def main():
     if args.route not in ROUTES:
         emit({"route": args.route, "status": "error",
               "error": "route_not_python_runnable",
-              "detail": "known routes: " + ", ".join(ROUTES)}, 2)
+              "detail": "known routes: " + ", ".join(ROUTES) + "; the others: autocad-mcp router -Action run -Route <route> -InputPath <file>"}, 2)
     keep_stdout_for_the_answer()
     try:
         ROUTES[args.route][0](args)

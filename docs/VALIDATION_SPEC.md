@@ -5,6 +5,8 @@
 ```
 autocad-mcp validate --ir folder/dwg_graph_ir.json
 autocad-mcp validate --ir patch/post/dwg_graph_ir.json --run-dir patch
+autocad-mcp validate --patch patch.json
+autocad-mcp validate --diff cad_diff.json
 ```
 
 The MCP tool is `cad.validate_ir`. Without `--run-dir` the folder of the IR file is checked. For a patch, give the patch folder: that is where the diff, the patch and the journal are.

@@ -44,7 +44,13 @@ public static class Operating
             ["registry_operation_status"] = operation?.Status,
             ["executed"] = false,
             ["reason"] = reason,
-            ["out_dir"] = folder
+            ["out_dir"] = folder,
+            ["result"] = null,
+            ["result_ref"] = null,
+            ["staged_result"] = null,
+            ["original_sha256_before"] = null,
+            ["original_sha256_after"] = null,
+            ["original_unchanged"] = null
         };
 
         if (operation is null) return Report("not_found", $"operation '{id}' is not in the operation registry");

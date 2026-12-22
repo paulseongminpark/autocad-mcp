@@ -85,7 +85,7 @@ static class BlockDefinitions
         return new { modelspace_entities = ids.Length, type, matching_entities = ids.Count(id => Matches(id, type)) };
     }
 
-    [Op("inspect.entities", "Model space entities, optionally only those with the given DXF name")]
+    [Op("inspect.entities", "Model space entities, optionally only those of one type, such as LINE or AcDbLine")]
     static object ListEntities(Job job, string type = "", int limit = 1000)
     {
         var ids = job.ModelSpace().Cast<ObjectId>().ToArray();
@@ -107,7 +107,7 @@ static class BlockDefinitions
         return job.Open<BlockTableRecord>(id, write);
     }
 
-    static bool Matches(ObjectId id, string type) => type.Length == 0 || id.ObjectClass.DxfName == type;
+    static bool Matches(ObjectId id, string type) => type.Length == 0 || type.Equals(id.ObjectClass.DxfName, StringComparison.OrdinalIgnoreCase) || type.Equals(id.ObjectClass.Name, StringComparison.OrdinalIgnoreCase);
 
     static IEnumerable<BlockTableRecord> Records(Job job) => job.Open<BlockTable>(job.Db.BlockTableId).Cast<ObjectId>().Select(id => job.Open<BlockTableRecord>(id));
 

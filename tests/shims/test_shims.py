@@ -200,7 +200,7 @@ class Entrances(Faked):
 
 class Missing(unittest.TestCase):
     def test_a_missing_executable_says_how_to_build_it(self):
-        with mock.patch.dict(os.environ, {"AUTOCAD_MCP_EXE": "no-such.exe"}), self.assertRaisesRegex(FileNotFoundError, "dotnet publish"):
+        with mock.patch.dict(os.environ, {"AUTOCAD_MCP_EXE": "no-such.exe"}), self.assertRaisesRegex(FileNotFoundError, "build.ps1"):
             cadctl.registry_coverage()
 
 

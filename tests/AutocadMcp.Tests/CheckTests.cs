@@ -226,6 +226,18 @@ public class CheckTests
     }
 
     [Fact]
-    public async Task Either_an_ir_or_a_run_folder_is_required() =>
-        Assert.Equal("provide at least one of: ir, run_dir", await StoreData.Refused("cad.validate_ir", []));
+    public async Task Something_to_check_is_required() =>
+        Assert.Equal("provide at least one of: ir, run_dir, patch, diff", await StoreData.Refused("cad.validate_ir", []));
+
+    [Theory]
+    [InlineData("patch", """{"policy":{"write_mode":"write_original"}}""", "patch_policy", "fail")]
+    [InlineData("patch", """{"policy":{"staged_copy":true},"target_dwg":{"original_path":"a.dwg","staged_path":"b.dwg"}}""", "patch_policy", "pass")]
+    [InlineData("diff", """{"schema":"something_else"}""", "cad_diff_schema", "fail")]
+    [InlineData("diff", null, "cad_diff_schema", "fail")]
+    public async Task A_patch_or_a_diff_can_be_checked_alone(string kind, string? content, string gate, string verdict)
+    {
+        var work = new Workspace();
+        var file = content is null ? Path.Combine(work.Root, "none.json") : work.Write("alone.json", content);
+        Assert.Equal(verdict, Status(await StoreData.Call("cad.validate_ir", new JsonObject { [kind] = file }), gate));
+    }
 }

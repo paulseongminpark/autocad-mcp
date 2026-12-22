@@ -28,6 +28,8 @@ public class ToolTests
     [InlineData("inspect", "--dwg", "a.dwg")]
     [InlineData("status", "--schema-version", "3")]
     [InlineData("query", "--ir", "a.json", "--sql")]
+    [InlineData("run", "--o", "inspect.layers")]
+    [InlineData("run", "--", "inspect.layers")]
     public async Task A_wrong_command_line_exits_with_2(params string[] args)
     {
         using var output = new StringWriter();
@@ -78,6 +80,16 @@ public class ToolTests
         var answer = JsonNode.Parse(output.ToString())!;
         Assert.Equal("error", (string?)answer["status"]);
         Assert.Contains(told, (string?)answer["reason"]);
+    }
+
+    [Theory]
+    [InlineData("--source", "--highlight")]
+    [InlineData("--source-r", "--h")]
+    public async Task An_option_may_be_shortened_as_long_as_only_one_begins_so(string source, string marked)
+    {
+        using var output = new StringWriter();
+        Assert.Equal(0, await CommandLine.Run(["visual", source, "none.json", $"{marked}=1A"], None, output, output, Stop));
+        Assert.Contains("source_ref not found", output.ToString());
     }
 
     [Fact]

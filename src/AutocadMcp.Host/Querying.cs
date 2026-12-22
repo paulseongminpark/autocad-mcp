@@ -15,8 +15,9 @@ public static class Querying
         new("cad.query_entities", "Run a read-only SQL query over a drawing's IR. Tables: entities, geometry_vertices, bbox_index, layers, blocks, block_references, block_definitions, layouts, xrefs, dictionaries, xrecords and more.",
             [IrArg, new("sql", Kind.Text, "A SELECT statement.", true)], Query),
         new("cad.get_entity", "One entity of a drawing's IR by handle.", [IrArg, Handle], GetEntity),
-        new("cad.validate_ir", "Check an IR file, a run folder or both, and report every gate.",
-            [IrArg with { Required = false }, new("run_dir", Kind.Text, "Folder of an inspect or patch run.")], Validate, """{"anyOf":[{"required":["ir"]},{"required":["run_dir"]}]}"""),
+        new("cad.validate_ir", "Check an IR file, a run folder, a patch or a diff, and report every gate.",
+            [IrArg with { Required = false }, new("run_dir", Kind.Text, "Folder of an inspect or patch run."), new("patch", Kind.Text, "Path of a patch."), new("diff", Kind.Text, "Path of a diff.")], Validate,
+            """{"anyOf":[{"required":["ir"]},{"required":["run_dir"]},{"required":["patch"]},{"required":["diff"]}]}"""),
         new("cad.anchor_get", "Read the semantic anchor of one entity from a drawing's IR.", [IrArg, Handle], AnchorGet),
         new("cad.anchor_list", "Every semantic anchor in a drawing's IR that has not been cleared.", [IrArg], AnchorList)
     ];
@@ -50,10 +51,10 @@ public static class Querying
 
     static Task<JsonObject> Validate(Call call)
     {
-        var (ir, run) = (call.Has("ir") ? call.Text("ir") : null, call.Has("run_dir") ? call.Text("run_dir") : null);
-        if (ir is null && run is null) throw new BadCall("provide at least one of: ir, run_dir");
+        string? Asked(string name) => call.Has(name) ? call.Text(name) : null;
         var home = call.Services.Home;
-        var input = new CheckInput(home.Registry, home.DiffSchema) { Ir = ir, RunDir = run };
+        var input = new CheckInput(home.Registry, home.DiffSchema) { Ir = Asked("ir"), RunDir = Asked("run_dir"), Patch = Asked("patch"), Diff = Asked("diff") };
+        if ((input.Ir ?? input.RunDir ?? input.Patch ?? input.Diff) is null) throw new BadCall("provide at least one of: ir, run_dir, patch, diff");
         return Task.Run(() => Check.Report(input), call.Stop);
     }
 

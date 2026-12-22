@@ -78,7 +78,7 @@ public static class CommandLine
         for (var i = 0; i < args.Length; i++)
         {
             var (flag, inline) = args[i].StartsWith("--") && args[i].IndexOf('=') is > 0 and var at ? (args[i][..at], args[i][(at + 1)..]) : (args[i], null);
-            var option = Array.Find(verb.Options, o => o.Take is Take.Position ? !flag.StartsWith("--") && !seen.Contains(o) : o.Flag == flag) ?? throw new BadCall($"unrecognized arguments: {args[i]}");
+            var option = (flag.StartsWith("--") ? Named(verb, flag) : Array.Find(verb.Options, o => o.Take is Take.Position && !seen.Contains(o))) ?? throw new BadCall($"unrecognized arguments: {args[i]}");
             seen.Add(option);
             if (option.Take is Take.Switch) { if (option.Arg.Length > 0) given[option.Arg] = true; continue; }
             var text = option.Take is Take.Position ? args[i] : inline ?? (++i < args.Length ? args[i] : throw new BadCall($"argument {flag}: expected one argument"));
@@ -87,6 +87,13 @@ public static class CommandLine
         }
         var missing = verb.Options.Where(o => o.Required && !seen.Contains(o)).Select(o => o.Flag).ToArray();
         return missing.Length == 0 ? given : throw new BadCall($"the following arguments are required: {string.Join(", ", missing)}");
+    }
+
+    static Option? Named(Verb verb, string flag)
+    {
+        if (Array.Find(verb.Options, o => o.Flag == flag) is { } whole) return whole;
+        var begun = flag.Length > 2 ? Array.FindAll(verb.Options, o => o.Flag.StartsWith(flag, StringComparison.Ordinal)) : [];
+        return begun.Length < 2 ? begun.FirstOrDefault() : throw new BadCall($"ambiguous option: {flag} could match {string.Join(", ", begun.Select(o => o.Flag))}");
     }
 
     static JsonNode? Value(Verb verb, Option option, string text) => option.Take switch

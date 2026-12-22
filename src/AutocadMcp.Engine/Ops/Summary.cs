@@ -5,7 +5,7 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Summary
 {
-    [Op("inspect.database.summary", "How many layers, block records, layouts and model-space entities the drawing holds, and its insertion units")]
+    [Op("inspect.database.summary", "How many layers, styles, block records, layouts and model-space entities the drawing holds, and its insertion units")]
     static object Read(Job job)
     {
         var db = job.Resolved();
@@ -19,12 +19,21 @@ static class Summary
         }
         return new
         {
-            layers = job.Open<LayerTable>(db.LayerTableId).Cast<ObjectId>().Count(),
-            blocks = job.Open<BlockTable>(db.BlockTableId).Cast<ObjectId>().Count(),
+            layers = Count(db.LayerTableId),
+            linetypes = Count(db.LinetypeTableId),
+            blocks = Count(db.BlockTableId),
+            dimstyles = Count(db.DimStyleTableId),
+            textstyles = Count(db.TextStyleTableId),
+            regapps = Count(db.RegAppTableId),
             layouts = job.Open<DBDictionary>(db.LayoutDictionaryId).Count,
+            named_objects = job.Open<DBDictionary>(db.NamedObjectsDictionaryId).Count,
+            tilemode = db.TileMode,
             insunits = (int)db.Insunits,
+            insunits_text = db.Insunits.ToString(),
             modelspace_entities = entities,
             autocad_mcp_probes = probes
         };
+
+        int Count(ObjectId table) => job.Open<SymbolTable>(table).Cast<ObjectId>().Count();
     }
 }
