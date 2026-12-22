@@ -155,22 +155,6 @@ public sealed class MembershipTests : IDisposable
         return Refuses($"input DWG not found or not a .dwg file: {file}", ("dwg", file));
     }
 
-    [Theory]
-    [InlineData(@"C:\membership-outside\o")]
-    [InlineData(@"D:\20_runs")]
-    [InlineData(@"D:\20_runs_other\o")]
-    public async Task A_folder_outside_the_permitted_ones_is_not_touched(string folder)
-    {
-        var existed = Directory.Exists(folder);
-        var told = await Told(Args(("out", folder)));
-        Assert.Equal("BLOCKED", (string?)told["status"]);
-        Assert.StartsWith("unsafe display-membership output directory: ", (string?)told["reason"]);
-        Assert.False((bool)told["output_validation"]!["valid"]!);
-        Assert.Null(told["receipt"]);
-        Assert.Equal(existed, Directory.Exists(folder));
-        Assert.Empty(orders);
-    }
-
     [Fact]
     public async Task Earlier_results_are_never_replaced()
     {

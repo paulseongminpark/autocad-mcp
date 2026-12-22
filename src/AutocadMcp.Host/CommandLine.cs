@@ -51,7 +51,7 @@ public static class CommandLine
         new("template", "cad.run_command_template", "run a prepared AutoCAD command",
             new("--template-id", "template_id", Required: true), new("--dwg", "dwg", Required: true), new("--slots-json", "slots", Take.Json)) { Before = VerbShapes.Template },
         new("membership", "cad.inspect_display_membership", "which displayed segments belong to the target layers",
-            new("--dwg", "dwg", Required: true), new("--target-layers-json", "target_layers", Take.Json, true), new("--out", "out"), new("--geometry-scope", "geometry_scope"), new("--timeout", "timeout")) { Before = VerbShapes.Membership }
+            new("--dwg", "dwg", Required: true), new("--target-layers-json", "target_layers", Take.Json, true), new("--out", "out"), new("--geometry-scope", "geometry_scope"), new("--timeout", "timeout"))
     ];
 
     public static async Task<int> Run(string[] args, Services services, TextWriter output, TextWriter errors, CancellationToken stop)

@@ -35,24 +35,6 @@ public static class VerbShapes
             ? null
             : Stated("cad_diff.v1", "blocked", "diff requires --before/--after or --pre-ir/--post-ir");
 
-    public static JsonObject? Membership(JsonObject given)
-    {
-        var scope = Text(given, "geometry_scope");
-        var reason =
-            given["target_layers"] is not JsonArray layers || layers.Count == 0
-                || !layers.All(l => l?.GetValueKind() is JsonValueKind.String && ((string)l!).Length > 0)
-                || layers.Select(l => (string)l!).Distinct().Count() != layers.Count ? "target_layers must be non-empty and unique"
-            : scope is not (null or "strict_layer_entities_v1" or "linear_segments_v1") ? "geometry_scope must be strict_layer_entities_v1 or linear_segments_v1"
-            : null;
-        if (reason is null) return null;
-        var answer = Refused("cadctl.display_membership.v1", "BLOCKED", reason);
-        answer["operation"] = "e2.inspect.xclip_membership";
-        answer["execution_context"] = "dedicated_full_autocad";
-        answer["geometry_scope"] = scope ?? "strict_layer_entities_v1";
-        answer["out_dir"] = given["out"]?.DeepClone();
-        return answer;
-    }
-
     public static JsonObject? Template(JsonObject given)
     {
         if (Text(given, "dwg") is not null || Text(given, "dwg_path") is not null) return null;
