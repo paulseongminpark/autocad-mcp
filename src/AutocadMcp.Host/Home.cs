@@ -20,7 +20,7 @@ public sealed class Home(string root, string? local = null)
     {
         if (Setting("AUTOCAD_MCP_HOME") is { } given) return new Home(Path.GetFullPath(given));
         for (var at = new DirectoryInfo(AppContext.BaseDirectory); at is not null; at = at.Parent)
-            if (File.Exists(Path.Combine(at.FullName, "config", "command_templates.json"))) return new Home(at.FullName);
+            if (File.Exists(Path.Combine(at.FullName, "config", "operations.json"))) return new Home(at.FullName);
         return new Home(AppContext.BaseDirectory);
     }
 

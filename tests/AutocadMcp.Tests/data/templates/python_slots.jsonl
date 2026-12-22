@@ -1,0 +1,57 @@
+{"template": "maintenance.drawing.audit", "slots": {}, "tokens": ["AUDIT", "Y"]}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "N"}, "tokens": ["AUDIT", "N"]}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "y"}, "code": "VALIDATION_ERROR"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "MAYBE"}, "code": "VALIDATION_ERROR"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "Y; QUIT"}, "code": "INJECTION_REJECTED"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "Y\n"}, "code": "INJECTION_REJECTED"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "Y\u0000"}, "code": "INJECTION_REJECTED"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "Y\u007f"}, "code": "INJECTION_REJECTED"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "Y\""}, "code": "INJECTION_REJECTED"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "Y'"}, "code": "INJECTION_REJECTED"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": "(load)"}, "code": "INJECTION_REJECTED"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": 1}, "code": "VALIDATION_ERROR"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": null}, "code": "VALIDATION_ERROR"}
+{"template": "maintenance.drawing.audit", "slots": {"fix_answer": ""}, "code": "VALIDATION_ERROR"}
+{"template": "maintenance.drawing.audit", "slots": {"extra": "SAVE"}, "code": "UNKNOWN_ARG"}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": 5, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "3", "2", "S", "5.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": 1000, "cols": 2, "row_spacing": 5, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "1000", "2", "S", "5.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": 1001, "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": 0, "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": "5", "cols": 2, "row_spacing": 5, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "5", "2", "S", "5.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": " 5 ", "cols": 2, "row_spacing": 5, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "5", "2", "S", "5.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": "+5", "cols": 2, "row_spacing": 5, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "5", "2", "S", "5.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": 3.0, "cols": 2, "row_spacing": 5, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "3", "2", "S", "5.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": "5.0", "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": "0x10", "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": "five", "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": "5; QUIT", "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": null, "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": [], "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": 1000000000000000000000000000000, "cols": 2, "row_spacing": 5, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": -2.5, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "3", "2", "S", "-2.5", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": "1e3", "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "3", "2", "S", "1000.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": 1e-07, "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "3", "2", "S", "1e-07", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": "nan", "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": "inf", "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": 1000001, "col_spacing": 5}, "code": "VALIDATION_ERROR"}
+{"template": "define.arrayrect", "slots": {"rows": 3, "cols": 2, "row_spacing": "-0", "col_spacing": 5}, "tokens": ["ARRAYRECT", "L", "", "C", "3", "2", "S", "-0.0", "5.0", "X"]}
+{"template": "define.arrayrect", "slots": {}, "code": "MISSING_ARG"}
+{"template": "define.arrayrect", "slots": {"rows": 3}, "code": "MISSING_ARG"}
+{"template": "define.arraypolar", "slots": {"item_count": 6}, "tokens": ["ARRAYPOLAR", "L", "", "0.0,0.0", "6", "360.0", "X"]}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "1.5,-2"}, "tokens": ["ARRAYPOLAR", "L", "", "1.5,-2.0", "6", "360.0", "X"]}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": " 1 , 2 "}, "tokens": ["ARRAYPOLAR", "L", "", "1.0,2.0", "6", "360.0", "X"]}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "0"}, "code": "VALIDATION_ERROR"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "0,0,0"}, "code": "VALIDATION_ERROR"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "a,b"}, "code": "VALIDATION_ERROR"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "1,"}, "code": "VALIDATION_ERROR"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "1;2"}, "code": "INJECTION_REJECTED"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "1,2\nQUIT"}, "code": "INJECTION_REJECTED"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "1000001,0"}, "code": "VALIDATION_ERROR"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": "nan,0"}, "code": "VALIDATION_ERROR"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "center_point": [0, 0]}, "code": "VALIDATION_ERROR"}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "angle_to_fill": -360}, "tokens": ["ARRAYPOLAR", "L", "", "0.0,0.0", "6", "-360.0", "X"]}
+{"template": "define.arraypolar", "slots": {"item_count": 6, "angle_to_fill": 361}, "code": "VALIDATION_ERROR"}
+{"template": "define.surffillet", "slots": {"radius": 2}, "tokens": ["SURFFILLET", "L", "", "L", "", "2.0", "TRIM"]}
+{"template": "define.surffillet", "slots": {"radius": -1}, "code": "VALIDATION_ERROR"}
+{"template": "define.surffillet", "slots": {"radius": 1, "trim_mode": "NOTRIM"}, "tokens": ["SURFFILLET", "L", "", "L", "", "1.0", "NOTRIM"]}
+{"template": "define.surffillet", "slots": {"radius": 1, "trim_mode": "TRIM NOTRIM"}, "code": "VALIDATION_ERROR"}

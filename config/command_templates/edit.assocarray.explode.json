@@ -1,0 +1,16 @@
+{
+  "template_id": "edit.assocarray.explode",
+  "op_id": "edit.assocarray.explode",
+  "status": "implemented",
+  "summary": "Release associativity on the drawing's last associative array (EXPLODE), converting it back into independent entities.",
+  "headless_safe": true,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "EXPLODE" },
+    { "literal": "L" }
+  ],
+  "slots": {},
+  "postconditions": [
+    { "kind": "entity_count_probe", "expect_increase": true }
+  ]
+}

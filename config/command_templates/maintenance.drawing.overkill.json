@@ -1,0 +1,27 @@
+{
+  "template_id": "maintenance.drawing.overkill",
+  "op_id": "maintenance.drawing.overkill",
+  "status": "catalogued",
+  "summary": "Run the built-in -OVERKILL command (dialog-free command-line form) against the staged drawing to remove duplicate/overlapping geometry, using an explicit Numeric-fuzz tolerance sub-option.",
+  "headless_safe": true,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "-OVERKILL" },
+    { "literal": "ALL" },
+    { "literal": "" },
+    { "literal": "O" },
+    { "slot": "tolerance" },
+    { "literal": "" }
+  ],
+  "slots": {
+    "tolerance": {
+      "type": "float_range",
+      "min": 0,
+      "max": 1000000,
+      "description": "Objects closer than this are treated as duplicates and one is deleted. There is no default: choose it."
+    }
+  },
+  "postconditions": [
+    { "kind": "entity_count_probe" }
+  ]
+}

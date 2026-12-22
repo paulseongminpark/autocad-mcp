@@ -7,7 +7,7 @@ command is through the SAFETY_FORBIDDEN raw command-dispatch surface
 (acedCommand / sendStringToExecute / acedMenuCmd -- see
 docs/GOVERNED_COMMAND_TEMPLATES.md section 1 for the full threat model).
 
-The registry (config/command_templates.json) fixes, per template, the EXACT
+The registry (config/command_templates/) fixes, per template, the EXACT
 command-token sequence that will run. An agent never supplies a command
 string: it supplies a template_id (from the closed registry) and values for
 a small number of pre-declared, typed argument slots (enum / int_range /
@@ -136,24 +136,18 @@ def _ingest_templates(templates, by_id: dict, sources: dict, source: str) -> Non
 
 
 def load_templates(path: Path | str = TEMPLATES_JSON) -> dict:
-    """Load + validate the governed command-template registry.
-
-    Folded in a deterministic order (base first, then fragments sorted by
-    filename):
-      1. the base file `path` (config/command_templates.json), then
-      2. every ``*.json`` under the sibling drop-in dir
-         ``config/command_templates.d/`` (derived from the base filename).
-
-    The drop-in dir lets a new template land as its OWN file -- a disjoint unit
-    that never conflicts with the single base JSON at merge time. Every source
-    is subject to the same guarantees (see _ingest_templates): a disallowed
-    write_mode fails the whole load, and a duplicate template_id is a hard
-    collision -- a fragment can never silently override a governed base
-    template. Back-compatible: with no ``.d`` dir present, behavior is
-    identical to the pre-drop-in single-file load."""
+    """Load + validate the governed command-template registry."""
     base = Path(path)
     by_id: dict[str, dict] = {}
     sources: dict[str, str] = {}
+    folder = base.with_suffix("")
+    if folder.is_dir():
+        for one in sorted(folder.glob("*.json")):
+            _ingest_templates(
+                [json.loads(one.read_text(encoding="utf-8-sig"))],
+                by_id, sources, source=f"{folder.name}/{one.name}",
+            )
+        return by_id
     _ingest_templates(
         _templates_of(json.loads(base.read_text(encoding="utf-8-sig"))),
         by_id, sources, source=base.name,

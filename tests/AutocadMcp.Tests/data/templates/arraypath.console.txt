@@ -1,0 +1,16 @@
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:2:278:4:KO:
+명령: ARRAYPATH
+객체 선택: L
+1개를 찾음
+객체 선택:
+유형 = 경로  연관 = 예
+경로 곡선 선택: (handent "277")
+<도면요소 이름: 1f06cf434f0>
+경로를 따라 배열되는 항목 수 입력 또는 [방향(O)/표현식(E)] <방향>: 5
+경로를 따라 배열되는 항목 사이의 거리 지정 또는 [등분할(D)/합계(T)/표현식(E)]: _D
+그립을 선택하여 배열을 편집하거나 [연관(AS)/메서드(M)/기준점(B)/접선 방향(T)/항목(I)/행(R)/레벨(L)/항목 정렬(A)/Z 방향(Z)/종료(X)] <종료>: _A
+배열된 항목을 경로를 따라 정렬하시겠습니까? [예(Y)/아니오(N)] <예>: Y
+그립을 선택하여 배열을 편집하거나 [연관(AS)/메서드(M)/기준점(B)/접선 방향(T)/항목(I)/행(R)/레벨(L)/항목 정렬(A)/Z 방향(Z)/종료(X)] <종료>: _X
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:2:284:4:KO:
