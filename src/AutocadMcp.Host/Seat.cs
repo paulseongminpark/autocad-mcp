@@ -48,7 +48,7 @@ sealed class Seat(string folder, SafeFileHandle log) : IDisposable
     {
         var script = Path.Combine(folder, "start.scr");
         File.WriteAllText(script, string.Join('\n', [.. Quiet, .. lines, ""]), Encoding.Unicode);
-        return Launch.Start(home.Autocad.Console, ["/isolate", $"autocad-mcp-{Name}", Path.Combine(folder, "user"), .. drawing, "/s", script], folder, log);
+        return Launch.Start(home.Autocad.Console, ["/isolate", $"autocad-mcp-{Name}", Path.Combine(folder, $"user-{home.Autocad.At.Release}"), .. drawing, "/s", script], folder, log);
     }
 
     public static string Log(Home home, string name)
