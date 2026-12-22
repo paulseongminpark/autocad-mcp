@@ -1,0 +1,254 @@
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json.Nodes;
+using AutocadMcp.Host;
+using AutocadMcp.Ir;
+
+namespace AutocadMcp.Tests;
+
+public class ComparingTests : IDisposable
+{
+    readonly string folder = Directory.CreateTempSubdirectory("autocad-mcp-compare-").FullName;
+
+    public void Dispose()
+    {
+        Directory.Delete(folder, true);
+        GC.SuppressFinalize(this);
+    }
+
+    static string Data(string name, [CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "data", "compare", name);
+
+    static JsonObject Expected(string name) => (JsonObject)JsonNode.Parse(File.ReadAllText(Data(name)))!;
+
+    Task<JsonObject> Run(string tool, JsonObject given) =>
+        Tools.Find(tool)!.Answer(given, new Services(new Home(folder), new NoEngine()), TestContext.Current.CancellationToken);
+
+    Task<JsonObject> Diffed(string pre, string post, string? output = null)
+    {
+        var given = new JsonObject { ["pre_ir"] = pre, ["post_ir"] = post };
+        if (output is not null) given["out"] = output;
+        return Run("cad.diff_before_after", given);
+    }
+
+    Task<JsonObject> Drawn(string source, string? kind = null, string? route = null, string? id = null)
+    {
+        var given = new JsonObject { ["source_ref"] = source, ["out_dir"] = Path.Combine(folder, "picture") };
+        if (kind is not null) given["kind"] = kind;
+        if (route is not null) given["route"] = route;
+        if (id is not null) given["artifact_id"] = id;
+        return Run("cad.visual_report", given);
+    }
+
+    string File_(string name, string content)
+    {
+        var path = Path.Combine(folder, name);
+        File.WriteAllText(path, content);
+        return path;
+    }
+
+    static void Same(JsonNode? expected, JsonNode? actual) =>
+        Assert.True(JsonNode.DeepEquals(expected, actual), $"expected {expected?.ToJsonString()}\nactual   {actual?.ToJsonString()}");
+
+    [Fact]
+    public async Task The_diff_is_the_one_python_gave_plus_the_changed_block_definitions()
+    {
+        var expected = Expected("diff.json");
+        expected["before_ref"]!["ref"] = Data("pre.json");
+        expected["after_ref"]!["ref"] = Data("post.json");
+
+        var answer = await Diffed(Data("pre.json"), Data("post.json"));
+        var blocks = (JsonArray)answer["block_changes"]!;
+        answer.Remove("block_changes");
+        answer["before_ref"]!["ref"] = Data("pre.json");
+        answer["after_ref"]!["ref"] = Data("post.json");
+
+        foreach (var key in (string[])["diff_id", "changed_handles", "summary", "layer_changes", "geometry_changes", "bbox_changes"])
+            Same(expected[key], answer[key]);
+        var changed = Assert.Single(blocks)!;
+        Assert.Equal("문짝", (string?)changed["name"]);
+        Assert.Equal(1, (int)changed["modified"]!);
+    }
+
+    [Fact]
+    public async Task An_xdata_change_is_a_modification_but_row_key_order_and_app_order_are_not()
+    {
+        string Ir(string name, string xdata) => File_(name, $$"""{"entities":[{"handle":"1","dxf_name":"LINE","space":"model","xdata":{{xdata}}}]}""");
+        var before = Ir("a.json", """[{"app":"A","rows":[{"code":1000,"value":"x"}]},{"app":"B","rows":[]}]""");
+
+        var reordered = await Diffed(before, Ir("b.json", """[{"app":"B","items":[]},{"app":"A","rows":[{"value":"x","code":1000}]}]"""));
+        var edited = await Diffed(before, Ir("c.json", """[{"app":"A","rows":[{"code":1000,"value":"y"}]},{"app":"B","rows":[]}]"""));
+
+        Assert.Equal(0, (int)reordered["summary"]!["modified"]!);
+        Assert.Equal("xdata", (string?)Assert.Single((JsonArray)Assert.Single((JsonArray)edited["changed_handles"]!)!["fields"]!)!["field"]);
+    }
+
+    [Theory]
+    [InlineData("pre_ir_path", "post_ir_path")]
+    [InlineData("pre", "post")]
+    public async Task The_diff_takes_its_old_argument_names(string pre, string post)
+    {
+        var answer = await Run("cad.diff_before_after", new JsonObject { [pre] = Data("pre.json"), [post] = Data("post.json") });
+        Assert.Equal(1, (int)answer["summary"]!["added"]!);
+    }
+
+    [Fact]
+    public async Task The_diff_is_written_where_asked()
+    {
+        var answer = await Diffed(Data("pre.json"), Data("post.json"), Path.Combine(folder, "out"));
+        var written = (JsonObject)JsonNode.Parse(File.ReadAllText((string)answer["diff_ref"]!))!;
+        answer.Remove("diff_ref");
+        Same(answer, written);
+    }
+
+    [Fact]
+    public async Task A_missing_drawing_record_blocks_the_diff()
+    {
+        var answer = await Diffed(Data("pre.json"), Path.Combine(folder, "none.json"), Path.Combine(folder, "out"));
+        Assert.Equal("blocked", (string?)answer["status"]);
+        Assert.Equal("pre_ir or post_ir file not found", (string?)answer["reason"]);
+        Assert.False(Directory.Exists(Path.Combine(folder, "out")));
+    }
+
+    [Theory]
+    [InlineData("{not json", "is not valid JSON")]
+    [InlineData("""{"schema":"x"}""", "is not a dwg_graph_ir.v1 IR (no entities[])")]
+    [InlineData("[]", "is not a dwg_graph_ir.v1 IR (no entities[])")]
+    public async Task A_file_that_is_not_a_drawing_record_is_an_error_not_an_empty_diff(string content, string reason)
+    {
+        var answer = await Diffed(Data("pre.json"), File_("bad.json", content), Path.Combine(folder, "out"));
+        Assert.Equal("error", (string?)answer["status"]);
+        Assert.StartsWith($"post_ir {reason}", (string?)answer["reason"]);
+        Assert.False(Directory.Exists(Path.Combine(folder, "out")));
+    }
+
+    [Fact]
+    public void The_geometry_basis_agrees_with_python_on_everything_but_its_own_id()
+    {
+        using var before = Json.Open(Data("pre.json"));
+        using var after = Json.Open(Data("post.json"));
+        var expected = Expected("geometry.json");
+
+        var answer = Diff.ByGeometry(before.RootElement, after.RootElement);
+
+        foreach (var key in (string[])["changed_handles", "summary"])
+            Same(expected[key], answer[key]);
+    }
+
+    [Fact]
+    public void Block_definitions_compare_as_python_compared_them()
+    {
+        using var before = Json.Open(Data("pre.json"));
+        using var after = Json.Open(Data("post.json"));
+        var expected = Expected("blocks.json");
+
+        var answer = Diff.Blocks(before.RootElement, after.RootElement);
+
+        foreach (var key in (string[])["per_def", "by_kind_gap"])
+            Same(expected[key], answer[key]);
+    }
+
+    [Fact]
+    public async Task The_svg_is_the_one_python_drew()
+    {
+        var answer = await Drawn(Data("pre.json"), "svg", id: "mine");
+        Assert.Equal("ok", (string?)answer["status"]);
+        Assert.Equal("mine", (string?)answer["artifact_id"]);
+        var made = Assert.Single((JsonArray)answer["refs"]!)!;
+        Assert.Equal("image/svg+xml", (string?)made["media_type"]);
+        Assert.Equal(File.ReadAllText(Data("pre.svg")).ReplaceLineEndings("\n"), File.ReadAllText((string)made["ref"]!));
+        Assert.Equal(12, (int)answer["diagnostics"]!["before"]!["entity_count"]!);
+    }
+
+    [Theory]
+    [InlineData(null, "png", "image/png", new byte[] { 0x89, 0x50, 0x4E, 0x47 })]
+    [InlineData("png", "png", "image/png", new byte[] { 0x89, 0x50, 0x4E, 0x47 })]
+    [InlineData("jpg", "jpg", "image/jpeg", new byte[] { 0xFF, 0xD8, 0xFF })]
+    [InlineData("pdf", "pdf", "application/pdf", new byte[] { 0x25, 0x50, 0x44, 0x46 })]
+    public async Task A_picture_of_the_asked_kind_is_really_made(string? asked, string kind, string media, byte[] start)
+    {
+        var answer = await Drawn(Data("pre.json"), asked);
+
+        Assert.Equal("ok", (string?)answer["status"]);
+        Assert.Equal(kind, (string?)answer["kind"]);
+        Assert.Equal(media, (string?)answer["media_type"]);
+        var refs = (JsonArray)answer["refs"]!;
+        Assert.Equal([media, "image/svg+xml"], refs.Select(r => (string)r!["media_type"]!));
+        var made = File.ReadAllBytes((string)refs[0]!["ref"]!);
+        Assert.Equal(start, made[..start.Length]);
+        Assert.Equal(made.LongLength, (long)refs[0]!["byte_size"]!);
+        Assert.True((int)answer["width"]! > 0 && (int)answer["height"]! > 0);
+        if (kind == "png")
+        {
+            Assert.Equal((int)answer["width"]!, BinaryPrimitives.ReadInt32BigEndian(made.AsSpan(16)));
+            Assert.Equal((int)answer["height"]!, BinaryPrimitives.ReadInt32BigEndian(made.AsSpan(20)));
+        }
+    }
+
+    [Theory]
+    [InlineData("source")]
+    [InlineData("ir")]
+    [InlineData("dwg")]
+    public async Task The_picture_takes_its_old_argument_names(string name)
+    {
+        var answer = await Run("cad.visual_report", new JsonObject { [name] = Data("pre.json"), ["kind"] = "svg" });
+        Assert.Equal("ok", (string?)answer["status"]);
+        Assert.StartsWith(Path.Combine(folder, "runs", "visual_report_"), (string?)answer["run_dir"]);
+    }
+
+    [Theory]
+    [InlineData("hologram", null)]
+    [InlineData("diff_overlay", null)]
+    [InlineData("png", "accoreconsole_plot")]
+    public async Task What_cannot_be_drawn_is_not_reported_as_drawn(string kind, string? route)
+    {
+        var answer = await Drawn(Data("pre.json"), kind, route);
+
+        Assert.Equal("not_implemented", (string?)answer["status"]);
+        Assert.Equal("other", (string?)answer["kind"]);
+        Assert.Empty((JsonArray)answer["refs"]!);
+        Assert.False(Directory.Exists(Path.Combine(folder, "picture")));
+    }
+
+    [Fact]
+    public async Task The_ir_route_can_be_named() => Assert.Equal("ok", (string?)(await Drawn(Data("pre.json"), "svg", "ir_svg"))["status"]);
+
+    [Fact]
+    public async Task A_missing_source_blocks_the_picture()
+    {
+        var answer = await Drawn(Path.Combine(folder, "none.json"));
+        Assert.Equal("blocked", (string?)answer["status"]);
+        Assert.Equal("source_ref not found", (string?)answer["reason"]);
+        Assert.Empty((JsonArray)answer["refs"]!);
+    }
+
+    [Theory]
+    [InlineData("AC1032\u0000\u0001binary")]
+    [InlineData("""{"entities":3}""")]
+    public async Task A_source_that_is_not_a_drawing_record_is_an_error(string content)
+    {
+        var answer = await Drawn(File_("bad.dwg", content));
+        Assert.Equal("error", (string?)answer["status"]);
+        Assert.Empty((JsonArray)answer["refs"]!);
+    }
+
+    [Fact]
+    public async Task A_blank_picture_of_a_drawing_with_entities_is_partial()
+    {
+        var answer = await Drawn(File_("blank.json", """{"entities":[{"handle":"1","geometry":{"kind":"hatch"}}]}"""));
+        Assert.Equal("partial", (string?)answer["status"]);
+    }
+
+    [Fact]
+    public async Task Text_outside_ascii_reaches_the_svg_unchanged()
+    {
+        var answer = await Drawn(Data("pre.json"), "svg");
+        var svg = File.ReadAllText((string)answer["refs"]![0]!["ref"]!, Encoding.UTF8);
+        Assert.Contains("방 101 &lt;A&amp;B&gt;", svg);
+    }
+
+    sealed class NoEngine : IEngine
+    {
+        public Task<Answer> Run(Order order, CancellationToken stop) => throw new InvalidOperationException("no engine in this test");
+    }
+}
