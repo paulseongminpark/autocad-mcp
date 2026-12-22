@@ -37,7 +37,7 @@ public sealed class PatchRun
         JsonObject Refused(string why) => new()
         {
             ["schema"] = Names.Of("cad_patch.result.v1"), ["status"] = "blocked", ["patch_id"] = id?.DeepClone(), ["out_dir"] = folder.Root, ["original_unchanged"] = null, ["journal"] = null,
-            ["artifacts"] = new JsonArray(), ["reason"] = $"cannot use this out_dir, nothing was changed: {why}; choose a new out_dir, or pass batch.resume false to start over"
+            ["artifacts"] = new JsonArray(), ["reason"] = $"cannot use this out_dir, nothing was changed: {why}; choose a new out_dir"
         };
     }
 
