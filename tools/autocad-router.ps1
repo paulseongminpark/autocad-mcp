@@ -1992,7 +1992,7 @@ function Invoke-CadNativeBatchRoute {
   if ([string]::IsNullOrWhiteSpace($OpListPath) -or -not (Test-Path -LiteralPath $OpListPath)) {
     return [ordered]@{ status = 'ERROR'; detail = "run-native-batch requires -OpListPath <ops.json> (JSON array of op ids). Got: '$OpListPath'" }
   }
-  $opList = @(Get-Content -LiteralPath $OpListPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+  $opList = @((Get-Content -LiteralPath $OpListPath -Raw -Encoding UTF8 | ConvertFrom-Json))
   if ($opList.Count -eq 0) {
     return [ordered]@{ status = 'ERROR'; detail = "op list is empty: $OpListPath" }
   }
