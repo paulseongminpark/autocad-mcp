@@ -115,22 +115,20 @@ public static class Operating
         var told = new JsonObject { ["schema"] = Names.Of("cadctl.live_status.v1") };
         try
         {
-            var seen = await Task.Run(Seen, call.Stop).WaitAsync(Patience, call.Stop);
+            var seen = await Task.Run(() => { using var window = Window.Attach(); return window is null ? null : Seen(window); }, call.Stop).WaitAsync(Patience, call.Stop);
             (told["status"], told["live"]) = (seen is null ? "not_found" : "ok", seen is not null);
             if (seen is null) told["reason"] = "no AutoCAD window is running";
             else foreach (var (name, value) in seen) told[name] = value?.DeepClone();
         }
         catch (Exception e) when (e is COMException or TimeoutException) { (told["status"], told["live"], told["reason"]) = ("error", true, $"AutoCAD is running but does not answer: {e.Message}"); }
         return told;
+    }
 
-        static JsonObject? Seen()
-        {
-            using var window = Window.Attach();
-            if (window is null) return null;
-            var idle = window.Idle;
-            var seen = new JsonObject { ["autocad_version"] = window.Version, ["idle"] = idle, ["active_document"] = idle ? window.Drawing : null };
-            if (!idle) seen["reason"] = "AutoCAD is in the middle of a command and does not tell which drawing is open until it ends";
-            return seen;
-        }
+    public static JsonObject Seen(IWindow window)
+    {
+        var idle = window.Idle;
+        var seen = new JsonObject { ["autocad_version"] = window.Version, ["idle"] = idle, ["active_document"] = idle ? window.Drawing : null };
+        if (!idle) seen["reason"] = "AutoCAD is in the middle of a command and does not tell which drawing is open until it ends";
+        return seen;
     }
 }

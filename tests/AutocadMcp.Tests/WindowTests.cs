@@ -59,6 +59,39 @@ public sealed class WindowTests
         Assert.Empty(window.Sent);
     }
 
+    [Theory]
+    [InlineData("-Operation", "live.selection")]
+    [InlineData("-WriteMode", "live_edit", "-Script", "s.scr")]
+    public async Task A_window_in_the_middle_of_a_command_is_left_alone(params string[] args)
+    {
+        window.Asking = int.MaxValue;
+        var (code, told) = await Run([.. args.Select(a => a == "s.scr" ? bench.Write(a, "LINE\n") : a)]);
+        Assert.Equal((-15, "FULL_AUTOCAD_BUSY_BEFORE_SEND"), (code, (string)told["status"]!));
+        Assert.Empty(window.Sent);
+        Assert.True(window.Closed);
+    }
+
+    [Fact]
+    public async Task A_command_that_ends_soon_is_waited_for()
+    {
+        window.Asking = 3;
+        var (code, _) = await Run("-WriteMode", "live_edit", "-Script", bench.Write("s.scr", "LINE\n"));
+        Assert.Equal(0, code);
+        Assert.Single(window.Sent);
+    }
+
+    [Fact]
+    public void A_busy_window_still_tells_its_state()
+    {
+        window.Asking = 2;
+        var busy = Operating.Seen(window);
+        Assert.Equal(("26.0", false, null), ((string?)busy["autocad_version"], (bool)busy["idle"]!, (string?)busy["active_document"]));
+        Assert.Contains("middle of a command", (string?)busy["reason"]);
+        var idle = Operating.Seen(window);
+        Assert.Equal((true, @"C:\open\열린 도면.dwg"), ((bool)idle["idle"]!, (string?)idle["active_document"]));
+        Assert.False(idle.ContainsKey("reason"));
+    }
+
     [Fact]
     public async Task A_script_is_sent_as_it_is_written()
     {

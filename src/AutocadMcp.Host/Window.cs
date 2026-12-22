@@ -8,18 +8,19 @@ public interface IWindow : IDisposable
     string? Version { get; }
     string? Drawing { get; }
     bool Idle { get; }
+    TimeSpan Patience => TimeSpan.FromSeconds(30);
     void Send(string commands);
 }
 
 public static class Quiet
 {
     public const string Busy = "AutoCAD is in the middle of a command; nothing was sent.";
-    static readonly TimeSpan Patience = TimeSpan.FromSeconds(30), Pause = TimeSpan.FromMilliseconds(250);
+    static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(250);
 
     public static async Task<bool> Settle(this IWindow window, CancellationToken stop)
     {
         for (var waited = Stopwatch.StartNew(); !window.Idle; await Task.Delay(Pause, stop))
-            if (waited.Elapsed > Patience) return false;
+            if (waited.Elapsed > window.Patience) return false;
         return true;
     }
 }

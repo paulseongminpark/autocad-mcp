@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
 using AutocadMcp.Ir;
@@ -98,11 +99,14 @@ sealed class RouterBench : IEngine
 sealed class FakeWindow : IWindow
 {
     public string? Version => "26.0";
-    public string? Drawing { get; set; } = @"C:\open\열린 도면.dwg";
-    public bool Idle { get; set; } = true;
+    public string? Drawing { get => Asking > 0 ? throw new COMException("the call was rejected by the callee") : drawing; set => drawing = value; }
+    public bool Idle => Asking == 0 || --Asking == 0;
+    public int Asking { get; set; }
+    public TimeSpan Patience => TimeSpan.FromSeconds(1);
     public List<string> Sent { get; } = [];
     public Action<string> Does { get; set; } = _ => { };
     public bool Closed { get; private set; }
+    string? drawing = @"C:\open\열린 도면.dwg";
 
     public void Send(string commands)
     {
