@@ -1,9 +1,10 @@
 using System.Buffers;
 using System.IO.Pipelines;
 using System.IO.Pipes;
+using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Autodesk.AutoCAD.ApplicationServices.Core;
+using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using PipeOptions = System.IO.Pipes.PipeOptions;
 
@@ -14,7 +15,6 @@ namespace AutocadMcp.Engine;
 public static class LivePump
 {
     const int LongestRequest = 1 << 20;
-    static readonly JsonElement NoArguments = JsonSerializer.SerializeToElement(new { });
 
     public static bool Serving { get; private set; }
 
@@ -35,8 +35,9 @@ public static class LivePump
             var stop = false;
             while (!stop && Next(requests) is { } line)
             {
-                var answer = Reply(line, out stop);
-                Wait(limit => pipe.WriteAsync(answer, limit).AsTask());
+                using var answer = new MemoryStream();
+                stop = Answer(line, answer);
+                Wait(limit => pipe.WriteAsync(answer.ToArray(), limit).AsTask());
             }
             Task.Run(pipe.WaitForPipeDrain).Wait(Patience);
         }
@@ -78,54 +79,19 @@ public static class LivePump
         }
     }
 
-    static byte[] Reply(byte[] line, out bool stop)
+    static bool Answer(byte[] line, Stream to)
     {
-        stop = false;
-        JsonObject answer;
-        try
-        {
-            var order = JsonSerializer.Deserialize<Order>(line, Wire.Options)!;
-            stop = order.Stop;
-            if (order.Drawing is not null || order.SaveAs is not null || order.Answer is not null)
-                throw new OpError("READ_ONLY_PUMP", "the pump only reads the open drawing; send drawing, save_as and answer to AUTOCAD_MCP_SERVE");
-            var steps = (order.Steps ?? []).Select(Run).ToArray();
-            answer = new() { ["steps"] = new JsonArray(steps), ["status"] = steps.All(s => (string?)s["status"] == "ok") ? "ok" : "error" };
-        }
-        catch (System.Exception e) { answer = Fault(e); }
-        return [.. JsonSerializer.SerializeToUtf8Bytes(answer, Wire.Options), (byte)'\n'];
+        using var never = HostApplicationServices.WorkingDatabase.TransactionManager.StartTransaction();
+        return Session.Answer(Encoding.UTF8.GetString(line), to, ReadingOnly);
     }
 
-    static JsonObject Run(Step step)
+    static void ReadingOnly(Order order)
     {
-        JsonObject answer;
-        try
-        {
-            var op = Op.Find(step.Operation);
-            if (op.Declared.Writes) throw new OpError("READ_ONLY_PUMP", $"{step.Operation} changes the drawing; run it as a job on a copy");
-            var db = Application.DocumentManager.MdiActiveDocument.Database;
-            using var tr = db.TransactionManager.StartTransaction();
-            answer = new() { ["result"] = Node(op.Run(new Job(db, tr, Host), step.Args.ValueKind == JsonValueKind.Undefined ? NoArguments : step.Args)), ["status"] = "ok" };
-        }
-        catch (System.Exception e) { answer = Fault(e); }
-        answer.Insert(0, "operation", step.Operation);
-        return answer;
+        if (order.Drawing is not null || order.SaveAs is not null || order.Answer is not null)
+            throw new OpError("READ_ONLY_PUMP", "the pump only reads the open drawing; send drawing, save_as and answer to AUTOCAD_MCP_SERVE");
+        if (order.Steps?.FirstOrDefault(s => Op.All.Any(o => o.Declared.Id == s.Operation && o.Declared.Writes)) is { } write)
+            throw new OpError("READ_ONLY_PUMP", $"{write.Operation} changes the drawing; run it as a job on a copy");
     }
-
-    static JsonNode? Node(object? result)
-    {
-        if (result is not Action<Utf8JsonWriter> stream) return JsonSerializer.SerializeToNode(result, Wire.Options);
-        using var text = new MemoryStream();
-        using (var w = Wire.Writer(text)) stream(w);
-        return JsonNode.Parse(text.ToArray());
-    }
-
-    static JsonObject Fault(System.Exception e) => new()
-    {
-        ["result"] = Node((e as OpError)?.Result),
-        ["status"] = "error",
-        ["error_code"] = e switch { OpError o => o.Code, Autodesk.AutoCAD.Runtime.Exception a => a.ErrorStatus.ToString(), _ => e.GetType().Name },
-        ["error"] = e.Message
-    };
 
     static void Wait(Func<CancellationToken, Task> work) => Wait(async limit => { await work(limit).ConfigureAwait(false); return true; });
 

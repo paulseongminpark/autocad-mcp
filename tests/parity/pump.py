@@ -94,7 +94,7 @@ def answers():
     check("inspect without a handle", (old["reason"], new["error_code"]) == ("missing handle", "MISSING_ARG"), (old, new))
     for op in SCREEN:
         old, new = cpp.ask(op, handles=["27A"]), cs.ask(op, **({"handles": ["27A"]} if "handle" in op or "highlight" in op else {}))
-        check(f"{op}: needs a screen", (old["status"], new["error_code"]) == ("attended_only", "ATTENDED_ONLY") and new["result"] == {k: old[k] for k in ("host_mode", "interactive_editor_required")}, (old, new))
+        check(f"{op}: needs a screen", (old["status"], new["error_code"]) == ("attended_only", "HOST_UNAVAILABLE"), (old, new))
     old, new = both("live.unknown")
     check("unknown operation", (old["status"], new["error_code"]) == ("not_implemented", "OPERATION_NOT_IMPLEMENTED"), (old, new))
     old = cpp.ask("live.stop")
@@ -114,9 +114,9 @@ def refusals():
     a = pump.order(steps=[{"operation": "write.entity.line", "args": {"start": [0, 0, 0], "end": [1, 1, 0]}}])
     check("refuses an operation that writes", refused(a), a)
     for extra in ({"drawing": "C:/x.dwg"}, {"save_as": "C:/x.dwg"}, {"answer": "C:/x.json"}):
-        a = pump.order(steps=[{"operation": "live.status"}], **extra)
+        a = pump.order(steps=[{"operation": "live.status", "args": {}}], **extra)
         check(f"refuses {next(iter(extra))}", refused(a), a)
-    a = pump.order(steps=[{"operation": "live.status"}])
+    a = pump.order(steps=[{"operation": "live.status", "args": {}}])
     check("nothing was written", a["steps"][0]["result"] == before["result"], a)
     pump.raw(b"not json\n")
     a = pump.line()

@@ -178,12 +178,9 @@ static class Live
         reason = Reason(job, "Jigs require a full AutoCAD editor interaction loop, not Core Console batch execution")
     };
 
-    [Op("live.jig.point_probe", "Drag a line from a point and return the point the person picks")]
+    [Op("live.jig.point_probe", "Drag a line from a point and return the point the person picks", Needs = Needs.Window)]
     static object Jig(Job job, [Also("base")] Point3d point = default)
     {
-        if (job.Host == "side_database") throw new OpError("DOCUMENT_REQUIRED", "a jig needs the drawing open as a document");
-        if (!Full(job))
-            return new { host = job.Host, supported = false, interactive_editor_required = true, reason = "AcEdJig drag requires the full AutoCAD editor interaction loop" };
         using var line = new Line(point, point);
         var jig = new LineJig(line);
         var status = Application.DocumentManager.MdiActiveDocument.Editor.Drag(jig).Status;

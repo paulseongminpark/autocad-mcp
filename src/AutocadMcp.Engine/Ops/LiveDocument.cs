@@ -11,16 +11,7 @@ static class LiveDocument
 {
     const string HandlesHelp = "Handles of the entities";
 
-    static Document Active(Job job) => job.Host == "side_database"
-        ? throw new OpError("DOCUMENT_REQUIRED", "this needs the drawing open as a document")
-        : Application.DocumentManager.MdiActiveDocument;
-
-    static Editor Screen(Job job)
-    {
-        var document = Active(job);
-        return job.Host == "full_autocad" ? document.Editor
-            : throw new OpError("ATTENDED_ONLY", "this needs a full AutoCAD with a screen", new { host_mode = job.Host, interactive_editor_required = true });
-    }
+    static Editor Screen => Application.DocumentManager.MdiActiveDocument.Editor;
 
     static int Each(Job job, string[] handles, Action<Entity> act)
     {
@@ -72,34 +63,31 @@ static class LiveDocument
         return new { entity = new Dictionary<string, object?> { ["handle"] = handle, ["dxf_name"] = e.GetRXClass().Name, ["layer"] = e.Layer, ["owner_handle"] = e.OwnerId.Handle.ToString() }.With(geometry) };
     }
 
-    [Op("live.inspect_selection", "Handles of the entities the person has selected")]
+    [Op("live.inspect_selection", "Handles of the entities the person has selected", Needs = Needs.Window)]
     static object Selection(Job job)
     {
-        var selected = Screen(job).SelectImplied().Value?.GetObjectIds() ?? [];
+        var selected = Screen.SelectImplied().Value?.GetObjectIds() ?? [];
         return new { host_mode = job.Host, selection = selected.Select(id => id.Handle.ToString()).ToArray(), count = selected.Length };
     }
 
-    [Op("live.highlight_handles", "Highlight entities on the screen")]
+    [Op("live.highlight_handles", "Highlight entities on the screen", Needs = Needs.Window)]
     static object Highlight(Job job, [Description(HandlesHelp)] string[] handles)
     {
-        Screen(job);
         var done = Each(job, handles, e => e.Highlight());
         return new { host_mode = job.Host, requested = handles.Length, highlighted = done, missed = handles.Length - done };
     }
 
-    [Op("live.clear_highlight", "Take the highlight off entities")]
+    [Op("live.clear_highlight", "Take the highlight off entities", Needs = Needs.Window)]
     static object Unhighlight(Job job, [Description(HandlesHelp)] string[] handles)
     {
-        Screen(job);
         var done = Each(job, handles, e => e.Unhighlight());
         return new { host_mode = job.Host, requested = handles.Length, cleared = done, missed = handles.Length - done };
     }
 
-    [Op("live.zoom_to_handles", "Show entities in the middle of the screen, seen from above")]
+    [Op("live.zoom_to_handles", "Show entities in the middle of the screen, seen from above", Needs = Needs.Window)]
     static object Zoom(Job job, [Description(HandlesHelp)] string[] handles)
     {
         const double margin = 1.15;
-        var editor = Screen(job);
         var box = new Extents3d();
         var used = Each(job, handles, e => box.AddExtents(e.GeometricExtents));
         if (used == 0) throw new OpError("ENTITY_NOT_FOUND", "no requested handle has extents");
@@ -107,18 +95,17 @@ static class LiveDocument
         var center = box.MinPoint + size / 2;
         var (width, height) = (Side(size.X), Side(size.Y));
         using var view = new ViewTableRecord { ViewDirection = Vector3d.ZAxis, Target = center, CenterPoint = Point2d.Origin, Width = width, Height = height };
-        editor.SetCurrentView(view);
+        Screen.SetCurrentView(view);
         return new { host_mode = job.Host, requested = handles.Length, used, missed = handles.Length - used, center, width, height };
 
         static double Side(double length) => (length > 1e-9 ? length : 1) * margin;
     }
 
-    [Op("live.render_view", "Regenerate the screen")]
+    [Op("live.render_view", "Regenerate the screen", Needs = Needs.Window)]
     static object Render(Job job)
     {
-        var editor = Screen(job);
-        editor.Regen();
-        editor.UpdateScreen();
+        Screen.Regen();
+        Screen.UpdateScreen();
         return new { host_mode = job.Host, regenerated = true };
     }
 }
