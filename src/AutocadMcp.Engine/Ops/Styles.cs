@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.Runtime;
 using Interop = Autodesk.AutoCAD.Runtime.Interop;
 
 namespace AutocadMcp.Engine.Ops;

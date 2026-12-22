@@ -74,12 +74,7 @@ public sealed class Call(Tool tool, JsonObject given, Services services, Cancell
         var v => throw Wrong(name, "a string", v)
     };
 
-    public int Whole(string name) => Find(name) switch
-    {
-        null => int.Parse(Default(name)!),
-        JsonValue v when v.GetValueKind() is JsonValueKind.Number && v.TryGetValue(out int n) => n,
-        var v => throw Wrong(name, "an integer", v)
-    };
+    public int Whole(string name) => Find(name) is not { } given ? int.Parse(Default(name)!) : given.Whole() ?? throw Wrong(name, "an integer", given);
 
     public bool Flag(string name) => Find(name) switch
     {

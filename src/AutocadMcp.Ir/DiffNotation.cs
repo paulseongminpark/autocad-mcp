@@ -134,7 +134,7 @@ static class DiffNotation
         }
         var baked = scale > 1 && magnitude > 0 ? magnitude > Math.Sqrt(scale) : type == 1 && scale != 0;
         var divisor = baked && scale != 0 ? scale : 1;
-        JsonNode? Unit(JsonNode? value) => AsNumber(value) is { } n ? DiffValues.Round(n / divisor, 6) : value?.DeepClone();
+        JsonNode? Unit(JsonNode? value) => value.Number() is { } n ? DiffValues.Round(n / divisor, 6) : value?.DeepClone();
 
         var first = rows.Count > 0 && rows[0] is JsonObject head ? Pair(head["base"]) : null;
         var origin = Pair(canonical["pattern_origin"]) ?? (0, 0);
@@ -147,7 +147,7 @@ static class DiffNotation
 
         foreach (var row in rows.OfType<JsonObject>())
         {
-            if (AsNumber(row["angle"]) is { } angle) row["angle"] = Folded(angle);
+            if (row["angle"].Number() is { } angle) row["angle"] = Folded(angle);
             foreach (var key in (string[])["base", "offset", "dashes"])
             {
                 if (row[key] is not JsonArray values) continue;
@@ -160,10 +160,8 @@ static class DiffNotation
         return true;
     }
 
-    static double? AsNumber(JsonNode? node) => node is JsonValue value && value.GetValueKind() is JsonValueKind.Number ? value.GetValue<double>() : null;
-
-    static double Largest(IEnumerable<JsonNode?> values) => values.Select(v => Math.Abs(AsNumber(v) ?? 0)).DefaultIfEmpty().Max();
+    static double Largest(IEnumerable<JsonNode?> values) => values.Select(v => Math.Abs(v.Number() ?? 0)).DefaultIfEmpty().Max();
 
     static (double X, double Y)? Pair(JsonNode? node) =>
-        node is JsonArray { Count: >= 2 } list && AsNumber(list[0]) is { } x && AsNumber(list[1]) is { } y ? (x, y) : null;
+        node is JsonArray { Count: >= 2 } list && list[0].Number() is { } x && list[1].Number() is { } y ? (x, y) : null;
 }

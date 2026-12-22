@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine;
 

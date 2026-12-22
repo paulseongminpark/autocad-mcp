@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.Geometry;
-using Autodesk.AutoCAD.GraphicsInterface;
 using Autodesk.AutoCAD.Runtime;
 
 namespace AutocadMcp.Engine.Ops;

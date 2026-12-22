@@ -74,7 +74,7 @@ public class PatchRunTests
     public async Task The_time_limit_reaches_the_engine()
     {
         var bench = new PatchBench();
-        await bench.Apply(Make(Line), """{"enabled":true,"batch_timeout_ms":1500}""");
+        await bench.Apply(Make(Line), """{"enabled":true,"batch_timeout_ms":1500.0}""");
         Assert.Equal(TimeSpan.FromMilliseconds(1500), bench.Engine.Writing.Limit);
     }
 

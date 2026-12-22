@@ -124,9 +124,14 @@ public sealed class StatusTests
         Assert.Equal("NOT_RUN", (string?)answer["runtime_observation"]!["observation"]);
     }
 
+    [Fact]
+    public async Task A_whole_number_may_be_written_as_2_0() =>
+        Assert.NotNull((await box.Call("cad.status", JsonNode.Parse("""{"schema_version":2.0}""")!.AsObject()))["capability"]);
+
     [Theory]
     [InlineData("""{"schema_version":1,"expected_revision":"1111111111111111111111111111111111111111"}""", "expected_revision is valid only when schema_version is 2")]
     [InlineData("""{"schema_version":3}""", "schema_version must be exactly 1 or 2")]
+    [InlineData("""{"schema_version":2.5}""", "schema_version must be an integer")]
     public async Task A_contradicting_request_is_refused(string args, string message) =>
         Assert.Contains(message, await box.Refused("cad.status", JsonNode.Parse(args)!.AsObject()));
 }

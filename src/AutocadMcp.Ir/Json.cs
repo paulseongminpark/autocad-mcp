@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -23,6 +24,11 @@ public static class Json
 
     public static JsonObject ParseObject(string text) =>
         Parse(text) as JsonObject ?? throw new JsonException("a JSON object is required");
+
+    public static double? Number(this JsonNode? node) => node is not JsonValue value || value.GetValueKind() is not JsonValueKind.Number ? null
+        : value.TryGetValue(out double number) ? number : double.Parse(value.ToJsonString(), CultureInfo.InvariantCulture);
+
+    public static int? Whole(this JsonNode? node) => node.Number() is { } number && number == (int)number ? (int)number : null;
 
     public static JsonObject ReadObject(string path) =>
         ParseObject(File.ReadAllText(path));

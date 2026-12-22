@@ -166,6 +166,7 @@ public class PatchTests
     [InlineData("""{"pre_inspect":"some"}""", "batch.pre_inspect must be skip or full")]
     [InlineData("""{"batch_timeout_ms":-1}""", "batch.batch_timeout_ms must be a whole number of 0 or more")]
     [InlineData("""{"max_ops_per_batch":"many"}""", "batch.max_ops_per_batch must be a whole number of 0 or more")]
+    [InlineData("""{"max_ops_per_batch":1.5}""", "batch.max_ops_per_batch must be a whole number of 0 or more")]
     public async Task A_wrong_batch_option_is_refused_by_name(string batch, string error) =>
         Assert.StartsWith(error, (await Assert.ThrowsAsync<BadCall>(() => new PatchBench().Apply(Make(Line), batch))).Message);
 }

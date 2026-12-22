@@ -24,12 +24,8 @@ public sealed record PatchOptions(bool Batch, bool ReadBefore, bool ReadAfter, b
             _ => throw new BadCall($"batch.{name} must be true or false")
         };
 
-        int Whole(string name) => options[name] switch
-        {
-            null => 0,
-            JsonValue v when v.GetValueKind() is JsonValueKind.Number && v.TryGetValue(out int number) && number >= 0 => number,
-            _ => throw new BadCall($"batch.{name} must be a whole number of 0 or more")
-        };
+        int Whole(string name) => options[name] is not { } given ? 0
+            : given.Whole() is >= 0 and var number ? number : throw new BadCall($"batch.{name} must be a whole number of 0 or more");
 
         bool Inspects(string name, bool needed) => options[name]?.ToString() switch
         {

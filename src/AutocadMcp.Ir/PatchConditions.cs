@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -44,7 +43,7 @@ public sealed record PatchCondition(int Index, string Subject, string Op, JsonNo
         var missing = fact is null || Compares && then is null ? "no IR to compare with (inspect skipped or failed)" : fact.Missing ?? (Compares ? then!.Missing : null);
         if (missing is not null) return Close("not_evaluated", ("reason", missing));
         if (AsksExistence) return Close(fact!.Count > 0 == (Op == "exists"), ("expected", Op == "exists"), ("actual", fact.Count > 0));
-        var wanted = Number(Value)!.Value;
+        var wanted = Value.Number()!.Value;
         if (!Compares) return Close(Holds(fact!.Count, wanted), ("expected", Value!.DeepClone()), ("actual", fact.Count));
         var change = fact!.Count - then!.Count;
         return Close(Op == "delta_eq" ? change == wanted : change >= wanted, ("expected", Value!.DeepClone()), ("actual", change), ("before", then.Count), ("after", fact.Count));
@@ -75,7 +74,7 @@ public sealed record PatchCondition(int Index, string Subject, string Op, JsonNo
         probe = subject switch { "entity_count" => new("entities"), "block_count" => new("block_definitions"), _ when type.Length > 0 => new("entities", type.ToUpperInvariant()), _ => default };
         if (probe != default)
             return Changing.Contains(op) && before ? $"{subject} {op} compares after with before, and a precondition only has before"
-                : !Existing.Contains(op) && Number(value) is null ? $"{subject} {op} needs a number, got {Shown(value)}" : null;
+                : !Existing.Contains(op) && value.Number() is null ? $"{subject} {op} needs a number, got {Shown(value)}" : null;
         var name = Text(value)?.Trim();
         if (subject == "handle_exists") probe = Probe.Handle(name ?? "");
         else if (Tables.TryGetValue(subject, out var table)) probe = new("symbol_tables." + table, (name ?? "").ToUpperInvariant());
@@ -83,8 +82,6 @@ public sealed record PatchCondition(int Index, string Subject, string Op, JsonNo
         return !Existing.Contains(op) ? $"{subject} takes exists or not_exists, got {op}"
             : string.IsNullOrEmpty(name) ? $"{subject} needs the name or handle to look for in value, got {Shown(value)}" : null;
     }
-
-    static double? Number(JsonNode? value) => value?.GetValueKind() is JsonValueKind.Number ? double.Parse(value.ToJsonString(), CultureInfo.InvariantCulture) : null;
 
     static string? Text(JsonNode? value) => value?.GetValueKind() is JsonValueKind.String ? value.GetValue<string>() : null;
 

@@ -28,7 +28,7 @@ static class DiffLoops
             var point = new JsonArray(x, y);
             if (vertices[at] is JsonObject { } vertex && vertex["point"] is JsonArray { Count: >= 3 } full)
             {
-                var rest = full.Skip(2).Select(z => Number(z)).ToArray();
+                var rest = full.Skip(2).Select(Json.Number).ToArray();
                 if (rest.All(z => z is not null))
                     foreach (var z in rest) point.Add((JsonNode)DiffValues.Round(z!.Value, 6));
             }
@@ -67,11 +67,9 @@ static class DiffLoops
         }
         else if (vertex is JsonArray { Count: >= 2 } list) (x, y, bulge) = (list[0], list[1], list.Count >= 3 ? list[2] : null);
         else return null;
-        var turn = bulge is null ? 0 : Number(bulge);
-        return Number(x) is { } a && Number(y) is { } b && turn is { } c ? (DiffValues.Round(a, 6), DiffValues.Round(b, 6), DiffValues.Round(c, 6)) : null;
+        var turn = bulge is null ? 0 : bulge.Number();
+        return x.Number() is { } a && y.Number() is { } b && turn is { } c ? (DiffValues.Round(a, 6), DiffValues.Round(b, 6), DiffValues.Round(c, 6)) : null;
     }
-
-    static double? Number(JsonNode? node) => node is JsonValue value && value.GetValueKind() is JsonValueKind.Number ? value.GetValue<double>() : null;
 
     public static bool SplitSplines(JsonObject loop)
     {
@@ -138,13 +136,13 @@ static class DiffLoops
             var points = new List<double[]>(control.Count);
             foreach (var item in control)
             {
-                if (item is not JsonArray { Count: >= 2 } point || Number(point[0]) is not { } x || Number(point[1]) is not { } y) return null;
+                if (item is not JsonArray { Count: >= 2 } point || point[0].Number() is not { } x || point[1].Number() is not { } y) return null;
                 points.Add([x, y]);
             }
             var knots = new List<double>(knotList.Count);
             foreach (var item in knotList)
             {
-                if (Number(item) is not { } knot || knots.Count > 0 && knot < knots[^1]) return null;
+                if (item.Number() is not { } knot || knots.Count > 0 && knot < knots[^1]) return null;
                 knots.Add(knot);
             }
 
@@ -154,7 +152,7 @@ static class DiffLoops
             if (weights is null || weights.Count != control.Count) return null;
             for (var i = 0; i < points.Count; i++)
             {
-                if (Number(weights[i]) is not { } w || w <= 0) return null;
+                if (weights[i].Number() is not { } w || w <= 0) return null;
                 points[i] = [points[i][0] * w, points[i][1] * w, w];
             }
             return new Curve(degree, points, knots, true);

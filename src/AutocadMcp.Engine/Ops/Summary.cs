@@ -1,5 +1,4 @@
 using Autodesk.AutoCAD.DatabaseServices;
-using static AutocadMcp.Engine.Ops.ObjectReading;
 
 namespace AutocadMcp.Engine.Ops;
 
