@@ -165,6 +165,15 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Fact]
+    public async Task Measuring_takes_no_handle_of_the_drawing()
+    {
+        var point = Make("write.entity.point", """{"position":[0,0,0],"layer":"A"}""");
+        var body = await live.Did(live.Blank, null, LiveEngine.Line(1), point, Make("inspect.database.graph"), LiveEngine.Line(2));
+        var handles = body["steps"]!.AsArray().Select(s => (string?)s!["result"]!["handle"]).OfType<string>().Select(h => Convert.ToInt64(h, 16)).ToArray();
+        Assert.Equal([handles[0], handles[0] + 1, handles[0] + 2], handles);
+    }
+
+    [Fact]
     public async Task The_frozen_layers_of_a_viewport_come_in_the_order_of_the_layers()
     {
         const int Layer = 1003;
