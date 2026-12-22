@@ -14,7 +14,7 @@
     "source_tree":  {
                         "algorithm":  "sha256",
                         "canonicalization":  "crlf_to_lf_unless_nul",
-                        "digest":  "b025addcb2338428b4c0a1c593bb1ecadc15d37db0d73fe851347f926c4e3e37",
+                        "digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
                         "inputs":  [
                                        {
                                            "path":  "src/Ariadne.AcadNative/Ariadne.AcadNative.arx.vcxproj",
@@ -28,8 +28,8 @@
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/AriadneNativeJob.cpp",
-                                           "sha256":  "22932728dc88b07cb4e67da8f87e0980ecf0e1a4bd76276a9234d70a4d058268",
-                                           "bytes":  409625
+                                           "sha256":  "1336bc8fd10becbaba497a49f68324c349d868703362103b1379450b977a5925",
+                                           "bytes":  416491
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/AriadnePalette.cpp",
@@ -58,8 +58,8 @@
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/m08c_handlers.inc",
-                                           "sha256":  "8ce20bdb6758bfb96e1560cae6f19176f1b7abc95a52ab5aeac21ba9207964dd",
-                                           "bytes":  44566
+                                           "sha256":  "0c7e950ba737eceedd61ee284ee3a0816ec56f2744833843da21a67017a29d47",
+                                           "bytes":  44552
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/m08d_handlers.inc",
@@ -78,13 +78,13 @@
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/m08g_handlers.inc",
-                                           "sha256":  "fc579a21c883f13bd5efc5a96cb5bfe5821723e8641e7b34a53a134b4ddd361e",
-                                           "bytes":  110300
+                                           "sha256":  "9fd807afad22f872d1eac14f4fd5cd38466974d5b0a9b00673ce52fd837fb21e",
+                                           "bytes":  104829
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/m08h_handlers.inc",
-                                           "sha256":  "04ff8b0866ce6d88ae2182c60b0ff2ffcea8350ace00bb04456ce1a1c71b3450",
-                                           "bytes":  32265
+                                           "sha256":  "1ce5dd0b3354c1ce3e730afb1a32f887e7d2147d2b09d025e43b46ee6561170b",
+                                           "bytes":  31778
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/m08i_bulk_from_ir.inc.draft",
@@ -118,8 +118,8 @@
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/materials_read.inc",
-                                           "sha256":  "85330edc844ad34182a2a2dc6e85ff6f718118347829bc486b1d52703c2c97c6",
-                                           "bytes":  9121
+                                           "sha256":  "b053f8e68ef4d585ceba08b932c36cc53aa8e23d8802b1296425bb2d6d9af547",
+                                           "bytes":  9163
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/w6_dynblk_handlers.inc",
@@ -133,8 +133,8 @@
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNative/families/w6_section_handlers.inc",
-                                           "sha256":  "bf3c26f7e7d3d643667a58739b1f09d5b377c31d222d41ddd7342583aa51e03f",
-                                           "bytes":  18771
+                                           "sha256":  "7c7600288f5ffa5a336817d679d9d4a64eb9b31e8a3aeadec77db3846e18ea0f",
+                                           "bytes":  17920
                                        },
                                        {
                                            "path":  "src/Ariadne.AcadNativeDbx/Ariadne.AcadNativeDbx.dbx.vcxproj",
@@ -173,7 +173,7 @@
                                        }
                                    ]
                     },
-    "source_tree_digest":  "b025addcb2338428b4c0a1c593bb1ecadc15d37db0d73fe851347f926c4e3e37",
+    "source_tree_digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
     "source_authority":  {
                              "source_inventory_authoritative":  true,
                              "captured_inputs_match_head":  true,
@@ -184,7 +184,7 @@
     "compilation_tree":  {
                              "algorithm":  "sha256",
                              "byte_representation":  "canonical_lf_unless_nul_mirror_bytes",
-                             "digest":  "b025addcb2338428b4c0a1c593bb1ecadc15d37db0d73fe851347f926c4e3e37",
+                             "digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
                              "inputs":  [
                                             {
                                                 "path":  "src/Ariadne.AcadNative/Ariadne.AcadNative.arx.vcxproj",
@@ -198,8 +198,8 @@
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/AriadneNativeJob.cpp",
-                                                "sha256":  "22932728dc88b07cb4e67da8f87e0980ecf0e1a4bd76276a9234d70a4d058268",
-                                                "bytes":  409625
+                                                "sha256":  "1336bc8fd10becbaba497a49f68324c349d868703362103b1379450b977a5925",
+                                                "bytes":  416491
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/AriadnePalette.cpp",
@@ -228,8 +228,8 @@
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/m08c_handlers.inc",
-                                                "sha256":  "8ce20bdb6758bfb96e1560cae6f19176f1b7abc95a52ab5aeac21ba9207964dd",
-                                                "bytes":  44566
+                                                "sha256":  "0c7e950ba737eceedd61ee284ee3a0816ec56f2744833843da21a67017a29d47",
+                                                "bytes":  44552
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/m08d_handlers.inc",
@@ -248,13 +248,13 @@
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/m08g_handlers.inc",
-                                                "sha256":  "fc579a21c883f13bd5efc5a96cb5bfe5821723e8641e7b34a53a134b4ddd361e",
-                                                "bytes":  110300
+                                                "sha256":  "9fd807afad22f872d1eac14f4fd5cd38466974d5b0a9b00673ce52fd837fb21e",
+                                                "bytes":  104829
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/m08h_handlers.inc",
-                                                "sha256":  "04ff8b0866ce6d88ae2182c60b0ff2ffcea8350ace00bb04456ce1a1c71b3450",
-                                                "bytes":  32265
+                                                "sha256":  "1ce5dd0b3354c1ce3e730afb1a32f887e7d2147d2b09d025e43b46ee6561170b",
+                                                "bytes":  31778
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/m08i_bulk_from_ir.inc.draft",
@@ -288,8 +288,8 @@
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/materials_read.inc",
-                                                "sha256":  "85330edc844ad34182a2a2dc6e85ff6f718118347829bc486b1d52703c2c97c6",
-                                                "bytes":  9121
+                                                "sha256":  "b053f8e68ef4d585ceba08b932c36cc53aa8e23d8802b1296425bb2d6d9af547",
+                                                "bytes":  9163
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/w6_dynblk_handlers.inc",
@@ -303,8 +303,8 @@
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNative/families/w6_section_handlers.inc",
-                                                "sha256":  "bf3c26f7e7d3d643667a58739b1f09d5b377c31d222d41ddd7342583aa51e03f",
-                                                "bytes":  18771
+                                                "sha256":  "7c7600288f5ffa5a336817d679d9d4a64eb9b31e8a3aeadec77db3846e18ea0f",
+                                                "bytes":  17920
                                             },
                                             {
                                                 "path":  "src/Ariadne.AcadNativeDbx/Ariadne.AcadNativeDbx.dbx.vcxproj",
@@ -343,7 +343,7 @@
                                             }
                                         ]
                          },
-    "compilation_tree_digest":  "b025addcb2338428b4c0a1c593bb1ecadc15d37db0d73fe851347f926c4e3e37",
+    "compilation_tree_digest":  "8386ef9a95dfe3cf9247587f159c3f522d8823fa56eb5013bda054f84de1b84a",
     "source_provenance":  {
                               "compilation_input":  "immutable_starting_snapshot_mirror",
                               "mirror_ephemeral":  true,
@@ -357,42 +357,8 @@
     "artifacts":  [
                       {
                           "leaf":  "Ariadne.AcadNativeDbx.dbx",
-                          "sha256":  "7eb5d0da1aec2a219e5517bc17ee408e278d05d9b7fd8c6648768b639a1c5ac2",
-                          "bytes":  54784,
-                          "current":  true,
-                          "exists":  true,
-                          "pe_verification":  {
-                                                  "verified":  true,
-                                                  "format":  "PE32+",
-                                                  "machine":  "0x8664",
-                                                  "minimum_bytes":  512,
-                                                  "pe_header_offset":  288,
-                                                  "section_count":  6,
-                                                  "optional_header_bytes":  240,
-                                                  "reason":  "MZ, PE, x64 machine, DLL characteristic, section table, and PE32+ optional header checks passed."
-                                              }
-                      },
-                      {
-                          "leaf":  "Ariadne.AcadNative.crx",
-                          "sha256":  "c2307ebfee247fb63084843f29bf920c092d539112f4618722063063caca3f11",
-                          "bytes":  1184256,
-                          "current":  true,
-                          "exists":  true,
-                          "pe_verification":  {
-                                                  "verified":  true,
-                                                  "format":  "PE32+",
-                                                  "machine":  "0x8664",
-                                                  "minimum_bytes":  512,
-                                                  "pe_header_offset":  296,
-                                                  "section_count":  6,
-                                                  "optional_header_bytes":  240,
-                                                  "reason":  "MZ, PE, x64 machine, DLL characteristic, section table, and PE32+ optional header checks passed."
-                                              }
-                      },
-                      {
-                          "leaf":  "Ariadne.AcadNative.arx",
-                          "sha256":  "815c1aa4b3faf4280c9e3435ec8ce4c8ad8dcb4dc55c49dc6f3149bbea1affe9",
-                          "bytes":  1192448,
+                          "sha256":  "74fd1e0a92cb829348d8f6fc491f88fedb54f3003ff7bfb9206fdb7350a4e55b",
+                          "bytes":  54272,
                           "current":  true,
                           "exists":  true,
                           "pe_verification":  {
@@ -401,6 +367,40 @@
                                                   "machine":  "0x8664",
                                                   "minimum_bytes":  512,
                                                   "pe_header_offset":  280,
+                                                  "section_count":  6,
+                                                  "optional_header_bytes":  240,
+                                                  "reason":  "MZ, PE, x64 machine, DLL characteristic, section table, and PE32+ optional header checks passed."
+                                              }
+                      },
+                      {
+                          "leaf":  "Ariadne.AcadNative.crx",
+                          "sha256":  "10c79f018b2b38da167554a43923682dc3d5d1aadd58a6652d62712d66d1bf98",
+                          "bytes":  1193472,
+                          "current":  true,
+                          "exists":  true,
+                          "pe_verification":  {
+                                                  "verified":  true,
+                                                  "format":  "PE32+",
+                                                  "machine":  "0x8664",
+                                                  "minimum_bytes":  512,
+                                                  "pe_header_offset":  280,
+                                                  "section_count":  6,
+                                                  "optional_header_bytes":  240,
+                                                  "reason":  "MZ, PE, x64 machine, DLL characteristic, section table, and PE32+ optional header checks passed."
+                                              }
+                      },
+                      {
+                          "leaf":  "Ariadne.AcadNative.arx",
+                          "sha256":  "c29a1d902404c14657e895125a9b81ee0aa1f5506da2060b1f1daaad3365e648",
+                          "bytes":  1201664,
+                          "current":  true,
+                          "exists":  true,
+                          "pe_verification":  {
+                                                  "verified":  true,
+                                                  "format":  "PE32+",
+                                                  "machine":  "0x8664",
+                                                  "minimum_bytes":  512,
+                                                  "pe_header_offset":  288,
                                                   "section_count":  6,
                                                   "optional_header_bytes":  240,
                                                   "reason":  "MZ, PE, x64 machine, DLL characteristic, section table, and PE32+ optional header checks passed."
