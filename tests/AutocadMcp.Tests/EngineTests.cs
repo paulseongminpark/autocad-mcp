@@ -1,0 +1,91 @@
+using System.Text.Json.Nodes;
+using AutocadMcp.Host;
+
+namespace AutocadMcp.Tests;
+
+public sealed class LiveEngine
+{
+    public string Folder { get; } = Directory.CreateTempSubdirectory("autocad-mcp-엔진-").FullName;
+    public Services Services { get; }
+
+    public LiveEngine()
+    {
+        var home = new Home(Repository.Root, Path.Combine(Folder, "local"));
+        Services = new(home, new Consoles(home, seats: 1, rest: TimeSpan.FromSeconds(10)));
+    }
+
+    public string Blank => Repository.At("tests", "fixtures", "blank_seed.dwg");
+
+    public async Task<JsonObject> Run(string drawing, string? saved, params Step[] steps)
+    {
+        try { _ = Services.Home.Autocad.Version; }
+        catch (EngineFailure e) { Assert.Skip(e.Message); }
+        return (await Services.Engine.Run(new Order(drawing, steps, saved), TestContext.Current.CancellationToken)).Body;
+    }
+
+    public async Task<JsonObject> Did(string drawing, string? saved, params Step[] steps)
+    {
+        var body = await Run(drawing, saved, steps);
+        Assert.True((string?)body["status"] == "ok", body.ToJsonString());
+        return body;
+    }
+
+    public async Task<JsonObject[]> Entities(string drawing) =>
+        [.. (await Did(drawing, null, Make("inspect.database.graph")))["steps"]![0]!["result"]!["entities"]!.AsArray().Select(e => e!.AsObject())];
+
+    public string New(string name) => Path.Combine(Folder, $"{Guid.NewGuid():N} {name}.dwg");
+
+    public static Step Make(string operation, string args = "{}") => new(operation, JsonNode.Parse(args)!.AsObject());
+
+    public static Step Line(int x) => Make("write.entity.line", $$"""{"start":[{{x}},0,0],"end":[{{x}},5,0],"layer":"A"}""");
+}
+
+[Trait("needs", "autocad")]
+public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
+{
+    static Step Make(string operation, string args = "{}") => LiveEngine.Make(operation, args);
+
+    static Step Xdata(string values) => Make("modify.entity.xdata", $$"""{"handle":{"$step":0},"app_name":"앱","values":{{values}}}""");
+
+    [Fact]
+    public async Task The_registry_says_what_the_engine_says()
+    {
+        await live.Did(live.Blank, null, Make("inspect.engine.operations"));
+        var envelope = await Server.Envelope("cad.registry_sync", new() { ["check"] = true }, live.Services, TestContext.Current.CancellationToken);
+        Assert.True((string?)envelope["result"]?["status"] == "ok", envelope.ToJsonString());
+    }
+
+    [Fact]
+    public async Task A_step_can_use_what_an_earlier_step_made()
+    {
+        var body = await live.Did(live.Blank, null, LiveEngine.Line(3), Make("inspect.entity.properties", """{"handle":{"$step":0}}"""));
+        Assert.Equal("AcDbLine", (string?)body["steps"]![1]!["result"]!["class"]);
+    }
+
+    [Fact]
+    public async Task An_erased_entity_is_not_in_the_saved_drawing()
+    {
+        var saved = live.New("지운 선");
+        await live.Did(live.Blank, saved, LiveEngine.Line(1), LiveEngine.Line(2), Make("modify.entity.erase", """{"handle":{"$step":0}}"""));
+        Assert.Single(await live.Entities(saved));
+    }
+
+    [Fact]
+    public async Task An_empty_list_removes_the_xdata()
+    {
+        var (with, without) = (live.New("있음"), live.New("없음"));
+        await live.Did(live.Blank, with, LiveEngine.Line(1), Xdata("""[{"code":1000,"value":"가"}]"""));
+        Assert.NotNull(Assert.Single(await live.Entities(with))["xdata"]);
+        await live.Did(live.Blank, without, LiveEngine.Line(1), Xdata("""[{"code":1000,"value":"가"}]"""), Xdata("[]"));
+        Assert.Null(Assert.Single(await live.Entities(without))["xdata"]);
+    }
+
+    [Fact]
+    public async Task A_step_that_fails_saves_nothing()
+    {
+        var saved = live.New("실패");
+        var body = await live.Run(live.Blank, saved, LiveEngine.Line(1), Make("modify.entity.erase", """{"handle":"FFFF"}"""));
+        Assert.Equal("error", (string?)body["status"]);
+        Assert.False(File.Exists(saved));
+    }
+}
