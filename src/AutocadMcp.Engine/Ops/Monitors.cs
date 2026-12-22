@@ -161,6 +161,7 @@ static class Monitors
         var seen = monitor.Seen.Where(s => !enabled || shown.Length == 0 || shown.Contains(s.Key)).ToArray();
         if (enabled) report["callback_fired"] = seen.Any(s => s.Value is int and > 0);
         foreach (var (key, value) in seen) report[key] = value;
+        if (!enabled) monitor.Reset();
         return report;
     }
 
