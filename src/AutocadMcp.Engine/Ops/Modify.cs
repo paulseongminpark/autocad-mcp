@@ -49,15 +49,23 @@ static class Modify
         return new { modified = true, layer_set = setLayer.Length > 0, color_set = setColorIndex is not null, linetype_set = setLinetype.Length > 0, handle };
     }
 
-    [Op("modify.entity.xdata", "Set one application's extended data on an entity, replacing what that application had", Writes = true)]
+    [Op("modify.entity.erase", "Erase an entity", Writes = true)]
+    static object Erase(Job job, string handle)
+    {
+        var entity = job.Edit<Entity>(handle);
+        Try("", () => entity.Erase(), errorstatus => new { erased = false, errorstatus, handle });
+        return new { erased = true, errorstatus = 0, handle };
+    }
+
+    [Op("modify.entity.xdata", "Set one application's extended data on an entity, replacing what that application had; empty values remove it", Writes = true)]
     static object XData(Job job, string handle, string appName,
         [Description("{code, value} pairs: 1000, 1003, 1005 text; 1010-1013 [x, y, z]; 1040-1042 number; 1070, 1071 whole number")] Datum[] values)
     {
         if (appName.Length == 0) throw new OpError("MISSING_ARG", "app_name is required");
-        if (values.Length == 0) throw new OpError("MISSING_ARG", "values needs at least one item");
         TypedValue[] data = [new(1001, appName), .. values.Select(Typed)];
         var entity = job.Edit<Entity>(handle);
         var apps = job.Open<RegAppTable>(job.Db.RegAppTableId);
+        if (!apps.Has(appName) && values.Length == 0) return Report(true, 0);
         if (!apps.Has(appName)) Try("REGAPP_FAILED", () =>
         {
             var app = new RegAppTableRecord { Name = appName };

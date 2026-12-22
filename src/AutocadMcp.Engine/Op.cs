@@ -88,7 +88,7 @@ public sealed class Op
         ["args"] = new JsonObject
         {
             ["type"] = "object",
-            ["properties"] = new JsonObject(arguments.Select(x => KeyValuePair.Create<string, JsonNode?>(x.Name, x.Schema()))),
+            ["properties"] = new JsonObject(arguments.SelectMany(x => x.Schemas())),
             ["required"] = new JsonArray([.. arguments.Where(x => x.Required).Select(x => (JsonNode)x.Name)]),
             ["additionalProperties"] = false
         }
@@ -115,7 +115,10 @@ public sealed class Op
             return parameter.DefaultValue ?? (parameter.ParameterType.IsValueType && Nullable.GetUnderlyingType(parameter.ParameterType) is null ? Activator.CreateInstance(parameter.ParameterType) : null);
         }
 
-        public JsonNode Schema()
+        public IEnumerable<KeyValuePair<string, JsonNode?>> Schemas() => rest is null ? [new(Name, Schema())]
+            : rest.Properties.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key, p.Value.PropertyType == typeof(string) || p.Value.PropertyType.IsPrimitive ? Wire.Schema(p.Value.PropertyType) : new JsonObject()));
+
+        JsonNode Schema()
         {
             var node = Wire.Schema(parameter.ParameterType);
             if (parameter.GetCustomAttribute<DescriptionAttribute>() is { } d) node["description"] = d.Description;
