@@ -1,0 +1,10 @@
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:2:27A:4:KO:
+명령: ARRAYPATH
+객체 선택: L
+1개를 찾음
+객체 선택:
+유형 = 경로  연관 = 예
+경로 곡선 선택: Y
+*유효하지 않은 선택*
+점을 예상하거나 또는 윈도우(W)/최종(L)/걸치기(C)/상자(BOX)/모두(ALL)/울타리(F)/윈도우 폴리곤(WP)/걸침 폴리곤(CP)/그룹(G)/이전(P)/자동(AU)

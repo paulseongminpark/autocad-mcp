@@ -1,20 +1,22 @@
 {
   "template_id": "define.arraypath",
   "command": "ARRAYPATH",
-  "summary": "Create an associative path array with typed count/align slots.",
+  "summary": "Create an associative path array (ARRAYPATH) of the drawing's last-created entity, spread evenly along a path entity.",
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
     { "literal": "ARRAYPATH" },
     { "literal": "L" },
     { "literal": "" },
-    { "literal": "Y" },
-    { "literal": "D" },
+    { "slot": "path" },
     { "slot": "item_count" },
+    { "literal": "_D" },
+    { "literal": "_A" },
     { "slot": "align_items" },
-    { "literal": "X" }
+    { "literal": "_X" }
   ],
   "slots": {
+    "path": { "type": "handle", "description": "Handle of the line, polyline, arc, circle or spline to follow." },
     "item_count": { "type": "int_range", "min": 1, "max": 1000, "description": "Number of items along the path." },
     "align_items": {
       "type": "enum",

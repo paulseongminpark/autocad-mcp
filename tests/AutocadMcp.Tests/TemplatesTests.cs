@@ -10,6 +10,8 @@ public sealed class TemplatesTests
 {
     const string Audit = "maintenance.drawing.audit", Rect = "define.arrayrect", Probe = "{MARK}:1:279:4:KO:", Clean = "전체 0건의 오류를 찾아서 0건이 수정됨";
     static CancellationToken Stop => TestContext.Current.CancellationToken;
+    const string AlongPath = "define.arraypath";
+    static readonly JsonObject Along = new() { ["path"] = "277", ["item_count"] = 5 };
     static readonly JsonObject Box = new() { ["rows"] = 3, ["cols"] = 2, ["row_spacing"] = 5, ["col_spacing"] = 5 };
 
     readonly string root = Directory.CreateTempSubdirectory("autocad-mcp-templates-").FullName;
@@ -74,18 +76,19 @@ public sealed class TemplatesTests
     [Theory]
     [InlineData("maintenance.drawing.purge", "purge.console.txt")]
     [InlineData(Rect, "arrayrect.console.txt")]
+    [InlineData(AlongPath, "arraypath.console.txt")]
     public async Task Console_text_of_a_real_run_confirms(string id, string log)
     {
-        var report = await Run(id, new(Data(log)), id == Rect ? Box : null);
+        var report = await Run(id, new(Data(log)), id == Rect ? Box : id == AlongPath ? Along : null);
         Assert.Equal("ok", (string?)report["status"]);
     }
 
     [Theory]
     [InlineData("define.arraypolar", "arraypolar_blank.console.txt", "UNKNOWN_COMMAND")]
-    [InlineData("define.arraypath", "arraypath.console.txt", "COMMAND_INCOMPLETE")]
+    [InlineData(AlongPath, "arraypath_waiting.console.txt", "COMMAND_INCOMPLETE")]
     public async Task A_real_run_that_did_not_work_is_partial(string id, string log, string code)
     {
-        var report = await Run(id, new(Data(log)), new() { ["item_count"] = 5 });
+        var report = await Run(id, new(Data(log)), id == AlongPath ? Along : new() { ["item_count"] = 5 });
         Assert.Equal("partial", (string?)report["status"]);
         Assert.Equal(code, Code(report));
     }
