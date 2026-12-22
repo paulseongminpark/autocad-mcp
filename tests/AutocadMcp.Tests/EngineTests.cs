@@ -184,6 +184,22 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Theory]
+    [InlineData("Thickness", "2", "2.000000", null)]
+    [InlineData("Thickness", "0", "0.000000", null)]
+    [InlineData("CastShadows", "true", "0", "PROPERTY_NOT_KEPT")]
+    [InlineData("HasSaveVersionOverride", "true", "0", "PROPERTY_NOT_KEPT")]
+    public async Task A_property_is_set_only_when_the_drawing_keeps_it(string property, string value, string shown, string? error)
+    {
+        var saved = live.New("속성");
+        var steps = (await live.Run(live.Blank, saved, LiveEngine.Line(1), Make("automate.property.set", $$"""{"handle":{"$step":0},"property":"{{property}}","value":"{{value}}"}""")))["steps"]!;
+        Assert.Equal(error, (string?)steps[1]!["error_code"]);
+        if (error is not null) await live.Did(live.Blank, saved, LiveEngine.Line(1));
+        var line = Assert.Single(await live.Entities(saved));
+        var properties = (await live.Did(saved, null, Make("inspect.entity.properties", $$"""{"handle":"{{line["handle"]}}"}""")))["steps"]![0]!["result"]!["properties"]!.AsArray();
+        Assert.Equal(shown, (string?)properties.Single(p => (string?)p!["name"] == property)!["value_string"]);
+    }
+
+    [Theory]
     [InlineData("[[0,0,0],[10,0,0]]", null)]
     [InlineData("[[0,0,0],[20,0,0]]", "INVALID_ARGUMENT")]
     public async Task Two_names_of_one_argument_must_hold_one_value(string vertices, string? error)

@@ -38,12 +38,17 @@ readonly unsafe record struct RxProperty(nint Pointer)
         var value = unbox(box);
         if (getValue(Pointer, on.UnmanagedObject, value) != 0) return null;
         if (TypeName == "AcDbObjectId") return new ObjectId((nint)value->First) is { IsNull: false } id ? id.Handle.ToString() : "0";
+        return Text(value);
+    }
+
+    static string Text(RxValue* value)
+    {
         var text = new char[Math.Max(toString(value, null, 0, 0) + 1, 1)];
         fixed (char* start = text) toString(value, start, text.Length, 0);
         return new string(text).TrimEnd('\0');
     }
 
-    public (ErrorStatus Status, string? Fault) Set(DBObject on, string text)
+    public (ErrorStatus Status, string? Fault, string Meant) Set(DBObject on, string text)
     {
         fixed (char* characters = text)
         {
@@ -57,13 +62,13 @@ readonly unsafe record struct RxProperty(nint Pointer)
                 case "int" when int.TryParse(text, CultureInfo.InvariantCulture, out var n): value = new(kind, n); break;
                 case "bool" when Flag(text) is { } flag: value = new(kind, flag ? 1L : 0L); break;
                 case "AcGePoint3d" when text.Split(',') is [var a, var b, var c] && Number(a, out var x) && Number(b, out var y) && Number(c, out var z): value = new(kind, x, y, z); break;
-                case "double" or "int": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid {TypeName}");
-                case "bool": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid bool (use true/false/1/0)");
-                case "AcGePoint3d": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid 'x,y,z' point");
-                default: return (ErrorStatus.NotImplementedYet, "");
+                case "double" or "int": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid {TypeName}", text);
+                case "bool": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid bool (use true/false/1/0)", text);
+                case "AcGePoint3d": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid 'x,y,z' point", text);
+                default: return (ErrorStatus.NotImplementedYet, "", text);
             }
             var status = setValue(Pointer, on.UnmanagedObject, &value);
-            return (status == EditorAccepted ? ErrorStatus.OK : status, null);
+            return (status == EditorAccepted ? ErrorStatus.OK : status, null, TypeName == "AcString" ? text : Text(&value));
         }
     }
 
@@ -78,9 +83,7 @@ readonly unsafe record struct RxProperty(nint Pointer)
             var kind = textType();
             var boxed = new RxValue(kind, (long)characters);
             typeName = new(className(kind));
-            var text = new char[toString(&boxed, null, 0, 0) + 1];
-            fixed (char* start = text) toString(&boxed, start, text.Length, 0);
-            return new string(text).TrimEnd('\0');
+            return Text(&boxed);
         }
     }
 

@@ -100,17 +100,43 @@ static class Properties
         if (RxProperty.Find(on.GetRXClass(), property) is not { } p)
             throw new OpError("PROPERTY_NOT_FOUND", $"{on.GetRXClass().Name} has no property '{property}'", new { handle, property, found = false });
         var read_only = p.IsReadOnly(on);
-        var before = p.Text(on) ?? "";
-        var (status, fault) = read_only ? (ErrorStatus.NotApplicable, null) : p.Set(on, value);
+        var before = p.Text(on);
+        using var apart = Copy(on);
+        var elsewhere = Read(apart);
+        var (status, fault, meant) = read_only ? (ErrorStatus.NotApplicable, null, value) : p.Set(on, value);
+        if (status == ErrorStatus.OK && on is Dimension dimension) dimension.RecomputeDimensionBlock(true);
+        var after = p.Text(on);
         var report = new Dictionary<string, object?>
         {
             ["handle"] = handle, ["property"] = property, ["found"] = true, ["read_only"] = read_only, ["value_type"] = p.TypeName,
-            ["before"] = before, ["requested"] = value, ["after"] = p.Text(on) ?? "", ["set_status"] = (int)status
+            ["before"] = before ?? "", ["requested"] = value, ["after"] = after ?? "", ["set_status"] = (int)status
         };
         if (!read_only) report["marshalled"] = fault is null;
         if (fault is { Length: > 0 }) report["marshal_note"] = fault;
-        report["staged_rolled_back"] = status != ErrorStatus.OK;
+        var lost = status == ErrorStatus.OK ? Lost() : null;
+        report["staged_rolled_back"] = status != ErrorStatus.OK || lost is not null;
+        if (lost is not null)
+        {
+            if (before is not null) p.Set(on, before);
+            throw new OpError("PROPERTY_NOT_KEPT", lost, report);
+        }
         return status == ErrorStatus.OK ? report
             : throw new OpError(Enum.IsDefined(status) ? status.ToString() : "SET_FAILED", fault is { Length: > 0 } ? fault : $"{property} ({p.TypeName}) was not set: {status}", report);
+
+        string? Lost()
+        {
+            if (after is null) return $"{property} does not apply to {handle}: AutoCAD took the value and changed nothing";
+            if (after == before) return after.Equals(meant, StringComparison.OrdinalIgnoreCase) ? null : $"AutoCAD left {property} of {handle} at {after}";
+            using var copy = Copy(on);
+            return Read(apart) != elsewhere || Read(copy) is { } stored && stored != after ? $"AutoCAD does not store {property} in the drawing" : null;
+        }
+
+        string? Read(DBObject? copy) => copy is null ? null : p.Text(copy);
+    }
+
+    static DBObject? Copy(DBObject on)
+    {
+        try { return on.Clone() as DBObject; }
+        catch (Autodesk.AutoCAD.Runtime.Exception) { return null; }
     }
 }
