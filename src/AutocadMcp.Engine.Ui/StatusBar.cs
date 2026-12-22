@@ -36,6 +36,7 @@ static class StatusBarOps
     {
         var shape = Pick.One<PaneStyles>("style", style);
         var picture = icon.Length == 0 ? null : new Icon(Pick.OldFile(icon));
+        var panes = Bar.Panes;
         var cell = Panes.Add(name, () =>
         {
             var pane = new Pane { Text = text, ToolTipText = toolTip, Style = shape, Visible = true, Enabled = true };
@@ -43,7 +44,7 @@ static class StatusBarOps
             Widen(pane, minWidth, maxWidth);
             return Listen(pane);
         });
-        if (index < 0 || index >= Bar.Panes.Count) Bar.Panes.Add((Pane)cell.Item); else Bar.Panes.Insert(index, (Pane)cell.Item);
+        if (index < 0 || index >= panes.Count) panes.Add((Pane)cell.Item); else panes.Insert(index, (Pane)cell.Item);
         return Updated(Panes, cell);
     }
 
@@ -97,8 +98,9 @@ static class StatusBarOps
     static object AddTray(Job job, string name, string toolTip = "", [Description(IconFile + "; empty uses an information sign")] string icon = "")
     {
         var picture = icon.Length == 0 ? SystemIcons.Information : new Icon(Pick.OldFile(icon));
+        var tray = Bar.TrayItems;
         var cell = Trays.Add(name, () => Listen(new TrayItem { Icon = picture, ToolTipText = toolTip, Visible = true, Enabled = true }));
-        Bar.TrayItems.Add((TrayItem)cell.Item);
+        tray.Add((TrayItem)cell.Item);
         return Updated(Trays, cell);
     }
 
