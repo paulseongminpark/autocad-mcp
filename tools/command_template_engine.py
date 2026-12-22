@@ -55,6 +55,7 @@ TEMPLATES_JSON = CONFIG_DIR / "command_templates.json"
 if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
 
+import acad_dialog_settings  # noqa: E402
 import probe_routes  # noqa: E402  (sibling -- shared accoreconsole resolver)
 
 SCHEMA_RESULT = "ariadne.autocad_sdk_result.v2"
@@ -598,8 +599,9 @@ def run_template(template_id: str, args: dict, dwg_path: str, *,
     exit_code = None
     with open(stdout_path, "wb") as out_fh, open(stderr_path, "wb") as err_fh:
         try:
-            proc = subprocess.run(cmd, cwd=str(staged.parent), stdout=out_fh,
-                                   stderr=err_fh, timeout=timeout_sec)
+            with acad_dialog_settings.kept():
+                proc = subprocess.run(cmd, cwd=str(staged.parent), stdout=out_fh,
+                                       stderr=err_fh, timeout=timeout_sec)
             exit_code = proc.returncode
         except subprocess.TimeoutExpired:
             timed_out = True

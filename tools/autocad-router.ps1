@@ -61,6 +61,7 @@ $RunRouteScript = Join-Path $RouterHome 'tools\run_route.py'
 $LatestStatusPath = Join-Path $RouterHome 'reports\autocad_router_status_latest.json'
 $RunsDir = Join-Path $RouterHome 'runs'
 $StagingDir = Join-Path $RouterHome 'staging'
+$AcadProfileRoot = if ($env:ARIADNE_ACAD_PROFILE_ROOT) { $env:ARIADNE_ACAD_PROFILE_ROOT } else { 'Software\Autodesk\AutoCAD' }
 $NativeExtractorProject = Join-Path $RouterHome 'src\Ariadne.DwgGeometryExtractor\Ariadne.DwgGeometryExtractor.csproj'
 
 # NATIVE_DEPLOYMENT_CONSUMER_BEGIN
@@ -1082,6 +1083,76 @@ function Get-TrustedLoadLines {
   ) + $Lines + @('(autocad-mcp-trust nil)')
 }
 
+function Get-QuietDialogLines {
+  param([string[]]$Lines)
+  @(
+    '(setq ariadne-dialogs (mapcar ''(lambda (name) (cons name (getvar name))) (list "FILEDIA" "REPORTERROR")))',
+    '(foreach one ariadne-dialogs (if (cdr one) (setvar (car one) 0)))'
+  ) + $Lines + @('(foreach one ariadne-dialogs (if (cdr one) (setvar (car one) (cdr one))))')
+}
+
+function Get-AcadDialogSettings {
+  $root = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($AcadProfileRoot)
+  if ($null -eq $root) { return }
+  foreach ($release in $root.GetSubKeyNames()) {
+    foreach ($product in $root.OpenSubKey($release).GetSubKeyNames()) {
+      $productPath = "$AcadProfileRoot\$release\$product"
+      $places = @([ordered]@{ path = "$productPath\FixedProfile\General Configuration"; name = 'FileDialog' })
+      $profiles = $root.OpenSubKey("$release\$product\Profiles")
+      if ($profiles) {
+        foreach ($profileName in $profiles.GetSubKeyNames()) {
+          $places += [ordered]@{ path = "$productPath\Profiles\$profileName\General Configuration"; name = 'ReportError' }
+        }
+      }
+      foreach ($place in $places) {
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($place.path)
+        if ($key) {
+          [ordered]@{ path = $place.path; name = $place.name; value = $key.GetValue($place.name) }
+        }
+      }
+    }
+  }
+}
+
+function Read-SharedDialogSettings {
+  param([object]$View)
+  $size = $View.ReadInt32(0)
+  if ($size -eq 0) { return $null }
+  $bytes = New-Object byte[] $size
+  $null = $View.ReadArray(4, $bytes, 0, $size)
+  [System.Text.Encoding]::UTF8.GetString($bytes)
+}
+
+function Open-AcadDialogKeeper {
+  $map = [System.IO.MemoryMappedFiles.MemoryMappedFile]::CreateOrOpen(
+    ('Local\autocad-mcp.' + $AcadProfileRoot.Replace('\', '.')), 65536)
+  $view = $map.CreateViewAccessor()
+  $json = Read-SharedDialogSettings -View $view
+  if ($null -eq $json) {
+    $mine = ConvertTo-Json -InputObject @(Get-AcadDialogSettings) -Compress
+    $json = Read-SharedDialogSettings -View $view
+    if ($null -eq $json) {
+      $json = $mine
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+      $view.WriteArray(4, $bytes, 0, $bytes.Length)
+      $view.Write(0, [int]$bytes.Length)
+    }
+  }
+  [ordered]@{ Map = $map; View = $view; Settings = @($json | ConvertFrom-Json | ForEach-Object { $_ }) }
+}
+
+function Close-AcadDialogKeeper {
+  param([object]$Keeper)
+  foreach ($setting in $Keeper.Settings) {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($setting.path, $true)
+    if ($null -eq $key -or $key.GetValue($setting.name) -eq $setting.value) { continue }
+    if ($null -eq $setting.value) { $key.DeleteValue($setting.name, $false) }
+    else { $key.SetValue($setting.name, [int]$setting.value, [Microsoft.Win32.RegistryValueKind]::DWord) }
+  }
+  $Keeper.View.Dispose()
+  $Keeper.Map.Dispose()
+}
+
 function Invoke-AccoreScr {
   # Run ONE accoreconsole pass with a given .scr and env vars. Captures stdout/stderr,
   # tracks acad.exe process hygiene, restores env afterward. The caller decides whether
@@ -1101,6 +1172,7 @@ function Invoke-AccoreScr {
   }
   $preCad = Get-CadProcessSnapshot
   $code = $null
+  $keeper = Open-AcadDialogKeeper
   try {
     $arguments = @()
     if (-not [string]::IsNullOrWhiteSpace($StagedDwg)) {
@@ -1120,6 +1192,7 @@ function Invoke-AccoreScr {
     $code = $p.ExitCode
   }
   finally {
+    Close-AcadDialogKeeper -Keeper $keeper
     foreach ($k in $EnvVars.Keys) {
       if ($null -ne $prev[$k]) { [Environment]::SetEnvironmentVariable($k, $prev[$k]) }
       else { [Environment]::SetEnvironmentVariable($k, $null) }
@@ -1611,29 +1684,28 @@ function Invoke-FullAutoCadCadJob {
   $mailboxOut = Join-Path $RunsDir 'full_autocad_native_job_mailbox.txt'
   $mailboxFwd = $mailboxOut.Replace('\', '/')
   $scrPath = Join-Path $RunOut 'full_autocad_native_job.scr'
-  $scrLines = @(
-    '(vl-load-com)',
-    ('(setq ariadne-done-file "{0}")' -f $doneFwd),
-    ('(setq ariadne-mailbox-file "{0}")' -f $mailboxFwd),
-    '(defun ariadne-write-done (/ f) (setq f (open ariadne-done-file "w")) (if f (progn (write-line "done" f) (close f))) (princ))',
-    ('(defun ariadne-write-mailbox (/ f) (setq f (open ariadne-mailbox-file "w")) (if f (progn (write-line "ARIADNE_CAD_JOB_IN={0}" f) (write-line "ARIADNE_CAD_JOB_OUT={1}" f) (write-line "ARIADNE_CAD_JOB_HOST_MODE=full_autocad" f) (close f))) (princ))' -f $jobFwd, $resultFwd),
-    '(if (getvar "REPORTERROR") (setvar "REPORTERROR" 0))',
-    '(setvar "FILEDIA" 0)',
-    '(setvar "CMDECHO" 0)',
-    '(ariadne-write-mailbox)'
-  ) + (Get-TrustedLoadLines (Split-Path -Parent $arx) @(
+  $jobLines = (Get-TrustedLoadLines (Split-Path -Parent $arx) @(
     '(setq ariadne-arx-list (mapcar ''strcase (arx)))',
     ('(if (not (member "ARIADNE.ACADNATIVEDBX.DBX" ariadne-arx-list)) (setq dbx-r (vl-catch-all-apply ''arxload (list "{0}"))))' -f $dbxFwd),
     '(setq ariadne-arx-list (mapcar ''strcase (arx)))',
     ('(if (not (member "ARIADNE.ACADNATIVE.ARX" ariadne-arx-list)) (setq arx-r (vl-catch-all-apply ''arxload (list "{0}"))))' -f $arxFwd)
   )) + 'ARIADNE_NATIVE_JOB_MAILBOX'
   if (-not [string]::IsNullOrWhiteSpace($jigPointLine)) {
-    $scrLines += $jigPointLine
+    $jobLines += $jigPointLine
   }
   $saveRequested = @('write_copy', 'write_original', 'live_edit') -contains $effectiveWriteMode
   if ($saveRequested) {
-    $scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'
+    $jobLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'
   }
+  $scrLines = @(
+    '(vl-load-com)',
+    ('(setq ariadne-done-file "{0}")' -f $doneFwd),
+    ('(setq ariadne-mailbox-file "{0}")' -f $mailboxFwd),
+    '(defun ariadne-write-done (/ f) (setq f (open ariadne-done-file "w")) (if f (progn (write-line "done" f) (close f))) (princ))',
+    ('(defun ariadne-write-mailbox (/ f) (setq f (open ariadne-mailbox-file "w")) (if f (progn (write-line "ARIADNE_CAD_JOB_IN={0}" f) (write-line "ARIADNE_CAD_JOB_OUT={1}" f) (write-line "ARIADNE_CAD_JOB_HOST_MODE=full_autocad" f) (close f))) (princ))' -f $jobFwd, $resultFwd),
+    '(setvar "CMDECHO" 0)',
+    '(ariadne-write-mailbox)'
+  ) + (Get-QuietDialogLines $jobLines)
   $scrLines += '(ariadne-write-done)'
   $scrLines += '(princ)'
   $scrLines += ''

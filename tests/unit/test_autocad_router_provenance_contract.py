@@ -701,4 +701,4 @@ def test_full_autocad_job_is_explicitly_unbound_and_does_not_broaden_qsave() -> 
         "New-FullAutoCadCadJobEngineOutput"
     )
     assert "@('write_copy', 'write_original', 'live_edit') -contains " in body
-    assert body.count("""$scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'""") == 1
+    assert body.count("""'(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'""") == 1
