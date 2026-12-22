@@ -38,7 +38,7 @@ public sealed class WindowJob(Home home, RouterArguments asked, Func<IWindow?> a
                 if ((string?)told["status"] != "ok") (code, why) = ((string?)told["error_code"] ?? "ERROR", (string?)told["error"]);
             }
             catch (EngineFailure e) when (e.Code == "SENDCOMMAND_FAILED") { return Refuse(e.Code, -14, e.Message, ("active_document", active)); }
-            catch (EngineFailure e) when (e.Code == Engines.NoneFits) { return Refuse(e.Code, -16, e.Message, ("active_document", active)); }
+            catch (EngineFailure e) when (e.Code == Engines.NoneFits) { return Refuse(e.Code, -20, e.Message, ("active_document", active)); }
             catch (EngineFailure e) { (code, why) = (e.Code, e.Message); }
 
             var written = File.Exists(result);

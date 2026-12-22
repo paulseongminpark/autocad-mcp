@@ -97,7 +97,7 @@ public sealed class WindowTests
     public async Task A_window_no_engine_is_built_for_is_left_alone()
     {
         var (code, told) = await Run("-Operation", "live.selection");
-        Assert.Equal((-16, "NO_ENGINE_FOR_AUTOCAD", false), (code, (string)told["status"]!, (bool)told["executed"]!));
+        Assert.Equal((-20, "NO_ENGINE_FOR_AUTOCAD", false), (code, (string)told["status"]!, (bool)told["executed"]!));
         Assert.Empty(window.Sent);
     }
 
