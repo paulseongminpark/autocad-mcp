@@ -8,7 +8,11 @@ public enum Take { Text, Switch, Json, JsonFile, Position }
 
 public sealed record Option(string Flag, string Arg, Take Take = Take.Text, bool Required = false, string[]? OneOf = null);
 
-public sealed record Verb(string Name, string Tool, string Help, params Option[] Options);
+public sealed record Verb(string Name, string Tool, string Help, params Option[] Options)
+{
+    public Func<JsonObject, JsonObject?>? Before { get; init; }
+    public Func<JsonObject, JsonObject>? After { get; init; }
+}
 
 public static class CommandLine
 {
@@ -23,16 +27,16 @@ public static class CommandLine
         new("get-entity", "cad.get_entity", "one entity by handle",
             new("--ir", "ir", Required: true), new("--handle", "handle", Required: true)),
         new("validate", "cad.validate_ir", "check an IR or a run folder",
-            new("--ir", "ir"), new("--run-dir", "run_dir")),
-        new("registry list", "cad.registry_list", "every operation"),
+            new("--ir", "ir"), new("--run-dir", "run_dir")) { Before = VerbShapes.Validate, After = VerbShapes.Report },
+        new("registry list", "cad.registry_list", "every operation", new Option("--family", "family"), new Option("--prefix", "prefix")),
         new("registry coverage", "cad.registry_status", "operation counts by family and status"),
         new("registry explain", "cad.registry_explain", "the record of one operation", new Option("op_id", "op_id", Take.Position, true)),
         new("patch dry-run", "cad.patch_dry_run", "check and plan a patch without running it",
-            new("--patch", "patch", Take.JsonFile), new("--patch-file", "patch", Take.JsonFile), new("--patch-json", "patch", Take.Json), new("--dwg", "dwg"), new("--out", "out")),
+            new("--patch", "patch", Take.JsonFile), new("--patch-file", "patch", Take.JsonFile), new("--patch-json", "patch", Take.Json), new("--dwg", "dwg"), new("--out", "out")) { Before = VerbShapes.DryRun },
         new("patch apply-staged", "cad.patch_apply_staged", "apply a patch to a new file; the original is never written",
             new("--dwg", "dwg_path", Required: true), new("--patch", "patch", Take.JsonFile, true), new("--out", "out_dir", Required: true), new("--batch-json", "batch", Take.Json)),
         new("diff", "cad.diff_before_after", "what changed between two IRs",
-            new("--pre-ir", "pre_ir"), new("--before", "pre_ir"), new("--post-ir", "post_ir"), new("--after", "post_ir"), new("--out", "out")),
+            new("--pre-ir", "pre_ir"), new("--before", "pre_ir"), new("--post-ir", "post_ir"), new("--after", "post_ir"), new("--out", "out")) { Before = VerbShapes.Diff },
         new("visual", "cad.visual_report", "draw an IR",
             new("--source-ref", "source_ref", Required: true), new("--kind", "kind"), new("--artifact-id", "artifact_id"), new("--out-dir", "out_dir"), new("--route", "route")),
         new("live status", "cad.live_status", "whether a running AutoCAD window is attached"),
@@ -45,34 +49,46 @@ public static class CommandLine
         new("anchor get", "cad.anchor_get", "read one semantic anchor", new("--ir", "ir", Required: true), new("--handle", "handle", Required: true)),
         new("anchor list", "cad.anchor_list", "read every semantic anchor", new Option("--ir", "ir", Required: true)),
         new("template", "cad.run_command_template", "run a prepared AutoCAD command",
-            new("--template-id", "template_id", Required: true), new("--dwg", "dwg", Required: true), new("--slots-json", "slots", Take.Json)),
+            new("--template-id", "template_id", Required: true), new("--dwg", "dwg", Required: true), new("--slots-json", "slots", Take.Json)) { Before = VerbShapes.Template },
         new("membership", "cad.inspect_display_membership", "which displayed segments belong to the target layers",
-            new("--dwg", "dwg", Required: true), new("--target-layers-json", "target_layers", Take.Json, true), new("--out", "out"), new("--geometry-scope", "geometry_scope"), new("--timeout", "timeout"))
+            new("--dwg", "dwg", Required: true), new("--target-layers-json", "target_layers", Take.Json, true), new("--out", "out"), new("--geometry-scope", "geometry_scope"), new("--timeout", "timeout")) { Before = VerbShapes.Membership }
     ];
 
     public static async Task<int> Run(string[] args, Services services, TextWriter output, TextWriter errors, CancellationToken stop)
     {
         if (args is ["--help" or "-h" or "help"]) { output.WriteLine(Help()); return 0; }
-        if (args is ["call", var name, .. var rest]) return await Print(name, Payload(rest), services, output, stop);
+        if (args is ["call", var name, .. var payload]) return await Print(name, Payload(payload), services, output, stop);
         var verb = Verbs.Where(v => v.Name.Split(' ') is var words && args.Length >= words.Length && words.SequenceEqual(args[..words.Length])).MaxBy(v => v.Name.Length);
-        if (verb is null) { errors.WriteLine($"{Help()}\nautocad-mcp: error: unknown command: {string.Join(' ', args.Take(2))}"); return 2; }
+        if (verb is null)
+        {
+            var problem = args.Length == 0 ? "the following arguments are required: command" : $"unknown command: {string.Join(' ', args.Take(2))}";
+            errors.WriteLine($"{Help()}\nautocad-mcp: error: {problem}");
+            return 2;
+        }
+        var rest = args[verb.Name.Split(' ').Length..];
         JsonObject given;
-        try { given = Read(verb, args[verb.Name.Split(' ').Length..]); }
+        try { given = rest is ["-"] or [['@', ..]] ? Payload(rest) : Read(verb, rest); }
         catch (BadCall e) { errors.WriteLine($"{Usage(verb)}\nautocad-mcp {verb.Name}: error: {e.Message}"); return 2; }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return Fail(verb.Name, e, output); }
-        return await Print(verb.Tool, given, services, output, stop, verb.Name);
+        return await Print(verb.Tool, given, services, output, stop, verb);
     }
 
-    static async Task<int> Print(string name, JsonObject given, Services services, TextWriter output, CancellationToken stop, string? verb = null)
+    static async Task<int> Print(string name, JsonObject given, Services services, TextWriter output, CancellationToken stop, Verb? verb = null)
     {
         var tool = Tools.Find(name);
         try
         {
             if (tool is null) throw new BadCall($"unknown tool: {name}");
-            output.WriteLine((await tool.Answer(given, services, stop)).ToJsonString(Json.Pretty));
-            return 0;
+            var answer = verb?.Before?.Invoke(given);
+            if (answer is null)
+            {
+                answer = await tool.Answer(given, services, stop);
+                if (verb?.After is { } shape) answer = shape(answer);
+            }
+            output.WriteLine(answer.ToJsonString(Json.Pretty));
+            return (string?)answer["status"] == "error" ? 1 : 0;
         }
-        catch (Exception e) when (e is not OperationCanceledException) { return Fail(verb ?? name, e, output); }
+        catch (Exception e) when (e is not OperationCanceledException) { return Fail(verb?.Name ?? name, e, output); }
     }
 
     static int Fail(string command, Exception e, TextWriter output)
@@ -126,6 +142,7 @@ public static class CommandLine
 
           {"serve",-20} MCP server on standard input and output
           {"call",-20} call any tool: call <tool> <json | @file | ->
+          {"",-20} every command below also takes its arguments as one JSON object: <command> <@file | ->
         {string.Join('\n', Verbs.Select(v => $"  {v.Name,-20} {v.Help}"))}
         """;
 }

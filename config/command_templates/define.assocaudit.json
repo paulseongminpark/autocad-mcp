@@ -1,0 +1,32 @@
+{
+  "template_id": "define.assocaudit",
+  "command": "AUDIT",
+  "summary": "Run AUDIT across the current drawing database to census associativity-related repair findings, with an explicit fix/no-fix answer slot.",
+  "headless_safe": true,
+  "write_mode": { "default": "read", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "AUDIT" },
+    { "slot": "fix_answer" }
+  ],
+  "slots": {
+    "fix_answer": {
+      "type": "enum",
+      "values": ["Y", "N"],
+      "default": "N",
+      "description": "Whether AUDIT fixes the errors it finds."
+    }
+  },
+  "postconditions": [
+    {
+      "kind": "regex_capture",
+      "pattern": "전체\\s*(\\d+)\\s*건의\\s*오류를\\s*찾아서\\s*(\\d+)\\s*건이\\s*수정됨",
+      "bind": ["errors_found", "errors_fixed"],
+      "required": true,
+      "locale": "KO"
+    }
+  ],
+  "certification": {
+    "effect_mode": "diagnostic",
+    "diagnostic_stdout_pattern": "건의 오류를 찾아서 .*건이 수정됨|Total errors found .* fixed"
+  }
+}
