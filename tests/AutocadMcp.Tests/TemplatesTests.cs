@@ -126,6 +126,14 @@ public sealed class TemplatesTests
     }
 
     [Fact]
+    public async Task A_console_that_ends_while_the_command_still_asks_says_that()
+    {
+        var report = await Run(Audit, new(Probe + "\n{MARK}:1:279:5:KO:\n객체 선택: _QSAVE", exit: -1073740791));
+        Assert.Equal("partial", (string?)report["status"]);
+        Assert.Equal("COMMAND_INCOMPLETE", Code(report));
+    }
+
+    [Fact]
     public async Task A_console_that_does_not_finish_is_an_error()
     {
         var report = await Run(Audit, new(exit: null));

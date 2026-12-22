@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace AutocadMcp.Ir;
 
-public sealed record Verdict(JsonArray Postconditions, string? Code = null, string? Message = null);
+public sealed record Verdict(JsonArray Postconditions, string? Code = null, string? Message = null, bool Waiting = false);
 
 public static partial class TemplateConsole
 {
@@ -65,7 +65,7 @@ public static partial class TemplateConsole
         if (Unknown().Match(output) is { Success: true } unknown)
             return new(results, "UNKNOWN_COMMAND", $"AutoCAD did not know the command '{unknown.Groups[1].Value}', so the template did not run as written");
         if (after is null || (after.Active & 3) != 0)
-            return new(results, "COMMAND_INCOMPLETE", "the command was still waiting for input when the template ran out of answers");
+            return new(results, "COMMAND_INCOMPLETE", "the command was still waiting for input when the template ran out of answers", after is not null);
         return failures.Count == 0 ? new(results) : new(results, "POSTCONDITION_FAILED", $"one or more required postconditions did not confirm: {string.Join("; ", failures)}");
     }
 

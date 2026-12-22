@@ -125,7 +125,7 @@ public static class Templates
 
         return before != after ? Fail("error", "ORIGINAL_MUTATED", "the original drawing changed while the template ran")
             : played.TimedOut ? Fail("error", "ACCORECONSOLE_TIMEOUT", $"accoreconsole did not exit within {script.Limit.TotalSeconds:0} s", true)
-            : played.ExitCode != 0 ? Fail("partial", "ROUTE_NONZERO_EXIT", $"accoreconsole exited {played.ExitCode}")
+            : played.ExitCode != 0 && !verdict.Waiting ? Fail("partial", "ROUTE_NONZERO_EXIT", $"accoreconsole exited {played.ExitCode}")
             : verdict.Code is { } code ? Fail("partial", code, verdict.Message!)
             : Finish("ok");
     }
