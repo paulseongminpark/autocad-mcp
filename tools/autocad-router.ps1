@@ -584,11 +584,12 @@ function Get-CadJobOperation {
   param([string]$Path)
   try {
     $job = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
-    return "$($job.operation)"
   }
   catch {
     return ''
   }
+  if ($job.operation -is [string]) { return $job.operation }
+  return ''
 }
 
 function Get-CadJobJigPointLine {
@@ -1263,7 +1264,12 @@ function New-CadJobRefusal {
 function Get-CadJobRefusal {
   $requested = @($Operation)
   if (-not [string]::IsNullOrWhiteSpace($JobPath) -and (Test-Path -LiteralPath $JobPath)) {
-    $requested += Get-CadJobOperation -Path $JobPath
+    $jobOperation = Get-CadJobOperation -Path $JobPath
+    if ([string]::IsNullOrWhiteSpace($jobOperation)) {
+      return New-CadJobRefusal -Status 'JOB_INVALID' -EngineExitCode -19 -OperationName $Operation `
+        -Detail "CAD job file is not a JSON object with an operation: $JobPath"
+    }
+    $requested += $jobOperation
   }
   foreach ($name in $requested) {
     if (-not [string]::IsNullOrWhiteSpace($name) -and -not (Test-RegisteredCadJobOperation -OperationName $name)) {

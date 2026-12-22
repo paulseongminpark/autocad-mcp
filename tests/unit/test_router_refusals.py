@@ -46,6 +46,22 @@ def test_an_unknown_operation_inside_a_job_file_is_refused(router):
     assert not router.launched
 
 
+@pytest.mark.parametrize("text", [
+    "not json {", "", "null", "[]", "{}", '{"operation": ""}', '{"operation": 7}',
+    '{"operation": ["managed.contract"]}',
+])
+def test_a_job_file_without_a_readable_operation_is_refused(router, text):
+    job = router.write("job.json", text)
+
+    output = _refusal(router("run", "-JobPath", job))
+
+    assert output["status"] == "JOB_INVALID"
+    assert output["operation"] is None
+    assert job in output["detail"]
+    assert not router.launched
+    assert router.left_behind == []
+
+
 def test_a_job_file_with_a_known_operation_still_runs(router):
     job = router.write("job.json", json.dumps({"operation": "managed.contract"}))
 
