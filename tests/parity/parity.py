@@ -7,9 +7,11 @@ LAB = os.environ.get("PARITY_LAB", r"D:\00_scratch\20261222_autocad-mcp-redesign
 OUT = os.path.join(LAB, "out", "parity")
 ACAD = r"C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"
 DUMP = os.path.join(LAB, "measure", "parity", "Dump", "bin", "Parity.Dump.dll")
+SIDE = os.path.join(LAB, "measure", "parity", "Dump", "bin-side", "Parity.Dump.dll")
 CPP = os.path.join(LAB, "wt", "prebuilt", "2027")
 CS = os.path.join(REPO, "src", "AutocadMcp.Engine", "bin", "AutocadMcp.Engine.dll")
 DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "native": "native_sample.dwg", "array": "assoc_array_seed.dwg"}
+DOCUMENT_SEED = {"enriched": 0x1924B, "blank": 0x279, "native": 0x19190, "array": 0x191B4}
 RENAME = [("ARIADNE", "AUTOCAD_MCP"), ("Ariadne", "AutocadMcp"), ("ariadne", "autocad_mcp")]
 SEATS = 14
 CRASH = re.compile(r"Access Violation|치명적 오류|FATAL ERROR")
@@ -43,7 +45,14 @@ def read(path):
         return {"unparseable": str(e), "near": text[max(0, getattr(e, "pos", 0) - 80):getattr(e, "pos", 0) + 80]}
 
 
-def script(engine, case, folder, side):
+def job(case, folder, i, step):
+    path = os.path.join(folder, f"{i}.job.json")
+    text = json.dumps({"operation": step["op"], "args": step.get("args", {})}, ensure_ascii=False)
+    open(path, "w", encoding="utf-8").write(text.replace("$FIXTURES", fwd(os.path.join(REPO, "tests", "fixtures"))).replace("$OUT", fwd(folder)))
+    return fwd(path)
+
+
+def script(engine, case, folder):
     lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(DUMP)}")']
     prefix, command = ("ARIADNE_CAD", "ARIADNE_NATIVE_JOB") if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
     if engine == "cpp":
@@ -52,9 +61,8 @@ def script(engine, case, folder, side):
         lines += [f'(command "_.NETLOAD" "{fwd(CS)}")']
     lines.append("PARITY_WATCH")
     for i, step in enumerate(case["steps"]):
-        job, result = (fwd(os.path.join(folder, f"{i}.{x}.json")) for x in ("job", "result"))
-        open(job, "w", encoding="utf-8").write(json.dumps({"operation": step["op"], "args": step.get("args", {})}, ensure_ascii=False).replace("$FIXTURES", fwd(os.path.join(REPO, "tests", "fixtures"))).replace("$OUT", fwd(folder)))
-        lines += [f'(setq {prefix}_JOB_IN "{job}")', f'(setq {prefix}_JOB_OUT "{result}")', f'(setq {prefix}_JOB_HOST_MODE "coreconsole")', command]
+        result = fwd(os.path.join(folder, f"{i}.result.json"))
+        lines += [f'(setq {prefix}_JOB_IN "{job(case, folder, i, step)}")', f'(setq {prefix}_JOB_OUT "{result}")', f'(setq {prefix}_JOB_HOST_MODE "coreconsole")', command]
     return "\n".join(lines + ["PARITY_DUMP", "QUIT", "Y", ""])
 
 
@@ -79,29 +87,59 @@ def seat():
         time.sleep(0.05)
 
 
-def run(engine, case, side=False):
+def fresh(engine, case):
     folder = os.path.join(OUT, engine, case["id"])
     os.makedirs(folder, exist_ok=True)
     for old in glob.glob(os.path.join(folder, "*.json")):
         os.remove(old)
-    text = script(engine, case, folder, side)
+    return folder
+
+
+def console(dwg, folder, lines, **env):
     scr = os.path.join(folder, "run.scr")
-    open(scr, "w", encoding="utf-16").write(text)
-    dwg = os.path.join(REPO, "tests", "fixtures", DWG.get(case["dwg"], case["dwg"]))
+    open(scr, "w", encoding="utf-16").write(lines)
     with seat():
         began = time.perf_counter()
         try:
-            p = subprocess.run([ACAD, "/i", dwg, "/readonly", "/s", scr], cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
-                               env={**os.environ, "PARITY_OUT": os.path.join(folder, "dump.json"), "PARITY_FILES": folder})
+            p = subprocess.run([ACAD, "/i", dwg, "/readonly", "/s", scr], cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=150, env={**os.environ, **env})
             code, log = p.returncode & 0xFFFFFFFF, p.stdout
         except subprocess.TimeoutExpired as e:
             code, log = "timeout", e.stdout or b""
-    log = log.decode("utf-16-le", "replace") if log.count(b"\0") > len(log) // 4 else log.decode("utf-8", "replace")
+    return code, log.decode("utf-16-le", "replace") if log.count(b"\0") > len(log) // 4 else log.decode("utf-8", "replace"), round(time.perf_counter() - began, 2)
+
+
+def drawing(name):
+    return os.path.join(REPO, "tests", "fixtures", DWG.get(name, name))
+
+
+def run(engine, case):
+    folder = fresh(engine, case)
+    code, log, seconds = console(drawing(case["dwg"]), folder, script(engine, case, folder), PARITY_OUT=os.path.join(folder, "dump.json"), PARITY_FILES=folder)
     results = [read(os.path.join(folder, f"{i}.result.json")) for i in range(len(case["steps"]))]
-    answer = {"exit": code, "crash": bool(CRASH.search(log)), "seconds": round(time.perf_counter() - began, 2), "results": results, "dump": read(os.path.join(folder, "dump.json"))}
+    answer = {"exit": code, "crash": bool(CRASH.search(log)), "seconds": seconds, "results": results, "dump": read(os.path.join(folder, "dump.json"))}
     if any(r is None for r in results) or answer["dump"] is None:
         answer["log"] = log[-2500:]
     return answer
+
+
+def together(todo):
+    folders = [fresh("side", c) for c in todo]
+    for c, folder in zip(todo, folders):
+        for i, step in enumerate(c["steps"]): job(c, folder, i, step)
+    os.makedirs(os.path.join(OUT, "many"), exist_ok=True)
+    listed = os.path.join(OUT, "many", hashlib.sha256("".join(folders).encode()).hexdigest()[:12])
+    os.makedirs(listed, exist_ok=True)
+    open(os.path.join(listed, "list.txt"), "w", encoding="utf-8").write("\n".join(f"{folder}|{drawing(c['dwg'])}" for c, folder in zip(todo, folders)))
+    lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(SIDE)}")', f'(command "_.NETLOAD" "{fwd(CS)}")', "PARITY_MANY", "QUIT", "Y", ""]
+    code, log, seconds = console(drawing("blank"), listed, "\n".join(lines), PARITY_LIST=os.path.join(listed, "list.txt"))
+    out = []
+    for c, folder in zip(todo, folders):
+        dump, results = read(os.path.join(folder, "dump.json")), [read(os.path.join(folder, f"{i}.result.json")) for i in range(len(c["steps"]))]
+        if dump and "seed" in dump:
+            seed = int(dump.pop("seed"), 16)
+            dump, results = shift(dump, seed, DOCUMENT_SEED[c["dwg"]] - seed), shift(results, seed, DOCUMENT_SEED[c["dwg"]] - seed)
+        out.append({"exit": code, "crash": bool(CRASH.search(log)), "seconds": seconds, "results": results, "dump": dump})
+    return out
 
 
 def stamp(case):
@@ -130,6 +168,14 @@ def rename(value):
         return [rename(v) for v in value]
     if isinstance(value, dict):
         return {rename(k): rename(v) for k, v in value.items()}
+    return value
+
+
+def shift(value, seed, by):
+    moved = lambda m: m[1] + (f"{int(m[2], 16) + by:X}" if seed <= int(m[2], 16) < seed + 0x100000 else m[2])
+    if isinstance(value, str): return re.sub(r"(^|#|^5 |^105 |^1005 |^320 )([1-9A-F][0-9A-F]{1,7})$", moved, value)
+    if isinstance(value, list): return [shift(v, seed, by) for v in value]
+    if isinstance(value, dict): return {shift(k, seed, by): shift(v, seed, by) for k, v in value.items()}
     return value
 
 
@@ -173,6 +219,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--show", type=int, default=6)
     ap.add_argument("--again", action="store_true")
+    ap.add_argument("--document", action="store_true", help="open every drawing as a document, one console per case")
     a = ap.parse_args()
     todo = cases(a.family, a.op)
     began = time.perf_counter()
@@ -187,7 +234,16 @@ def main():
             print(f"{c['id']}\t{r['exit']}\t{'CRASH' if r['crash'] else ''}\t{s.get('status')}\t{s.get('error_code', '')}\t{len((r['dump'] or {}).get('objects', {}))}\t{r['seconds']}")
         print(f"{len(todo)} cases {time.perf_counter() - began:.0f} s", file=sys.stderr)
         return 0
-    new = list(pool.map(lambda c: run("cpp" if a.action == "steady" else "cs", c), todo))
+    unexplained = lambda c, x, y: [f for f in differences(x, y) if not any(re.fullmatch(k["at"], f[0]) for k in c["differs"])]
+    alone = todo
+    done = {}
+    if a.action == "check" and not a.document:
+        lots = [todo[i::a.jobs] for i in range(a.jobs) if todo[i::a.jobs]]
+        side = {c["id"]: r for lot, rs in zip(lots, pool.map(together, lots)) for c, r in zip(lot, rs)}
+        done = {c["id"]: side[c["id"]] for c, x in zip(todo, old) if not unexplained(c, x, side[c["id"]])}
+        alone = [c for c in todo if c["id"] not in done]
+    done.update(zip([c["id"] for c in alone], pool.map(lambda c: run("cpp" if a.action == "steady" else "cs", c), alone)))
+    new = [done[c["id"]] for c in todo]
     os.makedirs(os.path.join(OUT, a.action), exist_ok=True)
     bad, explained = 0, 0
     for c, x, y in zip(todo, old, new):
@@ -200,6 +256,8 @@ def main():
             print(f"DIFF {c['id']} ({len(d)})")
             for at, p, q in d[:a.show]: print(f"   {at}\n     cpp {json.dumps(p, ensure_ascii=False)[:260]}\n     cs  {json.dumps(q, ensure_ascii=False)[:260]}")
     print(f"same {len(todo) - bad - explained}  explained {explained}  different {bad}  of {len(todo)}  {time.perf_counter() - began:.0f} s")
+    needs = sorted({c["steps"][-1]["op"] for c, x, y in zip(todo, old, new) if c in alone and not unexplained(c, x, y)})
+    if a.action == "check" and not a.document and needs: print(f"same only with the drawing open as a document: {', '.join(needs)}")
     return 1 if bad else 0
 
 
