@@ -27,7 +27,7 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
             {
                 ["status"] = "ok",
                 ["mode"] = asked.ExtractMode,
-                ["engine"] = services.Home.Autocad.Console,
+                ["engine"] = answer.By?.Autocad,
                 ["input"] = drawing,
                 ["extract_json"] = extract,
                 ["extract_summary"] = summary

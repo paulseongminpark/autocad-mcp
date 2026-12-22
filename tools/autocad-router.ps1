@@ -13,7 +13,7 @@ $given = @($args | ForEach-Object {
 $callerHome = $env:AUTOCAD_MCP_HOME
 try {
   if (-not $callerHome) { $env:AUTOCAD_MCP_HOME = $root }
-  & $exe router @given
+  & $exe router $given
 }
 finally { $env:AUTOCAD_MCP_HOME = $callerHome }
 exit $LASTEXITCODE

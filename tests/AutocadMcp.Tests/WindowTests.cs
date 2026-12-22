@@ -1,0 +1,148 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json.Nodes;
+using AutocadMcp.Host;
+
+namespace AutocadMcp.Tests;
+
+public sealed class WindowTests
+{
+    readonly RouterBench bench = new();
+    readonly FakeWindow window = new();
+
+    async Task<(int Code, JsonObject Told)> Run(params string[] args)
+    {
+        bench.Window = window;
+        return await bench.Run(args);
+    }
+
+    [Theory]
+    [InlineData("-HostMode", "full_autocad", "-Operation", "inspect.layers")]
+    [InlineData("-Operation", "live.selection")]
+    public async Task Without_a_window_nothing_is_started(params string[] args)
+    {
+        var (code, told) = await bench.Run(args);
+        Assert.Equal((-11, "NO_ACTIVE_AUTOCAD", "active_document", false), (code, (string)told["status"]!, (string)told["input_kind"]!, (bool)told["executed"]!));
+        Assert.Equal("FULL_AUTOCAD_DOCUMENT_IDENTITY_UNBOUND", (string)told["limitation_code"]!);
+        Assert.Empty(bench.Orders);
+    }
+
+    [Fact]
+    public async Task A_window_without_a_drawing_is_refused()
+    {
+        window.Drawing = null;
+        Assert.Equal(-12, (await Run("-Operation", "live.selection")).Code);
+        Assert.Equal("NO_ACTIVE_DOCUMENT", (string)(await Run("-WriteMode", "live_edit", "-Script", bench.Write("s.scr", "LINE\n"))).Told["status"]!);
+        Assert.True(window.Closed);
+    }
+
+    [Fact]
+    public async Task Another_open_drawing_is_never_touched()
+    {
+        var wanted = bench.Drawing();
+        var (code, job) = await Run("-Operation", "live.selection", "-InputPath", wanted);
+        Assert.Equal((-13, "ACTIVE_DOCUMENT_MISMATCH", wanted, window.Drawing), (code, (string)job["status"]!, (string)job["requested_input"]!, (string)job["active_document"]!));
+        var (_, script) = await Run("-WriteMode", "live_edit", "-Script", bench.Write("s.scr", "LINE\n"), "-InputPath", wanted);
+        Assert.Equal("ACTIVE_DOCUMENT_MISMATCH", (string)script["status"]!);
+        Assert.Empty(window.Sent);
+    }
+
+    [Theory]
+    [InlineData("read")]
+    [InlineData("write_copy")]
+    [InlineData("write_original")]
+    public async Task The_open_drawing_is_not_saved_from_here(string mode)
+    {
+        var (code, told) = await Run("-HostMode", "full_autocad", "-Operation", "write.line", "-WriteMode", mode);
+        Assert.Equal((-17, "WRITE_MODE_UNSUPPORTED"), (code, (string)told["status"]!));
+        Assert.Empty(window.Sent);
+    }
+
+    [Fact]
+    public async Task A_script_is_sent_as_it_is_written()
+    {
+        var script = bench.Write("s.scr", "LINE\r\n0,0\r\n1,1\r\n\r\n");
+        var (code, told) = await Run("-WriteMode", "live_edit", "-Script", script);
+        Assert.Equal((0, "command_sent_async", "full_autocad_com_active_document", window.Drawing), (code, (string)told["status"]!, (string)told["host"]!, (string)told["active_document"]!));
+        Assert.Equal(["LINE\n0,0\n1,1\n\n"], window.Sent);
+        Assert.Equal(File.ReadAllBytes(script), File.ReadAllBytes((string)told["script"]!));
+    }
+
+    [Fact]
+    public async Task A_window_that_refuses_a_script_is_told()
+    {
+        window.Does = _ => throw new COMException("AutoCAD is busy");
+        var (code, told) = await Run("-WriteMode", "live_edit", "-Script", bench.Write("s.scr", "LINE\n"));
+        Assert.Equal((-14, "SENDCOMMAND_FAILED", "AutoCAD is busy"), (code, (string)told["status"]!, (string)told["detail"]!));
+    }
+
+    [Fact]
+    public async Task An_automation_server_in_another_process_is_driven()
+    {
+        var id = Guid.NewGuid().ToString("B");
+        var log = Path.Combine(bench.Folder, "sent.txt");
+        var script = bench.Write("server.ps1", Server.Replace("CLASS_ID", id).Replace("LOG_FILE", log));
+        File.WriteAllText(script, File.ReadAllText(script), new UTF8Encoding(true));
+        using var server = Process.Start(new ProcessStartInfo("powershell.exe", ["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", script]) { RedirectStandardOutput = true, CreateNoWindow = true })!;
+        try
+        {
+            Assert.Equal("ready", await server.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken));
+            using var found = Window.Attach(id);
+            Assert.NotNull(found);
+            Assert.Equal("26.0s (LMS Tech)", found.Version);
+            Assert.Equal(@"C:\열린 도면.dwg", found.Drawing);
+            Assert.True(found.Idle);
+            found.Send("(princ \"한글\")\n");
+            Assert.Equal("(princ \"한글\")\n", File.ReadAllText(log));
+            Assert.Equal("eInvalidInput", Assert.Throws<COMException>(() => found.Send("fail")).Message);
+        }
+        finally { server.Kill(); }
+        Assert.Null(Window.Attach(Guid.NewGuid().ToString("B")));
+    }
+
+    const string Server = """
+        Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @'
+        using System;
+        using System.IO;
+        using System.Runtime.InteropServices;
+        [ComVisible(true), ClassInterface(ClassInterfaceType.AutoDispatch)] public class Document {
+            public string FullName { get { return @"C:\열린 도면.dwg"; } }
+            public string Name { get { return "열린 도면.dwg"; } }
+            public void SendCommand(string text) {
+                if (text == "fail") throw new COMException("eInvalidInput", unchecked((int)0x80210003));
+                File.WriteAllText(@"LOG_FILE", text);
+            }
+        }
+        [ComVisible(true), ClassInterface(ClassInterfaceType.AutoDispatch)] public class State { public bool IsQuiescent { get { return true; } } }
+        [ComVisible(true), ClassInterface(ClassInterfaceType.AutoDispatch)] public class Program {
+            public string Version { get { return "26.0s (LMS Tech)"; } }
+            public object ActiveDocument { get { return new Document(); } }
+            public object GetAcadState() { return new State(); }
+        }
+        [ComImport, Guid("00000016-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IMessageFilter {
+            [PreserveSig] int HandleInComingCall(int type, IntPtr task, int ticks, IntPtr info);
+            [PreserveSig] int RetryRejectedCall(IntPtr task, int ticks, int reason);
+            [PreserveSig] int MessagePending(IntPtr task, int ticks, int type);
+        }
+        public class Busy : IMessageFilter {
+            int calls;
+            public int HandleInComingCall(int type, IntPtr task, int ticks, IntPtr info) { return ++calls % 2 == 1 ? 2 : 0; }
+            public int RetryRejectedCall(IntPtr task, int ticks, int reason) { return -1; }
+            public int MessagePending(IntPtr task, int ticks, int type) { return 2; }
+        }
+        public static class Host {
+            [DllImport("oleaut32")] static extern int RegisterActiveObject([MarshalAs(UnmanagedType.IUnknown)] object made, ref Guid id, uint how, out uint cookie);
+            [DllImport("ole32")] static extern int CoRegisterMessageFilter(IMessageFilter given, out IMessageFilter old);
+            public static void Run() {
+                var id = new Guid("CLASS_ID"); uint cookie; IMessageFilter old;
+                Marshal.ThrowExceptionForHR(CoRegisterMessageFilter(new Busy(), out old));
+                Marshal.ThrowExceptionForHR(RegisterActiveObject(new Program(), ref id, 0, out cookie));
+                Console.Out.WriteLine("ready"); Console.Out.Flush();
+                System.Windows.Forms.Application.Run();
+            }
+        }
+        '@
+        [Host]::Run()
+        """;
+}

@@ -15,13 +15,14 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         var copy = Copy(Path.Combine(folder, "input.dwg"));
         var script = Path.Combine(folder, "job.scr");
         File.Copy(asked.Script, script);
-        var played = await Play(copy, [], stop);
-        return Told(played, "custom_script", new() { ["mode"] = "custom_script", ["staged_input"] = copy, ["script"] = script });
+        var told = new JsonObject { ["mode"] = "custom_script", ["staged_input"] = copy, ["script"] = script };
+        try { return Told(await Play(copy, [], stop), "custom_script", told); }
+        catch (EngineFailure e) { return Failed(e, "custom_script", told); }
     }
 
     public async Task<Executed> OnOriginal(CancellationToken stop)
     {
-        if (Missing() is { } missing) return missing;
+        if (!File.Exists(asked.InputPath)) return new(-1, "write_original requires -InputPath <existing.dwg>");
         if (!File.Exists(asked.Script)) return Required("write_original/coreconsole mode requires -Script <file.scr>. The script is responsible for SAVE/QSAVE when mutation should persist.");
         var folder = services.Home.NewRun($"{RouterRoutes.Drawing}_write_original");
         var script = Path.Combine(folder, "write_original_job.scr");
@@ -46,13 +47,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
             }
             finally { original.PutAside(copy); }
         }
-        catch (EngineFailure e)
-        {
-            told["status"] = "write_original_script_failed";
-            told["error_code"] = e.Code;
-            told["detail"] = e.Message;
-            return new(-3, told);
-        }
+        catch (EngineFailure e) { return Failed(e, "write_original_script", told); }
     }
 
     public static string Tail(string text) => string.Join(" | ", text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).TakeLast(Shown));
@@ -89,6 +84,12 @@ public sealed class RouterScript(Services services, RouterArguments asked)
 
     Task<Played> Play(string drawing, string[] before, CancellationToken stop) =>
         services.Engine.Play(new Script(drawing, [.. before, .. Lines(asked.Script)]) { Writes = true, Limit = asked.ScriptLimit }, stop);
+
+    static Executed Failed(EngineFailure why, string name, JsonObject told)
+    {
+        (told["status"], told["error_code"], told["detail"]) = ($"{name}_failed", why.Code, why.Message);
+        return new(-3, told);
+    }
 
     static Executed Told(Played played, string name, JsonObject told)
     {

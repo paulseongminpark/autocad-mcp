@@ -106,7 +106,7 @@ public sealed unsafe partial class Automation : IDisposable
 
     public void Dispose() => ((ComObject)(object)target).FinalRelease();
 
-    [LibraryImport("ole32", EntryPoint = "CLSIDFromProgID", StringMarshalling = StringMarshalling.Utf16)]
+    [LibraryImport("ole32", EntryPoint = "CLSIDFromString", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int ClassOf(string program, out Guid id);
 
     [LibraryImport("oleaut32", EntryPoint = "GetActiveObject")]

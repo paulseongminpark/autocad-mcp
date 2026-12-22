@@ -20,7 +20,7 @@ public static class Router
             await output.WriteLineAsync(answer.ToJsonString(Json.Pretty));
             return 0;
         }
-        catch (Exception e) when (e is RouterRefusal or IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception e) when (e is RouterRefusal or EngineFailure or IOException or UnauthorizedAccessException or JsonException)
         {
             await errors.WriteLineAsync(e.Message);
             return 1;

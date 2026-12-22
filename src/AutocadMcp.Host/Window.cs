@@ -12,13 +12,13 @@ public interface IWindow : IDisposable
 
 public sealed class Window : IWindow
 {
-    static readonly string[] Programs = ["AutoCAD.Application", "AutoCAD.Application.26"];
-
     readonly Automation autocad;
 
     Window(Automation autocad) => this.autocad = autocad;
 
-    public static IWindow? Attach() => Programs.Select(Automation.Running).FirstOrDefault(a => a is not null) is { } found ? new Window(found) : null;
+    public static IWindow? Attach() => Attach("AutoCAD.Application", "AutoCAD.Application.26");
+
+    public static IWindow? Attach(params string[] programs) => programs.Select(Automation.Running).FirstOrDefault(a => a is not null) is { } found ? new Window(found) : null;
 
     public string? Version => autocad.Get("Version") as string;
 
