@@ -106,6 +106,20 @@ public sealed class RegistryTests : IDisposable
         Assert.Empty(answer["operations"]!.AsArray());
     }
 
+    [Theory]
+    [InlineData("--family", "inspect")]
+    [InlineData("--prefix", "inspect.")]
+    public async Task The_list_command_narrows_with_flags(string flag, string value)
+    {
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        var exit = await CommandLine.Run(["registry", "list", flag, value], new Services(new Home(box.Root), null!), output, errors, TestContext.Current.CancellationToken);
+        Assert.Equal((0, ""), (exit, errors.ToString()));
+        var rows = JsonNode.Parse(output.ToString())!["operations"]!.AsArray();
+        Assert.NotEmpty(rows);
+        Assert.All(rows, row => Assert.StartsWith("inspect.", (string?)row!["id"]));
+    }
+
     [Fact]
     public async Task The_shipped_registry_is_consistent()
     {

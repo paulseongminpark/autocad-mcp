@@ -28,7 +28,7 @@ public static class CommandLine
             new("--ir", "ir", Required: true), new("--handle", "handle", Required: true)),
         new("validate", "cad.validate_ir", "check an IR or a run folder",
             new("--ir", "ir"), new("--run-dir", "run_dir")) { Before = VerbShapes.Validate, After = VerbShapes.Report },
-        new("registry list", "cad.registry_list", "every operation"),
+        new("registry list", "cad.registry_list", "every operation", new Option("--family", "family"), new Option("--prefix", "prefix")),
         new("registry coverage", "cad.registry_status", "operation counts by family and status"),
         new("registry explain", "cad.registry_explain", "the record of one operation", new Option("op_id", "op_id", Take.Position, true)),
         new("patch dry-run", "cad.patch_dry_run", "check and plan a patch without running it",
