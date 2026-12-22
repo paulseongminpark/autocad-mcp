@@ -868,19 +868,11 @@ def table_record_diff_reports(census_ir: Dict[str, Any], post_ir: Optional[Dict[
 
 
 # --------------------------------------------------------------------------- #
-# 4.5 fail-loud regen gate (Closeout #129a): apply_staged's own status=="ok"
-#     means every RESOLVABLE op in a batch applied cleanly -- it does NOT
-#     mean every op ir_to_patch/build_records_patch BUILT for the batch ran.
-#     Ops with no NATIVE_WRITE_OP_MAP entry (e.g. ir_to_patch's
-#     "insert_block", which no family's write handler accepts -- see
-#     resolvable_ops_report's own docstring) are silently bucketed into
-#     apply_result["deferred_ops"] and never move apply_status off "ok".
-#     Before this fix, main() printed status="ok" whenever the entity/
-#     records batch reached this far, REGARDLESS of dropped ops -- a real
-#     reference run (runs/capstone_final_20260706_062040) requested 14 ops,
-#     applied 12, and reported apply_status="ok" with no top-level signal
-#     that 2 were silently skipped. These two functions make that
-#     requested-vs-applied arithmetic explicit and un-skippable.
+# 4.5 fail-loud regen gate (Closeout #129a): a real reference run
+#     (runs/capstone_final_20260706_062040) requested 14 ops, applied 12, and
+#     main() printed status="ok" with no top-level signal that 2 were
+#     skipped. These two functions make that requested-vs-applied arithmetic
+#     explicit and un-skippable.
 # --------------------------------------------------------------------------- #
 
 def regen_gate_report(op_count: int, apply_result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -890,13 +882,9 @@ def regen_gate_report(op_count: int, apply_result: Optional[Dict[str, Any]]) -> 
     op actually applied.
 
     applied_count is read from apply_result["op_count_applied"] when present
-    (only populated on the FINAL status=="ok" envelope -- see patch_engine.
-    apply_staged's last _finish(_result_envelope("ok", ..., extra={...
-    "op_count_applied": len(applied_ok) ...}))); apply_result["applied_ops"]
-    length is the fallback (present on that same "ok" envelope, and absent
-    -- so applied_count falls to 0 -- on every earlier blocked/partial/
-    not_implemented/unavailable return, which is the conservative, honest
-    reading: no evidence any op ran).
+    (only populated when apply_staged ran to its end); apply_result
+    ["applied_ops"] length is the fallback, and 0 when neither is there, which
+    is the conservative, honest reading: no evidence any op ran.
 
     dropped_ops is built primarily from apply_result["deferred_ops"] (the
     SAME NATIVE_WRITE_OP_MAP check patch_engine._resolve_native_write_ops
@@ -908,12 +896,10 @@ def regen_gate_report(op_count: int, apply_result: Optional[Dict[str, Any]]) -> 
 
     gate_status:
       "ok"            -- apply_result status=="ok" and applied_count==op_count.
-      "ok_with_drops" -- apply_result status=="ok" but applied_count<op_count
-                         (patch_engine itself is satisfied; this batch's own
-                         requested-vs-applied count is not 1:1 -- exactly the
-                         permissiveness this gate exists to catch).
-      <status>        -- any apply_result status other than "ok" passes
-                         through unchanged (blocked/partial/not_implemented/
+      "ok_with_drops" -- apply_staged ran to its end and leaving out ops is
+                         the only thing it has to report.
+      <status>        -- any other apply_result status passes through
+                         unchanged (blocked/partial/not_implemented/
                          unavailable are already fail-loud on their own; this
                          function only refuses to launder them back into "ok"
                          the way main() used to with its unconditional
@@ -957,7 +943,10 @@ def regen_gate_report(op_count: int, apply_result: Optional[Dict[str, Any]]) -> 
 
     apply_status = apply_result.get("status")
     has_drops = bool(dropped_ops)
-    if apply_status == "ok":
+    conditions = (apply_result.get("conditions") or {}).get("postconditions") or []
+    only_drops = (apply_status == "partial" and bool(deferred_ops) and unexplained <= 0
+                  and all(c.get("status") == "pass" for c in conditions))
+    if apply_status == "ok" or only_drops:
         gate_status = "ok_with_drops" if has_drops else "ok"
     else:
         gate_status = apply_status or "unknown"

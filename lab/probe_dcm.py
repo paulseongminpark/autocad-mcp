@@ -67,6 +67,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from places import LAB, ROOT
+import acad_dialog_settings
+
 ROUTER_HOME = ROOT
 DEFAULT_FIXTURE = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
 
@@ -313,10 +315,11 @@ def run_probe(engine: str | None = None, fixture: str | Path | None = None,
     timed_out = False
     run_error = None
     try:
-        proc = runner(
-            cmd, cwd=str(stage_dir), env=env, capture_output=True,
-            text=True, encoding="utf-8", errors="replace", timeout=timeout,
-        )
+        with acad_dialog_settings.kept():
+            proc = runner(
+                cmd, cwd=str(stage_dir), env=env, capture_output=True,
+                text=True, encoding="utf-8", errors="replace", timeout=timeout,
+            )
         stdout_text = proc.stdout or ""
         stderr_text = proc.stderr or ""
         exit_code = proc.returncode

@@ -57,6 +57,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from places import ROOT
 _ROUTER_HOME = str(ROOT)
 
+import patch_conditions
+
 SCHEMA_ID = "ariadne.validation_report.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
 CAD_DIFF_SCHEMA_ID = "ariadne.cad_diff.v1"
@@ -833,6 +835,23 @@ def _gate_journal_present(journal: Optional[Dict[str, Any]], run_dir: Optional[s
                  message="journal.json present", evidence_ref=run_dir)
 
 
+def _gates_postconditions(journal: Optional[Dict[str, Any]],
+                          run_dir: Optional[str]) -> List[Dict[str, Any]]:
+    records = journal.get("postconditions") if isinstance(journal, dict) else None
+    if not records:
+        return []
+    failed = patch_conditions.with_status(records, patch_conditions.FAIL)
+    unknown = patch_conditions.with_status(records, patch_conditions.NOT_EVALUATED)
+    status = "fail" if failed else ("skipped" if unknown else "pass")
+    message = (patch_conditions.describe(failed or unknown)
+               or "%d postcondition(s) hold" % len(records))
+    return [_gate("postconditions_met", status,
+                  description="every postcondition declared by the patch holds after it ran",
+                  operator="eq", expected=len(records),
+                  actual=len(patch_conditions.with_status(records, patch_conditions.PASS)),
+                  message=message, required=status != "skipped", evidence_ref=run_dir)]
+
+
 def _journal_original_sha(journal: Dict[str, Any]) -> Tuple[Optional[str], Optional[str]]:
     """Recover (sha_before, sha_after) of the ORIGINAL DWG from a journal, across
     a few plausible field layouts. Returns (None, None) when absent."""
@@ -1117,6 +1136,7 @@ def validate_target(ir_path: Optional[str] = None,
         _gate_original_dwg_unchanged(journal, run_dir, is_patch_run),
         _gate_no_fake_success(ir, ir_path),
     ]
+    gates.extend(_gates_postconditions(journal, run_dir))
 
     for g in gates:
         if g["status"] == "fail" and g.get("message"):

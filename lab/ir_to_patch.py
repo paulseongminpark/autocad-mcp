@@ -225,6 +225,7 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
         finally:
             active_block_defs.pop()
 
+    creates_entity = False
     for i, ent in enumerate(ir.get("entities") or []):
         g = ent.get("geometry") or {}
         kind = g.get("kind")
@@ -261,6 +262,7 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             continue
         op["step_id"] = "e%d" % i
         ops.append(op)
+        creates_entity = True
         if ent.get("handle"):
             handle_map[ent.get("handle")] = op["step_id"]
     if kinds is None:
@@ -299,7 +301,8 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
         "source_agent": "ir_to_patch",
         "target_dwg": target_dwg,
         "operations": ops,
-        "postconditions": [{"subject": "entity_count", "op": "delta_ge", "value": 1}],
+        "postconditions": [{"subject": "entity_count", "op": "delta_ge",
+                            "value": 1 if creates_entity else 0}],
         "policy": {"staged_copy": True, "write_mode": "write_copy"},
     }
     if anon_remap:

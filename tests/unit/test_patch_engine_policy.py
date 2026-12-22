@@ -278,6 +278,7 @@ class _FakeRunJob:
             fh.write("")
         out = {"command": ["fake"], "exit_code": 0, "stdout_path": stdout,
                "stderr_path": stderr, "envelope": {"status": "ok"},
+               "execution": {"router_status": "PASS", "native_status": "ok"},
                "result_json": None, "staged_used": None,
                "timed_out": False, "error": None}
         if operation == "inspect.database.graph":

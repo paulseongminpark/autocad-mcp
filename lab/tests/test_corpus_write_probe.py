@@ -19,6 +19,7 @@ import pytest
 
 import corpus_batch  # noqa: E402
 import corpus_write_probe as probe  # noqa: E402
+import patch_conditions  # noqa: E402
 
 
 PATCH_SCHEMA_ID = "ariadne.cad_patch.v1"
@@ -255,3 +256,23 @@ def test_aggregate_exit_code_prioritizes_safety(tmp_path):
     )
     assert probe.aggregate_exit_code([ok, fail]) == probe.EXIT_FAILURE
     assert probe.aggregate_exit_code([ok, safety, fail]) == probe.EXIT_SAFETY
+
+
+@pytest.mark.parametrize("patch_op, table", [
+    ("create_layer", "layers"), ("create_dimstyle", "dim_styles"),
+    ("create_linetype", "linetypes"), ("create_textstyle", "text_styles"),
+    ("create_ucs", "ucs"), ("create_view", "views"), ("create_vport", "viewports"),
+])
+def test_a_table_record_probe_expects_the_record_and_no_new_entity(patch_op, table):
+    patch = probe.build_probe_patch(patch_op, 3, "in.dwg", "out",
+                                    patch_schema_id=PATCH_SCHEMA_ID)
+    name = patch["operations"][0]["args"]["name"]
+    before = {"entities": [], "symbol_tables": {table: []}}
+    after = {"entities": [], "symbol_tables": {table: [{"name": name}]}}
+
+    def outcome(post):
+        return {c["status"] for c in patch_conditions.evaluate(
+            patch["postconditions"], pre_ir=before, current_ir=post)}
+
+    assert outcome(after) == {"pass"}
+    assert outcome(before) == {"fail"}
