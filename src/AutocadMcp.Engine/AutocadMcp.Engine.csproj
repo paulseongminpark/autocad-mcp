@@ -4,4 +4,7 @@
     <Reference Include="acdbmgdbrep"><HintPath>$(AcadDir)\acdbmgdbrep.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="AcMPolygonMGD"><HintPath>$(AcadDir)\AcMPolygonMGD.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx" Link="AutocadMcp.Objects.dbx" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx')" />
+  </ItemGroup>
 </Project>
