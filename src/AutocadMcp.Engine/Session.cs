@@ -2,13 +2,16 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 
 namespace AutocadMcp.Engine;
 
-public sealed record Step(string Operation, JsonElement Args);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record Step(string Operation, JsonElement Args = default);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, string? Answer = null, bool Stop = false);
 
 public static class Session
@@ -29,26 +32,31 @@ public static class Session
 
     public static void Serve(string name, TimeSpan idle)
     {
-        using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
-        while (Connected(pipe, idle))
+        var pipe = Listen(name);
+        try
         {
-            using var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 1 << 16, true);
-            try
+            while (true)
             {
-                while (reader.ReadLine() is { } line)
-                    if (Answer(line, pipe)) return;
+                using var limit = new CancellationTokenSource(idle);
+                try
+                {
+                    pipe.WaitForConnectionAsync(limit.Token).GetAwaiter().GetResult();
+                    using var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 1 << 16, true);
+                    while (reader.ReadLine() is { } line)
+                        if (Answer(line, pipe)) return;
+                }
+                catch (OperationCanceledException) { return; }
+                catch (IOException) { }
+                var next = Listen(name);
+                pipe.Dispose();
+                pipe = next;
             }
-            catch (IOException) { }
-            pipe.Disconnect();
         }
+        finally { pipe.Dispose(); }
     }
 
-    static bool Connected(NamedPipeServerStream pipe, TimeSpan idle)
-    {
-        using var limit = new CancellationTokenSource(idle);
-        try { pipe.WaitForConnectionAsync(limit.Token).GetAwaiter().GetResult(); return true; }
-        catch (OperationCanceledException) { return false; }
-    }
+    static NamedPipeServerStream Listen(string name) =>
+        new(name, PipeDirection.InOut, 2, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
 
     public static bool Answer(string line, Stream to, Action<Order>? admit = null)
     {
