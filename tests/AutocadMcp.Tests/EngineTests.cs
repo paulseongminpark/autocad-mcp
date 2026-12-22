@@ -87,6 +87,21 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Null(Assert.Single(await live.Entities(without))["xdata"]);
     }
 
+    [Theory]
+    [InlineData("modify.entity.erase", "")]
+    [InlineData("modify.entity.transform", ""","translate":[0,1,0]""")]
+    [InlineData("modify.entity.xdata", ""","app_name":"앱","values":[{"code":1000,"value":"가"}]""")]
+    [InlineData("write.entity.set_xdata", ""","app":"앱","value":"가" """)]
+    [InlineData("automate.property.set", ""","property":"Thickness","value":"2" """)]
+    [InlineData("define.constraint.geometric", "")]
+    public async Task What_lies_on_a_locked_layer_is_read_and_not_changed(string operation, string more)
+    {
+        Step On(string name, string rest = "") => Make(name, $$"""{"handle":{"$step":0}{{rest}}}""");
+        var body = await live.Run(live.Blank, null, LiveEngine.Line(1), Make("write.layer.create", """{"name":"A","locked":true}"""), On("inspect.entity.properties"), On(operation, more));
+        Assert.Equal(("ok", "ok", "OnLockedLayer"), ((string?)body["steps"]![1]!["status"], (string?)body["steps"]![2]!["status"], (string?)body["steps"]![3]!["error_code"]));
+        Assert.Contains("'A'", (string?)body["steps"]![3]!["error"]);
+    }
+
     [Fact]
     public async Task A_step_that_fails_saves_nothing()
     {

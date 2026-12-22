@@ -34,22 +34,18 @@ static class Entities
 
     public static T Edit<T>(this Job job, string handle, string missing = "ENTITY_NOT_FOUND", string? wrong = null) where T : Entity
     {
-        try
-        {
-            return Find(job, handle, OpenMode.ForWrite, missing) as T ?? throw new OpError(wrong ?? missing, $"{handle} is not a {typeof(T).Name}");
-        }
-        catch (Exception e) when (e.ErrorStatus == ErrorStatus.OnLockedLayer)
-        {
-            throw new OpError(wrong ?? missing, $"{handle} is on a locked layer");
-        }
+        if (Find(job, handle, missing) is not T found) throw new OpError(wrong ?? missing, $"{handle} is not a {typeof(T).Name}");
+        job.Editable(found.ObjectId);
+        found.UpgradeOpen();
+        return found;
     }
 
     public static T Source<T>(this Job job, string handle) where T : Entity =>
-        Find(job, handle, OpenMode.ForRead, "ENTITY_NOT_FOUND") is var found && found is T entity ? entity
+        Find(job, handle, "ENTITY_NOT_FOUND") is var found && found is T entity ? entity
         : throw new OpError(found is Entity ? "INVALID_INPUT" : "ENTITY_NOT_FOUND", $"{handle} is not a {typeof(T).Name}");
 
-    static DBObject Find(Job job, string handle, OpenMode mode, string missing) =>
-        job.Tr.GetObject(handle.Length > 0 ? job.Id(handle, missing) : throw new OpError("MISSING_ARG", "a handle is required"), mode, false, false);
+    static DBObject Find(Job job, string handle, string missing) =>
+        job.Open<DBObject>(handle.Length > 0 ? job.Id(handle, missing) : throw new OpError("MISSING_ARG", "a handle is required"));
 
     public static T Try<T>(string code, Func<T> work, Func<int, object>? report = null)
     {

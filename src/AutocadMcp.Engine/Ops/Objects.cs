@@ -94,8 +94,8 @@ static class Objects
 
     public static DBObject Writable(Job job, string handle)
     {
-        var id = Required(job, handle);
-        return Tables.Coded("OBJECT_OPEN_FAILED", () => job.Tr.GetObject(id, OpenMode.ForWrite));
+        var id = job.Editable(Required(job, handle));
+        return Tables.Coded("OBJECT_OPEN_FAILED", () => job.Open<DBObject>(id, true));
     }
 
     static ObjectId Lookup(Job job, string handle)

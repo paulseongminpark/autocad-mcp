@@ -103,6 +103,7 @@ static class DynamicBlocks
         if (!reference.IsDynamicBlock) throw new OpError("NOT_A_DYNAMIC_BLOCK", $"block reference '{handle}' has no dynamic block properties");
         if (job.Host == "side_database" && Constrained(job, reference.DynamicBlockTableRecord))
             throw new OpError("DOCUMENT_REQUIRED", "a block with parametric constraints is re-evaluated only in an open document");
+        job.Editable(reference.ObjectId);
         reference.UpgradeOpen();
         using var properties = reference.DynamicBlockReferencePropertyCollection;
         var target = properties.Cast<DynamicBlockReferenceProperty>().FirstOrDefault(p => p.PropertyName == propertyName)

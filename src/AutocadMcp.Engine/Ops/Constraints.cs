@@ -108,7 +108,7 @@ static class Constraints
     }
 
     static ObjectId[] Targets(Job job, string first, string second, string missing = "TARGET_NOT_FOUND") =>
-        second.Length == 0 ? [job.Id(first, missing)] : [job.Id(first, missing), job.Id(second, missing)];
+        [.. (second.Length == 0 ? [first] : new[] { first, second }).Select(handle => job.Editable(job.Id(handle, missing)))];
 
     static object Made(Job job, Assoc2dConstraintGroup group, int paths, bool created = true) =>
         new { created, errorstatus = 0, group_handle = group.Handle, path_count = paths, evaluated = Evaluate(job, "CONSTRAINT_CREATE_FAILED"), constraint_count = group.Constraints.Length };

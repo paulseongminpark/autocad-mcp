@@ -16,7 +16,7 @@ public sealed class Job(Database db, Transaction tr, string host)
         ?? throw new OpError("WRONG_OBJECT_TYPE", $"{id.Handle} is {id.ObjectClass.Name}, not {typeof(T).Name}");
 
     public T Open<T>(string handle, bool write = false, string missing = "ENTITY_NOT_FOUND") where T : DBObject =>
-        TryId(handle, out var id) && tr.GetObject(id, write ? OpenMode.ForWrite : OpenMode.ForRead, false, true) is T found ? found
+        TryId(handle, out var id) && tr.GetObject(write ? Editable(id) : id, write ? OpenMode.ForWrite : OpenMode.ForRead, false, true) is T found ? found
         : throw new OpError(missing, $"no {typeof(T).Name} for handle {handle}");
 
     public bool TryId(string handle, out ObjectId id)
@@ -25,6 +25,9 @@ public sealed class Job(Database db, Transaction tr, string host)
         return long.TryParse(handle, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value)
             && db.TryGetObjectId(new Handle(value), out id) && !id.IsNull && !id.IsErased;
     }
+
+    public ObjectId Editable(ObjectId id) =>
+        Open<DBObject>(id) is Entity e && Open<LayerTableRecord>(e.LayerId).IsLocked ? throw new OpError(nameof(ErrorStatus.OnLockedLayer), $"{id.Handle} is on the locked layer '{e.Layer}'; unlock that layer first") : id;
 
     public ObjectId Id(string handle, string missing = "ENTITY_NOT_FOUND") => TryId(handle, out var id) ? id : throw new OpError(missing, $"no object for handle {handle}");
 
