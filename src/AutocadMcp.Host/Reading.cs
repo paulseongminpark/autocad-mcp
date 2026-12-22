@@ -123,7 +123,7 @@ public static class Reading
         }
     }
 
-    static Built Build(GraphAnswer graph, Origin origin, string path)
+    public static Built Build(GraphAnswer graph, Origin origin, string path)
     {
         var made = path + ".tmp";
         Built built;
@@ -143,7 +143,7 @@ public static class Reading
         static string Text(string? value) => JsonValue.Create(value ?? "").ToJsonString(Json.Tight);
     }
 
-    static JsonObject Producer(Maker? by)
+    public static JsonObject Producer(Maker? by)
     {
         var version = typeof(Reading).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+');
         return new()
@@ -214,7 +214,7 @@ public static class Reading
         };
     }
 
-    static string Now() => DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffffzzz");
+    public static string Now() => DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffffzzz");
 
     static async Task<string> Hash(string path, CancellationToken stop)
     {

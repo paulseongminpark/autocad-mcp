@@ -26,11 +26,11 @@ public static partial class Check
 
     static JsonObject RegistryStatus(string path)
     {
-        const string id = "registry_status_consistency", about = "wired baseline operations are present and implemented in operations.v2.json";
+        const string id = "registry_status_consistency", about = "the operations every inspect needs are implemented in the operation registry";
         using var registry = new Document(path);
         if (registry.Root is not { } root) return Gate(id, "blocked", about, registry.Error!, List(Wired), compare: "exists", evidence: path);
         var operations = At(root, "operations");
-        if (operations.ValueKind is not JsonValueKind.Array) return Gate(id, "fail", about, "operations.v2.json has no operations[] list", evidence: path);
+        if (operations.ValueKind is not JsonValueKind.Array) return Gate(id, "fail", about, "the registry has no operations[] list", evidence: path);
         var statuses = operations.EnumerateArray().Where(o => Str(At(o, "id")) is not null)
             .GroupBy(o => Str(At(o, "id"))!).ToDictionary(g => g.Key, g => Str(At(g.Last(), "status")));
         var bad = Wired.Where(op => statuses.GetValueOrDefault(op) != "implemented").Select(op => $"{op}={statuses.GetValueOrDefault(op) ?? "absent"}").ToArray();
