@@ -15,3 +15,7 @@ def apply_staged(patch, dwg_path, out_dir, *, batch_options=None):
     if batch_options is not None:
         given["batch"] = batch_options
     return exe.call("patch apply-staged", given)
+
+
+if __name__ == "__main__":
+    sys.exit("patch_engine.py is only a library; use: autocad-mcp patch dry-run or autocad-mcp patch apply-staged")

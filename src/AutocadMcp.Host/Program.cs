@@ -6,10 +6,10 @@ using var stop = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
 var home = Home.Find();
 var services = new Services(home, new Consoles(home));
-if (args is ["serve"])
+try
 {
+    if (args is not ["serve"]) return await CommandLine.Run(args, services, Console.Out, Console.Error, stop.Token);
     await Server.Serve(services, Console.OpenStandardInput(), Console.OpenStandardOutput(), stop.Token);
     return 0;
 }
-if (args is ["router", .. var rest]) return await Router.Run(rest, services, Console.Out, Console.Error, stop.Token);
-return await CommandLine.Run(args, services, Console.Out, Console.Error, stop.Token);
+catch (OperationCanceledException) when (stop.IsCancellationRequested) { return 130; }

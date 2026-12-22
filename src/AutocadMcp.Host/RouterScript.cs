@@ -7,6 +7,7 @@ namespace AutocadMcp.Host;
 public sealed class RouterScript(Services services, RouterArguments asked)
 {
     const int Shown = 6;
+    static readonly TimeSpan CopyLimit = TimeSpan.FromMinutes(2), OriginalLimit = TimeSpan.FromMinutes(40);
 
     public async Task<Executed> OnCopy(CancellationToken stop)
     {
@@ -17,7 +18,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         var script = Path.Combine(folder, "job.scr");
         FileCopy.ByReading(asked.Script, script);
         var told = new JsonObject { ["mode"] = "custom_script", ["staged_input"] = copy, ["script"] = script };
-        try { return Told(await Play(copy, [], stop), "custom_script", folder, told); }
+        try { return Told(await Play(copy, [], asked.ScriptLimit ?? CopyLimit, stop), "custom_script", folder, told); }
         catch (EngineFailure e) { return Failed(e, "custom_script", told); }
     }
 
@@ -33,20 +34,11 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         try
         {
             var original = new Original(drawing, folder);
-            var copy = Copy(original.Beside());
-            try
-            {
-                var played = await Play(copy, ["(setvar \"ISAVEBAK\" 0)"], stop);
-                if (played.ExitCode == 0 && Digest.OfFile(copy) != original.Sha256)
-                {
-                    var backup = original.Backup();
-                    await original.Replace(copy, backup, services.Engine, stop);
-                    told["save_command_issued"] = true;
-                    told["backup"] = backup;
-                }
-                return Told(played, "write_original_script", folder, told);
-            }
-            finally { original.PutAside(copy); }
+            var backup = original.Backup();
+            Played? played = null;
+            async Task<bool> Script() => (played = await Play(drawing, ["(setvar \"ISAVEBAK\" 0)"], asked.ScriptLimit ?? OriginalLimit, stop)).ExitCode == 0;
+            if (await original.ChangeInPlace(backup, Script, services.Engine, stop)) (told["save_command_issued"], told["backup"]) = (true, backup);
+            return Told(played!, "write_original_script", folder, told);
         }
         catch (EngineFailure e) { return Failed(e, "write_original_script", told); }
     }
@@ -82,8 +74,8 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         return to;
     }
 
-    Task<Played> Play(string drawing, string[] before, CancellationToken stop) =>
-        services.Engine.Play(new Script(drawing, [.. before, .. Lines(asked.Script)]) { Writes = true, Limit = asked.ScriptLimit }, stop);
+    Task<Played> Play(string drawing, string[] before, TimeSpan limit, CancellationToken stop) =>
+        services.Engine.Play(new Script(drawing, ["(setvar \"SECURELOAD\" 0)", .. before, .. Lines(asked.Script)]) { Writes = true, Limit = limit }, stop);
 
     static Executed Failed(EngineFailure why, string name, JsonObject told)
     {

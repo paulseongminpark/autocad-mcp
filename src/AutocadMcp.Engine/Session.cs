@@ -172,10 +172,16 @@ public static class Session
             var op = Op.Find(step.Operation);
             var host = Host(db);
             op.Admit(host);
+            var (args, ignored) = op.Given(trail.Fill(step.Args));
+            if (ignored.Length > 0)
+            {
+                w.WritePropertyName("ignored");
+                JsonSerializer.Serialize(w, ignored, Wire.Options);
+            }
             using var followers = op.Declared.Writes && host == "side_database" ? new Followers(db) : null;
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                result = Result(w, op.Run(new Job(db, tr, host), trail.Fill(step.Args)));
+                result = Result(w, op.Run(new Job(db, tr, host), args));
                 tr.Commit();
             }
             followers?.Update();

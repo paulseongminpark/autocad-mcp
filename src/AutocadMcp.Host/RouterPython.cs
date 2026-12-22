@@ -11,7 +11,7 @@ public sealed class RouterPython(Home home, string asked)
     static readonly TimeSpan ProbeLimit = TimeSpan.FromMinutes(2), RunLimit = TimeSpan.FromMinutes(40);
     static readonly string[] Steering = ["PYTHONPATH", "PYTHONHOME", "PYTHONNOUSERSITE", "PYTHONUSERBASE"];
 
-    readonly Lazy<string?> program = new(() => asked.Length > 0 ? Programs.Find(asked) : Home.Setting("AUTOCAD_MCP_PYTHON") ?? Programs.Find("python") ?? Installed());
+    readonly Lazy<string?> program = new(() => (asked.Length > 0 ? asked : Home.Setting("AUTOCAD_MCP_PYTHON")) is { } named ? Programs.Find(named) : Programs.Find("python") ?? Installed());
     Task<JsonObject>? tools;
 
     public string? Program => program.Value;

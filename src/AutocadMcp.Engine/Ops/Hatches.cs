@@ -68,7 +68,9 @@ sealed record HatchContent(string PatternName = "", string PatternPatPath = "", 
         hatch.SetDatabaseDefaults(job.Db);
         hatch.Normal = Normal ?? Vector3d.ZAxis;
         hatch.Elevation = Elevation;
-        SetPattern(hatch);
+        using var own = Own();
+        if (own is null) hatch.SetHatchPattern(IsSolidFill ? HatchPatternType.PreDefined : PatternType, IsSolidFill ? "SOLID" : PatternName);
+        else Tables.Coded("HATCH_CUSTOM_PAT_UNRESOLVED", () => own.Set(hatch));
         if (!IsSolidFill)
         {
             hatch.PatternAngle = PatternAngle;
@@ -80,23 +82,16 @@ sealed record HatchContent(string PatternName = "", string PatternPatPath = "", 
         if (Loops is not { Length: > 0 }) throw Missing("hatch needs loops");
         foreach (var loop in Loops) loop.AppendTo(hatch);
         hatch.EvaluateHatch(false);
+        own?.Name(hatch);
         return hatch;
     }
 
-    void SetPattern(Hatch hatch)
+    LentPattern? Own()
     {
-        if (IsSolidFill) hatch.SetHatchPattern(HatchPatternType.PreDefined, "SOLID");
-        else if (PatternPatPath.Length == 0) hatch.SetHatchPattern(PatternType, PatternName);
-        else
-        {
-            var file = new FileInfo(PatternPatPath);
-            if (!file.Exists) throw new OpError("HATCH_CUSTOM_PAT_UNRESOLVED", $"{PatternPatPath} does not exist");
-            var here = Environment.CurrentDirectory;
-            Environment.CurrentDirectory = file.DirectoryName!;
-            try { Tables.Coded("HATCH_CUSTOM_PAT_UNRESOLVED", () => hatch.SetHatchPattern(HatchPatternType.CustomDefined, PatternName)); }
-            finally { Environment.CurrentDirectory = here; }
-            if (hatch.NumberOfPatternDefinitions == 0) throw new OpError("HATCH_CUSTOM_PAT_EMPTY", $"{PatternPatPath} has no lines for {PatternName}");
-        }
+        if (IsSolidFill || PatternPatPath.Length == 0) return null;
+        if (!File.Exists(PatternPatPath)) throw new OpError("HATCH_CUSTOM_PAT_UNRESOLVED", $"{PatternPatPath} does not exist");
+        var rows = LentPattern.Rows(PatternPatPath, PatternName) ?? throw new OpError("HATCH_CUSTOM_PAT_UNRESOLVED", $"{PatternPatPath} has no pattern {PatternName}");
+        return rows.Length > 0 ? new(PatternName, rows) : throw new OpError("HATCH_CUSTOM_PAT_EMPTY", $"{PatternPatPath} has no lines for {PatternName}");
     }
 }
 

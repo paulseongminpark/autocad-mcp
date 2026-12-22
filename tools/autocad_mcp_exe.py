@@ -9,7 +9,7 @@ SCHEMA = "autocad_mcp."
 def command():
     path = os.environ.get("AUTOCAD_MCP_EXE") or os.path.join(HOME, "prebuilt", "autocad-mcp.exe")
     if not os.path.isfile(path):
-        raise FileNotFoundError(f"{path} is missing; build it with: dotnet publish {HOME}\\src\\AutocadMcp.Host -c Release -o {HOME}\\prebuilt")
+        raise FileNotFoundError(f"{path} is missing; build it with {HOME}\\build.ps1")
     return [path]
 
 

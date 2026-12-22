@@ -44,7 +44,7 @@ Without `-Script`, `-Operation` or `-JobPath`, the router lists the entities of 
 autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\work\job.json -WriteMode write_copy
 ```
 
-`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept. Everything the console printed is in the file named by `stdout_file`.
+`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept. It works in the folder of the drawing it runs on, and it may load LISP files and programs from any folder. Everything the console printed is in the file named by `stdout_file`. A script has 2 minutes on a copy and 40 minutes on the original; `-ScriptTimeoutMs` sets another limit.
 
 `-WriteMode` decides what happens to the result:
 
@@ -52,12 +52,14 @@ autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\
 |---|---|---|
 | `read` (default) | nothing is saved, also for a writing operation | runs on a copy, named in `staged_input` |
 | `write_copy` | saved as a new drawing, named in `input` | the same |
-| `write_original` | the original is replaced | the original is replaced |
+| `write_original` | the original is replaced | runs on the original itself |
 | `live_edit` with `-HostMode full_autocad` | the open drawing changes and is not saved | the commands are sent to the open drawing |
 
 `-Intent write_original` and `-Intent active_document` choose `write_original` and `live_edit` by themselves.
 
-**`write_original`** makes the new drawing next to the original, opens it once to see that it is whole, copies the original to `<name>.<time>.bak`, and only then swaps them. The new drawing has the AutoCAD 2018 format (`AC1032`), whatever format the original had. If a step fails, the original stays as it was: `ORIGINAL_NOT_WRITABLE` when another program has it open, `ORIGINAL_NOT_REPLACED` with the reason otherwise. The backup is never deleted for you.
+**`write_original`** with a job makes the new drawing next to the original, opens it once to see that it is whole, copies the original to `<name>.<time>.bak`, and only then swaps them. The new drawing has the AutoCAD 2018 format (`AC1032`), whatever format the original had. If a step fails, the original stays as it was: `ORIGINAL_NOT_WRITABLE` when another program has it open, `ORIGINAL_NOT_REPLACED` with the reason otherwise. The backup is never deleted for you.
+
+With a script, the backup is made first and the script then runs on the original, because it may use the name and the folder of the drawing. When the script fails, takes too long or leaves a drawing that cannot be opened, the original is put back as it was. If that is impossible, the answer is `ORIGINAL_NOT_RESTORED` and names the backup.
 
 ## A drawing open in a window
 

@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import sys
 
 
 def _unique(pairs):
@@ -27,3 +28,7 @@ def _capture_native_result_document(reported_path):
     if not isinstance(document, dict):
         return None
     return document, path, hashlib.sha256(content).hexdigest()
+
+
+if __name__ == "__main__":
+    sys.exit("run_job.py is only a library; use: autocad-mcp router -Action run -Intent dwg -InputPath <copy.dwg>")

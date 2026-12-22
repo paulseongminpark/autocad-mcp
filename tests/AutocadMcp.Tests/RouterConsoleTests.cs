@@ -75,11 +75,24 @@ public sealed class RouterConsoleTests
     }
 
     [Fact]
+    public async Task A_script_on_the_original_sees_its_name_and_folder_and_may_load_lisp()
+    {
+        var drawing = Drawing();
+        var tool = Write("tool.lsp", "(defun tell (at / f) (setq f (open at \"w\")) (write-line \"x\" f) (close f))\n").Replace('\\', '/');
+        var script = Write("s.scr", $"(load \"{tool}\")\n(tell (strcat (getvar \"DWGPREFIX\") (vl-filename-base (getvar \"DWGNAME\")) \".txt\"))\n(tell \"옆.txt\")\n_.LINE\n0,0\n10,10\n\n_.QSAVE\n");
+        var told = await Run("-InputPath", drawing, "-Script", script, "-WriteMode", "write_original");
+        Assert.True((string)told["status"]! == "write_original_script_ran", told.ToJsonString());
+        Assert.Single((await Extracted(drawing))["entities"]!.AsArray());
+        Assert.Equal([.. new[] { (string)told["backup"]!, drawing, Path.ChangeExtension(drawing, ".txt") }.Order()], Directory.GetFiles(folder, "도면 하나*").Order());
+        Assert.Equal((true, false), (File.Exists(Path.Combine(folder, "옆.txt")), Directory.Exists(Path.Combine(folder, "ErrorReports"))));
+    }
+
+    [Fact]
     public async Task A_script_that_never_ends_leaves_the_original_alone()
     {
         var drawing = Drawing();
         var before = Digest.OfFile(drawing);
-        var script = Write("wait.scr", "_.LINE\n0,0\n10,10\n\n_.SAVEAS\n");
+        var script = Write("wait.scr", "_.LINE\n0,0\n10,10\n\n_.QSAVE\n_.SAVEAS\n");
         for (var i = 0; i < 4; i++)
             Assert.Equal("write_original_script_timed_out", (string)(await Run("-InputPath", drawing, "-Script", script, "-WriteMode", "write_original", "-ScriptTimeoutMs", "2500"))["status"]!);
         Assert.Equal(before, Digest.OfFile(drawing));

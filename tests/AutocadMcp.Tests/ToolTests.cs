@@ -49,6 +49,37 @@ public class ToolTests
         Assert.Equal(commands, output.ToString().Split("usage:").Length - 1);
     }
 
+    [Theory]
+    [InlineData("MCP server on standard input and output", "--help")]
+    [InlineData("  router ", "help")]
+    [InlineData("usage: autocad-mcp serve", "serve", "--help")]
+    [InlineData("  -ScriptTimeoutMs", "router", "-?")]
+    [InlineData("  -WriteMode           what happens to the result; read unless the intent says otherwise: read, write_copy, write_original, live_edit", "help", "router")]
+    [InlineData("  cad.validate_ir ", "call", "--help")]
+    [InlineData("  op_id ", "call", "cad.run_operation", "--help")]
+    [InlineData("usage: autocad-mcp diff", "help", "diff")]
+    [InlineData("autocad-mcp 2.", "--version")]
+    public async Task Everything_the_program_can_do_can_be_asked(string told, params string[] args)
+    {
+        using var output = new StringWriter();
+        Assert.Equal(0, await CommandLine.Run(args, None, output, output, Stop));
+        Assert.Contains(told, output.ToString());
+    }
+
+    [Theory]
+    [InlineData("standard input", "call", "cad.status", "{bad")]
+    [InlineData("none.json", "call", "cad.status", "@none.json")]
+    [InlineData("one JSON object", "call", "cad.status", "{}", "{}")]
+    [InlineData("unknown tool", "call", "cad.none", "{}")]
+    public async Task A_call_that_cannot_be_read_is_answered_not_crashed(string told, params string[] args)
+    {
+        using var output = new StringWriter();
+        Assert.Equal(1, await CommandLine.Run(args, None, output, output, Stop));
+        var answer = JsonNode.Parse(output.ToString())!;
+        Assert.Equal("error", (string?)answer["status"]);
+        Assert.Contains(told, (string?)answer["reason"]);
+    }
+
     [Fact]
     public async Task A_list_on_the_command_line_is_split_at_commas()
     {

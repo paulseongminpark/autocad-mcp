@@ -35,6 +35,32 @@ public sealed class PatchCompareAutocadTests
         return answer;
     }
 
+    [Fact]
+    public async Task A_hatch_brings_its_own_pattern_whatever_another_drawing_called_by_that_name()
+    {
+        var folder = Scratch.New("hatch_pattern");
+        var services = Real(folder);
+        await Hatched(services, Path.Combine(folder, "first"), """[{"angle":0,"base":[0,0],"offset":[0,6],"dashes":[4,-2]}]""");
+        await Hatched(services, Path.Combine(folder, "second"), """[{"angle":0,"base":[0,0],"offset":[0,3],"dashes":[4,-2]},{"angle":0.5,"base":[1,2],"offset":[-1,3],"dashes":[]}]""");
+    }
+
+    static async Task Hatched(Services services, string run, string definitions)
+    {
+        var pattern = JsonNode.Parse(definitions)!;
+        var hatch = JsonNode.Parse("""{"kind":"hatch","pattern_name":"벽돌","pattern_type":1,"loops":[{"loop_type":2,"vertices":[{"point":[0,0]},{"point":[10,0]},{"point":[10,10]},{"point":[0,10]}]}]}""")!;
+        hatch["pattern_definitions"] = pattern;
+        await Apply(services, Path.Combine(Repository.Root, "tests", "fixtures", "graph_kinds.dwg"), run, 0,
+            new() { ["operation"] = "append_block_entity", ["args"] = new JsonObject { ["block_name"] = "K1", ["entity"] = hatch } });
+        var graph = JsonNode.Parse(File.ReadAllText(Path.Combine(run, "post", "dwg_graph_ir.json")))!;
+        var made = graph["block_definitions"]!.AsArray().SelectMany(b => b!["def_entities"]?.AsArray() ?? []).Select(e => e!["geometry"]).Single(g => (string?)g?["pattern_name"] == "벽돌")!["pattern_definitions"]!.AsArray();
+        Assert.Equal(pattern.AsArray().Count, made.Count);
+        foreach (var (asked, got) in pattern.AsArray().Zip(made))
+            foreach (var (name, value) in asked!.AsObject())
+                Assert.Equal([.. Numbers(value)], [.. Numbers(got![name])], (a, b) => Math.Abs(a - b) < 1e-6);
+
+        static IEnumerable<double> Numbers(JsonNode? value) => value is JsonArray list ? list.Select(v => (double)v!) : [(double)value!];
+    }
+
     static JsonNode Change(JsonObject answer) =>
         Assert.Single((JsonArray)JsonNode.Parse(File.ReadAllText((string)answer["diff"]!))!["changed_handles"]!)!;
 

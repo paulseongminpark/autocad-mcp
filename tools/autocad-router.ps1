@@ -1,7 +1,7 @@
 $root = Split-Path -Parent $PSScriptRoot
 $exe = if ($env:AUTOCAD_MCP_EXE) { $env:AUTOCAD_MCP_EXE } else { Join-Path $root 'prebuilt\autocad-mcp.exe' }
 if (-not (Test-Path -LiteralPath $exe)) {
-  [Console]::Error.WriteLine("$exe is missing; build it with: dotnet publish $root\src\AutocadMcp.Host -c Release -o $root\prebuilt")
+  [Console]::Error.WriteLine("$exe is missing; build it with $root\build.ps1")
   exit 1
 }
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}

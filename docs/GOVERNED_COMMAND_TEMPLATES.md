@@ -81,4 +81,8 @@ Add `config/command_templates/<template_id>.json`. The file name must equal `tem
 
 `makes_entity: true` also checks that the command made a new entity.
 
-Set `headless_safe: true` only after you ran the template and got `ok`. Until then it cannot run.
+A template with `headless_safe: false` is refused. This tries it on copies of a drawing and sets `headless_safe: true` when the command changed the copy and left the original alone:
+
+```
+python lab/certify_headless_safe.py --templates my.template --dwg D:\work\a.dwg --out-dir D:\work\tried --timeout-sec 120 --apply
+```

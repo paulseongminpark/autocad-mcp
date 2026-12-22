@@ -16,7 +16,7 @@ public sealed class RouterArgumentTests
         var asked = new RouterArguments([]);
         Assert.Equal(("status", "auto", "truth_chain", "read", "auto"), (asked.Action, asked.Intent, asked.ExtractMode, asked.WriteMode, asked.HostMode));
         Assert.Null(asked.BatchLimit);
-        Assert.Equal(TimeSpan.FromMinutes(2), asked.ScriptLimit);
+        Assert.Null(asked.ScriptLimit);
         Assert.All([asked.Route, asked.InputPath, asked.InputPath2, asked.Out, asked.Script, asked.JobPath, asked.Operation, asked.OpListPath, asked.JobListPath, asked.RouterHome, asked.ConfigPath, asked.PythonExe], Assert.Empty);
     }
 
@@ -28,7 +28,7 @@ public sealed class RouterArgumentTests
         Assert.Equal<string[]>(values,
         [
             asked.Action, asked.Intent, asked.Route, asked.InputPath, asked.InputPath2, asked.Out, asked.Script, asked.JobPath, asked.ExtractMode, asked.WriteMode, asked.HostMode, asked.Operation,
-            asked.OpListPath, asked.JobListPath, $"{asked.BatchLimit!.Value.TotalMilliseconds}", $"{asked.ScriptLimit.TotalMilliseconds}", asked.RouterHome, asked.ConfigPath, asked.PythonExe
+            asked.OpListPath, asked.JobListPath, $"{asked.BatchLimit!.Value.TotalMilliseconds}", $"{asked.ScriptLimit!.Value.TotalMilliseconds}", asked.RouterHome, asked.ConfigPath, asked.PythonExe
         ]);
     }
 

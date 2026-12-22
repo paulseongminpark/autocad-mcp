@@ -48,7 +48,12 @@ Windows PowerShell 5는 `--args-json '{...}'`에 준 큰따옴표를 지웁니�
 | `lab/` | 제품에 들어가지 않는 실험 도구 |
 
 연산 하나는 `[Op]`를 붙인 static 메서드 하나입니다. 인자의 이름과 형은 메서드에서 그대로 옵니다. 도면을 바꾸는 연산에는 `Writes = true`를 더합니다.
+
 ```csharp
+using Autodesk.AutoCAD.DatabaseServices;
+
+namespace AutocadMcp.Engine.Ops;
+
 static class LineLengths
 {
     [Op("inspect.line.length", "Length of one line")]
@@ -63,7 +68,7 @@ static class LineLengths
 ```powershell
 .\build.ps1
 .\prebuilt\autocad-mcp.exe registry sync
-Set-Content job.json '{"op_id":"inspect.line.length","dwg":"D:/work/a.dwg","args":{"handle":"27E"}}'
+Set-Content -Encoding UTF8 job.json '{"op_id":"inspect.line.length","dwg":"D:/work/a.dwg","args":{"handle":"27E"}}'
 .\prebuilt\autocad-mcp.exe run '@job.json'
 ```
 

@@ -65,9 +65,18 @@ public sealed class Op
         if (Declared.Needs != Needs.Database && host == "side_database") throw new OpError("DOCUMENT_REQUIRED", $"{Declared.Id} works on an open document, not on a side database");
     }
 
-    public object? Run(Job job, JsonElement request)
+    public (JsonElement Args, string[] Ignored) Given(JsonElement request)
     {
-        var args = request.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? None : request.TryGetProperty("args", out var a) && a.ValueKind == JsonValueKind.Object ? a : request;
+        if (request.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null) return (None, []);
+        if (!request.TryGetProperty("operation", out var named) || named.ValueKind != JsonValueKind.String || !named.ValueEquals(Declared.Id)) return (request, []);
+        var args = request.TryGetProperty("args", out var inner) && inner.ValueKind == JsonValueKind.Object ? JsonObject.Create(inner)! : [];
+        var beside = request.EnumerateObject().Where(p => !Reserved.Contains(p.Name)).ToLookup(p => arguments.Any(x => x.Answers(p.Name)));
+        foreach (var p in beside[true]) args.TryAdd(p.Name, p.Value.Deserialize<JsonNode>());
+        return (JsonSerializer.SerializeToElement(args), [.. beside[false].Select(p => p.Name)]);
+    }
+
+    public object? Run(Job job, JsonElement args)
+    {
         var unknown = args.EnumerateObject().Select(p => p.Name).Where(n => !Reserved.Contains(n) && !arguments.Any(x => x.Answers(n))).ToArray();
         if (unknown.Length > 0)
             throw new OpError("INVALID_ARGUMENT", $"unknown argument {string.Join(", ", unknown)}; {Declared.Id} takes {(arguments.Length == 0 ? "no arguments" : string.Join(", ", arguments.Select(x => x.Name)))}");

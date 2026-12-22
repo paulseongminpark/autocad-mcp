@@ -56,7 +56,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 
 ## `stable_id`
 
-A handle says that it is the same object. `stable_id` says that it is the same content: a SHA-256 over the kind, layer, space and geometry, with numbers rounded to 0.000001. Handles, colour, linetype, xdata and `bbox` do not take part. Two identical lines have the same `stable_id` and differ in `stable_id_ordinal`. `diff` uses it to pair entities whose handles changed.
+A handle says that it is the same object. `stable_id` says that it is the same content: a SHA-256 over the kind, layer, space and geometry, with numbers rounded to 0.000001. Handles, colour, linetype, xdata and `bbox` do not take part. Two identical lines have the same `stable_id` and differ in `stable_id_ordinal`. It finds the same content under another handle, for example after a drawing was rebuilt; `diff` itself compares by handle.
 
 ## Is the file complete?
 

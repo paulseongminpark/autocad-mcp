@@ -9,7 +9,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
     static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(2), Patience = TimeSpan.FromSeconds(1), Pause = TimeSpan.FromMilliseconds(20), Unclaimed = TimeSpan.FromSeconds(30);
     const int LongestPath = 260;
 
-    readonly string family = $"autocad-mcp.{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(home.Local).ToLowerInvariant())))[..8]}.";
+    readonly string family = $"autocad-mcp.{Short(Path.GetFullPath(home.Local).ToLowerInvariant())}.";
     readonly int most = seats ?? Number("AUTOCAD_MCP_CONSOLES", Math.Clamp(Environment.ProcessorCount / 4, 1, 4));
     readonly TimeSpan idle = rest ?? TimeSpan.FromSeconds(Number("AUTOCAD_MCP_IDLE", 600));
 
@@ -54,7 +54,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
 
     async Task<Line> Reach(Order order, CancellationToken stop)
     {
-        var mine = $"{family}{home.Autocad.Engine.Version}.{home.Autocad.At.Release}.";
+        var mine = $"{family}{home.Autocad.Engine.Version}.{home.Autocad.At.Release}.{Short(Fonts.Seen(home.Autocad.At, order.Drawing))}.";
         var waited = Stopwatch.StartNew();
         Seat? own = null;
         try
@@ -129,7 +129,10 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         limit.CancelAfter(script.Limit);
         var clock = Stopwatch.StartNew();
         string[] opened = ["/i", Openable(script.Drawing)];
-        using var process = seat.Start(script.Lines, script.Writes ? opened : [.. opened, "/readonly"]);
+        var at = Path.GetDirectoryName(Path.GetFullPath(script.Drawing))!;
+        var reports = new DirectoryInfo(Path.Combine(at, "ErrorReports"));
+        var reported = reports.Exists;
+        using var process = seat.Start(script.Lines, script.Writes ? opened : [.. opened, "/readonly"], at);
         int? code = null;
         try
         {
@@ -142,9 +145,18 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
             await process.WaitForExitAsync(CancellationToken.None);
         }
         await FileCopy.Released(script.Drawing);
+        if (!reported) RemoveUnlessCrashed(reports);
         stop.ThrowIfCancellationRequested();
         return new(code, seat.Log, Math.Round(clock.Elapsed.TotalMilliseconds, 1));
     }
+
+    static void RemoveUnlessCrashed(DirectoryInfo reports)
+    {
+        try { if (reports.EnumerateFiles("*", SearchOption.AllDirectories).All(f => f.Name == "cer.log")) reports.Delete(true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    static string Short(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..8];
 
     static string[] Pipes(string start) => [.. Directory.GetFiles(@"\\.\pipe\", start + "*").Select(p => p[@"\\.\pipe\".Length..])];
 

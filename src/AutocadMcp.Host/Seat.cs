@@ -53,11 +53,11 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
         ], drawing is null ? [] : ["/i", drawing, "/readonly"]);
     }
 
-    public Process Start(IEnumerable<string> lines, string[] drawing)
+    public Process Start(IEnumerable<string> lines, string[] drawing, string? at = null)
     {
         var script = Path.Combine(folder, "start.scr");
         File.WriteAllText(script, string.Join('\n', [.. Quiet, .. lines, ""]), Encoding.Unicode);
-        return Launch.Start(home.Autocad.Console, ["/isolate", $"autocad-mcp-{Name}", Path.Combine(folder, $"user-{home.Autocad.At.Release}"), .. drawing, "/s", script], folder, log);
+        return Launch.Start(home.Autocad.Console, ["/isolate", $"autocad-mcp-{Name}", Path.Combine(folder, $"user-{home.Autocad.At.Release}"), .. drawing, "/s", script], at ?? folder, log);
     }
 
     public void Kill() => process?.Kill();

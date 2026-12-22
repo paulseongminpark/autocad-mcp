@@ -117,6 +117,24 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal(top, (double)body["steps"]![2]!["result"]!["database"]!["extents"]!["extmax"]![1]!);
     }
 
+    [Theory]
+    [InlineData("""{"operation":"write.layer.create","name":"벽","args":{"color_index":3}}""", "벽", 3, "")]
+    [InlineData("""{"operation":"write.layer.create","name":"벽","color_index":3,"save":true,"source_agent":"x"}""", "벽", 3, "save source_agent")]
+    [InlineData("""{"operation":"write.layer.create","name":"문","args":{"name":"벽","color_index":3},"nmae":"창"}""", "벽", 3, "nmae")]
+    public async Task A_job_may_hold_arguments_beside_args_and_names_what_it_ignores(string job, string name, int color, string ignored)
+    {
+        var body = await live.Did(live.Blank, null, Make("write.layer.create", job), Make("inspect.layers"));
+        Assert.Equal(ignored, string.Join(' ', body["steps"]![0]!["ignored"]?.AsArray().Select(n => (string)n!) ?? []));
+        Assert.Contains(body["steps"]![1]!["result"]!["records"]!.AsArray(), l => ((string)l!["name"]!, (int)l["color"]!) == (name, color));
+    }
+
+    [Fact]
+    public async Task A_wrong_name_inside_args_is_refused_in_a_job_as_well()
+    {
+        var body = await live.Run(live.Blank, null, Make("write.layer.create", """{"operation":"write.layer.create","args":{"nmae":"벽"}}"""));
+        Assert.Equal("INVALID_ARGUMENT", (string?)body["steps"]![0]!["error_code"]);
+    }
+
     [Fact]
     public async Task Text_seen_from_behind_says_so()
     {

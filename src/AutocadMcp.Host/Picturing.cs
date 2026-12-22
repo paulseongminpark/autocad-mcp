@@ -95,6 +95,7 @@ public static class Picturing
             ["diagnostics"] = album.Diagnostics,
             ["notes"] = $"real IR->{album.Kind.ToUpperInvariant()} render via ir_svg route ({(after is null ? "before" : "before/after/overlay")}); artifacts exist on disk."
         };
+        if (album.Warnings.Count > 0) result["reason"] = string.Join("; ", album.Warnings);
         if (later is not null) result["post_ir"] = later;
         if (album.Size is { } size) (result["width"], result["height"]) = (size.Width, size.Height);
         return Task.FromResult(result);
@@ -114,6 +115,8 @@ public static class Picturing
         public JsonArray Refs { get; } = [];
 
         public PictureSize? Size { get; private set; }
+
+        public JsonArray Warnings => (JsonArray)Diagnostics["warnings"]!;
 
         public JsonObject Diagnostics { get; } = new() { ["warnings"] = new JsonArray() };
 
@@ -160,7 +163,7 @@ public static class Picturing
         void Warn(string text)
         {
             Status = "partial";
-            ((JsonArray)Diagnostics["warnings"]!).Add((JsonNode)text);
+            Warnings.Add((JsonNode)text);
         }
 
         static double Rounded(double value) => Math.Round(value, 4);

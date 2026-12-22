@@ -49,6 +49,40 @@ public sealed class ConsolesTests : ConsoleBench
     }
 
     [Fact]
+    public async Task Fonts_beside_a_drawing_count_for_that_drawing_only()
+    {
+        var home = Here();
+        var consoles = new Consoles(home, seats: 1);
+        var made = Path.Combine(folder, "made.dwg");
+        var answer = await consoles.Run(new(Drawing(),
+        [
+            new("write.textstyle.create", new JsonObject { ["name"] = "STANDARD", ["font_file"] = "beside.shx" }),
+            new("write.entity.text", new JsonObject { ["position"] = new JsonArray(0, 0), ["text"] = "HELLO WORLD", ["height"] = 10 })
+        ], made), Stop);
+        Assert.True(answer.Ok, answer.Body.ToJsonString());
+        var text = (string)answer.Body["steps"]![1]!["result"]!["handle"]!;
+
+        var widths = new List<double>();
+        foreach (var font in new[] { null, "gothice.shx", "monotxt.shx", null, "gothice.shx" }) widths.Add(await Width(font));
+        Assert.Equal((widths[0], widths[1]), (widths[3], widths[4]));
+        Assert.Equal(3, widths.Distinct().Count());
+
+        async Task<double> Width(string? font)
+        {
+            var at = Path.Combine(folder, font ?? "none");
+            var drawing = Path.Combine(at, "a.dwg");
+            if (Directory.CreateDirectory(at) is var made_ && !File.Exists(drawing))
+            {
+                FileCopy.ByReading(made, drawing);
+                if (font is not null) FileCopy.ByReading(Path.Combine(home.Autocad.At.Folder, "Fonts", font), Path.Combine(at, "beside.shx"));
+            }
+            var read = await consoles.Run(new(drawing, [new("inspect.entity.geomextents", new JsonObject { ["handle"] = text })]), Stop);
+            Assert.True(read.Ok, read.Body.ToJsonString());
+            return (double)read.Body["steps"]![0]!["result"]!["max"]![0]!;
+        }
+    }
+
+    [Fact]
     public async Task A_saved_drawing_is_new_and_the_original_stays()
     {
         var drawing = Drawing();

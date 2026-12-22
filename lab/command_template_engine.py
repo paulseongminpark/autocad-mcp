@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 from places import ROOT
@@ -222,3 +223,7 @@ def _read_accoreconsole_stdout(path: Path) -> str:
         except (UnicodeError, LookupError):
             pass
     return raw.decode("utf-8", errors="replace")
+
+
+if __name__ == "__main__":
+    sys.exit("command_template_engine.py is only a library; use: autocad-mcp template --template-id <id> --dwg <drawing> --slots-json <json>")

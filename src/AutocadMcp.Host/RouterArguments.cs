@@ -4,30 +4,35 @@ public sealed class RouterRefusal(string message) : Exception(message);
 
 public sealed class RouterArguments
 {
-    sealed record Known(string Name, string Default = "", string[]? OneOf = null, bool Whole = false);
+    sealed record Known(string Name, string Help, string Default = "", string[]? OneOf = null, bool Whole = false)
+    {
+        public string Told => string.Concat(Help, OneOf is null ? "" : ": " + string.Join(", ", OneOf.Where(v => v.Length > 0)), Default.Length > 0 && !Whole ? $" ({Default} when left out)" : "");
+    }
 
     static readonly Known[] All =
     [
-        new("Action", "status", ["status", "select", "run", "explain", "run-native-batch", "run-native-write-batch"]),
-        new("Intent", "auto"),
-        new("Route"),
-        new("InputPath"),
-        new("InputPath2"),
-        new("Out"),
-        new("Script"),
-        new("JobPath"),
-        new("ExtractMode", "truth_chain", ["summary", "geometry_native", "objectdbx", "truth_chain"]),
-        new("WriteMode", "", ["", "read", "write_copy", "write_original", "live_edit"]),
-        new("HostMode", "auto", ["auto", "coreconsole", "full_autocad"]),
-        new("Operation"),
-        new("OpListPath"),
-        new("JobListPath"),
-        new("BatchTimeoutMs", "0", Whole: true),
-        new("ScriptTimeoutMs", "120000", Whole: true),
-        new("RouterHome"),
-        new("ConfigPath"),
-        new("PythonExe")
+        new("Action", "what to do", "status", ["status", "select", "run", "explain", "run-native-batch", "run-native-write-batch"]),
+        new("Intent", "what the work is about, for example dwg, write_original, active_document, dxf, ifc, step, mesh or pdf", "auto"),
+        new("Route", "the engine to use instead of the one the intent leads to; -Action status lists them"),
+        new("InputPath", "the file to work on"),
+        new("InputPath2", "the second image, for raster"),
+        new("Out", "the folder for the answers, or the file to write for parametric"),
+        new("Script", "an AutoCAD script to run on the drawing"),
+        new("JobPath", "a JSON file with one operation and its arguments: {\"operation\": ..., \"args\": {...}}"),
+        new("ExtractMode", "accepted as before and repeated in the answer; every value reads the same", "truth_chain", ["summary", "geometry_native", "objectdbx", "truth_chain"]),
+        new("WriteMode", "what happens to the result; read unless the intent says otherwise", "", ["", "read", "write_copy", "write_original", "live_edit"]),
+        new("HostMode", "full_autocad works in the open AutoCAD window, the others in a console", "auto", ["auto", "coreconsole", "full_autocad"]),
+        new("Operation", "one operation without arguments, for example inspect.layers; with -Action explain, its record"),
+        new("OpListPath", "a JSON file with the operations for run-native-batch"),
+        new("JobListPath", "a JSON file with the jobs for run-native-write-batch"),
+        new("BatchTimeoutMs", "how long a batch may take, in milliseconds", "0", Whole: true),
+        new("ScriptTimeoutMs", "how long a script may take, in milliseconds; 2 minutes on a copy and 40 on the original when left out", "0", Whole: true),
+        new("RouterHome", "another checkout of autocad-mcp to work from"),
+        new("ConfigPath", "another file in place of config/autocad_router_capabilities.json"),
+        new("PythonExe", "the Python for files that are not drawings")
     ];
+
+    public static string Describe() => $"usage: autocad-mcp router [-Action <action>] [-<Name> <value>]...\n{Host.Help.Rows(All.Select(k => ("-" + k.Name, k.Told)))}";
 
     readonly Dictionary<Known, string> given = [];
 
@@ -44,8 +49,8 @@ public sealed class RouterArguments
     public string Operation => Text("Operation");
     public string OpListPath => Text("OpListPath");
     public string JobListPath => Text("JobListPath");
-    public TimeSpan? BatchLimit => int.Parse(Text("BatchTimeoutMs")) is > 0 and var n ? TimeSpan.FromMilliseconds(n) : null;
-    public TimeSpan ScriptLimit => TimeSpan.FromMilliseconds(int.Parse(Text("ScriptTimeoutMs")));
+    public TimeSpan? BatchLimit => Limit("BatchTimeoutMs");
+    public TimeSpan? ScriptLimit => Limit("ScriptTimeoutMs");
     public string RouterHome => Text("RouterHome");
     public string ConfigPath => Text("ConfigPath");
     public string PythonExe => Text("PythonExe");
@@ -72,6 +77,8 @@ public sealed class RouterArguments
         if (loose.Count > free.Length) throw new RouterRefusal($"A positional parameter cannot be found that accepts argument '{loose[free.Length]}'.");
         foreach (var (known, value) in free.Zip(loose)) Give(known, value);
     }
+
+    TimeSpan? Limit(string name) => int.Parse(Text(name)) is > 0 and var n ? TimeSpan.FromMilliseconds(n) : null;
 
     string Text(string name)
     {

@@ -68,6 +68,7 @@ public static class Patching
         if (folder.Kept(folder.Patch) is JsonObject earlier && JsonNode.DeepEquals(earlier["idempotency_key"], patch["idempotency_key"])) patch = earlier;
         var result = await PatchRun.Apply(call.Services, parts, PatchOptions.Read(null, Patch.Read(patch)), patch, call.Text("dwg"), folder.Root, call.Stop);
         (answer["status"], answer["patch_result"]) = ((string?)result["status"], result);
+        if (result["reason"] is { } why) answer["reason"] = why.DeepClone();
         return answer;
     }
 }

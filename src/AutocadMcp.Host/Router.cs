@@ -25,6 +25,11 @@ public static class Router
             await errors.WriteLineAsync(e.Message);
             return 1;
         }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            await errors.WriteLineAsync(e.ToString());
+            return 1;
+        }
     }
 
     static Services At(string root, Services given)
