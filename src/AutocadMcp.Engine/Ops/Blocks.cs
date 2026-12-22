@@ -54,7 +54,7 @@ static class Blocks
 
     static object Insert(Job job, string block, BlockReference reference, Vector3d? scale, double rotation, Filling[]? attributes, string layer)
     {
-        if (scale is { } s) reference.ScaleFactors = new Scale3d(s.X, s.Y, s.Z);
+        if (scale is { } s) reference.ScaleFactors = s.X != 0 && s.Y != 0 && s.Z != 0 ? new Scale3d(s.X, s.Y, s.Z) : throw new OpError("INVALID_ARGUMENT", "scale must not hold 0");
         reference.Rotation = rotation;
         var definitions = job.Open<BlockTableRecord>(reference.BlockTableRecord).Cast<ObjectId>().Where(id => id.ObjectClass.Name == "AcDbAttributeDefinition").Select(id => job.Open<AttributeDefinition>(id)).ToArray();
         var fills = (attributes ?? []).SelectMany(a => Matching(a, definitions).Select(d => (Fill: a, Definition: d))).ToArray();

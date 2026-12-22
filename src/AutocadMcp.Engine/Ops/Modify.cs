@@ -64,7 +64,7 @@ static class Modify
             apps.UpgradeOpen();
             apps.Add(app);
             job.Tr.AddNewlyCreatedDBObject(app, true);
-        });
+        }, errorstatus => Report(false, errorstatus));
         Try("", () => entity.XData = new ResultBuffer(data), errorstatus => Report(false, errorstatus));
         return Report(true, 0);
 
@@ -110,16 +110,18 @@ static class Modify
     {
         var operation = boolOp switch
         {
-            "unite" => BooleanOperationType.BoolUnite,
+            "" or "unite" or "union" => BooleanOperationType.BoolUnite,
             "subtract" or "difference" => BooleanOperationType.BoolSubtract,
             "intersect" or "intersection" => BooleanOperationType.BoolIntersect,
             _ => throw new OpError("INVALID_ARGUMENT", "bool_op must be unite, subtract or intersect")
         };
+        if (boolOp.Length == 0) boolOp = "unite";
         var solid = job.Edit<Solid3d>(handle, "INVALID_INPUT");
+        if (job.TryId(otherHandle, out var id) && id == solid.ObjectId) throw new OpError("ENTITY_NOT_FOUND", "other_handle must name another solid");
         using var other = (Solid3d)job.Source<Solid3d>(otherHandle).Clone();
         Try("", () => solid.BooleanOperation(operation, other), errorstatus => Report(false, errorstatus));
         return Report(true, 0);
 
-        object Report(bool modified, int errorstatus) => new { modified, errorstatus, handle, other_handle = otherHandle, bool_op = boolOp };
+        object Report(bool modified, int errorstatus) => new { modified, errorstatus, handle, other_handle = otherHandle, bool_op = boolOp, empty = solid.IsNull };
     }
 }

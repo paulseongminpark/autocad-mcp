@@ -10,7 +10,9 @@ static class Marks
     [Op("write.entity.tolerance", "Create a feature control frame (TOLERANCE)", Writes = true)]
     static object Tolerance(Job job, Point3d location, [Description("Frame codes; %%v separates cells")] string text = "%%v", Vector3d? normal = null, Vector3d? direction = null, string layer = "")
     {
-        var frame = new FeatureControlFrame(text, location, normal ?? Vector3d.ZAxis, direction ?? Vector3d.XAxis);
+        Vector3d up = normal ?? Vector3d.ZAxis, along = direction ?? Vector3d.XAxis;
+        if (up.CrossProduct(along).IsZeroLength()) throw new OpError("INVALID_ARGUMENT", "direction must not be zero or along normal");
+        var frame = new FeatureControlFrame(text, location, up, along);
         var made = job.Create(frame, layer);
         frame.DimensionStyle = job.Db.Dimstyle;
         return made;

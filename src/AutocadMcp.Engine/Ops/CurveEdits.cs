@@ -16,11 +16,11 @@ static class CurveEdits
     }
 
     [Op("modify.curve.split", "Create the pieces of a curve cut at curve parameters; the curve stays", Writes = true)]
-    static object Split(Job job, string handle, [Description("Curve parameters in rising order")] double[] @params)
+    static object Split(Job job, string handle, [Description("Curve parameters")] double[] @params)
     {
         if (@params.Length == 0) throw new OpError("MISSING_ARG", "params needs at least one curve parameter");
         var curve = job.Source<Curve>(handle);
-        var handles = job.Place(Try("SPLIT_FAILED", () => curve.GetSplitCurves(new Autodesk.AutoCAD.Geometry.DoubleCollection(@params))));
+        var handles = job.Place(Try("SPLIT_FAILED", () => curve.GetSplitCurves(new Autodesk.AutoCAD.Geometry.DoubleCollection([.. @params.Order()]))));
         return new { created = true, segment_count = handles.Length, handles, source = handle, modelspace_entities_after = job.ModelSpaceCount };
     }
 

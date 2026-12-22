@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
@@ -9,12 +10,16 @@ namespace AutocadMcp.Engine.Ops;
 static class Images
 {
     [Op("write.entity.wipeout", "Create a wipeout (a blank area that hides what lies under it)", Writes = true)]
-    static object Wipeout(Job job, [Also("points")] Point2d[] vertices, string layer = "")
+    static object Wipeout(Job job, [Also("points")] Point3d[] vertices, string layer = "")
     {
         if (vertices.Length < 3) throw new OpError("MISSING_ARG", "vertices needs at least 3 points");
+        var elevation = Level(vertices.Select(v => v.Z));
+        Point2dCollection outline = [.. vertices.Select(v => new Point2d(v.X, v.Y))];
+        if (outline[^1] != outline[0]) outline.Add(outline[0]);
         LoadImageModule();
         var wipeout = new Wipeout();
-        Try("WIPEOUT_CLIP_FAILED", () => wipeout.SetFrom(vertices[^1] == vertices[0] ? [.. vertices] : [.. vertices, vertices[0]], Vector3d.ZAxis));
+        Try("WIPEOUT_CLIP_FAILED", () => wipeout.SetFrom(outline, Vector3d.ZAxis));
+        wipeout.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, elevation)));
         return job.Create(wipeout, layer, new { kind = "AcDbWipeout" });
     }
 
@@ -37,10 +42,14 @@ static class Images
     {
         var owner = RasterImageDef.GetImageDictionary(job.Db);
         var images = job.Open<DBDictionary>(owner.IsNull ? RasterImageDef.CreateImageDictionary(job.Db) : owner, true);
-        var known = name.Length == 0 ? images.Cast<DBDictionaryEntry>().Select(e => Open(e.Value)).FirstOrDefault(Same) : images.Contains(name) ? Open(images.GetAt(name)) : null;
+        var known = name.Length == 0 ? images.Cast<DictionaryEntry>().Select(e => Open((ObjectId)e.Value!)).FirstOrDefault(Same) : images.Contains(name) ? Open(images.GetAt(name)) : null;
         if (known is not null) return Same(known) ? known : throw new OpError("IMAGE_DEF_FAILED", $"'{name}' already names {known.SourceFileName}");
-        var definition = new RasterImageDef { SourceFileName = path };
-        Try("IMAGE_DEF_FAILED", definition.Load);
+        var definition = new RasterImageDef();
+        Try("IMAGE_DEF_FAILED", () =>
+        {
+            definition.SourceFileName = path;
+            definition.Load();
+        });
         images.SetAt(name.Length > 0 ? name : RasterImageDef.SuggestName(images, path), definition);
         job.Tr.AddNewlyCreatedDBObject(definition, true);
         return definition;

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using static AutocadMcp.Engine.Ops.Entities;
 
 namespace AutocadMcp.Engine.Ops;
 
@@ -31,7 +32,7 @@ static class Meshes
     static object SubDMesh(Job job, double xLen = 1, double yLen = 1, double zLen = 1, string layer = "")
     {
         var mesh = new SubDMesh();
-        Entities.Try("SUBDMESH_SET_FAILED", () => mesh.Setbox(xLen, yLen, zLen, 1, 1, 1, 0));
+        Try("SUBDMESH_SET_FAILED", () => mesh.Setbox(Positive(xLen, "x_len"), Positive(yLen, "y_len"), Positive(zLen, "z_len"), 1, 1, 1, 0));
         return job.Create(mesh, layer, new { kind = "AcDbSubDMesh" });
     }
 }
