@@ -35,7 +35,7 @@ public sealed class OpError(string code, string message, object? result = null) 
 public sealed class Op
 {
     static readonly HashSet<string> Reserved = ["schema", "operation", "args", "write_mode", "host_mode", "job_id", "request_id"];
-    static readonly Dictionary<string, Op> Known = Load(typeof(Op).Assembly);
+    static readonly Dictionary<string, Op> Known = new(Load(typeof(Op).Assembly).Concat(Screen.Module is { } ui ? Load(ui) : []));
     static readonly JsonElement None = JsonElement.Parse("{}");
 
     readonly MethodInfo method;
@@ -58,6 +58,7 @@ public sealed class Op
         .ToDictionary(o => o.Declared.Id);
 
     public static Op Find(string id) => Known.TryGetValue(id, out var op) ? op
+        : Screen.Holds(id) ? throw new OpError("HOST_UNAVAILABLE", $"{id} needs the full AutoCAD window")
         : throw new OpError("OPERATION_NOT_IMPLEMENTED", $"operation '{id}' is not implemented");
 
     public void Admit(string host)
