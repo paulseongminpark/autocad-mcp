@@ -1,4 +1,3 @@
-using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 
 namespace AutocadMcp.Engine.Ops;
@@ -131,14 +130,8 @@ static class CustomRecords
 
     static T FromDxf<T>(string file, Func<DBObject, T> read)
     {
-        var working = HostApplicationServices.WorkingDatabase;
-        HostApplicationServices.WorkingDatabase = Application.DocumentManager.MdiActiveDocument?.Database ?? working;
-        try
-        {
-            using var drawing = Drawing.Open(file);
-            return Within(drawing, side => read(side.Open<DBObject>(Root(side).GetAt(Trial))));
-        }
-        finally { HostApplicationServices.WorkingDatabase = working; }
+        using var drawing = Drawing.Open(file);
+        return Within(drawing, side => read(side.Open<DBObject>(Root(side).GetAt(Trial))));
     }
 
     [Op("extend.customobject.partial_undo", "Change a trial record, undo only that change, and compare the values")]
