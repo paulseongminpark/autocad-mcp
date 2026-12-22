@@ -1,28 +1,1299 @@
 [
  {
   "name": "empty",
-  "op": "extend.customclass.declare",
+  "op": "inspect.runtime.desc",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(classes\\[\\d\\]\\.)?app_name",
+    "why": "모듈을 새로 지으면서 응용 프로그램 이름을 바꿨다. C++의 이름은 따옴표까지 글자로 들어가 있다"
+   }
+  ]
+ },
+ {
+  "name": "acdbentity",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AcDbEntity"
+  }
+ },
+ {
+  "name": "acdbobject",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AcDbObject"
+  }
+ },
+ {
+  "name": "acdbproxyentity",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AcDbProxyEntity"
+  }
+ },
+ {
+  "name": "acdbproxyobject",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AcDbProxyObject"
+  }
+ },
+ {
+  "name": "acrxobject",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AcRxObject"
+  }
+ },
+ {
+  "name": "acrxclass",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AcRxClass"
+  }
+ },
+ {
+  "name": "line",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 클래스 아홉 개만 이름으로 찾는다. C#은 AutoCAD에 등록된 모든 클래스를 찾는다"
+   }
+  ]
+ },
+ {
+  "name": "record",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AutocadMcpRecord"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++ 모듈에는 이 새 이름의 클래스가 없다"
+   }
+  ]
+ },
+ {
+  "name": "unknown",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "NoSuchClass"
+  }
+ },
+ {
+  "name": "unknown_of_ours",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": "AutocadMcpNothing"
+  }
+ },
+ {
+  "name": "empty_name",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": ""
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 빈 이름을 말없이 기본 클래스로 바꾼다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "op": "inspect.runtime.desc",
+  "args": {
+   "class": 5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.version",
   "args": {}
+ },
+ {
+  "name": "entity",
+  "op": "extend.customobject.version",
+  "args": {
+   "class": "AcDbEntity"
+  }
+ },
+ {
+  "name": "line",
+  "op": "extend.customobject.version",
+  "args": {
+   "class": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 클래스 아홉 개만 이름으로 찾는다. C#은 AutoCAD에 등록된 모든 클래스를 찾는다"
+   }
+  ]
+ },
+ {
+  "name": "unknown",
+  "op": "extend.customobject.version",
+  "args": {
+   "class": "NoSuchClass"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.isa",
+  "args": {}
+ },
+ {
+  "name": "line",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "circle",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "2DB"
+  }
+ },
+ {
+  "name": "dictionary",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "C"
+  }
+ },
+ {
+  "name": "layer",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "10"
+  }
+ },
+ {
+  "name": "model_space",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "1F"
+  }
+ },
+ {
+  "name": "lower_case_handle",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "2db"
+  }
+ },
+ {
+  "name": "missing",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "malformed",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "not a handle"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": 5
+  }
+ },
+ {
+  "name": "probe",
+  "op": "inspect.runtime.isa",
+  "steps": [
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "center": {
+      "x": 1,
+      "y": 2,
+      "z": 3
+     },
+     "size": 4
+    }
+   },
+   {
+    "op": "inspect.runtime.isa",
+    "args": {
+     "handle": "1924B"
+    }
+   }
+  ]
+ },
+ {
+  "name": "record",
+  "op": "inspect.runtime.isa",
+  "steps": [
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 5
+    }
+   },
+   {
+    "op": "inspect.runtime.isa",
+    "args": {
+     "handle": "1924C"
+    }
+   }
+  ]
+ },
+ {
+  "name": "proxy_entity",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "78"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "proxy_object",
+  "op": "inspect.runtime.isa",
+  "args": {
+   "handle": "79"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.cast",
+  "args": {}
+ },
+ {
+  "name": "line",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "circle",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "2DB"
+  }
+ },
+ {
+  "name": "dictionary",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "C"
+  }
+ },
+ {
+  "name": "layer",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "10"
+  }
+ },
+ {
+  "name": "model_space",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "1F"
+  }
+ },
+ {
+  "name": "lower_case_handle",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "2db"
+  }
+ },
+ {
+  "name": "missing",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "malformed",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "not a handle"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": 5
+  }
+ },
+ {
+  "name": "probe",
+  "op": "inspect.runtime.cast",
+  "steps": [
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "center": {
+      "x": 1,
+      "y": 2,
+      "z": 3
+     },
+     "size": 4
+    }
+   },
+   {
+    "op": "inspect.runtime.cast",
+    "args": {
+     "handle": "1924B"
+    }
+   }
+  ]
+ },
+ {
+  "name": "record",
+  "op": "inspect.runtime.cast",
+  "steps": [
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 5
+    }
+   },
+   {
+    "op": "inspect.runtime.cast",
+    "args": {
+     "handle": "1924C"
+    }
+   }
+  ]
+ },
+ {
+  "name": "proxy_entity",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "78"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "proxy_object",
+  "op": "inspect.runtime.cast",
+  "args": {
+   "handle": "79"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "empty",
+  "op": "inspect.proxy.detect",
+  "args": {}
+ },
+ {
+  "name": "line",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "circle",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "2DB"
+  }
+ },
+ {
+  "name": "dictionary",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "C"
+  }
+ },
+ {
+  "name": "layer",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "10"
+  }
+ },
+ {
+  "name": "model_space",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "1F"
+  }
+ },
+ {
+  "name": "lower_case_handle",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "2db"
+  }
+ },
+ {
+  "name": "missing",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "malformed",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "not a handle"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": 5
+  }
+ },
+ {
+  "name": "probe",
+  "op": "inspect.proxy.detect",
+  "steps": [
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "center": {
+      "x": 1,
+      "y": 2,
+      "z": 3
+     },
+     "size": 4
+    }
+   },
+   {
+    "op": "inspect.proxy.detect",
+    "args": {
+     "handle": "1924B"
+    }
+   }
+  ]
+ },
+ {
+  "name": "record",
+  "op": "inspect.proxy.detect",
+  "steps": [
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 5
+    }
+   },
+   {
+    "op": "inspect.proxy.detect",
+    "args": {
+     "handle": "1924C"
+    }
+   }
+  ]
+ },
+ {
+  "name": "proxy_entity",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "78"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "proxy_object",
+  "op": "inspect.proxy.detect",
+  "args": {
+   "handle": "79"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.iskindof",
+  "args": {}
+ },
+ {
+  "name": "line",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "circle",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "2DB"
+  }
+ },
+ {
+  "name": "dictionary",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "C"
+  }
+ },
+ {
+  "name": "layer",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "10"
+  }
+ },
+ {
+  "name": "model_space",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "1F"
+  }
+ },
+ {
+  "name": "lower_case_handle",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "2db"
+  }
+ },
+ {
+  "name": "missing",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "malformed",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "not a handle"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": 5
+  }
+ },
+ {
+  "name": "probe",
+  "op": "inspect.runtime.iskindof",
+  "steps": [
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "center": {
+      "x": 1,
+      "y": 2,
+      "z": 3
+     },
+     "size": 4
+    }
+   },
+   {
+    "op": "inspect.runtime.iskindof",
+    "args": {
+     "handle": "1924B"
+    }
+   }
+  ]
+ },
+ {
+  "name": "record",
+  "op": "inspect.runtime.iskindof",
+  "steps": [
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 5
+    }
+   },
+   {
+    "op": "inspect.runtime.iskindof",
+    "args": {
+     "handle": "1924C"
+    }
+   }
+  ]
+ },
+ {
+  "name": "proxy_entity",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "78"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "proxy_object",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "79"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "object_base",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935",
+   "base": "AcDbObject"
+  }
+ },
+ {
+  "name": "class_name",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935",
+   "class": "AcDbObject"
+  }
+ },
+ {
+  "name": "root",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935",
+   "base": "AcRxObject"
+  }
+ },
+ {
+  "name": "not_a_proxy",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935",
+   "base": "AcDbProxyEntity"
+  }
+ },
+ {
+  "name": "curve_base",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935",
+   "base": "AcDbCurve"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 클래스 아홉 개만 이름으로 찾는다. C#은 AutoCAD에 등록된 모든 클래스를 찾는다"
+   }
+  ]
+ },
+ {
+  "name": "itself",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935",
+   "base": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 클래스 아홉 개만 이름으로 찾는다. C#은 AutoCAD에 등록된 모든 클래스를 찾는다"
+   }
+  ]
+ },
+ {
+  "name": "unknown_base",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "11935",
+   "base": "NoSuchClass"
+  }
+ },
+ {
+  "name": "unknown_base_and_handle",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "FFFFFF",
+   "base": "NoSuchClass"
+  }
+ },
+ {
+  "name": "base_only",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "base": "AcDbEntity"
+  }
+ },
+ {
+  "name": "proxy_entity_base",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "78",
+   "base": "AcDbProxyEntity"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "proxy_object_base",
+  "op": "inspect.runtime.iskindof",
+  "args": {
+   "handle": "79",
+   "base": "AcDbProxyObject"
+  },
+  "dwg": "proxy_sample.dwg"
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.declare",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.customclass.declare",
+  "args": {
+   "name": "ParityDeclared"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "op": "extend.customclass.declare",
+  "steps": [
+   {
+    "op": "extend.customclass.declare",
+    "args": {
+     "name": "ParityDeclared"
+    }
+   },
+   {
+    "op": "extend.customclass.declare",
+    "args": {
+     "name": "ParityDeclared"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.customclass.declare",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customclass.define",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.customclass.define",
+  "args": {
+   "name": "ParityDefined"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "op": "extend.customclass.define",
+  "steps": [
+   {
+    "op": "extend.customclass.define",
+    "args": {
+     "name": "ParityDefined"
+    }
+   },
+   {
+    "op": "extend.customclass.define",
+    "args": {
+     "name": "ParityDefined"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.customclass.define",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customclass.define_cons",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.customclass.define_cons",
+  "args": {
+   "name": "ParityConstructed"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "op": "extend.customclass.define_cons",
+  "steps": [
+   {
+    "op": "extend.customclass.define_cons",
+    "args": {
+     "name": "ParityConstructed"
+    }
+   },
+   {
+    "op": "extend.customclass.define_cons",
+    "args": {
+     "name": "ParityConstructed"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.customclass.define_cons",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customclass.define_dxf",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.customclass.define_dxf",
+  "args": {
+   "name": "ParityNamed"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "op": "extend.customclass.define_dxf",
+  "steps": [
+   {
+    "op": "extend.customclass.define_dxf",
+    "args": {
+     "name": "ParityNamed"
+    }
+   },
+   {
+    "op": "extend.customclass.define_dxf",
+    "args": {
+     "name": "ParityNamed"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.customclass.define_dxf",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customclass.define_nocons",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.customclass.define_nocons",
+  "args": {
+   "name": "ParityAbstract"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "op": "extend.customclass.define_nocons",
+  "steps": [
+   {
+    "op": "extend.customclass.define_nocons",
+    "args": {
+     "name": "ParityAbstract"
+    }
+   },
+   {
+    "op": "extend.customclass.define_nocons",
+    "args": {
+     "name": "ParityAbstract"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.customclass.define_nocons",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "korean",
+  "op": "extend.customclass.define",
+  "args": {
+   "name": "시험클래스"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.app_name",
+    "why": "실행 중에 만드는 클래스의 응용 프로그램 이름에서 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "op": "extend.customclass.define",
+  "args": {
+   "name": 5
+  }
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.unregister",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.customclass.unregister",
+  "args": {
+   "name": "ParityRemoved"
+  }
+ },
+ {
+  "name": "taken",
+  "op": "extend.customclass.unregister",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.protocol.declare",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.protocol.declare",
+  "args": {
+   "name": "ParityProtocol"
+  }
+ },
+ {
+  "name": "taken",
+  "op": "extend.protocol.declare",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.protocol.attach",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.protocol.attach",
+  "args": {
+   "name": "ParityProtocol"
+  }
+ },
+ {
+  "name": "twice",
+  "op": "extend.protocol.attach",
+  "steps": [
+   {
+    "op": "extend.protocol.attach",
+    "args": {
+     "name": "ParityProtocol"
+    }
+   },
+   {
+    "op": "extend.protocol.attach",
+    "args": {
+     "name": "ParityProtocol"
+    }
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.protocol.attach",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.protocol.detach",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(name|dxf_name|app_name|service)",
+    "why": "기본 이름에 든 옛 작업 번호 M08K를 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.protocol.detach",
+  "args": {
+   "name": "ParityProtocol"
+  }
+ },
+ {
+  "name": "twice",
+  "op": "extend.protocol.detach",
+  "steps": [
+   {
+    "op": "extend.protocol.detach",
+    "args": {
+     "name": "ParityProtocol"
+    }
+   },
+   {
+    "op": "extend.protocol.detach",
+    "args": {
+     "name": "ParityProtocol"
+    }
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.protocol.detach",
+  "args": {
+   "name": "AcDbLine"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)",
+    "why": "C++는 이미 있는 이름이라 만들지 못했는데도 ok라고 답한다. C#은 NAME_ALREADY_REGISTERED 오류를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.service.register",
+  "args": {},
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.service",
+    "why": "C++는 지울 줄 몰라 이름 뒤에 시각을 붙여 부를 때마다 새 서비스를 남긴다. C#은 준 이름 그대로 등록하고 지운다"
+   }
+  ]
+ },
+ {
+  "name": "named",
+  "op": "extend.service.register",
+  "args": {
+   "name": "ParityService"
+  },
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.service",
+    "why": "C++는 지울 줄 몰라 이름 뒤에 시각을 붙여 부를 때마다 새 서비스를 남긴다. C#은 준 이름 그대로 등록하고 지운다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "op": "extend.service.register",
+  "steps": [
+   {
+    "op": "extend.service.register",
+    "args": {
+     "name": "ParityService"
+    }
+   },
+   {
+    "op": "extend.service.register",
+    "args": {
+     "name": "ParityService"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.service",
+    "why": "C++는 지울 줄 몰라 이름 뒤에 시각을 붙여 부를 때마다 새 서비스를 남긴다. C#은 준 이름 그대로 등록하고 지운다"
+   }
+  ]
+ },
+ {
+  "name": "taken",
+  "op": "extend.service.register",
+  "args": {
+   "name": "AutocadMcpObjects"
+  },
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.service",
+    "why": "C++는 지울 줄 몰라 이름 뒤에 시각을 붙여 부를 때마다 새 서비스를 남긴다. C#은 준 이름 그대로 등록하고 지운다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -31,98 +1302,598 @@
  },
  {
   "name": "empty",
-  "op": "extend.customclass.unregister",
+  "op": "extend.protocol.query",
   "args": {}
  },
  {
   "name": "empty",
-  "op": "extend.customentity.db_defaults",
+  "op": "inspect.protocol.queryx",
   "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.probe.property_count",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.object_enabler.build",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.module.entrypoint",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.module",
+    "why": "모듈의 새 이름"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.object_enabler.register_classes",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(classes\\[\\d\\]\\.)?app_name",
+    "why": "모듈을 새로 지으면서 응용 프로그램 이름을 바꿨다. C++의 이름은 따옴표까지 글자로 들어가 있다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customentity.define",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.draw_viewport",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.draw_world",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.explode",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.geom_extents",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.grips",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.intersect",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.list",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.osnap",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.stretch",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.subentpaths",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customentity.transform",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.customobject.deepclone",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(classes\\[\\d\\]\\.)?app_name",
+    "why": "모듈을 새로 지으면서 응용 프로그램 이름을 바꿨다. C++의 이름은 따옴표까지 글자로 들어가 있다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customobject.define",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(classes\\[\\d\\]\\.)?app_name",
+    "why": "모듈을 새로 지으면서 응용 프로그램 이름을 바꿨다. C++의 이름은 따옴표까지 글자로 들어가 있다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.object_enabler.demand_register",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.registry_plan\\..*",
+    "why": "C++의 기본값은 AutoCAD 2025의 키(R25.0)와 폴더 없는 파일 이름이라 AutoCAD 2027이 모듈을 찾지 못한다. C++의 14(2+4+8)는 AutoCAD가 켜질 때 싣는 값이라 도면에서 proxy를 만났을 때는 싣지 않는다. ObjectARX 문서가 object enabler에 쓰라는 값은 13(1+4+8)이다"
+   }
+  ]
+ },
+ {
+  "name": "all",
+  "op": "extend.object_enabler.demand_register",
+  "args": {
+   "app_name": "ParityApp",
+   "loader_path": "C:\\Parity\\Some.dbx",
+   "description": "한글 설명",
+   "root_version": "R26.0"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.registry_plan\\.LOADCTRLS",
+    "why": "C++의 14(2+4+8)는 AutoCAD가 켜질 때 싣는 값이라 도면에서 proxy를 만났을 때는 싣지 않는다. ObjectARX 문서가 object enabler에 쓰라는 값은 13(1+4+8)이다"
+   }
+  ]
+ },
+ {
+  "name": "app_name",
+  "op": "extend.object_enabler.demand_register",
+  "args": {
+   "loader_path": "C:\\Parity\\Some.dbx",
+   "description": "한글 설명",
+   "root_version": "R26.0"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.registry_plan\\.(LOADCTRLS|root|LOADER|DESCRIPTION)",
+    "why": "app_name의 기본값과 LOADCTRLS를 바로잡았다. C++의 14(2+4+8)는 AutoCAD가 켜질 때 싣는 값이라 도면에서 proxy를 만났을 때는 싣지 않는다. ObjectARX 문서가 object enabler에 쓰라는 값은 13(1+4+8)이다"
+   }
+  ]
+ },
+ {
+  "name": "loader_path",
+  "op": "extend.object_enabler.demand_register",
+  "args": {
+   "app_name": "ParityApp",
+   "description": "한글 설명",
+   "root_version": "R26.0"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.registry_plan\\.(LOADCTRLS|root|LOADER|DESCRIPTION)",
+    "why": "loader_path의 기본값과 LOADCTRLS를 바로잡았다. C++의 14(2+4+8)는 AutoCAD가 켜질 때 싣는 값이라 도면에서 proxy를 만났을 때는 싣지 않는다. ObjectARX 문서가 object enabler에 쓰라는 값은 13(1+4+8)이다"
+   }
+  ]
+ },
+ {
+  "name": "description",
+  "op": "extend.object_enabler.demand_register",
+  "args": {
+   "app_name": "ParityApp",
+   "loader_path": "C:\\Parity\\Some.dbx",
+   "root_version": "R26.0"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.registry_plan\\.(LOADCTRLS|root|LOADER|DESCRIPTION)",
+    "why": "description의 기본값과 LOADCTRLS를 바로잡았다. C++의 14(2+4+8)는 AutoCAD가 켜질 때 싣는 값이라 도면에서 proxy를 만났을 때는 싣지 않는다. ObjectARX 문서가 object enabler에 쓰라는 값은 13(1+4+8)이다"
+   }
+  ]
+ },
+ {
+  "name": "root_version",
+  "op": "extend.object_enabler.demand_register",
+  "args": {
+   "app_name": "ParityApp",
+   "loader_path": "C:\\Parity\\Some.dbx",
+   "description": "한글 설명"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.registry_plan\\.(LOADCTRLS|root|LOADER|DESCRIPTION)",
+    "why": "root_version의 기본값과 LOADCTRLS를 바로잡았다. C++의 14(2+4+8)는 AutoCAD가 켜질 때 싣는 값이라 도면에서 proxy를 만났을 때는 싣지 않는다. ObjectARX 문서가 object enabler에 쓰라는 값은 13(1+4+8)이다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.db_defaults",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.draw_viewport",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.draw_world",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.explode",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.intersect",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.stretch",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.subentpaths",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.grips",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   },
+   {
+    "at": "step0\\.result\\.geom_id_count",
+    "why": "ObjectARX 문서가 쓰이지 않는다고 적은 값이다. AutoCAD의 선과 원도 0개를 준다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.osnap",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   },
+   {
+    "at": "step0\\.result\\.geom_id_count",
+    "why": "ObjectARX 문서가 쓰이지 않는다고 적은 값이다. AutoCAD의 선과 원도 0개를 준다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customobject.embedded",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "op": "extend.customentity.db_defaults",
+  "args": {},
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "extend.customobject.filer_dwgin",
-  "args": {}
+  "op": "extend.customentity.geom_extents",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "sized",
+  "op": "extend.customentity.geom_extents",
+  "args": {
+   "size": 2.5
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "zero",
+  "op": "extend.customentity.geom_extents",
+  "args": {
+   "size": 0
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 0 이하의 크기를 말없이 기본값으로 바꾼다. C#은 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "negative",
+  "op": "extend.customentity.geom_extents",
+  "args": {
+   "size": -3
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 0 이하의 크기를 말없이 기본값으로 바꾼다. C#은 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "extend.customobject.filer_dwgout",
-  "args": {}
+  "op": "extend.customentity.list",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "sized",
+  "op": "extend.customentity.list",
+  "args": {
+   "size": 7
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "zero",
+  "op": "extend.customentity.list",
+  "args": {
+   "size": 0
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 0 이하의 크기를 말없이 기본값으로 바꾼다. C#은 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.transform",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "translate",
+  "op": "extend.customentity.transform",
+  "args": {
+   "translate": {
+    "x": 1,
+    "y": 2,
+    "z": 3
+   }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "translate_nowhere",
+  "op": "extend.customentity.transform",
+  "args": {
+   "translate": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "scale",
+  "op": "extend.customentity.transform",
+  "args": {
+   "scale": 2
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "scale_one",
+  "op": "extend.customentity.transform",
+  "args": {
+   "scale": 1
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "scale_zero",
+  "op": "extend.customentity.transform",
+  "args": {
+   "scale": 0
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 배율 0을 말없이 무시한다. C#은 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "rotate_about_center",
+  "op": "extend.customentity.transform",
+  "args": {
+   "rotate": 1.0
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "rotate_about_pivot",
+  "op": "extend.customentity.transform",
+  "args": {
+   "rotate": 1.0,
+   "pivot": {
+    "x": 10,
+    "y": 0,
+    "z": 0
+   }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "all",
+  "op": "extend.customentity.transform",
+  "args": {
+   "translate": {
+    "x": 1,
+    "y": 2,
+    "z": 3
+   },
+   "scale": 2,
+   "rotate": 0.5,
+   "pivot": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "pivot_only",
+  "op": "extend.customentity.transform",
+  "args": {
+   "pivot": {
+    "x": 5,
+    "y": 5,
+    "z": 0
+   }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.osnap.custom_mode",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(protocol_class|remove_mode_status|detached)",
+    "why": "AutoCAD의 스냅 엔진은 한 번 쓴 사용자 스냅을 떼면 그다음 스냅에서 죽는다. C++는 스냅 엔진을 거치지 않고 제 함수를 직접 불러 이것을 피했다. C#은 엔진으로 실제 스냅하고 등록을 남긴다"
+   },
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "시험 개체를 화면 중심에 실제로 그려서 스냅한다. 화면 중심이 도면 범위 밖이면 AutoCAD가 다음에 다시 잴 때까지 범위가 그 점까지 늘어난다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "op": "extend.osnap.custom_mode",
+  "args": {},
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "step0\\.result\\.(protocol_class|remove_mode_status|detached)",
+    "why": "AutoCAD의 스냅 엔진은 한 번 쓴 사용자 스냅을 떼면 그다음 스냅에서 죽는다. C++는 스냅 엔진을 거치지 않고 제 함수를 직접 불러 이것을 피했다. C#은 엔진으로 실제 스냅하고 등록을 남긴다"
+   },
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "시험 개체를 화면 중심에 실제로 그려서 스냅한다. 화면 중심이 도면 범위 밖이면 AutoCAD가 다음에 다시 잴 때까지 범위가 그 점까지 늘어난다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "op": "extend.osnap.custom_mode",
+  "steps": [
+   {
+    "op": "extend.osnap.custom_mode",
+    "args": {}
+   },
+   {
+    "op": "extend.osnap.custom_mode",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.(protocol_class|remove_mode_status|detached)",
+    "why": "AutoCAD의 스냅 엔진은 한 번 쓴 사용자 스냅을 떼면 그다음 스냅에서 죽는다. C++는 스냅 엔진을 거치지 않고 제 함수를 직접 불러 이것을 피했다. C#은 엔진으로 실제 스냅하고 등록을 남긴다"
+   },
+   {
+    "at": "step1\\.result\\.prev_x_present",
+    "why": "첫 번째 실행이 남긴 등록이 두 번째에 보인다"
+   },
+   {
+    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "시험 개체를 화면 중심에 실제로 그려서 스냅한다. 화면 중심이 도면 범위 밖이면 AutoCAD가 다음에 다시 잴 때까지 범위가 그 점까지 늘어난다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -137,92 +1908,169 @@
  {
   "name": "empty",
   "op": "extend.customobject.partial_undo",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1924[BC]",
+    "why": "C++는 시험 객체를 사용자의 도면에 만들었다가 지운다. C#은 따로 만든 빈 도면에서 시험하고 버린다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "extend.customobject.version",
-  "args": {}
+  "op": "extend.customobject.filer_dwgin",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1924[BC]",
+    "why": "C++는 시험 객체를 사용자의 도면에 만들었다가 지운다. C#은 따로 만든 빈 도면에서 시험하고 버린다"
+   }
+  ]
+ },
+ {
+  "name": "negative",
+  "op": "extend.customobject.filer_dwgin",
+  "args": {
+   "value": -32768
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1924[BC]",
+    "why": "C++는 시험 객체를 사용자의 도면에 만들었다가 지운다. C#은 따로 만든 빈 도면에서 시험하고 버린다"
+   }
+  ]
+ },
+ {
+  "name": "too_big",
+  "op": "extend.customobject.filer_dwgin",
+  "args": {
+   "value": 32768
+  },
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 16비트를 넘는 값을 붙이기 실패(APPEND_FAILED)라고 답한다. C#은 인자가 틀렸다고 답한다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.filer_dwgout",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1924[BC]",
+    "why": "C++는 시험 객체를 사용자의 도면에 만들었다가 지운다. C#은 따로 만든 빈 도면에서 시험하고 버린다"
+   }
+  ]
+ },
+ {
+  "name": "negative",
+  "op": "extend.customobject.filer_dwgout",
+  "args": {
+   "value": -32768
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1924[BC]",
+    "why": "C++는 시험 객체를 사용자의 도면에 만들었다가 지운다. C#은 따로 만든 빈 도면에서 시험하고 버린다"
+   }
+  ]
+ },
+ {
+  "name": "too_big",
+  "op": "extend.customobject.filer_dwgout",
+  "args": {
+   "value": 32768
+  },
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 16비트를 넘는 값을 붙이기 실패(APPEND_FAILED)라고 답한다. C#은 인자가 틀렸다고 답한다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.deepclone",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1924[BC]",
+    "why": "C++는 시험 객체를 사용자의 도면에 만들었다가 지운다. C#은 따로 만든 빈 도면에서 시험하고 버린다"
+   },
+   {
+    "at": "step0\\.result\\.(source|clone)_handle",
+    "why": "시험이 끝나면 사라지는 객체의 핸들이다. C#은 빈 도면에서 시험하므로 번호가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "value",
+  "op": "extend.customobject.deepclone",
+  "args": {
+   "value": -5
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1924[BC]",
+    "why": "C++는 시험 객체를 사용자의 도면에 만들었다가 지운다. C#은 따로 만든 빈 도면에서 시험하고 버린다"
+   },
+   {
+    "at": "step0\\.result\\.(source|clone)_handle",
+    "why": "시험이 끝나면 사라지는 객체의 핸들이다. C#은 빈 도면에서 시험하므로 번호가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "too_big",
+  "op": "extend.customobject.deepclone",
+  "args": {
+   "value": 40000
+  },
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 16비트를 넘는 값을 붙이기 실패(APPEND_FAILED)라고 답한다. C#은 인자가 틀렸다고 답한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "extend.customobject.wblockclone",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.(status|result\\.(clone_status|cloned|clone_handle|source_handle))",
+    "why": "C++는 같은 도면 안으로 wblock 복제를 시켜 늘 WrongDatabase(35)로 실패한다. C#은 다른 도면으로 복제한다"
+   }
+  ]
  },
  {
-  "name": "empty",
-  "op": "extend.module.entrypoint",
-  "args": {}
+  "name": "value",
+  "op": "extend.customobject.wblockclone",
+  "args": {
+   "value": -5
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result\\.(clone_status|cloned|clone_handle|source_handle))",
+    "why": "C++는 같은 도면 안으로 wblock 복제를 시켜 늘 WrongDatabase(35)로 실패한다. C#은 다른 도면으로 복제한다"
+   }
+  ]
  },
  {
-  "name": "empty",
-  "op": "extend.object_enabler.build",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.object_enabler.demand_register",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.object_enabler.register_classes",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.osnap.custom_mode",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.protocol.attach",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.protocol.declare",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.protocol.detach",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.protocol.query",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "extend.service.register",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "inspect.proxy.detect",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "inspect.runtime.cast",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "inspect.runtime.desc",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "inspect.runtime.isa",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "inspect.runtime.iskindof",
-  "args": {}
+  "name": "too_big",
+  "op": "extend.customobject.wblockclone",
+  "args": {
+   "value": -40000
+  },
+  "differs": [
+   {
+    "at": "step0\\.error_code",
+    "why": "C++는 16비트를 넘는 값을 붙이기 실패(APPEND_FAILED)라고 답한다. C#은 인자가 틀렸다고 답한다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -242,6 +2090,167 @@
   }
  },
  {
+  "name": "cx_cy_cz",
+  "op": "extend.customclass.create",
+  "args": {
+   "cx": 1,
+   "cy": 2,
+   "cz": 3,
+   "size": 2
+  }
+ },
+ {
+  "name": "x_y_z",
+  "op": "extend.customclass.create",
+  "args": {
+   "x": 1.5,
+   "y": -2,
+   "z": 3
+  }
+ },
+ {
+  "name": "size_only",
+  "op": "extend.customclass.create",
+  "args": {
+   "size": 0.25
+  }
+ },
+ {
+  "name": "center_list",
+  "op": "extend.customclass.create",
+  "args": {
+   "center": [
+    1,
+    2,
+    3
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.center\\[\\d\\]|drawing\\.objects\\.1924B\\.dxf\\[\\d+\\]",
+    "why": "C++는 [x,y,z] 모양의 중심을 말없이 버리고 원점에 만든다"
+   }
+  ]
+ },
+ {
+  "name": "zero_size",
+  "op": "extend.customclass.create",
+  "args": {
+   "size": 0
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 0 이하의 크기를 말없이 기본값으로 바꾼다. C#은 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "negative_size",
+  "op": "extend.customclass.create",
+  "args": {
+   "size": -2
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 0 이하의 크기를 말없이 기본값으로 바꾼다. C#은 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "op": "extend.customclass.create",
+  "args": {
+   "size": "big"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 모양이 틀린 인자를 기본값으로 두고 도면을 먼저 바꾼 뒤에 INVALID_ARGUMENT를 낸다. C#은 도면을 바꾸기 전에 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "op": "extend.customclass.create",
+  "args": {
+   "center": {
+    "x": 1,
+    "y": 2,
+    "z": 3
+   },
+   "size": 4
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "twice",
+  "op": "extend.customclass.create",
+  "steps": [
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "center": {
+      "x": 1,
+      "y": 2,
+      "z": 3
+     },
+     "size": 4
+    }
+   },
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "size": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "inspect.customclass.count",
+  "args": {}
+ },
+ {
+  "name": "blank",
+  "op": "inspect.customclass.count",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "after_two",
+  "op": "inspect.customclass.count",
+  "steps": [
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "center": {
+      "x": 1,
+      "y": 2,
+      "z": 3
+     },
+     "size": 4
+    }
+   },
+   {
+    "op": "extend.customclass.create",
+    "args": {
+     "center": {
+      "x": 1,
+      "y": 2,
+      "z": 3
+     },
+     "size": 4
+    }
+   },
+   {
+    "op": "inspect.customclass.count",
+    "args": {}
+   }
+  ]
+ },
+ {
   "name": "empty",
   "op": "extend.customobject.create",
   "args": {}
@@ -255,14 +2264,115 @@
   }
  },
  {
-  "name": "empty",
-  "op": "inspect.probe.property_count",
-  "args": {}
+  "name": "key_only",
+  "op": "extend.customobject.create",
+  "args": {
+   "key": "only a key"
+  }
  },
  {
-  "name": "empty",
-  "op": "inspect.customclass.count",
-  "args": {}
+  "name": "value_only",
+  "op": "extend.customobject.create",
+  "args": {
+   "value": -32768
+  }
+ },
+ {
+  "name": "korean_key",
+  "op": "extend.customobject.create",
+  "args": {
+   "key": "한글 열쇠",
+   "value": 1
+  }
+ },
+ {
+  "name": "empty_key",
+  "op": "extend.customobject.create",
+  "args": {
+   "key": "",
+   "value": 1
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 빈 열쇠를 말없이 record1로 바꾼다. C#은 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "too_big",
+  "op": "extend.customobject.create",
+  "args": {
+   "value": 32768
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|error_code)|drawing\\..*",
+    "why": "C++는 16비트를 넘는 값을 거절하면서 빈 사전을 도면에 남긴다. C#은 아무것도 남기지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "op": "extend.customobject.create",
+  "args": {
+   "value": "five"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|result|error_code)|drawing\\..*",
+    "why": "C++는 모양이 틀린 인자를 기본값으로 두고 도면을 먼저 바꾼 뒤에 INVALID_ARGUMENT를 낸다. C#은 도면을 바꾸기 전에 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "op": "extend.customobject.create",
+  "args": {
+   "key": "A",
+   "value": 5
+  },
+  "dwg": "blank"
+ },
+ {
+  "name": "two_keys",
+  "op": "extend.customobject.create",
+  "steps": [
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 5
+    }
+   },
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "B",
+     "value": 6
+    }
+   }
+  ]
+ },
+ {
+  "name": "same_key",
+  "op": "extend.customobject.create",
+  "steps": [
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 5
+    }
+   },
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 6
+    }
+   }
+  ]
  },
  {
   "name": "empty",
@@ -270,8 +2380,27 @@
   "args": {}
  },
  {
-  "name": "empty",
-  "op": "inspect.protocol.queryx",
-  "args": {}
+  "name": "after_two",
+  "op": "inspect.customobject.count",
+  "steps": [
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "A",
+     "value": 5
+    }
+   },
+   {
+    "op": "extend.customobject.create",
+    "args": {
+     "key": "B",
+     "value": 6
+    }
+   },
+   {
+    "op": "inspect.customobject.count",
+    "args": {}
+   }
+  ]
  }
 ]
