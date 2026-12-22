@@ -14,7 +14,7 @@ namespace AutocadMcp.Engine;
 public sealed record Step(string Operation, JsonElement Args = default, string? Answer = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, bool Stop = false, bool CarryOn = false);
+public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, string? Draft = null, string? Opened = null, bool Stop = false, bool CarryOn = false);
 
 public static class Session
 {
@@ -99,6 +99,7 @@ public static class Session
     static System.Exception? Run(Order order, Utf8JsonWriter w)
     {
         var clock = Stopwatch.StartNew();
+        if (order.Opened is not null && Application.GetSystemVariable("DWGTITLED") is (short)0) throw new OpError("DRAWING_NOT_OPENED", $"AutoCAD did not open {order.Opened}");
         var (before, tolerance) = (HostApplicationServices.WorkingDatabase, Tolerance.Global);
         using var original = Drawing.Hold(order.Drawing ?? before.OriginalFileName);
         using var side = order.Drawing is null ? null : Drawing.Open(order.Drawing);
@@ -127,7 +128,7 @@ public static class Session
             {
                 if (side is not null) Followers.EvaluateFields(side);
                 w.WritePropertyName("saved");
-                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs), Wire.Options);
+                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft), Wire.Options);
             }
             w.WriteNumber("open_ms", Math.Round(opened, 1));
             w.WriteNumber("run_ms", Math.Round(ran - opened, 1));

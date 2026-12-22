@@ -33,7 +33,7 @@ sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
         {
             ["drawing"] = order.AsDocument ? null : Full(order.Drawing),
             ["steps"] = new JsonArray([.. order.Steps.Select(s => new JsonObject { ["operation"] = s.Operation, ["args"] = s.Args?.DeepClone() ?? new JsonObject(), ["answer"] = Full(s.Answer) })]),
-            ["save_as"] = Full(order.SaveAs), ["carry_on"] = order.CarryOn
+            ["save_as"] = Full(order.SaveAs), ["draft"] = order.Draft, ["carry_on"] = order.CarryOn, ["opened"] = order.AsDocument ? Full(order.Drawing) : null
         }, stop);
         if (order.AsDocument) await Retire(stop);
         return new(body, name, Math.Round(clock.Elapsed.TotalMilliseconds, 1)) { Process = id };
@@ -50,8 +50,7 @@ sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
         var part = new byte[1 << 16];
         do
         {
-            var got = await pipe.ReadAsync(part, CancellationToken.None);
-            stop.ThrowIfCancellationRequested();
+            var got = await pipe.ReadAsync(part, stop);
             if (got == 0) throw new EndOfStreamException("the AutoCAD console ended before it answered");
             reply.Write(part, 0, got);
         }

@@ -9,4 +9,17 @@ public static class FileCopy
             source.CopyTo(target, 1 << 20);
         File.SetLastWriteTimeUtc(to, File.GetLastWriteTimeUtc(from));
     }
+
+    public static async Task Released(string path)
+    {
+        for (var i = 0; i < 100 && Held(path); i++) await Task.Delay(20);
+    }
+
+    static bool Held(string path)
+    {
+        try { new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None).Dispose(); }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException) { }
+        catch (IOException) { return true; }
+        return false;
+    }
 }

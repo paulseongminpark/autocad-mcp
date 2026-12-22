@@ -11,6 +11,7 @@ public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? S
 {
     public bool AsDocument { get; init; }
     public bool CarryOn { get; init; }
+    public string? Draft { get; } = SaveAs is null ? null : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SaveAs))!, $"~{Guid.NewGuid():N}{Path.GetExtension(SaveAs)}");
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(10);
 }
 

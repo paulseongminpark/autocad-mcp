@@ -13,7 +13,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         if (Missing() is { } missing) return missing;
         if (!File.Exists(asked.Script)) return Required($"-Script not found: {asked.Script}");
         var folder = services.Home.NewRun(RouterRoutes.Drawing);
-        var copy = Copy(Path.Combine(folder, "input.dwg"));
+        var copy = Copy(Path.Combine(folder, "input" + Original.Extension(asked.InputPath)));
         var script = Path.Combine(folder, "job.scr");
         FileCopy.ByReading(asked.Script, script);
         var told = new JsonObject { ["mode"] = "custom_script", ["staged_input"] = copy, ["script"] = script };

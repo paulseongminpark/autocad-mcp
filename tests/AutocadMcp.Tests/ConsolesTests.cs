@@ -87,6 +87,16 @@ public sealed class ConsolesTests : ConsoleBench
     }
 
     [Fact]
+    public async Task A_path_autocad_cannot_open_is_never_answered_from_an_empty_drawing()
+    {
+        var consoles = new Consoles(Here());
+        var drawing = Drawing(new string('a', 220) + ".dwg");
+        Assert.True((await consoles.Run(Draw(drawing), Stop)).Ok);
+        foreach (var act in (Func<Task>[])[() => consoles.Run(new Order(drawing, [new("select.ssget.preview")]) { AsDocument = true }, Stop), () => consoles.Play(new Script(drawing, ["QUIT"]), Stop)])
+            Assert.Equal("DRAWING_NOT_OPENED", (await Assert.ThrowsAsync<EngineFailure>(act)).Code);
+    }
+
+    [Fact]
     public async Task A_missing_drawing_starts_nothing()
     {
         var failure = await Assert.ThrowsAsync<EngineFailure>(() => new Consoles(Here()).Run(Draw(Path.Combine(folder, "없음.dwg")), Stop));
@@ -121,6 +131,16 @@ public sealed class ConsoleEndsTests : ConsoleBench
         var failure = await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(Draw(drawing, 2_000_000) with { Limit = TimeSpan.FromSeconds(1) }, Stop));
         Assert.Equal("TIMEOUT", failure.Code);
         Assert.True((await consoles.Run(Draw(drawing), Stop)).Ok);
+    }
+
+    [Fact]
+    public async Task A_document_that_ran_out_of_time_gives_its_seat_back()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1);
+        var late = new Order(drawing, [new("automate.com.lock_document")]) { AsDocument = true, Limit = TimeSpan.FromMilliseconds(500) };
+        Assert.Equal("TIMEOUT", (await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(late, Stop))).Code);
+        Assert.True((await consoles.Run(Draw(drawing) with { Limit = TimeSpan.FromSeconds(20) }, Stop)).Ok);
     }
 
     [Fact]

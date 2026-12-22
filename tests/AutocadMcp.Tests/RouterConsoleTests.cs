@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
 using AutocadMcp.Ir;
@@ -58,6 +59,43 @@ public sealed class RouterConsoleTests
         var line = (await Extracted(drawing))["entities"]!.AsArray().Single()!;
         Assert.Equal(("LINE", 4), ((string)line["type"]!, (int)line["geometry"]!["end"]!["y"]!));
         Assert.Empty((await Extracted((string)told["backup"]!))["entities"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task A_dxf_original_stays_a_dxf()
+    {
+        var dxf = Path.Combine(folder, "원본.dxf");
+        await services.Engine.Run(new Order(Drawing(), [new("transform.database.dxf_out", new JsonObject { ["out"] = dxf })]), Stop);
+        var told = await Run("-InputPath", dxf, "-JobPath", Line, "-WriteMode", "write_original");
+        Assert.True((string)told["status"]! == "ok", told.ToJsonString());
+        Assert.Equal("SECTION", File.ReadLines(dxf).Skip(1).First());
+        var graph = await services.Engine.Run(new Order(dxf, [new("inspect.database.graph")]), Stop);
+        Assert.Single(graph.Body["steps"]![0]!["result"]!["entities"]!.AsArray());
+        Assert.Equal(2, Directory.GetFiles(folder, "원본*").Length);
+    }
+
+    [Fact]
+    public async Task A_script_that_never_ends_leaves_the_original_alone()
+    {
+        var drawing = Drawing();
+        var before = Digest.OfFile(drawing);
+        var script = Write("wait.scr", "_.LINE\n0,0\n10,10\n\n_.SAVEAS\n");
+        for (var i = 0; i < 4; i++)
+            Assert.Equal("write_original_script_timed_out", (string)(await Run("-InputPath", drawing, "-Script", script, "-WriteMode", "write_original", "-ScriptTimeoutMs", "2500"))["status"]!);
+        Assert.Equal(before, Digest.OfFile(drawing));
+        Assert.Equal([drawing], Directory.GetFiles(folder, "도면 하나*"));
+    }
+
+    [Fact]
+    public async Task A_window_that_does_not_answer_is_given_up_in_time()
+    {
+        var name = "autocad_mcp_test_" + Guid.NewGuid().ToString("N");
+        Environment.SetEnvironmentVariable("AUTOCAD_MCP_PUMP_PIPE", name);
+        using var silent = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        var engine = new WindowEngine(services.Home, new FakeWindow { Version = services.Home.Autocad.At.Release.ToString() });
+        var failure = await Assert.ThrowsAsync<EngineFailure>(() => engine.Read(new("inspect.layers"), TimeSpan.FromSeconds(1), Stop).WaitAsync(TimeSpan.FromSeconds(20), Stop));
+        Assert.True(silent.IsConnected || failure.Code.Length > 0);
+        Assert.Contains("1 s", failure.Message);
     }
 
     [Fact]

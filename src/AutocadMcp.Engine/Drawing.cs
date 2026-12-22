@@ -9,16 +9,19 @@ public static class Drawing
     public static Database Open(string path)
     {
         if (!File.Exists(path)) throw new OpError("DRAWING_NOT_FOUND", path);
+        if (path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal)) path = @"\\?\" + path;
         var db = new Database(false, true);
         try
         {
-            if (Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase)) ReadDxf(db, path);
+            if (IsDxf(path)) ReadDxf(db, path);
             else { db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, null); db.CloseInput(true); }
             db.DisableUndoRecording(false);
             return db;
         }
         catch { db.Dispose(); throw; }
     }
+
+    static bool IsDxf(string path) => Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase);
 
     public static FileStream? Hold(string? path)
     {
@@ -42,14 +45,14 @@ public static class Drawing
         Apart(write);
     }
 
-    public static object Save(Database db, string path)
+    public static object Save(Database db, string path, string? draft)
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
-        var made = Path.Combine(Path.GetDirectoryName(path)!, $"~{Guid.NewGuid():N}.dwg");
-        Write(db, () => db.SaveAs(made, DwgVersion.Current));
+        var made = draft ?? path;
+        Write(db, () => { if (IsDxf(path)) db.DxfOut(made, 16, DwgVersion.Current); else db.SaveAs(made, DwgVersion.Current); });
         using (var again = Open(made))
             if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
-        File.Move(made, path);
+        if (made != path) File.Move(made, path);
         using var file = File.OpenRead(path);
         return new { path, bytes = file.Length, sha256 = Convert.ToHexStringLower(SHA256.HashData(file)) };
     }

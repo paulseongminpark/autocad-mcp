@@ -16,7 +16,9 @@ public sealed class Original
         Sha256 = Digest.OfFile(this.path);
     }
 
-    public string Beside() => Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}.{Guid.NewGuid().ToString("N")[..8]}.dwg");
+    public string Beside() => Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}.{Guid.NewGuid().ToString("N")[..8]}{Extension(path)}");
+
+    public static string Extension(string drawing) => Path.GetExtension(drawing).Equals(".dxf", StringComparison.OrdinalIgnoreCase) ? ".dxf" : ".dwg";
 
     public string Backup() => Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}.{DateTime.Now:yyyyMMdd_HHmmss_fff}.bak");
 

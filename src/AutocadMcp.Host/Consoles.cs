@@ -6,7 +6,9 @@ namespace AutocadMcp.Host;
 
 public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null) : IEngine
 {
-    static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(2), Patience = TimeSpan.FromSeconds(1), Pause = TimeSpan.FromMilliseconds(20);
+    static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(2), Patience = TimeSpan.FromSeconds(1), Pause = TimeSpan.FromMilliseconds(20), Unclaimed = TimeSpan.FromSeconds(30);
+    const int LongestPath = 260;
+
     readonly string family = $"autocad-mcp.{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(home.Local).ToLowerInvariant())))[..8]}.";
     readonly int most = seats ?? Number("AUTOCAD_MCP_CONSOLES", Math.Clamp(Environment.ProcessorCount / 4, 1, 4));
     readonly TimeSpan idle = rest ?? TimeSpan.FromSeconds(Number("AUTOCAD_MCP_IDLE", 600));
@@ -33,9 +35,22 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
         {
+            if (order.Drawing is { } drawing) await FileCopy.Released(drawing);
             throw new EngineFailure("TIMEOUT", $"AutoCAD did not answer within {order.Limit.TotalSeconds:0} s, so its console was closed");
         }
+        finally
+        {
+            if (order.Draft is { } draft)
+            {
+                await FileCopy.Released(draft);
+                File.Delete(draft);
+            }
+        }
     }
+
+    static string Openable(string drawing) =>
+        Path.GetFullPath(drawing) is { Length: < LongestPath } path ? path
+        : throw new EngineFailure("DRAWING_NOT_OPENED", $"AutoCAD opens no document whose path has {LongestPath} characters or more; copy the drawing to a shorter path: {drawing}");
 
     async Task<Line> Reach(Order order, CancellationToken stop)
     {
@@ -55,6 +70,12 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                     own.Dispose();
                     own = null;
                 }
+                else if (own is { WasReady: true } && !order.AsDocument)
+                {
+                    own.Dispose();
+                    own = null;
+                    waited.Restart();
+                }
                 else if (own is not null && waited.Elapsed > StartLimit)
                 {
                     own.Kill();
@@ -66,12 +87,17 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                     if (own is null) await Vacate(order.AsDocument ? "" : mine, stop);
                     else
                     {
-                        own.Serve(order.AsDocument ? $"{family}document." : mine, order.AsDocument ? Path.GetFullPath(order.Drawing!) : null, idle);
+                        own.Serve(order.AsDocument ? $"{family}document." : mine, order.AsDocument ? Openable(order.Drawing!) : null, order.AsDocument ? Unclaimed : idle);
                         waited.Restart();
                     }
                 }
                 await Task.Delay(Pause, stop);
             }
+        }
+        catch when (order.AsDocument)
+        {
+            own?.Kill();
+            throw;
         }
         finally { own?.Dispose(); }
     }
@@ -102,7 +128,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
         limit.CancelAfter(script.Limit);
         var clock = Stopwatch.StartNew();
-        string[] opened = ["/i", Path.GetFullPath(script.Drawing)];
+        string[] opened = ["/i", Openable(script.Drawing)];
         using var process = seat.Start(script.Lines, script.Writes ? opened : [.. opened, "/readonly"]);
         int? code = null;
         try
@@ -114,8 +140,9 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         {
             process.Kill();
             await process.WaitForExitAsync(CancellationToken.None);
-            stop.ThrowIfCancellationRequested();
         }
+        await FileCopy.Released(script.Drawing);
+        stop.ThrowIfCancellationRequested();
         return new(code, seat.Log, Math.Round(clock.Elapsed.TotalMilliseconds, 1));
     }
 
