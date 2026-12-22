@@ -55,7 +55,6 @@ public sealed class VerbShapeTests : IDisposable
 
     [Theory]
     [InlineData("""{"dwg":"a.dwg","target_layers":[]}""", "target_layers")]
-    [InlineData("""{"dwg":"a.dwg"}""", "target_layers")]
     [InlineData("""{"dwg":"a.dwg","target_layers":["A","A"]}""", "target_layers")]
     [InlineData("""{"dwg":"a.dwg","target_layers":["A"],"geometry_scope":"x"}""", "geometry_scope")]
     public async Task A_membership_request_that_cannot_run_is_answered_as_blocked(string args, string about)

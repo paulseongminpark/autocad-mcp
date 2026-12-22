@@ -4,7 +4,7 @@ public static class Tools
 {
     public static readonly Tool[] All =
     [
-        .. Status.Tools, .. Reading.Tools, .. Querying.Tools, .. Registry.Tools, .. Patching.Tools,
+        .. Status.Tools, .. Reading.Tools, .. Querying.Tools, .. Registry.Tools, .. RegistrySync.Tools, .. Patching.Tools,
         .. Comparing.Tools, .. Operating.Tools, .. Membership.Tools, .. Templates.Tools
     ];
 

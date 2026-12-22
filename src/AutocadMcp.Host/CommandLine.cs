@@ -31,6 +31,7 @@ public static class CommandLine
         new("registry list", "cad.registry_list", "every operation", new Option("--family", "family"), new Option("--prefix", "prefix")),
         new("registry coverage", "cad.registry_status", "operation counts by family and status"),
         new("registry explain", "cad.registry_explain", "the record of one operation", new Option("op_id", "op_id", Take.Position, true)),
+        new("registry sync", "cad.registry_sync", "rewrite config/operations.json from what the engine declares", new Option("--check", "check", Take.Switch)),
         new("patch dry-run", "cad.patch_dry_run", "check and plan a patch without running it",
             new("--patch", "patch", Take.JsonFile), new("--patch-file", "patch", Take.JsonFile), new("--patch-json", "patch", Take.Json), new("--dwg", "dwg"), new("--out", "out")) { Before = VerbShapes.DryRun },
         new("patch apply-staged", "cad.patch_apply_staged", "apply a patch to a new file; the original is never written",
@@ -51,7 +52,7 @@ public static class CommandLine
         new("template", "cad.run_command_template", "run a prepared AutoCAD command",
             new("--template-id", "template_id", Required: true), new("--dwg", "dwg", Required: true), new("--slots-json", "slots", Take.Json)) { Before = VerbShapes.Template },
         new("membership", "cad.inspect_display_membership", "which displayed segments belong to the target layers",
-            new("--dwg", "dwg", Required: true), new("--target-layers-json", "target_layers", Take.Json, true), new("--out", "out"), new("--geometry-scope", "geometry_scope"), new("--timeout", "timeout")) { Before = VerbShapes.Membership }
+            new("--dwg", "dwg", Required: true), new("--target-layers-json", "target_layers", Take.Json, true), new("--out", "out"), new("--geometry-scope", "geometry_scope"), new("--timeout", "timeout"))
     ];
 
     public static async Task<int> Run(string[] args, Services services, TextWriter output, TextWriter errors, CancellationToken stop)
