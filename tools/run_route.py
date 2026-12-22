@@ -2,8 +2,10 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from importlib import metadata
 
@@ -223,7 +225,8 @@ def r_pointcloud_route(args):
             import open3d as o3d
         except Exception as e:
             unavailable(route, "open3d", type(e).__name__)
-        pcd = o3d.io.read_point_cloud(args.input)
+        with tempfile.TemporaryDirectory() as folder:
+            pcd = o3d.io.read_point_cloud(ascii_named(args.input, folder))
         n = len(pcd.points)
         if n == 0:
             raise ValueError("open3d read no points")
@@ -231,6 +234,12 @@ def r_pointcloud_route(args):
         emit({"route": route, "status": "ok", "input": args.input,
               "reader": "open3d", "point_count": int(n),
               "bbox_min": list(bb.min_bound), "bbox_max": list(bb.max_bound)})
+
+
+def ascii_named(path, folder):
+    if path.isascii():
+        return path
+    return shutil.copyfile(path, os.path.join(folder, "input" + os.path.splitext(path)[1]))
 
 
 def r_geo_vector_route(args):
@@ -315,9 +324,15 @@ def r_raster_compare_route(args):
 def compare_raster_images(input_path, input2_path=None):
     try:
         import cv2
+        import numpy
     except Exception as e:
         return {"status": "unavailable", "error": "opencv_unavailable", "detail": type(e).__name__}
-    img = cv2.imread(input_path, cv2.IMREAD_GRAYSCALE)
+
+    def grayscale(path):
+        content = numpy.fromfile(path, numpy.uint8)
+        return cv2.imdecode(content, cv2.IMREAD_GRAYSCALE) if content.size else None
+
+    img = grayscale(input_path)
     if img is None:
         return {"status": "error", "error": "image_unreadable", "detail": input_path}
     out = {
@@ -328,7 +343,7 @@ def compare_raster_images(input_path, input2_path=None):
         "mean_intensity": round(float(img.mean()), 4),
     }
     if input2_path and os.path.exists(input2_path):
-        img2 = cv2.imread(input2_path, cv2.IMREAD_GRAYSCALE)
+        img2 = grayscale(input2_path)
         if img2 is None:
             out["compare_status"] = "image_unreadable"
         elif img2.shape != img.shape:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -22,6 +23,19 @@ property float x
 property float y
 property float z
 end_header
+0 0 0
+1 2 3
+"""
+TINY_PCD = """VERSION .7
+FIELDS x y z
+SIZE 4 4 4
+TYPE F F F
+COUNT 1 1 1
+WIDTH 2
+HEIGHT 1
+VIEWPOINT 0 0 0 1 0 0 0
+POINTS 2
+DATA ascii
 0 0 0
 1 2 3
 """
@@ -67,15 +81,28 @@ def test_an_unreadable_input_is_answered_as_an_error(tmp_path, route, suffix, co
     assert completed.stderr == ""
 
 
-def test_a_readable_cloud_is_still_answered(tmp_path):
-    cloud = tmp_path / "cloud.ply"
-    cloud.write_text(TINY_CLOUD)
+@pytest.mark.parametrize("name, content", [
+    ("cloud.ply", TINY_CLOUD), ("점군.ply", TINY_CLOUD), ("점군.pcd", TINY_PCD)])
+def test_a_readable_cloud_is_still_answered(tmp_path, name, content):
+    cloud = tmp_path / name
+    cloud.write_text(content)
 
     completed = _run("pointcloud_route", "--input", str(cloud))
     answer = _answer(completed)
 
     assert (answer["status"], answer["point_count"]) == ("ok", 2)
     assert completed.returncode == 0
+
+
+def test_pictures_with_korean_names_are_compared(tmp_path):
+    before, after = tmp_path / "앞.png", tmp_path / "뒤.png"
+    for picture in (before, after):
+        shutil.copyfile(ROOT / "tests" / "fixtures" / "tiny_white.png", picture)
+
+    completed = _run("raster_compare_route", "--input", str(before), "--input2", str(after))
+    answer = _answer(completed)
+
+    assert (answer["status"], answer["mean_intensity"]) == ("ok", 255.0) or answer["compare_note"], answer
 
 
 @pytest.mark.parametrize("route", READING_ROUTES)
