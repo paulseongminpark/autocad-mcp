@@ -1,0 +1,277 @@
+[
+ {
+  "name": "empty",
+  "op": "extend.customclass.declare",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.define",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.define_cons",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.define_dxf",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.define_nocons",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.rxinit",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.unregister",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.db_defaults",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.define",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.draw_viewport",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.draw_world",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.explode",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.geom_extents",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.grips",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.intersect",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.list",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.osnap",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.stretch",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.subentpaths",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customentity.transform",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.deepclone",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.define",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.embedded",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.filer_dwgin",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.filer_dwgout",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.filer_dxfin",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.filer_dxfout",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.partial_undo",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.version",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.wblockclone",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.module.entrypoint",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.object_enabler.build",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.object_enabler.demand_register",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.object_enabler.register_classes",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.osnap.custom_mode",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.protocol.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.protocol.declare",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.protocol.detach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.protocol.query",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.service.register",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.proxy.detect",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.cast",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.desc",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.isa",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.runtime.iskindof",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.customclass.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "extend.customclass.create",
+  "args": {
+   "center": {
+    "x": 10.0,
+    "y": 20.0,
+    "z": 0.0
+   },
+   "size": 5.0
+  }
+ },
+ {
+  "name": "empty",
+  "op": "extend.customobject.create",
+  "args": {}
+ },
+ {
+  "name": "valid",
+  "op": "extend.customobject.create",
+  "args": {
+   "key": "PARITY_KEY",
+   "value": 42
+  }
+ },
+ {
+  "name": "empty",
+  "op": "inspect.probe.property_count",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.customclass.count",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.customobject.count",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.protocol.queryx",
+  "args": {}
+ }
+]

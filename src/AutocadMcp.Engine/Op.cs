@@ -1,0 +1,125 @@
+using System.ComponentModel;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Autodesk.AutoCAD.Geometry;
+
+namespace AutocadMcp.Engine;
+
+public enum Needs { Database, Document, Window }
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class OpAttribute(string id, string summary = "") : Attribute
+{
+    public string Id => id;
+    public string Summary => summary;
+    public bool Writes { get; init; }
+    public Needs Needs { get; init; }
+}
+
+[AttributeUsage(AttributeTargets.Parameter)]
+public sealed class AlsoAttribute(params string[] names) : Attribute { public string[] Names => names; }
+
+[AttributeUsage(AttributeTargets.Parameter)]
+public sealed class RestAttribute(Type of, string prefix = "") : Attribute
+{
+    public IReadOnlyDictionary<string, PropertyInfo> Properties { get; } = of.GetProperties().Where(p => p.CanWrite && p.Name.StartsWith(prefix)).ToDictionary(p => p.Name.ToLowerInvariant());
+}
+
+public sealed class OpError(string code, string message, object? result = null) : Exception(message)
+{
+    public string Code => code;
+    public object? Result => result;
+}
+
+public sealed class Op
+{
+    static readonly HashSet<string> Reserved = ["schema", "operation", "args", "write_mode", "host_mode", "job_id", "request_id"];
+    static readonly Dictionary<string, Op> Known = Load(typeof(Op).Assembly);
+    static readonly JsonElement None = JsonElement.Parse("{}");
+
+    readonly MethodInfo method;
+    readonly Argument[] arguments;
+
+    public OpAttribute Declared { get; }
+    public static IReadOnlyCollection<Op> All => Known.Values;
+
+    Op(OpAttribute declared, MethodInfo method)
+    {
+        Declared = declared;
+        this.method = method;
+        arguments = [.. method.GetParameters().Skip(1).Select(p => new Argument(p))];
+    }
+
+    static Dictionary<string, Op> Load(Assembly assembly) => assembly.GetTypes()
+        .Where(t => t is { IsAbstract: true, IsSealed: true })
+        .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+        .SelectMany(m => m.GetCustomAttributes<OpAttribute>().Select(a => new Op(a, m)))
+        .ToDictionary(o => o.Declared.Id);
+
+    public static Op Find(string id) => Known.TryGetValue(id, out var op) ? op
+        : throw new OpError("OPERATION_NOT_IMPLEMENTED", $"operation '{id}' is not implemented");
+
+    public void Admit(string host)
+    {
+        if (Declared.Needs != Needs.Database && host == "side_database") throw new OpError("DOCUMENT_REQUIRED", $"{Declared.Id} works on an open document, not on a side database");
+        if (Declared.Needs == Needs.Window && host != "full_autocad") throw new OpError("HOST_UNAVAILABLE", $"{Declared.Id} needs the full AutoCAD window");
+    }
+
+    public object? Run(Job job, JsonElement request)
+    {
+        var args = request.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? None : request.TryGetProperty("args", out var a) && a.ValueKind == JsonValueKind.Object ? a : request;
+        var unknown = args.EnumerateObject().Select(p => p.Name).Where(n => !Reserved.Contains(n) && !arguments.Any(x => x.Answers(n))).ToArray();
+        if (unknown.Length > 0)
+            throw new OpError("INVALID_ARGUMENT", $"unknown argument {string.Join(", ", unknown)}; {Declared.Id} takes {(arguments.Length == 0 ? "no arguments" : string.Join(", ", arguments.Select(x => x.Name)))}");
+        var values = new object?[arguments.Length + 1];
+        values[0] = job;
+        for (var i = 0; i < arguments.Length; i++) values[i + 1] = arguments[i].Read(args);
+        return method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, values, null);
+    }
+
+    public JsonObject Describe() => new()
+    {
+        ["id"] = Declared.Id,
+        ["summary"] = Declared.Summary,
+        ["writes"] = Declared.Writes,
+        ["needs"] = Declared.Needs.ToString().ToLowerInvariant(),
+        ["args"] = new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject(arguments.Select(x => KeyValuePair.Create<string, JsonNode?>(x.Name, x.Schema()))),
+            ["required"] = new JsonArray([.. arguments.Where(x => x.Required).Select(x => (JsonNode)x.Name)]),
+            ["additionalProperties"] = false
+        }
+    };
+
+    sealed class Argument(ParameterInfo parameter)
+    {
+        readonly RestAttribute? rest = parameter.GetCustomAttribute<RestAttribute>();
+        readonly string[] names = [JsonNamingPolicy.SnakeCaseLower.ConvertName(parameter.Name!), .. parameter.GetCustomAttribute<AlsoAttribute>()?.Names ?? []];
+
+        public string Name => names[0];
+        public bool Required => !parameter.HasDefaultValue && rest is null;
+        public bool Answers(string name) => names.Contains(name) || rest?.Properties.ContainsKey(name) == true;
+
+        public object? Read(JsonElement args)
+        {
+            if (rest is not null)
+                return args.EnumerateObject().Where(p => p.Value.ValueKind != JsonValueKind.Null && rest.Properties.ContainsKey(p.Name)).ToDictionary(p => rest.Properties[p.Name], p => p.Value);
+            foreach (var name in names)
+                if (args.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null)
+                    try { return value.Deserialize(parameter.ParameterType, Wire.Options); }
+                    catch (JsonException e) { throw new OpError("INVALID_ARGUMENT", $"{name}: {e.InnerException?.Message ?? e.Message}"); }
+            if (Required) throw new OpError("MISSING_ARG", $"{Name} is required");
+            return parameter.DefaultValue ?? (parameter.ParameterType.IsValueType && Nullable.GetUnderlyingType(parameter.ParameterType) is null ? Activator.CreateInstance(parameter.ParameterType) : null);
+        }
+
+        public JsonNode Schema()
+        {
+            var node = Wire.Schema(parameter.ParameterType);
+            if (parameter.GetCustomAttribute<DescriptionAttribute>() is { } d) node["description"] = d.Description;
+            if (parameter is { HasDefaultValue: true, DefaultValue: not null }) node["default"] = JsonValue.Create(parameter.DefaultValue);
+            return node;
+        }
+    }
+}

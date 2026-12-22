@@ -1,0 +1,322 @@
+[
+ {
+  "name": "empty",
+  "op": "automate.com.bridge_objectid",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "automate.com.entity_helpers",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "automate.com.hold_objectref",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "automate.com.lock_document",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "automate.com.objectid_from_iunknown",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "automate.property.set",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.members.facet_provider",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.define_property",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.define_property2",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.dialog_property",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.enum_property",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.get_dispid",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.get_manager",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.map_category",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.per_instance_source",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.property_expander",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.property_expression",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.property_extension",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.opm.register_provider",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.category",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.com_name",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.default_value",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.define",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.define_collection",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.define_dictionary",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.define_indexed",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.describe",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.display_as",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.enum_tag",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.expose_to_com",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.filepath",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.flags",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.localize_name",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.overrule",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.refers_to",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "extend.property.units",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.entity.properties",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.members.promoted",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.property.by_name",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.property.is_readonly",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.property.metadata",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "inspect.value.to_string",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.config.disable_namespace",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.database.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.database.monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.docmanager.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.docmanager.monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.editor.command_monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.editor.dwg_lifecycle",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.editor.input_monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.editor.lisp_monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.editor.sysvar_monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.entity.monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.linker.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.linker.monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.longtx.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.longtx.monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.object.attach_transient",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.object.detach_transient",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.object.monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.persistent.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.persistent.detach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.rxevent.attach",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "react.rxevent.monitor",
+  "args": {}
+ }
+]

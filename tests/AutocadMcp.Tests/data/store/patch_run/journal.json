@@ -1,0 +1,202 @@
+{
+ "schema": "ariadne.cad_patch.journal.v1",
+ "patch_id": "base",
+ "started_at": "2026-12-22T09:39:41.155824+00:00",
+ "out_dir": "C:\\run\\blank_patch",
+ "steps": [
+  {
+   "step": "validate_patch_schema",
+   "status": "pass",
+   "at": "2026-12-22T09:39:41.155824+00:00",
+   "errors": [],
+   "warnings": [
+    "operations[0].operation 'create_layer' is not a declared op ['create_line', 'create_polyline', 'create_text', 'set_layer', 'move_entity', 'delete_entity']"
+   ]
+  },
+  {
+   "step": "classify_patch_risk",
+   "status": "pass",
+   "at": "2026-12-22T09:39:41.155824+00:00",
+   "risk": "high",
+   "reasons": []
+  },
+  {
+   "step": "guards",
+   "status": "pass",
+   "at": "2026-12-22T09:39:41.155824+00:00",
+   "guards": [
+    {
+     "ok": true,
+     "guard": "require_staged_copy",
+     "message": "staged copy is distinct from original"
+    },
+    {
+     "ok": true,
+     "guard": "reject_write_original_by_default",
+     "message": "write_mode=write_copy is safe"
+    },
+    {
+     "ok": true,
+     "guard": "require_validation",
+     "message": "validation conditions present (or no-op)"
+    }
+   ]
+  },
+  {
+   "step": "resolve_native_write_ops",
+   "status": "pass",
+   "at": "2026-12-22T09:39:41.155824+00:00",
+   "applied": [
+    "write.layer.create",
+    "write.entity.line",
+    "write.entity.text"
+   ],
+   "op_count": 3,
+   "deferred": 0
+  },
+  {
+   "step": "create_staged_copy",
+   "status": "pass",
+   "at": "2026-12-22T09:39:41.174289+00:00",
+   "staged_path": "C:\\run\\staged_input.dwg",
+   "original_path": "C:\\run\\blank_seed.dwg",
+   "original_sha256_before": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6",
+   "original_byte_size": 37614
+  },
+  {
+   "step": "pre_inspect",
+   "status": "pass",
+   "at": "2026-12-22T09:39:44.309830+00:00",
+   "ir_path": "C:\\run\\dwg_graph_ir.json",
+   "entity_count": 0,
+   "exit_code": 0,
+   "stdout": "C:\\run\\stdout.txt",
+   "stderr": "C:\\run\\stderr.txt",
+   "reason": null
+  },
+  {
+   "step": "apply[0]",
+   "status": "pass",
+   "at": "2026-12-22T09:39:47.306122+00:00",
+   "native_op": "write.layer.create",
+   "step_output": "C:\\run\\staged_step.dwg",
+   "staged_used": "C:\\run\\input.dwg",
+   "exit_code": 0,
+   "stdout": "C:\\run\\stdout.txt",
+   "stderr": "C:\\run\\stderr.txt"
+  },
+  {
+   "step": "apply[1]",
+   "status": "pass",
+   "at": "2026-12-22T09:39:50.080549+00:00",
+   "native_op": "write.entity.line",
+   "step_output": "C:\\run\\staged_step.dwg",
+   "staged_used": "C:\\run\\input.dwg",
+   "exit_code": 0,
+   "stdout": "C:\\run\\stdout.txt",
+   "stderr": "C:\\run\\stderr.txt"
+  },
+  {
+   "step": "apply[2]",
+   "status": "pass",
+   "at": "2026-12-22T09:39:53.126346+00:00",
+   "native_op": "write.entity.text",
+   "step_output": "C:\\run\\staged_step.dwg",
+   "staged_used": "C:\\run\\input.dwg",
+   "exit_code": 0,
+   "stdout": "C:\\run\\stdout.txt",
+   "stderr": "C:\\run\\stderr.txt"
+  },
+  {
+   "step": "apply",
+   "status": "pass",
+   "at": "2026-12-22T09:39:53.126868+00:00",
+   "applied": [
+    "write.layer.create",
+    "write.entity.line",
+    "write.entity.text"
+   ],
+   "op_count": 3,
+   "staged_output": "C:\\run\\staged_output.dwg"
+  },
+  {
+   "step": "post_inspect",
+   "status": "pass",
+   "at": "2026-12-22T09:39:56.249495+00:00",
+   "ir_path": "C:\\run\\dwg_graph_ir.json",
+   "entity_count": 2,
+   "exit_code": 0,
+   "stdout": "C:\\run\\stdout.txt",
+   "stderr": "C:\\run\\stderr.txt",
+   "reason": null
+  },
+  {
+   "step": "compute_diff",
+   "status": "pass",
+   "at": "2026-12-22T09:39:56.257650+00:00",
+   "diff_path": "C:\\run\\cad_diff.json",
+   "summary": {
+    "added": 2,
+    "removed": 0,
+    "modified": 0,
+    "unchanged": 0,
+    "entity_count_before": 0,
+    "entity_count_after": 2,
+    "by_type": {
+     "LINE": {
+      "added": 1,
+      "removed": 0,
+      "modified": 0
+     },
+     "TEXT": {
+      "added": 1,
+      "removed": 0,
+      "modified": 0
+     }
+    },
+    "created_count": 2,
+    "deleted_count": 0,
+    "modified_count": 0,
+    "unchanged_count": 0
+   }
+  },
+  {
+   "step": "validate",
+   "status": "pass",
+   "at": "2026-12-22T09:39:56.274906+00:00",
+   "report": "C:\\run\\validation_report.json",
+   "validation_status": "pass",
+   "passed_kwargs": [
+    "diff_path",
+    "ir_path",
+    "patch_path",
+    "run_dir"
+   ],
+   "diff_aware": true
+  },
+  {
+   "step": "original_unchanged_proof",
+   "status": "pass",
+   "at": "2026-12-22T09:39:56.274906+00:00",
+   "proof": {
+    "original_path": "C:\\run\\blank_seed.dwg",
+    "sha256_before": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6",
+    "sha256_after": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6",
+    "unchanged": true
+   }
+  }
+ ],
+ "original_unchanged": {
+  "original_path": "C:\\run\\blank_seed.dwg",
+  "sha256_before": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6",
+  "sha256_after": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6",
+  "unchanged": true
+ },
+ "original": {
+  "original_path": "C:\\run\\blank_seed.dwg",
+  "sha256_before": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6",
+  "sha256_after": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6"
+ },
+ "finished_at": "2026-12-22T09:39:56.274906+00:00",
+ "result_status": "ok"
+}

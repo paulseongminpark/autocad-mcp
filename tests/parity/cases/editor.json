@@ -1,0 +1,387 @@
+[
+ {
+  "name": "empty",
+  "op": "doc.current",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "doc.lock",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "doc.new",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "doc.syncopen",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.react.events",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.angle",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.corner",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.dist",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.int",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.keyword",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.point",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.real",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.get.string",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "input.initget.constrain",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "interact.inputcontext.react",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "interact.inputpoint.filter",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "interact.inputpoint.monitor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "interact.jig.acquire",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "interact.jig.run",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "prompt.alert",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "prompt.print",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.entity.pick",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.nentity.pick",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.pickfirst.get",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.pickfirst.set",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.addremove",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.count",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.free",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.ssget.interactive",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "select.ssget.preview",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "command.register.define",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.ads.register_symbol",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.app.accessor",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.class.register_object",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.command.flags",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.command.register_auto",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.command.register_manual",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.command.stack_handle",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.register_mdi",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "module.register_service",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.command.register",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.command.unregister",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.menu.add_item",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.menu.context",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.menu.menubar_get",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.palette.add_palette",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.palette.create",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.palette.create_dockable",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.palette.dock",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.palette.persist",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.palette.style",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.statusbar.add_pane",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.statusbar.context_menu",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.statusbar.get",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.statusbar.pane",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.statusbar.pane_config",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.statusbar.remove_pane",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.add_tool",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.catalog_item_props",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.catalog_manager",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.create",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.export",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.global_init",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.group_activate",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.group_create",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.refresh",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.scheme_create",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.scheme_register",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.stocktool_find",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.tool_set_command",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.window_get",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpalette.window_show",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpaletteset.add_palette",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.toolpaletteset.show",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.tray.add_item",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.tray.item_config",
+  "args": {}
+ },
+ {
+  "name": "empty",
+  "op": "editor.tray.remove",
+  "args": {}
+ }
+]

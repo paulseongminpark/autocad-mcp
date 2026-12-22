@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/AutocadMcp.Engine/AutocadMcp.Engine.csproj" />
+  <Project Path="src/AutocadMcp.Host/AutocadMcp.Host.csproj" />
+  <Project Path="src/AutocadMcp.Ir/AutocadMcp.Ir.csproj" />
+  <Project Path="tests/AutocadMcp.Tests/AutocadMcp.Tests.csproj" />
+</Solution>
