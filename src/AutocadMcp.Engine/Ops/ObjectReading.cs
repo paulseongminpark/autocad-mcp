@@ -30,6 +30,11 @@ public static class ObjectReading
         }
     }
 
+    extension(DBDictionary? dictionary)
+    {
+        public T? Child<T>(string name) where T : DBObject => dictionary?.Contains(name) == true ? dictionary.GetAt(name).Read<T>() : null;
+    }
+
     public static bool Ask<T>(Func<T> read, out T value)
     {
         try { value = read(); return true; }

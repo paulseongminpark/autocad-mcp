@@ -118,12 +118,8 @@ public sealed partial class EntityWriter(Utf8JsonWriter w)
             case Hatch x: Fill(x); break;
             case Wipeout x: Picture(x, "wipeout").Put("frame_on", x.HasFrame); break;
             case RasterImage x: Picture(x, "rasterimage"); break;
-            case Ole2Frame x:
-                var box = x.Position3d;
-                Point3d[] corners = [box.UpperLeft, box.UpperRight, box.LowerLeft, box.LowerRight];
-                w.Put("frame_corners", 4, i => corners[i]).Put("ole_type", (int)x.Type).Put("ole_version", 2);
-                foreach (var part in (string[])["b64", "sha256", "bytes"]) w.WriteNull($"ole_data_{part}");
-                w.Put("ole_data_unavailable_reason", "ObjectARX 2027 AcDbOle2Frame has no public getCompoundDocument accessor");
+            case Ole2Frame:
+                using (var x = (Ole2Frame)e.Clone()) Embedded(x);
                 break;
             case Dimension x: Measure(x); break;
             case Leader x: w.Put("vertices", x.NumVertices, x.VertexAt).Put("has_arrow_head", x.HasArrowHead).Put("splined", x.IsSplined); break;
@@ -212,6 +208,15 @@ public sealed partial class EntityWriter(Utf8JsonWriter w)
         using var source = x.ImageDefId.Read<RasterImageDef>();
         return w.Put("kind", kind).Put("origin", frame.Origin).Put("u_vector", frame.Xaxis).Put("v_vector", frame.Yaxis).Put("image_size", x.ImageSize(false))
             .Put("clip_boundary_type", (int)x.ClipBoundaryType).Put("clip_boundary", clip.Count, i => clip[i]).Put("source_file_name", source?.SourceFileName ?? "");
+    }
+
+    void Embedded(Ole2Frame x)
+    {
+        var box = x.Position3d;
+        using (w.List("frame_corners")) { w.Add(box.UpperLeft); w.Add(box.UpperRight); w.Add(box.LowerLeft); w.Add(box.LowerRight); }
+        w.Put("ole_type", (int)x.Type).Put("ole_version", 2);
+        foreach (var part in (string[])["b64", "sha256", "bytes"]) w.WriteNull($"ole_data_{part}");
+        w.Put("ole_data_unavailable_reason", "ObjectARX 2027 AcDbOle2Frame has no public getCompoundDocument accessor");
     }
 
     void Measure(Dimension e)
