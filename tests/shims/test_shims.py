@@ -1,0 +1,240 @@
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+TOOLS = Path(__file__).resolve().parents[2] / "tools"
+sys.path.insert(0, str(TOOLS))
+
+import autocad_mcp_exe as exe
+import cadagent_mcp
+import cadctl
+import cadctl_cli
+import patch_engine
+import run_job
+
+FAKE = Path(__file__).with_name("fake_autocad_mcp.py")
+
+
+class Faked(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="얇은 층-")
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.log = self.folder / "calls.jsonl"
+        self.patch(exe, "command", lambda: [sys.executable, str(FAKE)])
+        self.environ({"FAKE_LOG": str(self.log), "FAKE_REPLY": '{"status":"ok"}'})
+
+    def patch(self, target, name, value):
+        patcher = mock.patch.object(target, name, value)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def environ(self, values):
+        patcher = mock.patch.dict(os.environ, values)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def reply(self, **answer):
+        self.environ({"FAKE_REPLY": json.dumps(answer)})
+
+    def calls(self):
+        return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()] if self.log.exists() else []
+
+    def sent(self):
+        call = self.calls()[-1]
+        self.assertEqual("-", call["argv"][-1])
+        return " ".join(call["argv"][:-1]), json.loads(call["stdin"])
+
+
+class Methods(Faked):
+    def test_each_method_calls_its_command_with_its_arguments(self):
+        cad = cadctl.Cad()
+        here = str(self.folder / "평면도.json")
+        Path(here).write_text("{}", encoding="utf-8")
+        cases = [
+            (cad.status, (), {}, "status", {"schema_version": 1}),
+            (cad.inspect, (Path("평면 1.dwg"), Path("out"), "extract"), {}, "inspect",
+             {"dwg": "평면 1.dwg", "out": "out", "mode": "extract", "include_rich": False}),
+            (cad.query, (here, "select 1"), {}, "query", {"ir": here, "sql": "select 1"}),
+            (cad.get_entity, (here, 285), {}, "get-entity", {"ir": here, "handle": "285"}),
+            (cad.validate, (here,), {}, "validate", {"ir": here}),
+            (cad.registry_list, (), {}, "registry list", {}),
+            (cad.registry_coverage, (), {}, "registry coverage", {}),
+            (cad.registry_explain, ("inspect.layers",), {}, "registry explain", {"op_id": "inspect.layers"}),
+            (cad.run_operation, ("a.b", {}, "read", "d.dwg", "o"), {}, "run",
+             {"op_id": "a.b", "args": {}, "write_mode": "read", "dwg": "d.dwg", "out": "o"}),
+            (cad.run_operation, ("a.b",), {}, "run", {"op_id": "a.b"}),
+            (cad.run_command_template, ("t", {"x": 1}, "d.dwg"), {}, "template",
+             {"template_id": "t", "slots": {"x": 1}, "dwg": "d.dwg"}),
+            (cad.patch_dry_run, ({"patch_id": "p"},), {}, "patch dry-run", {"patch": {"patch_id": "p"}}),
+            (cad.patch_apply_staged, ({}, "d.dwg", "o"), {}, "patch apply-staged",
+             {"patch": {}, "dwg_path": "d.dwg", "out_dir": "o"}),
+            (cad.anchor_set, ("d.dwg", "2A", {"뜻": "벽"}, "o"), {"author_agent": "a", "tags": ["t"]}, "anchor set",
+             {"dwg": "d.dwg", "handle": "2A", "body": {"뜻": "벽"}, "author_agent": "a", "tags": ["t"], "out": "o"}),
+            (cad.anchor_clear, ("d.dwg", "2A", "o"), {"author_agent": "a"}, "anchor clear",
+             {"dwg": "d.dwg", "handle": "2A", "author_agent": "a", "out": "o"}),
+            (cad.anchor_get, (here, "2A"), {}, "anchor get", {"ir": here, "handle": "2A"}),
+            (cad.anchor_list, (here,), {}, "anchor list", {"ir": here}),
+            (cad.diff_before_after, (here, here), {}, "diff", {"pre_ir": here, "post_ir": here}),
+            (cad.visual_report, ("ir.json",), {}, "visual", {"source_ref": "ir.json", "kind": "png"}),
+            (cad.inspect_display_membership, ("d.dwg", ["A-WALL"]), {}, "membership",
+             {"dwg": "d.dwg", "target_layers": ["A-WALL"], "geometry_scope": "strict_layer_entities_v1", "timeout": 240}),
+            (cad.live_status, (), {}, "live status", {}),
+        ]
+        for method, args, keywords, verb, expected in cases:
+            with self.subTest(verb=verb):
+                self.assertEqual("ok", method(*args, **keywords)["status"])
+                self.assertEqual((verb, expected), self.sent())
+
+    def test_module_functions_are_the_methods(self):
+        cadctl.query("a.json", "select 1")
+        self.assertEqual(("query", {"ir": "a.json", "sql": "select 1"}), self.sent())
+        cadctl.run_operation("a.b", out_dir="o")
+        self.assertEqual(("run", {"op_id": "a.b", "out": "o"}), self.sent())
+
+    def test_a_contradicting_status_request_raises_before_anything_starts(self):
+        for keywords in ({"schema_version": 3}, {"schema_version": True}, {"expected_revision": "0" * 40}):
+            with self.subTest(keywords), self.assertRaises(ValueError):
+                cadctl.status(**keywords)
+        self.assertEqual([], self.calls())
+
+    def test_a_result_left_in_a_file_is_read_back(self):
+        kept = self.folder / "native_cad_job_result.json"
+        kept.write_text(json.dumps({"result": {"records": ["벽" * 10]}}, ensure_ascii=False), encoding="utf-8-sig")
+        self.reply(status="ok", result=None, result_ref=str(kept))
+        self.assertEqual(["벽" * 10], cadctl.run_operation("a.b")["result"]["records"])
+        self.reply(status="ok", result={"n": 1}, result_ref=str(kept))
+        self.assertEqual({"n": 1}, cadctl.run_operation("a.b")["result"])
+
+    def test_large_arguments_arrive_whole(self):
+        cadctl.query("a.json", "벽" * 100_000)
+        self.assertEqual("벽" * 100_000, self.sent()[1]["sql"])
+
+    def test_output_that_is_not_an_answer_raises_with_what_was_said(self):
+        self.environ({"FAKE_REPLY": "crashed", "FAKE_EXIT": "3", "FAKE_ERRORS": "boom"})
+        with self.assertRaisesRegex(RuntimeError, "exited 3: boom"):
+            cadctl.query("a.json", "select 1")
+
+    def test_a_template_that_takes_too_long_is_an_error(self):
+        self.environ({"FAKE_SLEEP": "5"})
+        self.assertEqual("error", cadctl.run_command_template("t", {}, "d.dwg", timeout_sec=0.3)["status"])
+
+    def test_patch_engine_passes_batch_options_only_when_given(self):
+        patch_engine.dry_run_plan({"patch_id": "p"})
+        self.assertEqual(("patch dry-run", {"patch": {"patch_id": "p"}}), self.sent())
+        patch_engine.apply_staged({}, Path("d.dwg"), "o")
+        self.assertEqual({"patch": {}, "dwg_path": "d.dwg", "out_dir": "o"}, self.sent()[1])
+        patch_engine.apply_staged({}, "d.dwg", "o", batch_options={"enabled": True})
+        self.assertEqual({"enabled": True}, self.sent()[1]["batch"])
+
+    def test_the_home_folder_is_handed_to_the_executable(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("AUTOCAD_MCP_HOME", None)
+            cadctl.live_status()
+            self.assertEqual(exe.HOME, self.calls()[-1]["home"])
+            cadctl.Cad(self.folder).live_status()
+            self.assertEqual(str(self.folder), self.calls()[-1]["home"])
+            os.environ["AUTOCAD_MCP_HOME"] = "chosen"
+            cadctl.live_status()
+            self.assertEqual("chosen", self.calls()[-1]["home"])
+
+
+class CommandLine(Faked):
+    def run_cli(self, *argv):
+        output = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        errors = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with mock.patch.object(sys, "stdout", output), mock.patch.object(sys, "stderr", errors):
+            code = cadctl_cli.main(list(argv))
+        output.flush()
+        errors.flush()
+        return code, output.buffer.getvalue().decode("utf-8"), errors.buffer.getvalue().decode("utf-8")
+
+    def test_words_output_and_exit_code_pass_through(self):
+        for code in (0, 1, 2):
+            with self.subTest(code):
+                self.environ({"FAKE_REPLY": '{"status":"blocked","reason":"없음"}', "FAKE_EXIT": str(code), "FAKE_ERRORS": "note"})
+                self.assertEqual((code, '{"status":"blocked","reason":"없음"}', "note"),
+                                 self.run_cli("inspect", "--dwg", "평면.dwg", "--out", "o", "--include-rich"))
+        self.assertEqual(["inspect", "--dwg", "평면.dwg", "--out", "o", "--include-rich"], self.calls()[-1]["argv"])
+
+    def test_help_text_passes_through(self):
+        self.environ({"FAKE_REPLY": "usage: autocad-mcp"})
+        self.assertEqual((0, "usage: autocad-mcp"), self.run_cli("--help")[:2])
+
+    def test_a_result_left_in_a_file_is_printed(self):
+        kept = self.folder / "native_cad_job_result.json"
+        kept.write_text('{"result":{"handle":"2A"}}', encoding="utf-8")
+        self.reply(status="ok", result=None, result_ref=str(kept))
+        self.assertEqual({"handle": "2A"}, json.loads(self.run_cli("run", "--op", "a.b")[1])["result"])
+
+
+class Entrances(Faked):
+    def test_serve_hands_the_streams_to_the_executable(self):
+        with mock.patch.object(cadagent_mcp.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            self.assertEqual(0, cadagent_mcp.serve())
+        self.assertEqual("serve", run.call_args.args[0][-1])
+        self.assertIs(sys.stdin, run.call_args.kwargs["stdin"])
+
+    def test_native_results_are_read_strictly(self):
+        def written(text, name="r.json"):
+            path = self.folder / name
+            path.write_bytes(text.encode("utf-8"))
+            return str(path)
+
+        good = written('\ufeff{"result": {"층": 1}}')
+        document, path, digest = run_job._capture_native_result_document(good)
+        self.assertEqual(({"result": {"층": 1}}, good, 64), (document, path, len(digest)))
+        for bad in ('{"a":1,"a":2}', '{"a":NaN}', '{"a":Infinity}', "[1]", "{"):
+            with self.subTest(bad):
+                self.assertIsNone(run_job._capture_native_result_document(written(bad)))
+        for path in ("r.json", "", None, str(self.folder / "gone.json")):
+            with self.subTest(path=path):
+                self.assertIsNone(run_job._capture_native_result_document(path))
+
+
+class Missing(unittest.TestCase):
+    def test_a_missing_executable_says_how_to_build_it(self):
+        with mock.patch.dict(os.environ, {"AUTOCAD_MCP_EXE": "no-such.exe"}), self.assertRaisesRegex(FileNotFoundError, "dotnet publish"):
+            cadctl.registry_coverage()
+
+
+@unittest.skipUnless(os.environ.get("AUTOCAD_MCP_EXE") or (Path(exe.HOME) / "prebuilt" / "autocad-mcp.exe").is_file(), "autocad-mcp.exe is not built")
+class Built(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.dict(os.environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.environ.pop("AUTOCAD_MCP_HOME", None)
+
+    def test_korean_arguments_come_back_as_sent(self):
+        self.assertEqual("없는.연산", cadctl.registry_explain("없는.연산")["operation"])
+
+    def test_no_command_is_a_usage_error_and_does_not_start_the_server(self):
+        done = exe.run([], timeout=60)
+        self.assertEqual((2, b""), (done.returncode, done.stdout))
+        self.assertIn(b"required: command", done.stderr)
+
+    def test_the_methods_answer_with_the_command_shapes(self):
+        with tempfile.TemporaryDirectory(prefix="도면-") as folder:
+            gone = str(Path(folder) / "없음.json")
+            self.assertEqual(("ariadne.cadctl.validate.v1", "blocked"), (cadctl.validate(gone)["schema"], cadctl.validate(gone)["status"]))
+            self.assertEqual("blocked", cadctl.inspect_display_membership("d.dwg", [])["status"].lower())
+            self.assertEqual("blocked", cadctl.run_command_template("maintenance.drawing.purge", {})["status"])
+
+    def test_the_self_test_speaks_to_the_server(self):
+        output = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with mock.patch.object(sys, "stdout", output):
+            code = cadagent_mcp.selftest()
+        output.flush()
+        self.assertEqual(0, code)
+        self.assertIn("SELFTEST_OK | tools=19", output.buffer.getvalue().decode("utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
