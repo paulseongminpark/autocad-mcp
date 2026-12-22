@@ -54,9 +54,10 @@ $arxFwd = FS (Join-Path $bin 'Ariadne.AcadNative.arx')
 $trusted = $bin.Replace('\','\\')
 $scr = Join-Path $runDir 'attended.scr'
 @(
-  '(setvar "SECURELOAD" 0)','(setvar "FILEDIA" 0)','(setvar "CMDECHO" 0)',
-  "(setvar `"TRUSTEDPATHS`" `"$trusted`")",
+  '(setvar "FILEDIA" 0)','(setvar "CMDECHO" 0)','(setq trusted-before (getvar "TRUSTEDPATHS"))',
+  "(setvar `"TRUSTEDPATHS`" (strcat trusted-before `";$trusted`"))",
   "(arxload `"$dbxFwd`")","(arxload `"$arxFwd`")",
+  '(setvar "TRUSTEDPATHS" trusted-before)',
   'ARIADNE_NATIVE_JOB_ARGS',
   '(setq ariadneE (entlast))',
   '(if ariadneE (command "._zoom" "_o" ariadneE ""))',

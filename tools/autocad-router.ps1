@@ -829,12 +829,12 @@ function Test-NativeAcadModules {
   $diagFwd = $diag.Replace('\', '/')
   $scrPath = Join-Path $runOut 'native_status.scr'
   $scrLines = @(
-    '(vl-load-com)',
     '(if (getvar "REPORTERROR") (setvar "REPORTERROR" 0))',
-    '(setvar "SECURELOAD" 0)',
-    '(setvar "FILEDIA" 0)',
+    '(setvar "FILEDIA" 0)'
+  ) + (Get-TrustedLoadLines (Split-Path -Parent $crx) @(
     ('(setq dbx-r (vl-catch-all-apply ''arxload (list "{0}")))' -f $dbxFwd),
-    ('(setq crx-r (vl-catch-all-apply ''arxload (list "{0}")))' -f $crxFwd),
+    ('(setq crx-r (vl-catch-all-apply ''arxload (list "{0}")))' -f $crxFwd)
+  )) + @(
     ('(setq f (open "{0}" "w"))' -f $diagFwd),
     '(if (vl-catch-all-error-p dbx-r) (write-line (strcat "DBXLOAD_ERROR: " (vl-catch-all-error-message dbx-r)) f) (write-line "DBXLOAD_OK" f))',
     '(if (vl-catch-all-error-p crx-r) (write-line (strcat "CRXLOAD_ERROR: " (vl-catch-all-error-message crx-r)) f) (write-line "CRXLOAD_OK" f))',
@@ -1053,6 +1053,24 @@ function Invoke-PythonRoute {
     engine_exit_code = $code
     engine_output    = if ($obj) { $obj } else { $text }
   }
+}
+
+function Get-TrustedLoadLines {
+  param([string]$Folder, [string[]]$Lines)
+  $dir = $Folder.Replace('\', '/')
+  $module = 'Ariadne.AcadNative.crx'
+  @(
+    '(vl-load-com)',
+    '(defun autocad-mcp-trust (on / rest out at one)',
+    '  (setq rest (strcat (getvar "TRUSTEDPATHS") ";") out "")',
+    '  (while (setq at (vl-string-search ";" rest))',
+    '    (setq one (substr rest 1 at) rest (substr rest (+ at 2)))',
+    ('    (if (not (or (= one "") (= one "{0}") (findfile (strcat one "/{1}"))))' -f $dir, $module),
+    '      (setq out (strcat out (if (= out "") "" ";") one))))',
+    ('  (if on (setq out (strcat out (if (= out "") "" ";") "{0}")))' -f $dir),
+    '  (setvar "TRUSTEDPATHS" out))',
+    '(autocad-mcp-trust T)'
+  ) + $Lines + @('(autocad-mcp-trust nil)')
 }
 
 function Invoke-AccoreScr {
@@ -1544,7 +1562,6 @@ function Invoke-FullAutoCadCadJob {
   $doneFwd = $doneOut.Replace('\', '/')
   $mailboxOut = Join-Path $RunsDir 'full_autocad_native_job_mailbox.txt'
   $mailboxFwd = $mailboxOut.Replace('\', '/')
-  $trusted = (Split-Path -Parent $arx).Replace('\', '\\')
   $scrPath = Join-Path $RunOut 'full_autocad_native_job.scr'
   $scrLines = @(
     '(vl-load-com)',
@@ -1553,17 +1570,15 @@ function Invoke-FullAutoCadCadJob {
     '(defun ariadne-write-done (/ f) (setq f (open ariadne-done-file "w")) (if f (progn (write-line "done" f) (close f))) (princ))',
     ('(defun ariadne-write-mailbox (/ f) (setq f (open ariadne-mailbox-file "w")) (if f (progn (write-line "ARIADNE_CAD_JOB_IN={0}" f) (write-line "ARIADNE_CAD_JOB_OUT={1}" f) (write-line "ARIADNE_CAD_JOB_HOST_MODE=full_autocad" f) (close f))) (princ))' -f $jobFwd, $resultFwd),
     '(if (getvar "REPORTERROR") (setvar "REPORTERROR" 0))',
-    '(setvar "SECURELOAD" 0)',
     '(setvar "FILEDIA" 0)',
     '(setvar "CMDECHO" 0)',
-    "(setvar `"TRUSTEDPATHS`" `"$trusted`")",
-    '(ariadne-write-mailbox)',
+    '(ariadne-write-mailbox)'
+  ) + (Get-TrustedLoadLines (Split-Path -Parent $arx) @(
     '(setq ariadne-arx-list (mapcar ''strcase (arx)))',
     ('(if (not (member "ARIADNE.ACADNATIVEDBX.DBX" ariadne-arx-list)) (setq dbx-r (vl-catch-all-apply ''arxload (list "{0}"))))' -f $dbxFwd),
     '(setq ariadne-arx-list (mapcar ''strcase (arx)))',
-    ('(if (not (member "ARIADNE.ACADNATIVE.ARX" ariadne-arx-list)) (setq arx-r (vl-catch-all-apply ''arxload (list "{0}"))))' -f $arxFwd),
-    'ARIADNE_NATIVE_JOB_MAILBOX'
-  )
+    ('(if (not (member "ARIADNE.ACADNATIVE.ARX" ariadne-arx-list)) (setq arx-r (vl-catch-all-apply ''arxload (list "{0}"))))' -f $arxFwd)
+  )) + 'ARIADNE_NATIVE_JOB_MAILBOX'
   if (-not [string]::IsNullOrWhiteSpace($jigPointLine)) {
     $scrLines += $jigPointLine
   }
@@ -1839,16 +1854,12 @@ function Invoke-CadJobRoute {
     $crxFwd = $crx.Replace('\', '/')
     $jobFwd = $jobIn.Replace('\', '/')
     $resultFwd = $resultOut.Replace('\', '/')
-    $trusted = (Split-Path -Parent $crx).Replace('\', '\\')
     $scrPath = Join-Path $runOut 'native_cad_job.scr'
     $scrLines = @(
       '(if (getvar "REPORTERROR") (setvar "REPORTERROR" 0))',
-      '(setvar "SECURELOAD" 0)',
       '(setvar "FILEDIA" 0)',
-      '(setvar "CMDECHO" 0)',
-      "(setvar `"TRUSTEDPATHS`" `"$trusted`")",
-      "(arxload `"$dbxFwd`")",
-      "(arxload `"$crxFwd`")",
+      '(setvar "CMDECHO" 0)'
+    ) + (Get-TrustedLoadLines (Split-Path -Parent $crx) @("(arxload `"$dbxFwd`")", "(arxload `"$crxFwd`")")) + @(
       ('(setq ARIADNE_CAD_JOB_IN "{0}")' -f $jobFwd),
       ('(setq ARIADNE_CAD_JOB_OUT "{0}")' -f $resultFwd),
       '(setq ARIADNE_CAD_JOB_HOST_MODE "coreconsole")',
@@ -1908,7 +1919,7 @@ function Invoke-CadJobRoute {
   $dll = Resolve-NativeExtractorDll
   $dllFwd = $dll.Replace('\', '/')
   $scrPath = Join-Path $runOut 'cad_job.scr'
-  $scrLines = @('SECURELOAD', '0', 'FILEDIA', '0', 'CMDECHO', '0', 'NETLOAD', "`"$dllFwd`"", 'ARIADNE_CAD_JOB')
+  $scrLines = @('FILEDIA', '0', 'CMDECHO', '0') + (Get-TrustedLoadLines (Split-Path -Parent $dll) @('NETLOAD', "`"$dllFwd`"")) + 'ARIADNE_CAD_JOB'
   if ($effectiveWriteMode -eq 'write_original') {
     $scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'
   }
@@ -2008,16 +2019,12 @@ function Invoke-CadNativeBatchRoute {
   $crx = Resolve-NativeAcadModule -LeafName 'Ariadne.AcadNative.crx'
   $dbxFwd = $dbx.Replace('\', '/')
   $crxFwd = $crx.Replace('\', '/')
-  $trusted = (Split-Path -Parent $crx).Replace('\', '\\')
 
   $scrLines = [System.Collections.Generic.List[string]]::new()
   $scrLines.Add('(if (getvar "REPORTERROR") (setvar "REPORTERROR" 0))')
-  $scrLines.Add('(setvar "SECURELOAD" 0)')
   $scrLines.Add('(setvar "FILEDIA" 0)')
   $scrLines.Add('(setvar "CMDECHO" 0)')
-  $scrLines.Add(("(setvar `"TRUSTEDPATHS`" `"$trusted`")"))
-  $scrLines.Add(("(arxload `"$dbxFwd`")"))
-  $scrLines.Add(("(arxload `"$crxFwd`")"))
+  $scrLines.AddRange([string[]](Get-TrustedLoadLines (Split-Path -Parent $crx) @("(arxload `"$dbxFwd`")", "(arxload `"$crxFwd`")")))
 
   $manifest = [System.Collections.Generic.List[object]]::new()
   $idx = 0
@@ -2138,15 +2145,11 @@ function Invoke-CadNativeWriteBatchRoute {
   $crx = Resolve-NativeAcadModule -LeafName 'Ariadne.AcadNative.crx'
   $dbxFwd = $dbx.Replace('\', '/')
   $crxFwd = $crx.Replace('\', '/')
-  $trusted = (Split-Path -Parent $crx).Replace('\', '\\')
 
   $scrLines = [System.Collections.Generic.List[string]]::new()
-  $scrLines.Add('(setvar "SECURELOAD" 0)')
   $scrLines.Add('(setvar "FILEDIA" 0)')
   $scrLines.Add('(setvar "CMDECHO" 0)')
-  $scrLines.Add(("(setvar `"TRUSTEDPATHS`" `"$trusted`")"))
-  $scrLines.Add(("(arxload `"$dbxFwd`")"))
-  $scrLines.Add(("(arxload `"$crxFwd`")"))
+  $scrLines.AddRange([string[]](Get-TrustedLoadLines (Split-Path -Parent $crx) @("(arxload `"$dbxFwd`")", "(arxload `"$crxFwd`")")))
 
   $manifest = [System.Collections.Generic.List[object]]::new()
   foreach ($entry in $jobList) {
@@ -2311,14 +2314,14 @@ function Invoke-AutoCadRoute {
     if ($mode -eq 'arx') {
       if (-not $dll) { $attempts += [ordered]@{ mode = 'arx'; status = 'skipped_no_dll' }; continue }
       $dllFwd = $dll.Replace('\', '/')
-      $scrLines = @('SECURELOAD', '0', 'FILEDIA', '0', 'CMDECHO', '0', 'NETLOAD', "`"$dllFwd`"", 'ARIADNE_DWG_GEOM_EXTRACT', 'QUIT', '')
+      $scrLines = @('FILEDIA', '0', 'CMDECHO', '0') + (Get-TrustedLoadLines (Split-Path -Parent $dll) @('NETLOAD', "`"$dllFwd`"")) + @('ARIADNE_DWG_GEOM_EXTRACT', 'QUIT', '')
       $envVars = @{ ARIADNE_DWG_GEOM_OUT = $modeOut }
     }
     elseif ($mode -eq 'dbx') {
       if (-not $dll) { $attempts += [ordered]@{ mode = 'dbx'; status = 'skipped_no_dll' }; continue }
       $activeDwg = $null
       $dllFwd = $dll.Replace('\', '/')
-      $scrLines = @('SECURELOAD', '0', 'FILEDIA', '0', 'CMDECHO', '0', 'NETLOAD', "`"$dllFwd`"", 'ARIADNE_DWG_DBX_EXTRACT', 'QUIT', '')
+      $scrLines = @('FILEDIA', '0', 'CMDECHO', '0') + (Get-TrustedLoadLines (Split-Path -Parent $dll) @('NETLOAD', "`"$dllFwd`"")) + @('ARIADNE_DWG_DBX_EXTRACT', 'QUIT', '')
       $envVars = @{ ARIADNE_DWG_DBX_IN = $sourceDwg; ARIADNE_DWG_GEOM_OUT = $modeOut }
     }
     elseif ($mode -eq 'autolisp') {
