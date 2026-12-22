@@ -13,6 +13,6 @@ public sealed record PatchParts(BuildIr Build, CompareIr Compare, CheckRun Check
 {
     public static readonly PatchParts Real = new(
         (graph, origin, saveTo) => Reading.Build(new GraphAnswer(File.ReadAllBytes(graph)), origin, saveTo),
-        (_, _, _) => throw new NotImplementedException("Ir/Diff"),
+        Comparing.Compare,
         (home, run, after, diff, patch) => Ir.Check.Report(new CheckInput(home.Registry, home.DiffSchema) { RunDir = run, Ir = after, Diff = diff, Patch = patch }));
 }

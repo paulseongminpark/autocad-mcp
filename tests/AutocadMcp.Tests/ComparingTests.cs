@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
@@ -17,7 +16,7 @@ public class ComparingTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    static string Data(string name, [CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "data", "compare", name);
+    static string Data(string name) => Repository.Data("compare", name);
 
     static JsonObject Expected(string name) => (JsonObject)JsonNode.Parse(File.ReadAllText(Data(name)))!;
 
@@ -99,6 +98,20 @@ public class ComparingTests : IDisposable
         var written = (JsonObject)JsonNode.Parse(File.ReadAllText((string)answer["diff_ref"]!))!;
         answer.Remove("diff_ref");
         Same(answer, written);
+    }
+
+    [Fact]
+    public void A_patch_run_gets_the_python_summary_and_the_saved_diff()
+    {
+        var saved = Path.Combine(folder, "run", "cad_diff.json");
+
+        var summary = PatchParts.Real.Compare(Data("pre.json"), Data("post.json"), saved);
+
+        Same(Expected("diff.json")["summary"], summary);
+        var written = (JsonObject)JsonNode.Parse(File.ReadAllText(saved))!;
+        Same(Expected("diff.json")["changed_handles"], written["changed_handles"]);
+        Assert.False(written.ContainsKey("block_changes"));
+        Assert.Throws<InvalidDataException>(() => PatchParts.Real.Compare(Data("pre.json"), File_("empty.json", "{}"), saved));
     }
 
     [Fact]
@@ -245,10 +258,5 @@ public class ComparingTests : IDisposable
         var answer = await Drawn(Data("pre.json"), "svg");
         var svg = File.ReadAllText((string)answer["refs"]![0]!["ref"]!, Encoding.UTF8);
         Assert.Contains("방 101 &lt;A&amp;B&gt;", svg);
-    }
-
-    sealed class NoEngine : IEngine
-    {
-        public Task<Answer> Run(Order order, CancellationToken stop) => throw new InvalidOperationException("no engine in this test");
     }
 }

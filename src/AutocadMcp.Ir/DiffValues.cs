@@ -79,7 +79,7 @@ static class DiffValues
             case JsonValueKind.String: Quote(into, value.GetString()!); break;
             case JsonValueKind.Number:
                 var raw = everyNumberReal ? null : value.GetRawText();
-                into.Append(raw is null || raw.AsSpan().IndexOfAny('.', 'e', 'E') >= 0 ? Real(value.GetDouble()) : raw == "-0" ? "0" : raw);
+                into.Append(raw is null || raw.AsSpan().IndexOfAny('.', 'e', 'E') >= 0 ? SortedJson.Float(value.GetDouble()) : raw == "-0" ? "0" : raw);
                 break;
             case JsonValueKind.True: into.Append("true"); break;
             case JsonValueKind.False: into.Append("false"); break;
@@ -104,28 +104,6 @@ static class DiffValues
                 _ => into.Append(c)
             };
         into.Append('"');
-    }
-
-    public static string Real(double value)
-    {
-        if (value == 0) return double.IsNegative(value) ? "-0.0" : "0.0";
-        var text = value.ToString("R", Invariant);
-        var sign = text[0] == '-' ? "-" : "";
-        var body = text.AsSpan(sign.Length);
-        var e = body.IndexOf('E');
-        var exponent = e < 0 ? 0 : int.Parse(body[(e + 1)..], NumberStyles.AllowLeadingSign, Invariant);
-        var mantissa = (e < 0 ? body : body[..e]).ToString();
-        var dot = mantissa.IndexOf('.');
-        var point = dot < 0 ? mantissa.Length : dot;
-        var all = mantissa.Replace(".", "");
-        var digits = all.TrimStart('0');
-        point += exponent - (all.Length - digits.Length);
-        digits = digits.TrimEnd('0');
-        var scientific = point - 1;
-        if (scientific is < -4 or >= 16)
-            return $"{sign}{digits[0]}{(digits.Length > 1 ? "." + digits[1..] : "")}e{(scientific < 0 ? '-' : '+')}{Math.Abs(scientific).ToString("00", Invariant)}";
-        if (point <= 0) return $"{sign}0.{new string('0', -point)}{digits}";
-        return point >= digits.Length ? $"{sign}{digits}{new string('0', point - digits.Length)}.0" : $"{sign}{digits[..point]}.{digits[point..]}";
     }
 
     public static double Round(double value, int places) =>

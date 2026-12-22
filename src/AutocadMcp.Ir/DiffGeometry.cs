@@ -65,7 +65,7 @@ sealed record DiffTolerance(double Length, double Angle = 1e-9, double Scale = 1
         switch (value.ValueKind)
         {
             case JsonValueKind.Number when For(key) > 0:
-                into.Append(DiffValues.Real(Math.Round(value.GetDouble() / For(key))));
+                into.Append(SortedJson.Float(Math.Round(value.GetDouble() / For(key))));
                 break;
             case JsonValueKind.Object:
                 into.Append('{');

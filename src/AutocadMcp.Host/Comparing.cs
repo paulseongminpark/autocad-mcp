@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -47,6 +46,15 @@ public static class Comparing
             result["diff_ref"] = saved;
         }
         return Task.FromResult(result);
+    }
+
+    public static JsonNode? Compare(string before, string after, string saveTo)
+    {
+        using var left = Read(before, out var problem) ?? throw new InvalidDataException($"the IR before {problem}");
+        using var right = Read(after, out problem) ?? throw new InvalidDataException($"the IR after {problem}");
+        var diff = Diff.ByHandle(left.RootElement, right.RootElement);
+        Json.Save(diff, saveTo);
+        return diff["summary"]!.DeepClone();
     }
 
     static bool Changed(JsonNode? row) =>
@@ -179,9 +187,6 @@ public static class Comparing
 
     static double Rounded(double value) => Math.Round(value, 4);
 
-    static JsonObject Ref(string path, string role, string media)
-    {
-        using var file = File.OpenRead(path);
-        return new JsonObject { ["ref"] = path, ["role"] = role, ["media_type"] = media, ["byte_size"] = file.Length, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(file)) };
-    }
+    static JsonObject Ref(string path, string role, string media) =>
+        new() { ["ref"] = path, ["role"] = role, ["media_type"] = media, ["byte_size"] = new FileInfo(path).Length, ["sha256"] = Digest.OfFile(path) };
 }
