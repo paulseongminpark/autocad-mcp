@@ -43,7 +43,7 @@ def folder(*names):
 
 def in_document(seed, name, steps):
     here = folder("document", name)
-    case = {"id": name, "steps": [{"op": op, "args": args} for op, args in steps]}
+    case = {"id": name, "cpp": parity.CPP, "steps": [{"op": op, "args": args} for op, args in steps]}
     saved = os.path.join(here, "saved.dwg")
     lines = [line for line in parity.script("cpp", case, here).split("\n") if line != "PARITY_WATCH"]
     lines[lines.index("PARITY_DUMP")] = f'(command "_.SAVEAS" "2018" "{parity.fwd(saved)}")'
