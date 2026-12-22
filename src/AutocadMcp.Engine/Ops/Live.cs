@@ -141,7 +141,8 @@ static class Live
             probe = FirstProbe(job);
         }
         using (var tr = job.Db.TransactionManager.StartOpenCloseTransaction()) tr.GetObject(probe, OpenMode.ForRead);
-        Application.DocumentManager.MdiActiveDocument.Editor.SetImpliedSelection([probe]);
+        var editor = Application.DocumentManager.MdiActiveDocument.Editor;
+        editor.SetImpliedSelection([probe]);
         return new
         {
             host_mode = Program,
@@ -154,7 +155,7 @@ static class Live
             overrule_close_calls = ProbeOverrule.Closes,
             selmon_pickfirst_mods = SelectionMonitor.Changes,
             selmon_command_ends = SelectionMonitor.Ends,
-            sssetfirst_ok = true
+            sssetfirst_ok = editor.SelectImplied().Value?.GetObjectIds().Contains(probe) == true
         };
     }
 
