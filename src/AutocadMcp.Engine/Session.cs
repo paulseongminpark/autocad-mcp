@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine;
 
@@ -94,7 +95,7 @@ public static class Session
     static System.Exception? Run(Order order, Utf8JsonWriter w)
     {
         var clock = Stopwatch.StartNew();
-        var before = HostApplicationServices.WorkingDatabase;
+        var (before, tolerance) = (HostApplicationServices.WorkingDatabase, Tolerance.Global);
         using var side = order.Drawing is null ? null : Drawing.Open(order.Drawing);
         var db = side ?? before;
         HostApplicationServices.WorkingDatabase = db;
@@ -124,7 +125,7 @@ public static class Session
             w.WriteString("status", failure is null ? "ok" : "error");
             return failure;
         }
-        finally { HostApplicationServices.WorkingDatabase = before; }
+        finally { (HostApplicationServices.WorkingDatabase, Tolerance.Global) = (before, tolerance); }
     }
 
     static System.Exception? Filed(Step step, Database db, Utf8JsonWriter w, Trail trail)
