@@ -77,13 +77,13 @@ public sealed class RouterConsoleTests
         Environment.SetEnvironmentVariable("AUTOCAD_MCP_PUMP_PIPE", "autocad_mcp_test_" + Guid.NewGuid().ToString("N"));
         var drawing = Drawing();
         var log = "";
-        window = new FakeWindow { Drawing = drawing, Does = Play(commands => commands) };
+        window = new FakeWindow { Version = services.Home.Autocad.At.Release.ToString(), Drawing = drawing, Does = Play(commands => commands) };
         var read = await Run("-HostMode", "full_autocad", "-Operation", "inspect.layers", "-InputPath", drawing);
         Assert.True((string)read["status"]! == "ok", read.ToJsonString() + log);
         Assert.Equal(("full_autocad_native_job", "inspect.layers", "native_objectarx"), ((string)read["mode"]!, (string)read["result"]!["operation"]!, (string)read["result"]!["engine"]!));
 
         var saved = Path.Combine(folder, "after.dwg");
-        window = new FakeWindow { Drawing = drawing, Does = Play(commands => $"{commands}(command \"_.SAVEAS\" \"\" \"{saved.Replace('\\', '/')}\")\n") };
+        window = new FakeWindow { Version = services.Home.Autocad.At.Release.ToString(), Drawing = drawing, Does = Play(commands => $"{commands}(command \"_.SAVEAS\" \"\" \"{saved.Replace('\\', '/')}\")\n") };
         var written = await Run("-HostMode", "full_autocad", "-JobPath", Line, "-WriteMode", "live_edit");
         Assert.True((string)written["status"]! == "ok", written.ToJsonString() + log);
         Assert.False((bool)written["save_command_issued"]!);
