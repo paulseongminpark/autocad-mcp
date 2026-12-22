@@ -45,7 +45,10 @@ static class Views
             if (snapAngle is { } angle) viewport.SnapAngle = angle;
             if (ucsPerViewport is { } own) viewport.UcsSavedWithViewport = own;
             if (circleSides is not null && !created) viewport.Height = viewport.Height;
+            if (created && Wireframe(job) is { IsNull: false } style) viewport.VisualStyleId = style;
         });
+
+    static ObjectId Wireframe(Job job) => job.Open<DBDictionary>(job.Db.VisualStyleDictionaryId) is var styles && styles.Contains("2dWireframe") ? styles.GetAt("2dWireframe") : ObjectId.Null;
 
     static Point2d? Middle(Job job)
     {
