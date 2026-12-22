@@ -8,6 +8,7 @@ static class Graph
     [Op("inspect.database.graph", "The whole drawing in one answer: every entity with its geometry, block definitions, symbol tables, layouts, xrefs, dictionaries, xrecords, and what could not be read")]
     static Action<Utf8JsonWriter> Read(Job job)
     {
+        if (job.Host == "side_database") job.Db.ResolveXrefs(false, true);
         var spool = new Spool();
         Action<Utf8JsonWriter> answer = spool.Replay;
         return new GraphWriter(spool.Writer, job.Db).Write() ? answer
@@ -122,7 +123,8 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         using var _ = w.Object();
         w.Put("handle", b.Handle).Put("name", b.Name).Put("is_layout", b.IsLayout).Put("is_anonymous", b.IsAnonymous).Put("is_xref", b.IsFromExternalReference)
             .Put("origin", b.Origin).Put("entity_count", sizes.TryGetValue(b.ObjectId, out var size) ? size : b.Cast<ObjectId>().Count());
-        using var extension = b.ExtensionDictionary.Read<DBDictionary>();
+        using var source = b.IsFromExternalReference && b.GetXrefDatabase(false) is { } other ? SymbolUtilityServices.GetBlockModelSpaceId(other).Read<BlockTableRecord>() : null;
+        using var extension = (source ?? b).ExtensionDictionary.Read<DBDictionary>();
         if (extension?.Contains("ACAD_SORTENTS") != true) return;
         using var order = extension.GetAt("ACAD_SORTENTS").Read<DrawOrderTable>();
         if (order is null) return;
@@ -137,7 +139,14 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         if (!b.IsFromExternalReference) return;
         coverage["xrefs"]++;
         using (w.Object())
-            w.Put("handle", b.Handle).Put("name", b.Name).Put("path", b.PathName).Put("is_overlay", b.IsFromOverlayReference).Put("status", b.IsUnloaded ? "unloaded" : "resolved");
+            w.Put("handle", b.Handle).Put("name", b.Name).Put("path", b.PathName).Put("is_overlay", b.IsFromOverlayReference).Put("status", b.XrefStatus switch
+            {
+                XrefStatus.Unloaded => "unloaded",
+                XrefStatus.Unreferenced => "unreferenced",
+                XrefStatus.FileNotFound => "not_found",
+                XrefStatus.Unresolved => "unresolved",
+                _ => "resolved"
+            });
     }
 
     T? Need<T>(ObjectId id) where T : DBObject
