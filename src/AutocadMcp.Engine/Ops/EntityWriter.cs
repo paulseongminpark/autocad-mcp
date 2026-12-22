@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
-using Autodesk.AutoCAD.Runtime;
 using static AutocadMcp.Engine.Ops.ObjectReading;
 
 namespace AutocadMcp.Engine.Ops;
@@ -145,7 +144,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
             case Ray x: w.Put("base_point", x.BasePoint).Put("unit_dir", x.UnitDir); break;
             case Xline x: w.Put("base_point", x.BasePoint).Put("unit_dir", x.UnitDir); break;
             default:
-                if (e.GetRXClass().Name == "AcDbMPolygon") Polygon((MPolygon)DisposableWrapper.Create(typeof(MPolygon), e.UnmanagedObject, false));
+                if (e.GetRXClass().Name == "AcDbMPolygon") Polygon(e);
                 break;
         }
     }

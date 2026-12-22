@@ -1,5 +1,6 @@
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
 using static AutocadMcp.Engine.Ops.ObjectReading;
 
 namespace AutocadMcp.Engine.Ops;
@@ -104,8 +105,9 @@ public sealed partial class EntityWriter
                 }
     }
 
-    void Polygon(MPolygon x)
+    void Polygon(Entity e)
     {
+        var x = (MPolygon)DisposableWrapper.Create(typeof(MPolygon), e.UnmanagedObject, false);
         w.Put("kind", "mpolygon").Put("pattern_name", x.PatternName).Put("elevation", x.Elevation).Put("normal", x.Normal).Put("loop_count", x.NumMPolygonLoops);
         using var _ = w.List("loops");
         for (var i = 0; i < x.NumMPolygonLoops; i++)
