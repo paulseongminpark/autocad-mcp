@@ -8,16 +8,6 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Probe
 {
-    [Op("inspect.entity.common", "Common properties of one entity")]
-    static object Common(Job job, string handle)
-    {
-        var e = job.Open<Entity>(handle);
-        return Values.Common(e).With(new { lineweight = (int)e.LineWeight });
-    }
-
-    [Op("compute.geometry.point.distance", "Distance between two points")]
-    static object Distance(Job job, Point3d a, Point3d b) => new { a, b, distance = a.DistanceTo(b) };
-
     [Op("write.dimstyle.create", "Create or update a dimension style", Writes = true)]
     static object DimStyle(Job job, string name = "AUTOCAD_MCP_DIMSTYLE", [Rest(typeof(DimStyleTableRecord), "Dim")] Dictionary<PropertyInfo, JsonElement>? vars = null)
     {
