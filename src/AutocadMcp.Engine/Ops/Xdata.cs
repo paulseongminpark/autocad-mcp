@@ -18,13 +18,14 @@ static class Xdata
     [Op("write.entity.set_xdata", "Store a text as xdata of one object", Writes = true)]
     static object SetObject(Job job, [Also("object_handle")] string handle, string app, string value = "")
     {
-        var target = job.Open<DBObject>(handle, true, "HANDLE_NOT_FOUND");
+        var target = Objects.Writable(job, handle);
         return Tables.Attempt(() => Store(job, () => target, app, value), status => new { handle = target.Handle, app, value, xdata_set = status == 0, staged_rolled_back = false, errorstatus = status });
     }
 
     [Op("inspect.xdata.get", "Read the text stored as drawing-level xdata")]
     static object GetDrawing(Job job, string app)
     {
+        Tables.Given(app);
         using var data = Dictionaries.Named(job, Dictionaries.Own)?.GetXDataForApplication(app);
         var text = data?.Cast<TypedValue>().FirstOrDefault(v => v.TypeCode == (int)DxfCode.ExtendedDataAsciiString).Value as string;
         return new { found = text is not null, app, value = text ?? "" };
@@ -60,7 +61,7 @@ static class Xdata
     static void Register(Job job, string app)
     {
         var table = job.Open<RegAppTable>(job.Db.RegAppTableId);
-        if (table.Has(app)) return;
+        if (table.Has(Tables.Given(app))) return;
         var record = new RegAppTableRecord { Name = app };
         table.UpgradeOpen();
         table.Add(record);

@@ -18,6 +18,7 @@ static class Dictionaries
     [Op("inspect.xrecord.get", "Read the text stored under a key of a named dictionary")]
     static object GetRecord(Job job, string key, string dictionary = Own)
     {
+        Tables.Given(key);
         var named = Named(job, dictionary);
         var found = named?.Contains(key) == true;
         if (found && job.Tr.GetObject(named!.GetAt(key), OpenMode.ForRead) is not Xrecord)
@@ -81,7 +82,7 @@ static class Dictionaries
     {
         var named = Named(job, dictionary, true)!;
         using var text = new ResultBuffer(new TypedValue((int)DxfCode.Text, value));
-        if (named.Contains(key))
+        if (named.Contains(Tables.Given(key)))
         {
             var id = named.GetAt(key);
             if (!IsRecord(id)) throw new Autodesk.AutoCAD.Runtime.Exception(ErrorStatus.WrongObjectType, $"{dictionary}/{key} is a {id.ObjectClass.Name}, not an xrecord");

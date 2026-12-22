@@ -39,7 +39,7 @@ static class Objects
     [Op("write.object.create_ext_dict", "Create the extension dictionary of one object if it has none", Writes = true)]
     static object CreateExtensionDictionary(Job job, [Also("object_handle")] string handle = "")
     {
-        var target = job.Open<DBObject>(Required(job, handle), true);
+        var target = Writable(job, handle);
         var existed = !target.ExtensionDictionary.IsNull;
         return Tables.Attempt(() => { if (!existed) target.CreateExtensionDictionary(); },
             status => new { created = !existed && status == 0, existed, errorstatus = status, handle, extension_dictionary_handle = OrNull(target.ExtensionDictionary) });
@@ -91,6 +91,12 @@ static class Objects
     }
 
     public static ObjectId Required(Job job, string handle) => handle.Length > 0 ? job.Id(handle, "HANDLE_NOT_FOUND") : throw new OpError("MISSING_HANDLE", "handle is required");
+
+    public static DBObject Writable(Job job, string handle)
+    {
+        var id = Required(job, handle);
+        return Tables.Coded("OBJECT_OPEN_FAILED", () => job.Tr.GetObject(id, OpenMode.ForWrite));
+    }
 
     static ObjectId Lookup(Job job, string handle)
     {

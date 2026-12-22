@@ -7,6 +7,8 @@ namespace AutocadMcp.Engine.Ops;
 
 static class DatabaseFiles
 {
+    static readonly HashSet<string> Copies = new(StringComparer.OrdinalIgnoreCase);
+
     [Op("inspect.database.read_dwg", "Read another drawing file without opening it, and count its model space entities")]
     static object ReadDwg(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "")
     {
@@ -27,8 +29,11 @@ static class DatabaseFiles
     static object DxfIn(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "")
     {
         Needed(path);
-        using var side = new Database(true, true);
-        return Tables.Attempt(() => side.DxfIn(path, null), status => new { dxf_in = status == 0, errorstatus = status, path, modelspace_entities = status == 0 ? Count(side) : 0 });
+        using var side = new Database(false, true);
+        var working = HostApplicationServices.WorkingDatabase;
+        HostApplicationServices.WorkingDatabase = side;
+        try { side.DxfIn(path, null); } finally { HostApplicationServices.WorkingDatabase = working; }
+        return Tables.Attempt(() => { }, status => new { dxf_in = status == 0, errorstatus = status, path, modelspace_entities = status == 0 ? Count(side) : 0 });
     }
 
     [Op("inspect.database.flush_input", "Load everything still pending from the drawing file, and let go of the file")]
@@ -181,10 +186,10 @@ static class DatabaseFiles
     {
         if (output.Length == 0) throw new OpError("MISSING_OUTPUT_PATH", "out is required");
         var full = Path.GetFullPath(output);
-        if (new[] { input, job.Db.Filename, job.Db.OriginalFileName }.Any(o => o.Length > 0 && string.Equals(Path.GetFullPath(o), full, StringComparison.OrdinalIgnoreCase)))
+        if (new[] { input, job.Db.OriginalFileName, Copies.Contains(full) ? "" : job.Db.Filename }.Any(o => o.Length > 0 && string.Equals(Path.GetFullPath(o), full, StringComparison.OrdinalIgnoreCase)))
             throw new OpError("ORIGINAL_WRITE_FORBIDDEN", $"{output} is the drawing itself");
         if (!overwrite && File.Exists(full)) throw new OpError("OUTPUT_EXISTS", $"{output} exists; pass overwrite to replace it");
-        return Tables.Attempt(() => write(full), status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
+        return Tables.Attempt(() => { write(full); Copies.Add(full); }, status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
     }
 
     static ObjectIdCollection Ids(Job job, string[]? handles, string handle)

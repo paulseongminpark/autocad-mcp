@@ -11,14 +11,14 @@ static class Blocks
     static object Create(Job job, string name, bool seedLine = true)
     {
         var table = job.Open<BlockTable>(job.Db.BlockTableId, true);
-        var created = !table.Has(name);
+        var created = !table.Has(Tables.Given(name));
         return Tables.Attempt(() =>
         {
             if (!created) return;
             var block = new BlockTableRecord { Name = name };
             table.Add(block);
-            job.Tr.AddNewlyCreatedDBObject(block, true);
             if (seedLine) job.Append(new Line(Point3d.Origin, new Point3d(5, 0, 0)), space: block);
+            job.Tr.AddNewlyCreatedDBObject(block, true);
         }, status => new { created = created && status == 0, errorstatus = status, name, block_definitions_after = Definitions(job).Count() });
     }
 
@@ -28,7 +28,7 @@ static class Blocks
         var handle = "";
         return Tables.Attempt(() =>
         {
-            var id = Tables.Find(job, job.Db.BlockTableId, name);
+            var id = Tables.Find(job, job.Db.BlockTableId, Tables.Given(name));
             if (id.IsNull) throw new Exception(ErrorStatus.KeyNotFound, $"no block definition named '{name}'");
             handle = job.Append(new BlockReference(position, id)).Handle.ToString();
         }, status => new { inserted = status == 0, errorstatus = status, name, position, handle, modelspace_entities_after = job.ModelSpaceCount });
@@ -100,11 +100,7 @@ static class Blocks
 
     public static BlockTableRecord Resolve(Job job, string handle = "", string name = "", bool write = false)
     {
-        if (handle.Length > 0)
-        {
-            job.Id(handle, "BLOCK_NOT_FOUND");
-            return job.Open<BlockTableRecord>(handle, write, "BTR_OPEN_FAILED");
-        }
+        if (handle.Length > 0) return job.Open<BlockTableRecord>(handle, write, "BLOCK_NOT_FOUND");
         if (name.Length == 0) return job.ModelSpace(write);
         var id = Tables.Find(job, job.Db.BlockTableId, name);
         if (id.IsNull) throw new OpError("BLOCK_NOT_FOUND", $"no block definition named '{name}'");

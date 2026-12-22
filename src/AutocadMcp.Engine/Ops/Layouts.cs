@@ -7,7 +7,7 @@ static class Layouts
     [Op("write.layout.create", "Create a paper space layout", Writes = true)]
     static object Create(Job job, string name)
     {
-        var created = !LayoutManager.Current.LayoutExists(name);
+        var created = !LayoutManager.Current.LayoutExists(Tables.Given(name));
         return Tables.Attempt(() => { if (created) LayoutManager.Current.CreateLayout(name); }, status => new { created = created && status == 0, errorstatus = status, name, layouts_after = Entries(job).Count() });
     }
 

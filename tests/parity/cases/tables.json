@@ -53,7 +53,7 @@
   "differs": [
    {
     "at": "step0\\.result",
-    "why": "C++는 인자가 없는 호출에도 error_code 없이 빈 결과를 붙여 오류를 낸다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
    }
   ]
  },
@@ -213,7 +213,7 @@
   "differs": [
    {
     "at": "step0\\.result",
-    "why": "C++는 인자가 없는 호출에도 error_code 없이 빈 결과를 붙여 오류를 낸다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
    }
   ]
  },
@@ -239,7 +239,7 @@
   "differs": [
    {
     "at": "step0\\.result",
-    "why": "C++는 인자가 없는 호출에도 error_code 없이 빈 결과를 붙여 오류를 낸다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
    }
   ]
  },
@@ -512,7 +512,7 @@
   "differs": [
    {
     "at": "step0\\.result",
-    "why": "C++는 인자가 없는 호출에도 error_code 없이 빈 결과를 붙여 오류를 낸다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
    }
   ]
  },
@@ -531,7 +531,7 @@
   "differs": [
    {
     "at": "step0\\.result",
-    "why": "C++는 인자가 없는 호출에도 error_code 없이 빈 결과를 붙여 오류를 낸다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
    }
   ]
  },
@@ -549,7 +549,7 @@
   "differs": [
    {
     "at": "step0\\.result",
-    "why": "C++는 인자가 없는 호출에도 error_code 없이 빈 결과를 붙여 오류를 낸다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
    }
   ]
  },
@@ -560,7 +560,7 @@
   "differs": [
    {
     "at": "step0\\.result",
-    "why": "C++는 인자가 없는 호출에도 error_code 없이 빈 결과를 붙여 오류를 낸다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
    }
   ]
  },
@@ -2168,7 +2168,13 @@
   "op": "write.block.simple_create",
   "args": {
    "name": ""
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
  },
  {
   "name": "name_invalid",
@@ -2176,7 +2182,13 @@
   "op": "write.block.simple_create",
   "args": {
    "name": "A<B"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result\\..*|status)|drawing\\.objects\\.27[9AB]",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
  },
  {
   "name": "wrong_type",
@@ -2273,7 +2285,13 @@
     2,
     3
    ]
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
  },
  {
   "name": "enriched",
@@ -2740,7 +2758,13 @@
   "op": "write.layout.create",
   "args": {
    "name": ""
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
  },
  {
   "name": "name_invalid",
@@ -2748,7 +2772,13 @@
   "op": "write.layout.create",
   "args": {
    "name": "A/B"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.layouts_after",
+    "why": "C++는 실패하면 세지 않고 0이라고 답한다. C#은 실제 개수를 답한다"
+   }
+  ]
  },
  {
   "name": "enriched",
@@ -2839,7 +2869,13 @@
   "args": {
    "key": "",
    "value": "v"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
  },
  {
   "name": "key_invalid",
@@ -2866,6 +2902,14 @@
   "args": {
    "key": "k",
    "value": 5
+  }
+ },
+ {
+  "name": "binary",
+  "dwg": "xdata_1004_binary_24bytes.dwg",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "C"
   }
  },
  {
@@ -2920,7 +2964,13 @@
   "op": "inspect.xrecord.get",
   "args": {
    "key": ""
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
  },
  {
   "name": "named_dictionary",
@@ -3144,7 +3194,13 @@
   "args": {
    "app": "",
    "value": "v"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
  },
  {
   "name": "app_invalid",
@@ -3153,7 +3209,13 @@
   "args": {
    "app": "a<b",
    "value": "v"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "C++는 거절된 이름을 무시해 이름 없는 앱을 등록한 뒤 126(eRegappIdNotFound)으로 실패한다. C#은 이름을 거절한 3(eInvalidInput)을 답한다"
+   }
+  ]
  },
  {
   "name": "value_too_long",
@@ -3216,7 +3278,13 @@
   "op": "inspect.xdata.get",
   "args": {
    "app": ""
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
  },
  {
   "name": "set",
@@ -3302,7 +3370,7 @@
   "name": "none",
   "op": "inspect.entity.get_xdata",
   "args": {
-   "object_handle": "11935"
+   "handle": "11935"
   }
  },
  {

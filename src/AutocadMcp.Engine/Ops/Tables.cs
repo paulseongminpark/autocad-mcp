@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 
@@ -42,6 +43,8 @@ static class Tables
     }
 
     public static OpError Fault(ErrorStatus status, string message, Func<int, object> report) => new(status.ToString(), message, report((int)status));
+
+    public static string Given(string value, [CallerArgumentExpression(nameof(value))] string name = "") => value.Length > 0 ? value : throw new OpError("MISSING_ARG", $"{name} is empty");
 
     public static T Coded<T>(string code, Func<T> act)
     {
