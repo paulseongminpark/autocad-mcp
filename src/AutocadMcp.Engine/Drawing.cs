@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 
 namespace AutocadMcp.Engine;
@@ -11,12 +12,20 @@ public static class Drawing
         var db = new Database(false, true);
         try
         {
-            if (Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase)) db.DxfIn(path, null);
+            if (Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase)) ReadDxf(db, path);
             else { db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, null); db.CloseInput(true); }
             db.DisableUndoRecording(false);
             return db;
         }
         catch { db.Dispose(); throw; }
+    }
+
+    public static void ReadDxf(Database db, string path)
+    {
+        var working = HostApplicationServices.WorkingDatabase;
+        HostApplicationServices.WorkingDatabase = Application.DocumentManager.MdiActiveDocument?.Database ?? working;
+        try { db.DxfIn(path, null); }
+        finally { HostApplicationServices.WorkingDatabase = working; }
     }
 
     public static object Save(Database db, string path)

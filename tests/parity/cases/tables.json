@@ -12,12 +12,24 @@
  {
   "name": "empty",
   "op": "transform.database.deep_clone",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.(1F|1924B)",
+    "why": "C++는 handle을 받지 않고 모델 공간의 첫 객체를 골라 복사했다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체를 실제로 복사한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "transform.database.insert_block",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.1924[B-D]",
+    "why": "C++는 path를 받지 않고 빈 블록 정의를 만들었다가 스스로 취소하면서 ok라고 답한다. C#은 path의 도면을 블록 정의로 들여온다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -37,7 +49,13 @@
  {
   "name": "empty",
   "op": "inspect.xdata.get",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -67,17 +85,35 @@
  {
   "name": "empty",
   "op": "inspect.entities",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.entities\\[\\d+\\]\\.dxf_name",
+    "why": "C++는 dxf_name 자리에 DXF 이름(LINE)이 아니라 클래스 이름(AcDbLine)을 넣는다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "infra.hostapp.get_services",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.host_mode",
+    "why": "C#은 도면을 문서로 열지 않고 다룰 때 host_mode를 side_database라고 답한다. C++에는 그 방식이 없다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "infra.hostapp.set_working_db",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.host_mode",
+    "why": "C#은 도면을 문서로 열지 않고 다룰 때 host_mode를 side_database라고 답한다. C++에는 그 방식이 없다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -185,7 +221,13 @@
  {
   "name": "empty",
   "op": "write.xrecord.set",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+   }
+  ]
  },
  {
   "name": "valid",
@@ -194,12 +236,24 @@
    "dictionary": "PARITY",
    "key": "f1_probe_key",
    "value": "f1-probe-value"
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.dictionary|drawing\\.objects\\.C\\.dxf\\[\\d+\\]|drawing\\.objects\\.1924B\\.dxf\\[\\d+\\]",
+    "why": "C++는 dictionary 인자를 무시하고 늘 자기 사전에 쓴다. C#은 준 이름의 사전에 쓴다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "inspect.xrecord.get",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -280,12 +334,24 @@
  {
   "name": "empty",
   "op": "write.dictionary.set",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.1924[BC]",
+    "why": "C++는 key가 없으면 시험용 key를 지어내 쓴 뒤 스스로 취소하고 ok라고 답한다. C#은 key를 요구한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "write.entity.set_xdata",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.1924[BC]",
+    "why": "C++는 handle을 받지 않고 자기 사전에 썼다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체에 실제로 쓴다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -454,7 +520,13 @@
  {
   "name": "empty",
   "op": "write.xdata.set",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+   }
+  ]
  },
  {
   "name": "valid",
@@ -467,7 +539,13 @@
  {
   "name": "empty",
   "op": "write.block.simple_create",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+   }
+  ]
  },
  {
   "name": "valid",
@@ -479,11 +557,9525 @@
  {
   "name": "empty",
   "op": "write.block.insert",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "write.layout.create",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 인자가 없는 호출에 error_code 없이 0으로 채운 결과를 붙인다. C#은 MISSING_ARG로 무엇이 없는지 말한다"
+   }
+  ]
+ },
+ {
+  "name": "all",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "L1",
+   "color_index": 140,
+   "linetype": "Continuous",
+   "lineweight": 30,
+   "plottable": false,
+   "frozen": true,
+   "off": true,
+   "locked": true
+  }
+ },
+ {
+  "name": "linetype_loads_from_acad_lin",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "L1",
+   "linetype": "CENTER"
+  }
+ },
+ {
+  "name": "linetype_unknown",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "L1",
+   "linetype": "NO_SUCH_LINETYPE"
+  }
+ },
+ {
+  "name": "empty_values",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "",
+   "linetype": "",
+   "color_index": 0
+  }
+ },
+ {
+  "name": "update_only_given",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "color_index": 3,
+     "linetype": "DASHED",
+     "lineweight": 30
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "l1",
+     "color_index": 5
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "lineweight": 50
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "linetype": "HIDDEN"
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "plottable": false
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "off": true
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "frozen": true
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "plottable": true,
+     "off": false,
+     "locked": false,
+     "frozen": false
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "freeze_current",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "0",
+   "frozen": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.10",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "lineweight_invalid",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "L1",
+   "lineweight": 31
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "A<B>"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "color_out_of_range",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": "L1",
+   "color_index": 300
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.layer.create",
+  "args": {
+   "name": 5
+  }
+ },
+ {
+  "name": "enriched_update",
+  "op": "write.layer.create",
+  "args": {
+   "name": "X-평면도(기본형)$0$TEXT",
+   "plottable": false,
+   "color_index": 1,
+   "lineweight": 9
+  }
+ },
+ {
+  "name": "numbers",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimadec": 2,
+   "dimaltd": 3,
+   "dimaltf": 0.04,
+   "dimaltrnd": 0.5,
+   "dimalttd": 3,
+   "dimalttz": 1,
+   "dimaltu": 4,
+   "dimaltz": 1,
+   "dimarcsym": 1,
+   "dimasz": 3.5,
+   "dimatfit": 1,
+   "dimaunit": 1,
+   "dimazin": 2,
+   "dimcen": 1.5,
+   "dimdec": 3,
+   "dimdle": 0.7,
+   "dimdli": 4.5,
+   "dimexe": 1.75,
+   "dimexo": 0.875,
+   "dimfrac": 1,
+   "dimfxlen": 2.25,
+   "dimgap": 0.9,
+   "dimjogang": 0.6,
+   "dimjust": 2,
+   "dimlfac": 2.5,
+   "dimlunit": 4,
+   "dimrnd": 0.25,
+   "dimscale": 50,
+   "dimtad": 3,
+   "dimtdec": 3,
+   "dimtfac": 0.6,
+   "dimtfill": 2,
+   "dimtm": 0.1,
+   "dimtmove": 2,
+   "dimtolj": 0,
+   "dimtp": 0.2,
+   "dimtsz": 0.3,
+   "dimtvp": 0.4,
+   "dimtxt": 3.75,
+   "dimtzin": 4,
+   "dimzin": 1,
+   "dimlwd": 30,
+   "dimlwe": 50
+  }
+ },
+ {
+  "name": "flags_on",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimalt": true,
+   "dimlim": true,
+   "dimsah": true,
+   "dimsd1": true,
+   "dimsd2": true,
+   "dimse1": true,
+   "dimse2": true,
+   "dimsoxd": true,
+   "dimtih": true,
+   "dimtix": true,
+   "dimtofl": true,
+   "dimtoh": true,
+   "dimtol": true,
+   "dimupt": true,
+   "dimfxlenon": true,
+   "dimtxtdirection": true
+  }
+ },
+ {
+  "name": "flags_off",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimalt": 1,
+     "dimlim": 1,
+     "dimsah": 1,
+     "dimsd1": 1,
+     "dimsd2": 1,
+     "dimse1": 1,
+     "dimse2": 1,
+     "dimsoxd": 1,
+     "dimtih": 1,
+     "dimtix": 1,
+     "dimtofl": 1,
+     "dimtoh": 1,
+     "dimtol": 1,
+     "dimupt": 1,
+     "dimfxlenon": 1,
+     "dimtxtdirection": 1
+    }
+   },
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimalt": 0,
+     "dimlim": 0,
+     "dimsah": 0,
+     "dimsd1": 0,
+     "dimsd2": 0,
+     "dimse1": 0,
+     "dimse2": 0,
+     "dimsoxd": 0,
+     "dimtih": 0,
+     "dimtix": 0,
+     "dimtofl": 0,
+     "dimtoh": 0,
+     "dimtol": 0,
+     "dimupt": 0,
+     "dimfxlenon": 0,
+     "dimtxtdirection": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "texts",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimapost": "[]mm",
+   "dimpost": "<>cm",
+   "dimdsep": ",",
+   "dimclrd": 1,
+   "dimclre": 2,
+   "dimclrt": 3,
+   "dimtfill": 2,
+   "dimtfillclr": 4
+  }
+ },
+ {
+  "name": "suffixes",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimmzf": 50,
+   "dimaltmzf": 25,
+   "dimmzs": "cm",
+   "dimaltmzs": "in"
+  }
+ },
+ {
+  "name": "texts_empty",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimapost": "[]mm",
+     "dimpost": "<>cm",
+     "dimdsep": ","
+    }
+   },
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimapost": "",
+     "dimpost": "",
+     "dimdsep": ""
+    }
+   }
+  ]
+ },
+ {
+  "name": "suffixes_empty",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimmzs": "cm",
+     "dimaltmzs": "in"
+    }
+   },
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimmzs": "",
+     "dimaltmzs": ""
+    }
+   }
+  ]
+ },
+ {
+  "name": "arrows",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimblk": "_DOT",
+   "dimblk1": "_OPEN30",
+   "dimblk2": "_OBLIQUE",
+   "dimldrblk": "_NONE",
+   "dimsah": true
+  }
+ },
+ {
+  "name": "arrows_unknown",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimldrblk": "NO4",
+   "dimblk2": "NO3",
+   "dimblk1": "NO2",
+   "dimblk": "NO1"
+  }
+ },
+ {
+  "name": "arrow_user_block",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "MYARROW"
+    }
+   },
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimblk": "MYARROW"
+    }
+   }
+  ]
+ },
+ {
+  "name": "linetypes",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimltype": "CENTER",
+   "dimltex1": "HIDDEN",
+   "dimltex2": "Continuous",
+   "dimtxsty": "Standard"
+  }
+ },
+ {
+  "name": "names_unknown",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimtxsty": "NO4",
+   "dimltex2": "NO3",
+   "dimltex1": "NO2",
+   "dimltype": "NO1",
+   "dimblk": "NO0"
+  }
+ },
+ {
+  "name": "names_empty",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimtxsty": "",
+   "dimltex2": "",
+   "dimltex1": "",
+   "dimltype": "",
+   "dimblk": "",
+   "dimblk1": "",
+   "dimblk2": "",
+   "dimldrblk": ""
+  }
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "",
+   "dimtxt": 2
+  }
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "A|B*"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "update_only_given",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1",
+     "dimtxt": 4,
+     "dimasz": 2
+    }
+   },
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "d1",
+     "dimtxt": 6,
+     "dimblk": "_DOT"
+    }
+   },
+   {
+    "op": "write.dimstyle.create",
+    "args": {
+     "name": "D1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "negative_scale",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimscale": -1
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "lineweight_invalid",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimlwd": 31
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimtxt": "big"
+  }
+ },
+ {
+  "name": "wrong_name_type",
+  "dwg": "blank",
+  "op": "write.dimstyle.create",
+  "args": {
+   "name": "D1",
+   "dimblk": 3
+  }
+ },
+ {
+  "name": "description_only",
+  "dwg": "blank",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "T1",
+   "description": "only words"
+  }
+ },
+ {
+  "name": "dashes_only",
+  "dwg": "blank",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "T1",
+   "dash_lengths": [
+    1.5,
+    -0.5
+   ]
+  }
+ },
+ {
+  "name": "dashes_empty",
+  "dwg": "blank",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "T1",
+   "dash_lengths": []
+  }
+ },
+ {
+  "name": "update_description",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.linetype.create",
+    "args": {
+     "name": "T1",
+     "description": "one",
+     "dash_lengths": [
+      1,
+      -0.5,
+      0,
+      -0.5
+     ]
+    }
+   },
+   {
+    "op": "write.linetype.create",
+    "args": {
+     "name": "t1",
+     "description": "two"
+    }
+   }
+  ]
+ },
+ {
+  "name": "update_dashes",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.linetype.create",
+    "args": {
+     "name": "T1",
+     "description": "one",
+     "dash_lengths": [
+      1,
+      -0.5,
+      0,
+      -0.5
+     ]
+    }
+   },
+   {
+    "op": "write.linetype.create",
+    "args": {
+     "name": "T1",
+     "dash_lengths": [
+      2,
+      -1
+     ]
+    }
+   },
+   {
+    "op": "write.linetype.create",
+    "args": {
+     "name": "T1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "",
+   "description": "x"
+  }
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "A/B"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "too_many_dashes",
+  "dwg": "blank",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "T1",
+   "dash_lengths": [
+    1,
+    -1,
+    1,
+    -1,
+    1,
+    -1,
+    1,
+    -1,
+    1,
+    -1,
+    1,
+    -1,
+    1,
+    -1,
+    1,
+    -1
+   ]
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.linetype.create",
+  "args": {
+   "name": "T1",
+   "dash_lengths": "1,2"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 모양이 틀린 인자를 없는 것으로 치고 ok라고 답한다. C#은 INVALID_ARGUMENT를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "all",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "S1",
+   "font_file": "romans.shx",
+   "big_font_file": "whgtxt.shx",
+   "height": 3,
+   "width_factor": 0.8,
+   "oblique_angle": 0.2,
+   "is_vertical": true
+  }
+ },
+ {
+  "name": "shape_file",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "S1",
+   "font_file": "ltypeshp.shx",
+   "is_shape_file": true
+  }
+ },
+ {
+  "name": "update_only_given",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.textstyle.create",
+    "args": {
+     "name": "S1",
+     "font_file": "romans.shx",
+     "height": 3
+    }
+   },
+   {
+    "op": "write.textstyle.create",
+    "args": {
+     "name": "s1",
+     "height": 5
+    }
+   },
+   {
+    "op": "write.textstyle.create",
+    "args": {
+     "name": "S1",
+     "width_factor": 0.5
+    }
+   },
+   {
+    "op": "write.textstyle.create",
+    "args": {
+     "name": "S1",
+     "oblique_angle": 0.1
+    }
+   },
+   {
+    "op": "write.textstyle.create",
+    "args": {
+     "name": "S1",
+     "font_file": "txt.shx",
+     "is_vertical": true
+    }
+   },
+   {
+    "op": "write.textstyle.create",
+    "args": {
+     "name": "S1",
+     "is_vertical": false
+    }
+   },
+   {
+    "op": "write.textstyle.create",
+    "args": {
+     "name": "S1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "",
+   "height": 2
+  }
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "A?B"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "negative_height",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "S1",
+   "height": -1
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "zero_width",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "S1",
+   "width_factor": 0
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "big_oblique",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "S1",
+   "oblique_angle": 1.6
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.textstyle.create",
+  "args": {
+   "name": "S1",
+   "is_vertical": "yes"
+  }
+ },
+ {
+  "name": "update_only_given",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.ucs.create",
+    "args": {
+     "name": "U1",
+     "origin": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   {
+    "op": "write.ucs.create",
+    "args": {
+     "name": "u1",
+     "x_axis": [
+      0,
+      1,
+      0
+     ],
+     "y_axis": [
+      -1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "op": "write.ucs.create",
+    "args": {
+     "name": "U1",
+     "origin": [
+      4,
+      5
+     ]
+    }
+   },
+   {
+    "op": "write.ucs.create",
+    "args": {
+     "name": "U1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "axes_not_square",
+  "dwg": "blank",
+  "op": "write.ucs.create",
+  "args": {
+   "name": "U1",
+   "x_axis": [
+    1,
+    1,
+    0
+   ],
+   "y_axis": [
+    0,
+    1,
+    0
+   ]
+  }
+ },
+ {
+  "name": "axes_zero",
+  "dwg": "blank",
+  "op": "write.ucs.create",
+  "args": {
+   "name": "U1",
+   "x_axis": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.ucs.create",
+  "args": {
+   "name": "",
+   "origin": [
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.ucs.create",
+  "args": {
+   "name": "A:B"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.ucs.create",
+  "args": {
+   "name": "U1",
+   "origin": "here"
+  }
+ },
+ {
+  "name": "all",
+  "dwg": "blank",
+  "op": "write.view.create",
+  "args": {
+   "name": "V1",
+   "center": [
+    12,
+    7
+   ],
+   "height": 20,
+   "width": 30,
+   "target": [
+    1,
+    2,
+    3
+   ],
+   "view_direction": [
+    1,
+    -1,
+    1
+   ],
+   "twist": 0.3,
+   "lens_length": 35,
+   "perspective_enabled": true,
+   "front_clip_distance": 5,
+   "front_clip_enabled": true,
+   "back_clip_distance": -7,
+   "back_clip_enabled": true
+  }
+ },
+ {
+  "name": "update_only_given",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "V1",
+     "center": [
+      12,
+      7
+     ],
+     "height": 20,
+     "width": 30,
+     "target": [
+      1,
+      2,
+      3
+     ],
+     "view_direction": [
+      1,
+      -1,
+      1
+     ],
+     "twist": 0.3
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "center": [
+      1,
+      2
+     ]
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "height": 5
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "width": 6
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "target": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "view_direction": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "twist": 1
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "lens_length": 70
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "perspective_enabled": true
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "front_clip_distance": 2
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "front_clip_enabled": true
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "back_clip_distance": 3
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "v1",
+     "back_clip_enabled": true
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "V1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "flags_off",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "V1",
+     "perspective_enabled": true,
+     "front_clip_enabled": true,
+     "back_clip_enabled": true
+    }
+   },
+   {
+    "op": "write.view.create",
+    "args": {
+     "name": "V1",
+     "perspective_enabled": false,
+     "front_clip_enabled": false,
+     "back_clip_enabled": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "enriched",
+  "op": "write.view.create",
+  "args": {
+   "name": "V1",
+   "twist": 0.5
+  }
+ },
+ {
+  "name": "zero_height",
+  "dwg": "blank",
+  "op": "write.view.create",
+  "args": {
+   "name": "V1",
+   "height": 0
+  }
+ },
+ {
+  "name": "zero_direction",
+  "dwg": "blank",
+  "op": "write.view.create",
+  "args": {
+   "name": "V1",
+   "view_direction": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.view.create",
+  "args": {
+   "name": "",
+   "height": 3
+  }
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.view.create",
+  "args": {
+   "name": "A,B"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.view.create",
+  "args": {
+   "name": "V1",
+   "twist": "half"
+  }
+ },
+ {
+  "name": "all",
+  "dwg": "blank",
+  "op": "write.vport.create",
+  "args": {
+   "name": "P1",
+   "lower_left": [
+    0,
+    0
+   ],
+   "upper_right": [
+    0.5,
+    1
+   ],
+   "center": [
+    12,
+    7
+   ],
+   "height": 20,
+   "width": 30,
+   "target": [
+    1,
+    2,
+    3
+   ],
+   "view_direction": [
+    1,
+    -1,
+    1
+   ],
+   "twist": 0.3,
+   "ucs_follow_mode": true,
+   "circle_sides": 500,
+   "grid_enabled": true,
+   "snap_enabled": true,
+   "snap_angle": 0.4,
+   "ucs_per_viewport": false
+  }
+ },
+ {
+  "name": "update_only_given",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "P1",
+     "center": [
+      12,
+      7
+     ],
+     "height": 20,
+     "width": 30,
+     "target": [
+      1,
+      2,
+      3
+     ],
+     "view_direction": [
+      1,
+      -1,
+      1
+     ],
+     "twist": 0.3
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "lower_left": [
+      0.25,
+      0.25
+     ]
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "upper_right": [
+      0.75,
+      0.75
+     ]
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "center": [
+      1,
+      2
+     ]
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "height": 5
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "width": 6
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "target": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "view_direction": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "twist": 1
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "ucs_follow_mode": true
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "circle_sides": 200
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "grid_enabled": true
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "snap_enabled": true
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "snap_angle": 1
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "p1",
+     "ucs_per_viewport": true
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "P1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "flags_off",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "P1",
+     "ucs_follow_mode": 1,
+     "grid_enabled": 1,
+     "snap_enabled": 1,
+     "ucs_per_viewport": 1
+    }
+   },
+   {
+    "op": "write.vport.create",
+    "args": {
+     "name": "P1",
+     "ucs_follow_mode": 0,
+     "grid_enabled": 0,
+     "snap_enabled": 0,
+     "ucs_per_viewport": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "active",
+  "dwg": "blank",
+  "op": "write.vport.create",
+  "args": {
+   "name": "*Active",
+   "grid_enabled": true
+  }
+ },
+ {
+  "name": "circle_sides_zero",
+  "dwg": "blank",
+  "op": "write.vport.create",
+  "args": {
+   "name": "P1",
+   "circle_sides": 0
+  }
+ },
+ {
+  "name": "corners_swapped",
+  "dwg": "blank",
+  "op": "write.vport.create",
+  "args": {
+   "name": "P1",
+   "lower_left": [
+    1,
+    1
+   ],
+   "upper_right": [
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.vport.create",
+  "args": {
+   "name": "",
+   "height": 3
+  }
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.vport.create",
+  "args": {
+   "name": "A=B"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.vport.create",
+  "args": {
+   "name": "P1",
+   "center": 5
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.279",
+    "why": "C++는 모양이 틀린 인자를 없는 것으로 치고 ok라고 답한다. C#은 INVALID_ARGUMENT를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "defpoints_plottable",
+  "op": "write.layer.create",
+  "args": {
+   "name": "DEFPOINTS",
+   "plottable": true,
+   "color_index": 1
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.A0EA",
+    "why": "C++는 AutoCAD가 거절한 값을 조용히 버리고 ok라고 답한다. C#은 AutoCAD의 오류를 그대로 내고 도면을 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "empty_block",
+  "dwg": "blank",
+  "op": "write.block.simple_create",
+  "args": {
+   "name": "B1",
+   "seed_line": 0
+  }
+ },
+ {
+  "name": "seed_line_true",
+  "dwg": "blank",
+  "op": "write.block.simple_create",
+  "args": {
+   "name": "B1",
+   "seed_line": 1
+  }
+ },
+ {
+  "name": "existing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "b1",
+     "seed_line": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.block.simple_create",
+  "args": {
+   "name": ""
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.block.simple_create",
+  "args": {
+   "name": "A<B"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result\\..*|status)|drawing\\.objects\\.27[9ABC]",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.block.simple_create",
+  "args": {
+   "name": 3
+  }
+ },
+ {
+  "name": "position",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "write.block.insert",
+    "args": {
+     "name": "B1",
+     "position": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "position_default",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "write.block.insert",
+    "args": {
+     "name": "b1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "position_object",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "write.block.insert",
+    "args": {
+     "name": "B1",
+     "position": {
+      "x": 1,
+      "y": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "unknown_block",
+  "dwg": "blank",
+  "op": "write.block.insert",
+  "args": {
+   "name": "NO_SUCH",
+   "position": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.block.insert",
+  "args": {
+   "name": "",
+   "position": [
+    1,
+    2,
+    3
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "enriched",
+  "op": "write.block.insert",
+  "args": {
+   "name": "X-평면도(기본형)$0$T1",
+   "position": [
+    10,
+    20,
+    0
+   ]
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.7C5\\.dxf\\[\\d+\\]",
+    "why": "BLKREFS는 이 블록을 쓰는 객체의 목록이고 순서에 뜻이 없다. 문서와 옆 데이터베이스가 채우는 순서가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "found",
+  "op": "inspect.block.count",
+  "args": {
+   "name": "X-평면도(기본형)$0$T1"
+  }
+ },
+ {
+  "name": "other_case",
+  "op": "inspect.block.count",
+  "args": {
+   "name": "x-평면도(기본형)$0$t1"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "inspect.block.count",
+  "args": {
+   "name": "NO_SUCH"
+  }
+ },
+ {
+  "name": "after_create",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "inspect.block.count",
+    "args": {
+     "name": "B1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "array",
+  "dwg": "array",
+  "op": "inspect.block.count",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
+ },
+ {
+  "name": "none",
+  "dwg": "blank",
+  "op": "inspect.blocks",
   "args": {}
+ },
+ {
+  "name": "after_create",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "inspect.blocks",
+    "args": {}
+   }
+  ]
+ },
+ {
+  "name": "array",
+  "dwg": "array",
+  "op": "inspect.blocks",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.layers",
+  "args": {}
+ },
+ {
+  "name": "states",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "color_index": 3,
+     "off": true
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L2",
+     "frozen": true,
+     "locked": true
+    }
+   },
+   {
+    "op": "inspect.layers",
+    "args": {}
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.xref.list",
+  "args": {}
+ },
+ {
+  "name": "native",
+  "dwg": "native",
+  "op": "inspect.xref.list",
+  "args": {}
+ },
+ {
+  "name": "lookup",
+  "op": "inspect.symboltable.block",
+  "args": {
+   "name": "X-평면도(기본형)$0$T1"
+  }
+ },
+ {
+  "name": "lookup_other_case",
+  "dwg": "blank",
+  "op": "inspect.symboltable.block",
+  "args": {
+   "name": "*MODEL_SPACE"
+  }
+ },
+ {
+  "name": "lookup_unknown",
+  "dwg": "blank",
+  "op": "inspect.symboltable.block",
+  "args": {
+   "name": "NO_SUCH"
+  }
+ },
+ {
+  "name": "lookup_empty",
+  "dwg": "blank",
+  "op": "inspect.symboltable.block",
+  "args": {
+   "name": ""
+  }
+ },
+ {
+  "name": "lookup",
+  "op": "inspect.symboltable.layers",
+  "args": {
+   "name": "DEFPOINTS"
+  }
+ },
+ {
+  "name": "lookup_unknown",
+  "dwg": "blank",
+  "op": "inspect.symboltable.layers",
+  "args": {
+   "name": "NO_SUCH"
+  }
+ },
+ {
+  "name": "states",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1",
+     "color_index": 3,
+     "off": true,
+     "lineweight": 30,
+     "linetype": "CENTER"
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L2",
+     "frozen": true,
+     "locked": true,
+     "plottable": false
+    }
+   },
+   {
+    "op": "inspect.symboltable.layers",
+    "args": {
+     "name": "l1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "by_name",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_name": "X-평면도(기본형)$0$T1"
+  }
+ },
+ {
+  "name": "by_handle",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_handle": "D2"
+  }
+ },
+ {
+  "name": "handle_before_name",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_handle": "D2",
+   "block_name": "X-평면도(기본형)$0$T1"
+  }
+ },
+ {
+  "name": "with_xdata",
+  "op": "inspect.block.iterate",
+  "args": {
+   "include_xdata": 1
+  }
+ },
+ {
+  "name": "without_xdata",
+  "dwg": "blank",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_name": "*Model_Space",
+   "include_xdata": 0
+  }
+ },
+ {
+  "name": "native",
+  "dwg": "native",
+  "op": "inspect.block.iterate",
+  "args": {
+   "include_xdata": true
+  }
+ },
+ {
+  "name": "array",
+  "dwg": "array",
+  "op": "inspect.block.iterate",
+  "args": {
+   "include_xdata": true
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
+ },
+ {
+  "name": "unknown_name",
+  "dwg": "blank",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_name": "NO_SUCH"
+  }
+ },
+ {
+  "name": "unknown_handle",
+  "dwg": "blank",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "handle_not_hex",
+  "dwg": "blank",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_handle": "XYZ"
+  }
+ },
+ {
+  "name": "handle_not_block",
+  "dwg": "blank",
+  "op": "inspect.block.iterate",
+  "args": {
+   "block_handle": "10"
+  }
+ },
+ {
+  "name": "line",
+  "op": "inspect.entity.count",
+  "args": {
+   "type": "LINE"
+  }
+ },
+ {
+  "name": "circle",
+  "op": "inspect.entity.count",
+  "args": {
+   "type": "CIRCLE"
+  }
+ },
+ {
+  "name": "insert",
+  "op": "inspect.entity.count",
+  "args": {
+   "type": "INSERT"
+  }
+ },
+ {
+  "name": "text",
+  "op": "inspect.entity.count",
+  "args": {
+   "type": "TEXT"
+  }
+ },
+ {
+  "name": "hatch",
+  "op": "inspect.entity.count",
+  "args": {
+   "type": "HATCH"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.matching_entities",
+    "why": "C++의 type 거르기는 LINE, CIRCLE, INSERT, TEXT 네 가지만 알아서, 도면에 있는 다른 종류도 0개라고 답한다"
+   }
+  ]
+ },
+ {
+  "name": "unknown_type",
+  "op": "inspect.entity.count",
+  "args": {
+   "type": "NO_SUCH"
+  }
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.entity.count",
+  "args": {
+   "type": "LINE"
+  }
+ },
+ {
+  "name": "circles",
+  "op": "inspect.entities",
+  "args": {
+   "type": "CIRCLE"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.entities\\[\\d+\\]\\.dxf_name",
+    "why": "C++는 dxf_name 자리에 DXF 이름(LINE)이 아니라 클래스 이름(AcDbLine)을 넣는다"
+   }
+  ]
+ },
+ {
+  "name": "inserts_limited",
+  "op": "inspect.entities",
+  "args": {
+   "type": "INSERT",
+   "limit": 5
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.entities\\[\\d\\]\\.dxf_name",
+    "why": "C++는 dxf_name 자리에 DXF 이름(LINE)이 아니라 클래스 이름(AcDbLine)을 넣는다"
+   }
+  ]
+ },
+ {
+  "name": "limit_zero",
+  "op": "inspect.entities",
+  "args": {
+   "type": "TEXT",
+   "limit": 0
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.entities\\[\\d\\]\\.dxf_name",
+    "why": "C++는 dxf_name 자리에 DXF 이름(LINE)이 아니라 클래스 이름(AcDbLine)을 넣는다"
+   }
+  ]
+ },
+ {
+  "name": "limit_exact",
+  "op": "inspect.entities",
+  "args": {
+   "type": "TEXT",
+   "limit": 9
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.entities\\[\\d\\]\\.dxf_name",
+    "why": "C++는 dxf_name 자리에 DXF 이름(LINE)이 아니라 클래스 이름(AcDbLine)을 넣는다"
+   }
+  ]
+ },
+ {
+  "name": "solids",
+  "op": "inspect.entities",
+  "args": {
+   "type": "3DSOLID"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(matching_entities|returned|entities\\.length)",
+    "why": "C++의 type 거르기는 LINE, CIRCLE, INSERT, TEXT 네 가지만 알아서, 도면에 있는 다른 종류도 0개라고 답한다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.entities",
+  "args": {
+   "limit": 5
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "inspect.entities",
+  "args": {
+   "limit": "many"
+  }
+ },
+ {
+  "name": "new",
+  "dwg": "blank",
+  "op": "write.layout.create",
+  "args": {
+   "name": "A1"
+  }
+ },
+ {
+  "name": "existing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.layout.create",
+    "args": {
+     "name": "A1"
+    }
+   },
+   {
+    "op": "write.layout.create",
+    "args": {
+     "name": "a1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "write.layout.create",
+  "args": {
+   "name": ""
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "name_invalid",
+  "dwg": "blank",
+  "op": "write.layout.create",
+  "args": {
+   "name": "A/B"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.layouts_after",
+    "why": "C++는 실패하면 세지 않고 0이라고 답한다. C#은 실제 개수를 답한다"
+   }
+  ]
+ },
+ {
+  "name": "enriched",
+  "op": "write.layout.create",
+  "args": {
+   "name": "새 배치"
+  }
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.layout.list",
+  "args": {}
+ },
+ {
+  "name": "after_create",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.layout.create",
+    "args": {
+     "name": "0 first"
+    }
+   },
+   {
+    "op": "inspect.layout.list",
+    "args": {}
+   }
+  ]
+ },
+ {
+  "name": "own_dictionary",
+  "dwg": "blank",
+  "op": "write.xrecord.set",
+  "args": {
+   "key": "k",
+   "value": "v"
+  }
+ },
+ {
+  "name": "value_missing",
+  "dwg": "blank",
+  "op": "write.xrecord.set",
+  "args": {
+   "key": "k"
+  }
+ },
+ {
+  "name": "value_empty",
+  "dwg": "blank",
+  "op": "write.xrecord.set",
+  "args": {
+   "key": "k",
+   "value": ""
+  }
+ },
+ {
+  "name": "overwrite",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.xrecord.set",
+    "args": {
+     "key": "k",
+     "value": "one"
+    }
+   },
+   {
+    "op": "write.xrecord.set",
+    "args": {
+     "key": "K",
+     "value": "두 번째"
+    }
+   },
+   {
+    "op": "write.xrecord.set",
+    "args": {
+     "key": "k2",
+     "value": "three"
+    }
+   }
+  ]
+ },
+ {
+  "name": "key_empty",
+  "dwg": "blank",
+  "op": "write.xrecord.set",
+  "args": {
+   "key": "",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "key_invalid",
+  "dwg": "blank",
+  "op": "write.xrecord.set",
+  "args": {
+   "key": "a<b",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.279",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "long_value",
+  "dwg": "blank",
+  "op": "write.xrecord.set",
+  "args": {
+   "key": "k",
+   "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.xrecord.set",
+  "args": {
+   "key": "k",
+   "value": 5
+  }
+ },
+ {
+  "name": "binary",
+  "dwg": "xdata_1004_binary_24bytes.dwg",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "C"
+  }
+ },
+ {
+  "name": "found",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.xrecord.set",
+    "args": {
+     "key": "k",
+     "value": "값"
+    }
+   },
+   {
+    "op": "inspect.xrecord.get",
+    "args": {
+     "key": "k"
+    }
+   }
+  ]
+ },
+ {
+  "name": "other_key",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.xrecord.set",
+    "args": {
+     "key": "k",
+     "value": "v"
+    }
+   },
+   {
+    "op": "inspect.xrecord.get",
+    "args": {
+     "key": "k2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "no_dictionary",
+  "dwg": "blank",
+  "op": "inspect.xrecord.get",
+  "args": {
+   "key": "k"
+  }
+ },
+ {
+  "name": "key_empty",
+  "dwg": "blank",
+  "op": "inspect.xrecord.get",
+  "args": {
+   "key": ""
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "named_dictionary",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.xrecord.set",
+    "args": {
+     "key": "k",
+     "value": "v",
+     "dictionary": "MINE"
+    }
+   },
+   {
+    "op": "inspect.xrecord.get",
+    "args": {
+     "key": "k",
+     "dictionary": "MINE"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step\\d\\.result\\.dictionary|drawing\\.objects\\.(C|279)\\.dxf\\[\\d+\\]",
+    "why": "C++는 dictionary 인자를 무시하고 늘 자기 사전에 쓴다. C#은 준 이름의 사전에 쓴다"
+   }
+  ]
+ },
+ {
+  "name": "not_an_xrecord",
+  "dwg": "blank",
+  "op": "inspect.xrecord.get",
+  "args": {
+   "key": "ACAD_GROUP",
+   "dictionary": "ACAD_GROUP"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.dictionary",
+    "why": "C++는 dictionary 인자를 무시하고 늘 자기 사전에서 읽는다"
+   }
+  ]
+ },
+ {
+  "name": "set",
+  "dwg": "blank",
+  "op": "write.dictionary.set",
+  "args": {
+   "key": "k",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.staged_rolled_back|drawing\\.objects\\.(C|279|27A).*",
+    "why": "C++는 도면에 쓴 뒤 스스로 취소하면서 ok라고 답한다. C#은 실제로 쓴다"
+   }
+  ]
+ },
+ {
+  "name": "read_back",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.dictionary.set",
+    "args": {
+     "key": "k",
+     "value": "v"
+    }
+   },
+   {
+    "op": "inspect.xrecord.get",
+    "args": {
+     "key": "k"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.staged_rolled_back|step1\\.result\\.(found|value)|drawing\\.objects\\.(C|279|27A).*",
+    "why": "C++는 도면에 쓴 뒤 스스로 취소하면서 ok라고 답한다. C#은 실제로 쓴다"
+   }
+  ]
+ },
+ {
+  "name": "key_invalid",
+  "dwg": "blank",
+  "op": "write.dictionary.set",
+  "args": {
+   "key": "a<b",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.staged_rolled_back",
+    "why": "C++는 도면에 쓴 뒤 스스로 취소하면서 ok라고 답한다. C#은 실제로 쓴다"
+   }
+  ]
+ },
+ {
+  "name": "xrecord",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "ACAD_LAST_SAVED_VERSION_INFO"
+  }
+ },
+ {
+  "name": "unknown_key",
+  "dwg": "blank",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "NO_SUCH"
+  }
+ },
+ {
+  "name": "in_dictionary",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "배치1",
+   "dict_handle": "1A"
+  }
+ },
+ {
+  "name": "dictionary_unknown",
+  "dwg": "blank",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "k",
+   "dict_handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "dictionary_not_one",
+  "dwg": "blank",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "k",
+   "dict_handle": "10"
+  }
+ },
+ {
+  "name": "with_default",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "NO_SUCH",
+   "dict_handle": "E"
+  }
+ },
+ {
+  "name": "key_other_case",
+  "dwg": "blank",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": "acad_layout"
+  }
+ },
+ {
+  "name": "key_wrong_type",
+  "dwg": "blank",
+  "op": "inspect.dictionary.get",
+  "args": {
+   "key": 5
+  }
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.dictionary.named_objects",
+  "args": {}
+ },
+ {
+  "name": "native",
+  "dwg": "native",
+  "op": "inspect.dictionary.named_objects",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.xrecords\\[0\\]\\.items\\[[01]\\]\\.value",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
+ },
+ {
+  "name": "array",
+  "dwg": "array",
+  "op": "inspect.dictionary.named_objects",
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1919D",
+    "why": "도면을 문서로 열면 AutoCAD가 이 객체를 스스로 고쳐 적는다. 옆 데이터베이스에서는 파일에 적힌 그대로다"
+   }
+  ]
+ },
+ {
+  "name": "value_missing",
+  "dwg": "blank",
+  "op": "write.xdata.set",
+  "args": {
+   "app": "A1"
+  }
+ },
+ {
+  "name": "overwrite",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.xdata.set",
+    "args": {
+     "app": "A1",
+     "value": "one"
+    }
+   },
+   {
+    "op": "write.xdata.set",
+    "args": {
+     "app": "a1",
+     "value": "두 번째"
+    }
+   },
+   {
+    "op": "write.xdata.set",
+    "args": {
+     "app": "A2",
+     "value": "other"
+    }
+   }
+  ]
+ },
+ {
+  "name": "app_empty",
+  "dwg": "blank",
+  "op": "write.xdata.set",
+  "args": {
+   "app": "",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "app_invalid",
+  "dwg": "blank",
+  "op": "write.xdata.set",
+  "args": {
+   "app": "a<b",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "C++는 거절된 이름을 무시해 이름 없는 앱을 등록한 뒤 126(eRegappIdNotFound)으로 실패한다. C#은 이름을 거절한 3(eInvalidInput)을 답한다"
+   }
+  ]
+ },
+ {
+  "name": "value_too_long",
+  "dwg": "blank",
+  "op": "write.xdata.set",
+  "args": {
+   "app": "A1",
+   "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+ },
+ {
+  "name": "found",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.xdata.set",
+    "args": {
+     "app": "A1",
+     "value": "값"
+    }
+   },
+   {
+    "op": "inspect.xdata.get",
+    "args": {
+     "app": "A1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "other_app",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.xdata.set",
+    "args": {
+     "app": "A1",
+     "value": "v"
+    }
+   },
+   {
+    "op": "inspect.xdata.get",
+    "args": {
+     "app": "A2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "no_dictionary",
+  "dwg": "blank",
+  "op": "inspect.xdata.get",
+  "args": {
+   "app": "A1"
+  }
+ },
+ {
+  "name": "app_empty",
+  "dwg": "blank",
+  "op": "inspect.xdata.get",
+  "args": {
+   "app": ""
+  },
+  "differs": [
+   {
+    "at": "step0\\.result",
+    "why": "C++는 빈 이름에 error_code 없이 0으로 채운 결과를 붙인다. C#은 빠진 인자와 똑같이 MISSING_ARG를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "set",
+  "op": "write.entity.set_xdata",
+  "args": {
+   "handle": "11935",
+   "app": "A1",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.staged_rolled_back|drawing\\.objects\\.(11935|1924B|1924C).*",
+    "why": "C++는 handle을 받지 않고 자기 사전에 썼다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체에 실제로 쓴다"
+   }
+  ]
+ },
+ {
+  "name": "read_back",
+  "steps": [
+   {
+    "op": "write.entity.set_xdata",
+    "args": {
+     "object_handle": "19191",
+     "app": "A1",
+     "value": "v"
+    }
+   },
+   {
+    "op": "inspect.entity.get_xdata",
+    "args": {
+     "handle": "19191"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.staged_rolled_back|step1\\.result\\.(block_count|item_count|xdata.*)|drawing\\.objects\\.(19191|1924B|1924C).*",
+    "why": "C++는 handle을 받지 않고 자기 사전에 썼다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체에 실제로 쓴다"
+   }
+  ]
+ },
+ {
+  "name": "handle_unknown",
+  "dwg": "blank",
+  "op": "write.entity.set_xdata",
+  "args": {
+   "handle": "FFFFFF",
+   "app": "A1",
+   "value": "v"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status|error_code)|drawing\\.objects\\.27[9A]",
+    "why": "C++는 handle을 받지 않고 자기 사전에 썼다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체에 실제로 쓴다"
+   }
+  ]
+ },
+ {
+  "name": "filter",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "19191",
+   "regapp": "ACAD_STEPID"
+  }
+ },
+ {
+  "name": "filter_unknown",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "19191",
+   "regapp": "NO_SUCH"
+  }
+ },
+ {
+  "name": "filter_empty",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "19191",
+   "regapp": ""
+  }
+ },
+ {
+  "name": "none",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "handle_unknown",
+  "dwg": "blank",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "handle_not_hex",
+  "dwg": "blank",
+  "op": "inspect.entity.get_xdata",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "app",
+  "dwg": "blank",
+  "op": "write.regapp.register",
+  "args": {
+   "app": "A1"
+  }
+ },
+ {
+  "name": "regapp",
+  "dwg": "blank",
+  "op": "write.regapp.register",
+  "args": {
+   "regapp": "A2"
+  }
+ },
+ {
+  "name": "again",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.regapp.register",
+    "args": {
+     "app": "A1"
+    }
+   },
+   {
+    "op": "write.regapp.register",
+    "args": {
+     "app": "a1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "app_empty",
+  "dwg": "blank",
+  "op": "write.regapp.register",
+  "args": {
+   "app": ""
+  }
+ },
+ {
+  "name": "app_invalid",
+  "dwg": "blank",
+  "op": "write.regapp.register",
+  "args": {
+   "app": "a<b"
+  }
+ },
+ {
+  "name": "entity",
+  "op": "inspect.object.open",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "inspect.object.open",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "inspect.object.open",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "inspect.object.open",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "inspect.object.open",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "inspect.object.open",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "inspect.object.id",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "inspect.object.id",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "inspect.object.id",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "inspect.object.id",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "inspect.object.id",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "inspect.object.id",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "inspect.object.handle",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "inspect.object.handle",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "inspect.object.handle",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "inspect.object.handle",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "inspect.object.handle",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "inspect.object.handle",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "inspect.object.ext_dict",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "inspect.object.ext_dict",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "inspect.object.ext_dict",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "inspect.object.ext_dict",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "inspect.object.ext_dict",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "inspect.object.ext_dict",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "write.object.create_ext_dict",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "write.object.create_ext_dict",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "write.object.create_ext_dict",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "write.object.create_ext_dict",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "write.object.create_ext_dict",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.object.create_ext_dict",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "write.object.close",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "write.object.close",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "write.object.close",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "write.object.close",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "write.object.close",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.object.close",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "write.object.upgrade_open",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "write.object.upgrade_open",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "write.object.upgrade_open",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "write.object.upgrade_open",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "write.object.upgrade_open",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.object.upgrade_open",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "write.object.downgrade_open",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "write.object.downgrade_open",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "write.object.downgrade_open",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "write.object.downgrade_open",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "write.object.downgrade_open",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.object.downgrade_open",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "write.object.cancel",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "write.object.cancel",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "write.object.cancel",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "write.object.cancel",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "write.object.cancel",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "write.object.cancel",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "entity",
+  "op": "transaction.manager.get_object",
+  "args": {
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "with_ext_dict",
+  "op": "transaction.manager.get_object",
+  "args": {
+   "object_handle": "19191"
+  }
+ },
+ {
+  "name": "layer_other_case",
+  "op": "transaction.manager.get_object",
+  "args": {
+   "handle": "a0ea"
+  }
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "transaction.manager.get_object",
+  "args": {
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "not_hex",
+  "dwg": "blank",
+  "op": "transaction.manager.get_object",
+  "args": {
+   "handle": "XYZ"
+  }
+ },
+ {
+  "name": "wrong_type",
+  "dwg": "blank",
+  "op": "transaction.manager.get_object",
+  "args": {
+   "handle": 10
+  }
+ },
+ {
+  "name": "locked_layer",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "0",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.object.create_ext_dict",
+    "args": {
+     "handle": "11935"
+    }
+   }
+  ]
+ },
+ {
+  "name": "locked_layer",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "0",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.object.close",
+    "args": {
+     "handle": "11935"
+    }
+   }
+  ]
+ },
+ {
+  "name": "locked_layer",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "0",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.object.upgrade_open",
+    "args": {
+     "handle": "11935"
+    }
+   }
+  ]
+ },
+ {
+  "name": "locked_layer",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "0",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.object.downgrade_open",
+    "args": {
+     "handle": "11935"
+    }
+   }
+  ]
+ },
+ {
+  "name": "locked_layer",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "0",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.object.cancel",
+    "args": {
+     "handle": "11935"
+    }
+   }
+  ]
+ },
+ {
+  "name": "locked_layer",
+  "steps": [
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "0",
+     "locked": true
+    }
+   },
+   {
+    "op": "transaction.manager.get_object",
+    "args": {
+     "handle": "11935"
+    }
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.object.create_ext_dict",
+    "args": {
+     "handle": "10"
+    }
+   },
+   {
+    "op": "write.object.create_ext_dict",
+    "args": {
+     "handle": "10"
+    }
+   }
+  ]
+ },
+ {
+  "name": "table",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.object.create_ext_dict",
+    "args": {
+     "handle": "2"
+    }
+   },
+   {
+    "op": "inspect.object.ext_dict",
+    "args": {
+     "handle": "2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "transaction.manager.start",
+    "args": {}
+   },
+   {
+    "op": "transaction.manager.start",
+    "args": {}
+   }
+  ]
+ },
+ {
+  "name": "save_as_read_back",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "write.block.insert",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "transform.database.save_as",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "inspect.database.read_dwg",
+    "args": {
+     "path": "$OUT/a.dwg"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[23]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "output_path",
+  "dwg": "blank",
+  "op": "transform.database.save_as",
+  "args": {
+   "output_path": "$OUT/ba.dwg",
+   "input_path": "$OUT/other.dwg",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "output",
+  "dwg": "blank",
+  "op": "transform.database.save_as",
+  "args": {
+   "output": "$OUT/ca.dwg",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "input_path_same",
+  "dwg": "blank",
+  "op": "transform.database.save_as",
+  "args": {
+   "out": "$OUT/a.dwg",
+   "input_path": "$OUT/a.dwg"
+  }
+ },
+ {
+  "name": "input_path_other_case",
+  "dwg": "blank",
+  "op": "transform.database.save_as",
+  "args": {
+   "out": "$OUT/a.dwg",
+   "input_path": "$OUT/A.DWG",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.(header|objects)\\..*",
+    "why": "C++는 input_path와 글자까지 같을 때만 막아서, 대소문자만 다르게 적으면 원본을 덮어쓴다. C#은 같은 파일이면 막는다"
+   }
+  ]
+ },
+ {
+  "name": "exists",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "transform.database.save_as",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "transform.database.save_as",
+    "args": {
+     "out": "$OUT/a.dwg"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27[A-C]",
+    "why": "C++는 이미 있는 파일을 말없이 덮어쓴다. C#은 overwrite를 줄 때만 덮어쓴다"
+   }
+  ]
+ },
+ {
+  "name": "overwrite",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "transform.database.save_as",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "transform.database.save_as",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "no_folder",
+  "dwg": "blank",
+  "op": "transform.database.save_as",
+  "args": {
+   "out": "$OUT/none/a.dwg"
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "없는 폴더에 저장하면 AutoCAD가 문서에는 72(eFileAccessErr), 옆 데이터베이스에는 53(eFilerError)을 낸다"
+   }
+  ]
+ },
+ {
+  "name": "out_empty",
+  "dwg": "blank",
+  "op": "transform.database.save_as",
+  "args": {
+   "out": ""
+  }
+ },
+ {
+  "name": "save_as_simple_read_back",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "write.block.insert",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "transform.database.save_as_simple",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "inspect.database.read_dwg",
+    "args": {
+     "path": "$OUT/a.dwg"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[23]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "output_path",
+  "dwg": "blank",
+  "op": "transform.database.save_as_simple",
+  "args": {
+   "output_path": "$OUT/ba.dwg",
+   "input_path": "$OUT/other.dwg",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "output",
+  "dwg": "blank",
+  "op": "transform.database.save_as_simple",
+  "args": {
+   "output": "$OUT/ca.dwg",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "input_path_same",
+  "dwg": "blank",
+  "op": "transform.database.save_as_simple",
+  "args": {
+   "out": "$OUT/a.dwg",
+   "input_path": "$OUT/a.dwg"
+  }
+ },
+ {
+  "name": "input_path_other_case",
+  "dwg": "blank",
+  "op": "transform.database.save_as_simple",
+  "args": {
+   "out": "$OUT/a.dwg",
+   "input_path": "$OUT/A.DWG",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.(header|objects)\\..*",
+    "why": "C++는 input_path와 글자까지 같을 때만 막아서, 대소문자만 다르게 적으면 원본을 덮어쓴다. C#은 같은 파일이면 막는다"
+   }
+  ]
+ },
+ {
+  "name": "exists",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "transform.database.save_as_simple",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "transform.database.save_as_simple",
+    "args": {
+     "out": "$OUT/a.dwg"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27[A-C]",
+    "why": "C++는 이미 있는 파일을 말없이 덮어쓴다. C#은 overwrite를 줄 때만 덮어쓴다"
+   }
+  ]
+ },
+ {
+  "name": "overwrite",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "transform.database.save_as_simple",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "transform.database.save_as_simple",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "no_folder",
+  "dwg": "blank",
+  "op": "transform.database.save_as_simple",
+  "args": {
+   "out": "$OUT/none/a.dwg"
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "없는 폴더에 저장하면 AutoCAD가 문서에는 72(eFileAccessErr), 옆 데이터베이스에는 53(eFilerError)을 낸다"
+   }
+  ]
+ },
+ {
+  "name": "out_empty",
+  "dwg": "blank",
+  "op": "transform.database.save_as_simple",
+  "args": {
+   "out": ""
+  }
+ },
+ {
+  "name": "dxf_out_read_back",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "write.block.insert",
+    "args": {
+     "name": "B1"
+    }
+   },
+   {
+    "op": "transform.database.dxf_out",
+    "args": {
+     "out": "$OUT/a.dxf",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "inspect.database.dxf_in",
+    "args": {
+     "path": "$OUT/a.dxf"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[23]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step3\\.(status|result\\..*)",
+    "why": "C++는 기본 도면을 채운 데이터베이스에 DXF를 읽어 어떤 파일이든 99(eMissingSymbolTableRec)로 실패한다. C#은 빈 데이터베이스에 읽어 실제로 읽는다"
+   }
+  ]
+ },
+ {
+  "name": "output_path",
+  "dwg": "blank",
+  "op": "transform.database.dxf_out",
+  "args": {
+   "output_path": "$OUT/ba.dxf",
+   "input_path": "$OUT/other.dwg",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "output",
+  "dwg": "blank",
+  "op": "transform.database.dxf_out",
+  "args": {
+   "output": "$OUT/ca.dxf",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "input_path_same",
+  "dwg": "blank",
+  "op": "transform.database.dxf_out",
+  "args": {
+   "out": "$OUT/a.dwg",
+   "input_path": "$OUT/a.dwg"
+  }
+ },
+ {
+  "name": "input_path_other_case",
+  "dwg": "blank",
+  "op": "transform.database.dxf_out",
+  "args": {
+   "out": "$OUT/a.dxf",
+   "input_path": "$OUT/A.DXF",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.(header|objects)\\..*",
+    "why": "C++는 input_path와 글자까지 같을 때만 막아서, 대소문자만 다르게 적으면 원본을 덮어쓴다. C#은 같은 파일이면 막는다"
+   }
+  ]
+ },
+ {
+  "name": "exists",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "transform.database.dxf_out",
+    "args": {
+     "out": "$OUT/a.dxf",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "transform.database.dxf_out",
+    "args": {
+     "out": "$OUT/a.dxf"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   },
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27[A-C]",
+    "why": "C++는 이미 있는 파일을 말없이 덮어쓴다. C#은 overwrite를 줄 때만 덮어쓴다"
+   }
+  ]
+ },
+ {
+  "name": "overwrite",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "transform.database.dxf_out",
+    "args": {
+     "out": "$OUT/a.dxf",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "transform.database.dxf_out",
+    "args": {
+     "out": "$OUT/a.dxf",
+     "overwrite": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|59|94)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "no_folder",
+  "dwg": "blank",
+  "op": "transform.database.dxf_out",
+  "args": {
+   "out": "$OUT/none/a.dxf"
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step0\\.result\\.errorstatus",
+    "why": "없는 폴더에 저장하면 AutoCAD가 문서에는 72(eFileAccessErr), 옆 데이터베이스에는 53(eFilerError)을 낸다"
+   }
+  ]
+ },
+ {
+  "name": "out_empty",
+  "dwg": "blank",
+  "op": "transform.database.dxf_out",
+  "args": {
+   "out": ""
+  }
+ },
+ {
+  "name": "enriched",
+  "op": "transform.database.save_as",
+  "args": {
+   "out": "$OUT/a.dwg",
+   "overwrite": true
+  },
+  "differs": [
+   {
+    "at": "step[0]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|EA)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "enriched",
+  "steps": [
+   {
+    "op": "transform.database.dxf_out",
+    "args": {
+     "out": "$OUT/a.dxf",
+     "overwrite": true
+    }
+   },
+   {
+    "op": "inspect.database.dxf_in",
+    "args": {
+     "dxf_path": "$OUT/a.dxf"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step[01]\\.result\\.(output_path|path)|drawing\\.header\\.Filename",
+    "why": "답에 적힌 경로가 엔진마다 다른 출력 폴더를 가리킨다"
+   },
+   {
+    "at": "step1\\.(status|result\\..*)",
+    "why": "C++는 기본 도면을 채운 데이터베이스에 DXF를 읽어 어떤 파일이든 99(eMissingSymbolTableRec)로 실패한다. C#은 빈 데이터베이스에 읽어 실제로 읽는다"
+   },
+   {
+    "at": "drawing\\.objects\\.(22|D3|EA)",
+    "why": "문서를 저장할 때 AutoCAD는 화면 상태를 VPORT나 LAYOUT에 적는다. 옆 데이터베이스에는 화면이 없어 적히는 객체가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "path",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "path": "$FIXTURES/native_sample.dwg"
+  }
+ },
+ {
+  "name": "input_path",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "input_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "dwg_path",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "dwg_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "dxf_path",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "dxf_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "out",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "out": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "output_path",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "output_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "output",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "output": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "enriched",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "path": "$FIXTURES/enriched_seed_20260716.dwg"
+  }
+ },
+ {
+  "name": "no_file",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "path": "$FIXTURES/no_such.dwg"
+  }
+ },
+ {
+  "name": "not_a_drawing",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "path": "$FIXTURES/probe_image.bmp"
+  }
+ },
+ {
+  "name": "path_empty",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg",
+  "args": {
+   "path": ""
+  }
+ },
+ {
+  "name": "found",
+  "op": "inspect.database.read_dwg_handle",
+  "args": {
+   "path": "$FIXTURES/enriched_seed_20260716.dwg",
+   "handle": "11935"
+  }
+ },
+ {
+  "name": "object_handle",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg_handle",
+  "args": {
+   "input_path": "$FIXTURES/blank_seed.dwg",
+   "object_handle": "c"
+  }
+ },
+ {
+  "name": "not_found",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg_handle",
+  "args": {
+   "path": "$FIXTURES/blank_seed.dwg",
+   "handle": "FFFFFF"
+  }
+ },
+ {
+  "name": "handle_missing",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg_handle",
+  "args": {
+   "path": "$FIXTURES/blank_seed.dwg"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(unparseable|near)",
+    "why": "C++는 result를 닫지 않고 오류를 이어 써서 읽을 수 없는 JSON을 낸다. C#은 온전한 JSON으로 MISSING_HANDLE을 낸다"
+   }
+  ]
+ },
+ {
+  "name": "no_file",
+  "dwg": "blank",
+  "op": "inspect.database.read_dwg_handle",
+  "args": {
+   "path": "$FIXTURES/no_such.dwg",
+   "handle": "C"
+  }
+ },
+ {
+  "name": "no_file",
+  "dwg": "blank",
+  "op": "inspect.database.dxf_in",
+  "args": {
+   "path": "$FIXTURES/no_such.dxf"
+  }
+ },
+ {
+  "name": "not_dxf",
+  "dwg": "blank",
+  "op": "inspect.database.dxf_in",
+  "args": {
+   "input_path": "$FIXTURES/probe_image.bmp"
+  }
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.database.flush_input",
+  "args": {}
+ },
+ {
+  "name": "then_write",
+  "steps": [
+   {
+    "op": "inspect.database.flush_input",
+    "args": {}
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "L1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "native",
+  "dwg": "native",
+  "op": "inspect.database.summaryinfo",
+  "args": {}
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.database.summaryinfo",
+  "args": {}
+ },
+ {
+  "name": "lunits",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "LUNITS"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "ltscale",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "LTSCALE"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "clayer",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "CLAYER"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "insbase",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "INSBASE"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "extmax",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "EXTMAX"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "viewsize",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "VIEWSIZE"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "screensize",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "SCREENSIZE"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "tilemode",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "TILEMODE"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "handseed",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "HANDSEED"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "dwgname",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "DWGNAME"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.value",
+    "why": "C++는 값의 종류를 알아보지 못해 unhandled라고만 답한다. C#은 값을 준다"
+   }
+  ]
+ },
+ {
+  "name": "unknown",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": "NO_SUCH_VARIABLE"
+  }
+ },
+ {
+  "name": "name_empty",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {
+   "name": ""
+  }
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "inspect.database.sysvar",
+  "args": {}
+ },
+ {
+  "name": "native",
+  "dwg": "native",
+  "op": "inspect.database.sysvar",
+  "args": {}
+ },
+ {
+  "name": "blank",
+  "dwg": "blank",
+  "op": "transform.database.wblock",
+  "args": {}
+ },
+ {
+  "name": "saved",
+  "dwg": "native",
+  "steps": [
+   {
+    "op": "transform.database.wblock",
+    "args": {
+     "out": "$OUT/a.dwg",
+     "overwrite": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.output_saved",
+    "why": "C++는 out을 무시하고 복사본을 버린다. C#은 준 자리에 저장한다"
+   }
+  ]
+ },
+ {
+  "name": "one",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handle": "19191"
+  }
+ },
+ {
+  "name": "object_handle",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "object_handle": "11995"
+  }
+ },
+ {
+  "name": "insert_and_hatch",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handles": [
+    "11995",
+    "119F4",
+    "1199B"
+   ]
+  }
+ },
+ {
+  "name": "none_found",
+  "dwg": "blank",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handles": [
+    "FFFFFF",
+    "XYZ"
+   ]
+  }
+ },
+ {
+  "name": "some_found",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handles": [
+    "11935",
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)",
+    "why": "C++는 찾지 못한 핸들을 조용히 빼고 나머지만 복사한다. C#은 HANDLE_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "handles_empty",
+  "dwg": "blank",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handles": []
+  }
+ },
+ {
+  "name": "not_an_entity",
+  "dwg": "blank",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handle": "10"
+  }
+ },
+ {
+  "name": "saved",
+  "op": "transform.database.wblock_clone",
+  "args": {
+   "handles": [
+    "11935",
+    "11BF8"
+   ],
+   "out": "$OUT/a.dwg",
+   "overwrite": true
+  }
+ },
+ {
+  "name": "one",
+  "op": "transform.database.deep_clone",
+  "args": {
+   "handle": "11935"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.staged_rolled_back|drawing\\.objects\\.(1F|1924B).*",
+    "why": "C++는 handle을 받지 않고 모델 공간의 첫 객체를 골라 복사했다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체를 실제로 복사한다"
+   }
+  ]
+ },
+ {
+  "name": "many",
+  "op": "transform.database.deep_clone",
+  "args": {
+   "handles": [
+    "11935",
+    "11995",
+    "119F4"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.staged_rolled_back|drawing\\.objects\\.(1F|1924[B-F]|119F4|11995|3819).*",
+    "why": "C++는 handle을 받지 않고 모델 공간의 첫 객체를 골라 복사했다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체를 실제로 복사한다"
+   }
+  ]
+ },
+ {
+  "name": "unknown",
+  "op": "transform.database.deep_clone",
+  "args": {
+   "handle": "FFFFFF"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.(1F|1924B)",
+    "why": "C++는 handle을 받지 않고 모델 공간의 첫 객체를 골라 복사했다가 스스로 취소하면서 ok라고 답한다. C#은 준 객체를 실제로 복사한다"
+   }
+  ]
+ },
+ {
+  "name": "drawing",
+  "dwg": "blank",
+  "op": "transform.database.insert_block",
+  "args": {
+   "name": "NEW",
+   "path": "$FIXTURES/native_sample.dwg"
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(staged_rolled_back|block_handle)|drawing\\.objects\\.(27[9A-F]|2[89A-F].|[3-9A-F]..|[0-9A-F]{4,5})(\\..*)?",
+    "why": "C++는 path를 받지 않고 빈 블록 정의를 만들었다가 스스로 취소하면서 ok라고 답한다. C#은 path의 도면을 블록 정의로 들여온다"
+   }
+  ]
+ },
+ {
+  "name": "no_file",
+  "dwg": "blank",
+  "op": "transform.database.insert_block",
+  "args": {
+   "name": "NEW",
+   "path": "$FIXTURES/no_such.dwg"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.27[9A-B]",
+    "why": "C++는 path를 받지 않고 빈 블록 정의를 만들었다가 스스로 취소하면서 ok라고 답한다. C#은 path의 도면을 블록 정의로 들여온다"
+   }
+  ]
+ },
+ {
+  "name": "path_missing",
+  "dwg": "blank",
+  "op": "transform.database.insert_block",
+  "args": {
+   "name": "NEW"
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.27[9A-B]",
+    "why": "C++는 path를 받지 않고 빈 블록 정의를 만들었다가 스스로 취소하면서 ok라고 답한다. C#은 path의 도면을 블록 정의로 들여온다"
+   }
+  ]
+ },
+ {
+  "name": "line",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "line",
+      "start": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "end": {
+       "x": 4,
+       "y": 5,
+       "z": 6
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "line_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "line"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "line_arrays",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "line",
+      "start": [
+       1,
+       2,
+       3
+      ],
+      "end": [
+       4,
+       5,
+       6
+      ]
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[\\d+\\]",
+    "why": "C++는 [x, y, z] 배열로 준 점을 조용히 버리고 기본값으로 그린다"
+   }
+  ]
+ },
+ {
+  "name": "circle",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "center": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "radius": 4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "circle_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "circle_zero",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "radius": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "arc",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "arc",
+      "center": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "radius": 4,
+      "start_angle": 0.5,
+      "end_angle": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "arc_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "arc"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "arc_zero",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "arc",
+      "radius": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "text",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "text",
+      "position": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "text": "글 text",
+      "height": 5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "text_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "text"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "text_zero_height",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "text",
+      "text": "a",
+      "height": 0
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27C",
+    "why": "C++는 AutoCAD가 거절한 높이를 버리고 0.2로 그리면서 ok라고 답한다. C#은 오류를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "ellipse",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "ellipse",
+      "center": [
+       1,
+       2,
+       3
+      ],
+      "normal": [
+       0,
+       0,
+       -1
+      ],
+      "major_axis": [
+       4,
+       0,
+       0
+      ],
+      "radius_ratio": 0.5,
+      "start_angle": 0.5,
+      "end_angle": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "ellipse_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "ellipse"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "ellipse_bad_ratio",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "ellipse",
+      "radius_ratio": -1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "point",
+      "position": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "point_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "point"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_fit",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       {
+        "x": 1,
+        "y": 2,
+        "z": 0
+       },
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "degree": 3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_fit_degree",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ],
+       [
+        6,
+        1,
+        0
+       ]
+      ],
+      "degree": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_fit_closed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "closed": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_control",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "knots": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1
+      ],
+      "degree": 3,
+      "closed": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_control_weights",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "spline_knots": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1
+      ],
+      "weights": [
+       1,
+       2,
+       2,
+       1
+      ],
+      "degree": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_weights_short",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "knots": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1
+      ],
+      "weights": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_knots_wrong",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ],
+       [
+        3,
+        1,
+        0
+       ],
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "knots": [
+       0,
+       1
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_no_knots",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "control_points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        0
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "spline_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "spline",
+      "fit_points": [
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0,
+        "bulge": 0.5
+       },
+       {
+        "x": 4,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 3
+       }
+      ],
+      "closed": 1,
+      "const_width": 0.25,
+      "elevation": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline_open",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 0
+       }
+      ],
+      "closed": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "lwpolyline_no_points",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "lwpolyline"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline3d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       {
+        "x": 1,
+        "y": 2,
+        "z": 3
+       },
+       [
+        4,
+        5,
+        6
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline3d_closed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        6
+       ]
+      ],
+      "closed": true
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[9\\]",
+    "why": "C++는 AcDb3dPolyline에 준 closed를 버린다. C#은 닫는다"
+   }
+  ]
+ },
+ {
+  "name": "polyline3d_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline2d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0,
+        "bulge": 0.5,
+        "start_width": 0.1,
+        "end_width": 0.2
+       },
+       {
+        "x": 4,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 3
+       }
+      ],
+      "closed": true,
+      "elevation": 2,
+      "default_start_width": 0.3,
+      "default_end_width": 0.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline2d_plain",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline2d_one_point",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "polyline_no_class",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 4,
+        "y": 0
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "scale": {
+       "x": 2,
+       "y": 3,
+       "z": 4
+      },
+      "rotation": 0.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_uniform",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "position": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "scale": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_partial_scale",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "scale": {
+       "y": 3
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_defaults",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_zero_scale",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "scale": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_unknown",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "NO_SUCH"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_no_name",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "block_reference"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "insert_model_space",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B2"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "block_reference",
+      "block_name": "B2",
+      "position": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.result\\..*|drawing\\.objects\\..*|drawing\\.header\\.Ext...",
+    "why": "C++는 entity 안의 block_name을 바깥 block_name으로 읽어, 블록을 자기 자신 안에 넣는다. C#은 모델 공간에 넣는다"
+   }
+  ]
+ },
+ {
+  "name": "wipeout",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "origin": [
+       1,
+       2,
+       3
+      ],
+      "u_vector": [
+       4,
+       0,
+       0
+      ],
+      "v_vector": [
+       0,
+       5,
+       0
+      ],
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ]
+      ],
+      "clip_boundary_type": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "wipeout_closed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        -0.5
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "wipeout_rectangle",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ]
+      ],
+      "clip_boundary_type": 1
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.(result|status|error_code)|drawing\\.objects\\.27[C-F](\\..*)?",
+    "why": "C++는 두 점으로 적는 직사각형 경계를 MISSING_ARG로 거절해 clip_boundary_type 1을 쓸 수 없다. C#은 받는다"
+   }
+  ]
+ },
+ {
+  "name": "wipeout_rectangle_three_points",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        0.2,
+        0.2
+       ]
+      ],
+      "clip_boundary_type": 1
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[CD]",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "wipeout_two_points",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ]
+      ]
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[CD]",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "wipeout_twice",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "wipeout",
+      "clip_boundary": [
+       [
+        -0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        -0.5
+       ],
+       [
+        0.5,
+        0.5
+       ],
+       [
+        -0.5,
+        0.5
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_all",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 3,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       },
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           2,
+           2
+          ]
+         },
+         {
+          "point": [
+           4,
+           2
+          ]
+         },
+         {
+          "point": [
+           4,
+           4
+          ]
+         }
+        ]
+       }
+      ],
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "elevation": 2,
+      "pattern_angle": 0.5,
+      "pattern_scale": 2,
+      "pattern_double": true,
+      "pattern_origin": [
+       1,
+       2
+      ],
+      "hatch_style": 1,
+      "is_solid_fill": false,
+      "is_gradient": false,
+      "is_associative": false,
+      "pattern_type": 1,
+      "loop_count": 2
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[\\d+\\]",
+    "why": "C++는 pattern_angle과 pattern_scale을 이름표에만 적고 무늬의 선에는 반영하지 않는다. C#은 선을 돌리고 키운다"
+   }
+  ]
+ },
+ {
+  "name": "hatch_solid",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "SOLID",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "is_solid_fill": true,
+      "hatch_style": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_associative",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "is_associative": true
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[11\\]",
+    "why": "문서에서는 명령이 끝날 때 AutoCAD가 출처 객체가 없는 해치의 연관 표시(71)를 지운다. C++는 transaction 밖에서 넣어 표시만 남고, 해치를 한 번 고치면 C++에서도 지워진다"
+   }
+  ]
+ },
+ {
+  "name": "hatch_gradient",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "is_gradient": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_no_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_unknown_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "NO_SUCH_PATTERN",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_user_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "_USER",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_type": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_no_loops",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": []
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_loop_type_missing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_loop_one_vertex",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_bad_normal",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "normal": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_bad_scale",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_scale": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_missing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "NOPE",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$OUT/nope.pat"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "PARITY_DASH",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/PARITY_DASH.pat",
+      "pattern_scale": 4
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27C\\.dxf\\[\\d+\\]",
+    "why": "C++는 pattern_angle과 pattern_scale을 이름표에만 적고 무늬의 선에는 반영하지 않는다. C#은 선을 돌리고 키운다"
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_plain",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "PARITY_DASH",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/PARITY_DASH.pat"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_other_name",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "OTHER_NAME",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/PARITY_DASH.pat"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_pat_not_pattern",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "NOPE",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ],
+      "pattern_pat_path": "$FIXTURES/blank_seed.dwg"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_lines",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "line",
+          "start": [
+           0,
+           0
+          ],
+          "end": [
+           10,
+           0
+          ]
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           10,
+           10
+          ]
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           10
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_arcs",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           5,
+           0
+          ],
+          "radius": 5,
+          "start_angle": 0,
+          "end_angle": 3.141592653589793,
+          "ccw": true
+         },
+         {
+          "type": "line",
+          "start": [
+           0,
+           0
+          ],
+          "end": [
+           10,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_arc_clockwise",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           5,
+           0
+          ],
+          "radius": 5,
+          "start_angle": 3.141592653589793,
+          "end_angle": 6.283185307179586,
+          "ccw": false
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_ellipse",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "ellipse",
+          "center": [
+           5,
+           5
+          ],
+          "major": [
+           4,
+           3
+          ],
+          "ratio": 0.5,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_ellipse_clockwise",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "ellipse",
+          "center": [
+           5,
+           5
+          ],
+          "major": [
+           4,
+           0
+          ],
+          "ratio": 0.5,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": false
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_spline",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "spline",
+          "degree": 3,
+          "control": [
+           [
+            0,
+            0
+           ],
+           [
+            0,
+            8
+           ],
+           [
+            10,
+            8
+           ],
+           [
+            10,
+            0
+           ]
+          ],
+          "knots": [
+           0,
+           0,
+           0,
+           0,
+           1,
+           1,
+           1,
+           1
+          ],
+          "rational": false
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_spline_weighted",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "spline",
+          "degree": 3,
+          "control": [
+           [
+            0,
+            0
+           ],
+           [
+            0,
+            8
+           ],
+           [
+            10,
+            8
+           ],
+           [
+            10,
+            0
+           ]
+          ],
+          "knots": [
+           0,
+           0,
+           0,
+           0,
+           1,
+           1,
+           1,
+           1
+          ],
+          "rational": true,
+          "weights": [
+           1,
+           2,
+           2,
+           1
+          ]
+         },
+         {
+          "type": "line",
+          "start": [
+           10,
+           0
+          ],
+          "end": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_type_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "helix"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_line_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "line",
+          "start": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_arc_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           0,
+           0
+          ],
+          "radius": 0,
+          "start_angle": 0,
+          "end_angle": 1,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_ellipse_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "ellipse",
+          "center": [
+           0,
+           0
+          ],
+          "major": [
+           1,
+           0
+          ],
+          "ratio": 0,
+          "start_angle": 0,
+          "end_angle": 1,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edge_spline_malformed",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "spline",
+          "degree": 3,
+          "control": [
+           [
+            0,
+            0
+           ],
+           [
+            0,
+            8
+           ],
+           [
+            10,
+            8
+           ],
+           [
+            10,
+            0
+           ]
+          ],
+          "knots": [
+           0,
+           0,
+           0,
+           0,
+           1,
+           1,
+           1,
+           1
+          ],
+          "rational": true,
+          "weights": [
+           1
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "hatch_edges_empty",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 1,
+        "edges": []
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "p3": {
+       "x": 0,
+       "y": 4,
+       "z": 1
+      },
+      "edge_visibility": [
+       true,
+       false,
+       1,
+       0
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d_no_visibility",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "p3": {
+       "x": 0,
+       "y": 4,
+       "z": 1
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d_short_visibility",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "p3": {
+       "x": 0,
+       "y": 4,
+       "z": 1
+      },
+      "edge_visibility": [
+       true
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "face3d_no_p3",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "face3d",
+      "p0": [
+       0,
+       0,
+       0
+      ],
+      "p1": [
+       4,
+       0,
+       0
+      ],
+      "p2": [
+       4,
+       4,
+       1
+      ],
+      "edge_visibility": [
+       true,
+       true,
+       true,
+       true
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "kind_unknown",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "helix"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "kind_missing",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "start": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "field_unknown",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "radius": 2,
+      "colour": 1
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "step1\\.(result|status)|drawing\\.objects\\.27C",
+    "why": "C++는 모르는 칸을 조용히 버리고 그린다. C#은 INVALID_ARGUMENT를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "model_space",
+  "dwg": "blank",
+  "op": "write.block.append_entity",
+  "args": {
+   "entity": {
+    "kind": "line",
+    "end": {
+     "x": 3,
+     "y": 0,
+     "z": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "layer_new",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "entity": {
+      "kind": "circle",
+      "radius": 2
+     },
+     "layer": "NEW"
+    }
+   }
+  ]
+ },
+ {
+  "name": "layer_invalid",
+  "dwg": "blank",
+  "op": "write.block.append_entity",
+  "args": {
+   "block_name": "*MODEL_SPACE",
+   "layer": "A<B",
+   "entity": {
+    "kind": "line"
+   }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(result|status)|drawing\\.objects\\.(1F|279|27A)|drawing\\.header\\.Ext...",
+    "why": "C++는 AutoCAD가 거절한 이름을 무시하고 이름이 빈 레코드를 만들면서 ok라고 답한다. C#은 오류를 내고 만들지 않는다"
+   }
+  ]
+ },
+ {
+  "name": "layer_hatch",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "b1",
+     "layer": "NEW",
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "SOLID",
+      "is_solid_fill": true,
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ],
+          "bulge": 0
+         },
+         {
+          "point": [
+           10,
+           0
+          ],
+          "bulge": 0.5
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         },
+         {
+          "point": [
+           0,
+           10,
+           0
+          ],
+          "bulge": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "layer_polyline",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "layer": "NEW",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb3dPolyline",
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        1,
+        1
+       ]
+      ]
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[EF]\\.dxf\\[5\\]",
+    "why": "C++는 polyline만 새 레이어에 놓고 꼭짓점은 0 레이어에 남긴다. C#은 함께 옮긴다"
+   }
+  ]
+ },
+ {
+  "name": "layer_polyline2d",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.simple_create",
+    "args": {
+     "name": "B1",
+     "seed_line": 0
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "block_name": "B1",
+     "layer": "NEW",
+     "entity": {
+      "kind": "polyline",
+      "class": "AcDb2dPolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27[EF]\\.dxf\\[5\\]",
+    "why": "C++는 polyline만 새 레이어에 놓고 꼭짓점은 0 레이어에 남긴다. C#은 함께 옮긴다"
+   }
+  ]
+ },
+ {
+  "name": "layer_then_failure",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "spline"
+     },
+     "layer": "NEW"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1F|279)",
+    "why": "C++는 실패한다고 답하면서 앞서 만든 객체를 도면에 남긴다. C#은 전부 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "block_unknown",
+  "dwg": "blank",
+  "op": "write.block.append_entity",
+  "args": {
+   "block_name": "NO_SUCH",
+   "entity": {
+    "kind": "line"
+   }
+  }
+ },
+ {
+  "name": "entity_wrong_type",
+  "dwg": "blank",
+  "op": "write.block.append_entity",
+  "args": {
+   "entity": "line"
+  }
+ },
+ {
+  "name": "enriched",
+  "op": "write.block.append_entity",
+  "args": {
+   "block_name": "X-평면도(기본형)$0$T1",
+   "entity": {
+    "kind": "circle",
+    "center": {
+     "x": 1,
+     "y": 1,
+     "z": 0
+    },
+    "radius": 3
+   },
+   "layer": "X-평면도(기본형)$0$TEXT"
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.7C5\\.dxf\\[\\d+\\]",
+    "why": "BLKREFS는 이 블록을 쓰는 객체의 목록이고 순서에 뜻이 없다. 문서와 옆 데이터베이스가 채우는 순서가 다르다"
+   }
+  ]
+ },
+ {
+  "name": "enriched_text",
+  "op": "write.block.append_entity",
+  "args": {
+   "entity": {
+    "kind": "text",
+    "text": "글"
+   }
+  }
+ },
+ {
+  "name": "one_loop",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      [
+       "279"
+      ]
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27A\\.dxf(\\[(14)\\]|\\.length)",
+    "why": "문서에서는 명령이 끝날 때 AutoCAD가 연관 해치를 다시 계산해 경계 표시와 연결을 고쳐 적고, 출처가 없는 경계는 지운다. 옆 데이터베이스에서는 계산하지 않는다. 문서로 열면 C++와 같다"
+   }
+  ]
+ },
+ {
+  "name": "two_loops",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "circle",
+      "center": {
+       "x": 8,
+       "y": 3,
+       "z": 0
+      },
+      "radius": 1
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       },
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           8,
+           3
+          ],
+          "radius": 1,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27B",
+     "loops_source_handles": [
+      [
+       "279"
+      ],
+      [
+       "27A"
+      ]
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27B\\.dxf(\\[(14|27)\\]|\\.length)",
+    "why": "문서에서는 명령이 끝날 때 AutoCAD가 연관 해치를 다시 계산해 경계 표시와 연결을 고쳐 적고, 출처가 없는 경계는 지운다. 옆 데이터베이스에서는 계산하지 않는다. 문서로 열면 C++와 같다"
+   }
+  ]
+ },
+ {
+  "name": "second_loop_only",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "circle",
+      "center": {
+       "x": 8,
+       "y": 3,
+       "z": 0
+      },
+      "radius": 1
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       },
+       {
+        "loop_type": 1,
+        "edges": [
+         {
+          "type": "arc",
+          "center": [
+           8,
+           3
+          ],
+          "radius": 1,
+          "start_angle": 0,
+          "end_angle": 6.283185307179586,
+          "ccw": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27B",
+     "loops_source_handles": [
+      [],
+      [
+       "27A"
+      ]
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27B\\.dxf(\\[(1[3-5])\\]|\\.length)",
+    "why": "문서에서는 명령이 끝날 때 AutoCAD가 연관 해치를 다시 계산해 경계 표시와 연결을 고쳐 적고, 출처가 없는 경계는 지운다. 옆 데이터베이스에서는 계산하지 않는다. 문서로 열면 C++와 같다"
+   }
+  ]
+ },
+ {
+  "name": "no_sources",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      []
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27A\\.dxf(\\[(12)\\]|\\.length)",
+    "why": "문서에서는 명령이 끝날 때 AutoCAD가 연관 해치를 다시 계산해 경계 표시와 연결을 고쳐 적고, 출처가 없는 경계는 지운다. 옆 데이터베이스에서는 계산하지 않는다. 문서로 열면 C++와 같다"
+   }
+  ]
+ },
+ {
+  "name": "source_not_curve",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27A",
+     "loops_source_handles": [
+      [
+       "10"
+      ]
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27A\\.dxf.*",
+    "why": "C++는 실패한다고 답하면서 경계를 이미 바꾼 해치를 남긴다. C#은 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "enriched",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": [
+    [
+     "12B4C"
+    ]
+   ]
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.119F4\\.dxf(\\[(14)\\]|\\.length)",
+    "why": "문서에서는 명령이 끝날 때 AutoCAD가 연관 해치를 다시 계산해 경계 표시와 연결을 고쳐 적고, 출처가 없는 경계는 지운다. 옆 데이터베이스에서는 계산하지 않는다. 문서로 열면 C++와 같다"
+   }
+  ]
+ },
+ {
+  "name": "loops_missing",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4"
+  }
+ },
+ {
+  "name": "loops_empty",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": []
+  }
+ },
+ {
+  "name": "loop_mismatch",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": [
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ],
+    [
+     "12B4C"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "source_unknown",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "119F4",
+   "loops_source_handles": [
+    [
+     "FFFFFF"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "hatch_unknown",
+  "dwg": "blank",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "FFFFFF",
+   "loops_source_handles": [
+    [
+     "10"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "not_a_hatch",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "12B4C",
+   "loops_source_handles": [
+    [
+     "12B4C"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "not_an_entity",
+  "dwg": "blank",
+  "op": "write.block.relink_hatch_assoc",
+  "args": {
+   "hatch_handle": "10",
+   "loops_source_handles": [
+    [
+     "10"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "source_locked",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     },
+     "layer": "NEW"
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "NEW",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27B",
+     "loops_source_handles": [
+      [
+       "27A"
+      ]
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.27B\\.dxf.*",
+    "why": "C++는 실패한다고 답하면서 경계를 이미 바꾼 해치를 남긴다. C#은 되돌린다"
+   }
+  ]
+ },
+ {
+  "name": "hatch_locked",
+  "dwg": "blank",
+  "steps": [
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "lwpolyline",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 10,
+        "y": 10
+       }
+      ],
+      "closed": true
+     }
+    }
+   },
+   {
+    "op": "write.block.append_entity",
+    "args": {
+     "entity": {
+      "kind": "hatch",
+      "pattern_name": "ANSI31",
+      "loops": [
+       {
+        "loop_type": 2,
+        "vertices": [
+         {
+          "point": [
+           0,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           0
+          ]
+         },
+         {
+          "point": [
+           10,
+           10
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "layer": "NEW"
+    }
+   },
+   {
+    "op": "write.layer.create",
+    "args": {
+     "name": "NEW",
+     "locked": true
+    }
+   },
+   {
+    "op": "write.block.relink_hatch_assoc",
+    "args": {
+     "hatch_handle": "27B",
+     "loops_source_handles": [
+      [
+       "279"
+      ]
+     ]
+    }
+   }
+  ]
  }
 ]
