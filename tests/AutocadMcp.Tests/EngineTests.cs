@@ -184,6 +184,16 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Theory]
+    [InlineData("hatch_style", "2.0", null)]
+    [InlineData("hatch_style", "9", "entity: 9 is none of 0 (Normal), 1 (Outer), 2 (Ignore)")]
+    [InlineData("pattern_type", "1.5", "entity: whole number expected")]
+    public async Task A_choice_is_a_whole_number_that_stands_for_something(string name, string value, string? error)
+    {
+        var hatch = $$"""{"kind":"hatch","pattern_name":"ANSI31","{{name}}":{{value}},"loops":[{"loop_type":3.0,"vertices":[{"point":[0,0]},{"point":[9,0]},{"point":[9,9]}]}]}""";
+        Assert.Equal(error, (string?)(await live.Run(live.Blank, null, Make("write.block.append_entity", $$"""{"entity":{{hatch}}}""")))["steps"]![0]!["error"]);
+    }
+
+    [Theory]
     [InlineData("Thickness", "2", "2.000000", null)]
     [InlineData("Thickness", "0", "0.000000", null)]
     [InlineData("CastShadows", "true", "0", "PROPERTY_NOT_KEPT")]

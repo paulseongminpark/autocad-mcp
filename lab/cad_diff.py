@@ -502,6 +502,18 @@ def _match_leftovers_within_tolerance(
     return still_pre, still_post, matched
 
 
+def _shape_only(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _shape_only(v) for k, v in value.items() if not k.endswith(("_handle", "_handles"))}
+    if isinstance(value, list):
+        return [_shape_only(v) for v in value]
+    return value
+
+
+def _entities_by_shape(ir: Dict[str, Any]) -> List[Dict[str, Any]]:
+    return [{**e, "geometry": _shape_only(e.get("geometry"))} for e in (ir.get("entities") or []) if isinstance(e, dict)]
+
+
 def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
                                  tolerance_profile: Dict[str, Any],
                                  diff_scope: Optional[str] = None) -> Dict[str, Any]:
@@ -509,8 +521,8 @@ def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any]
     post_ir = post_ir or {}
     profile = _resolve_tolerance_profile(tolerance_profile, pre_ir, post_ir)
 
-    pre_entities = [e for e in (pre_ir.get("entities") or []) if isinstance(e, dict)]
-    post_entities = [e for e in (post_ir.get("entities") or []) if isinstance(e, dict)]
+    pre_entities = _entities_by_shape(pre_ir)
+    post_entities = _entities_by_shape(post_ir)
 
     pre_fp = _bucket_by_exact_fingerprint(pre_entities)
     post_fp = _bucket_by_exact_fingerprint(post_entities)
