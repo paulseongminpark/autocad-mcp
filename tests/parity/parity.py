@@ -1,4 +1,4 @@
-import argparse, contextlib, glob, hashlib, json, msvcrt, os, random, re, subprocess, sys, time
+import argparse, contextlib, glob, hashlib, json, msvcrt, os, random, re, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -10,6 +10,7 @@ ACAD = r"C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"
 DUMP = os.path.join(LAB, "measure", "parity", "Dump", "bin", "Parity.Dump.dll")
 SIDE = os.path.join(LAB, "measure", "parity", "Dump", "bin-side", "Parity.Dump.dll")
 CPP = os.path.join(LAB, "wt", "prebuilt", "2027")
+CPP_OF = {"membership": os.path.join(LAB, "work", "host", "membership", "lab", "wt", "prebuilt", "2027")}
 CS = os.path.join(REPO, "src", "AutocadMcp.Engine", "bin", "AutocadMcp.Engine.dll")
 DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "native": "native_sample.dwg", "array": "assoc_array_seed.dwg"}
 INTERNAL = re.compile(r"(live|inspect)\.selection\.monitor\.|\.deep_native\.|^e2\.")
@@ -32,7 +33,7 @@ def cases(names, ops):
             if ops and not any(re.fullmatch(o, s["op"]) for o in ops for s in steps):
                 continue
             label = f"{steps[-1]['op']}.{c.get('name', i)}"
-            found.append({"id": f"{family}.{label}", "dwg": c.get("dwg", "enriched"), "steps": steps, "differs": c.get("differs", [])})
+            found.append({"id": f"{family}.{label}", "dwg": c.get("dwg", "enriched"), "cpp": CPP_OF.get(family, CPP), "steps": steps, "differs": c.get("differs", [])})
     assert len({c["id"] for c in found}) == len(found), "case names must be unique"
     return found
 
@@ -62,7 +63,7 @@ def script(engine, case, folder):
     lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(DUMP)}")']
     prefix, command = ("ARIADNE_CAD", cpp_command(case)) if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
     if engine == "cpp":
-        lines += [f'(arxload "{fwd(CPP)}/Ariadne.AcadNativeDbx.dbx")', f'(arxload "{fwd(CPP)}/Ariadne.AcadNative.crx")']
+        lines += [f'(arxload "{fwd(case["cpp"])}/Ariadne.AcadNativeDbx.dbx")', f'(arxload "{fwd(case["cpp"])}/Ariadne.AcadNative.crx")']
     else:
         lines += [f'(command "_.NETLOAD" "{fwd(CS)}")']
     lines.append("PARITY_WATCH")
@@ -128,7 +129,14 @@ def run(engine, case):
     return answer
 
 
+seeding = threading.Lock()
+
+
 def document_seed(name):
+    with seeding: return seeded(name)
+
+
+def seeded(name):
     known = os.path.join(OUT, "seeds", hashlib.sha256(open(drawing(name), "rb").read()).hexdigest()[:16] + ".txt")
     if not os.path.exists(known):
         path = os.path.join(HOME, "seeds", os.path.basename(name))
@@ -162,8 +170,8 @@ def content(name):
 
 
 def stamp(case):
-    crx = os.path.join(CPP, "Ariadne.AcadNative.crx")
-    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + content(case["dwg"]) + str(os.path.getsize(crx)) + DUMP + cpp_command(case).removeprefix("ARIADNE_NATIVE_JOB")).encode()).hexdigest()[:16]
+    crx = os.path.join(case["cpp"], "Ariadne.AcadNative.crx")
+    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + content(case["dwg"]) + str(os.path.getsize(crx)) + case["cpp"].removeprefix(CPP) + DUMP + cpp_command(case).removeprefix("ARIADNE_NATIVE_JOB")).encode()).hexdigest()[:16]
 
 
 def sound(answer):

@@ -192,7 +192,7 @@ public static class Session
 
     static string Host(Database db) =>
         Application.DocumentManager.MdiActiveDocument?.Database != db ? "side_database"
-        : Path.GetFileNameWithoutExtension(Environment.ProcessPath) is { } name && name.Equals("acad", StringComparison.OrdinalIgnoreCase) ? "full_autocad" : "coreconsole";
+        : Screen.Here ? "full_autocad" : "coreconsole";
 
     static System.Exception Fault(Utf8JsonWriter w, System.Exception e)
     {
