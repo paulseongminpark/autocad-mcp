@@ -43,7 +43,7 @@ sealed partial class Runner
         var folder = $"{Work}/run/{name}";
         Directory.CreateDirectory($"{folder}/engine");
         if (!File.Exists(Path.Combine(engine, "AutocadMcp.Engine.dll"))) throw new FileNotFoundException($"no AutocadMcp.Engine.dll in {engine}");
-        foreach (var file in Directory.GetFiles(engine)) File.Copy(file, $"{folder}/engine/{Path.GetFileName(file)}", true);
+        foreach (var file in Directory.GetFiles(engine)) File.WriteAllBytes($"{folder}/engine/{Path.GetFileName(file)}", File.ReadAllBytes(file));
         return new(folder, $"{folder}/engine");
     }
 
@@ -82,9 +82,18 @@ sealed partial class Runner
         if (mode == Mode.Opened && cases.Count > 0) CopyFixtures(side);
         var count = mode == Mode.Alone ? cases.Count : Math.Max(Math.Min(jobs, cases.Count), (cases.Count + Lot - 1) / Lot);
         var lots = cases.Index().GroupBy(c => c.Index % count, c => c.Item).Select(g => g.ToArray()).ToArray();
-        await Task.WhenAll(lots.Select(lot => Batch(side, lot, mode)));
-        var unfinished = lots.Where(lot => lot.Length > 1).SelectMany(lot => lot).Where(one => !File.Exists($"{side.Of(one)}/state.json"));
-        await Task.WhenAll(unfinished.Select(one => Batch(side, [one], mode == Mode.Opened ? Mode.Alone : mode)));
+        await Task.WhenAll(lots.Select(lot => PastTheDead(side, lot, mode)));
+    }
+
+    async Task PastTheDead(Side side, Case[] lot, Mode mode)
+    {
+        for (var (rest, barren) = (lot, 0); rest.Length > 0 && barren < 3;)
+        {
+            await Batch(side, rest, mode);
+            var unanswered = rest.SkipWhile(one => File.Exists($"{side.Of(one)}/state.json")).ToArray();
+            barren = unanswered.Length > 0 && !File.Exists($"{side.Of(unanswered[0])}/answer.json") ? barren + 1 : 0;
+            rest = [.. unanswered.Skip(1)];
+        }
     }
 
     Task Batch(Side side, Case[] lot, Mode mode)
@@ -112,7 +121,7 @@ sealed partial class Runner
     void CopyFixtures(Side side)
     {
         var copies = Directory.CreateDirectory($"{side.Folder}/fixtures").FullName;
-        foreach (var file in Directory.GetFiles(Case.Fixture(Root, "."))) File.Copy(file, Path.Combine(copies, Path.GetFileName(file)), true);
+        foreach (var file in Directory.GetFiles(Case.Fixture(Root, "."))) File.WriteAllBytes(Path.Combine(copies, Path.GetFileName(file)), File.ReadAllBytes(file));
     }
 
     string Writable(Side side, string drawing)

@@ -20,7 +20,7 @@ string? One(string name) => given[name].LastOrDefault();
 
 var home = Home.Find();
 var runner = new Runner(home.Root, One("--work") ?? Path.Combine(home.Local, "compare"), Math.Clamp(int.Parse(One("--jobs") ?? "4"), 1, 6));
-var newEngine = One("--new") ?? Path.Combine(home.Root, "src", "AutocadMcp.Engine", "bin");
+var newEngine = One("--new") ?? Built();
 var show = int.Parse(One("--show") ?? "6");
 return verb switch
 {
@@ -29,6 +29,13 @@ return verb switch
     _ => await Comparison.Run(runner, One("--old") ?? Committed(), newEngine, given["--family"],
         [.. given["--op"].Select(pattern => new Regex($"^(?:{pattern})$"))], document, One("--mix") is { } seed ? int.Parse(seed) : null, show)
 };
+
+string Built()
+{
+    using var build = Process.Start("dotnet", ["build", Path.Combine(home.Root, "src", "AutocadMcp.Engine.Ui"), "-c", "Release", "-v", "q", "-nologo"]);
+    build.WaitForExit();
+    return build.ExitCode == 0 ? Path.Combine(home.Root, "src", "AutocadMcp.Engine", "bin") : throw new InvalidOperationException($"the engine of these sources did not build, exit {build.ExitCode}");
+}
 
 string Committed()
 {

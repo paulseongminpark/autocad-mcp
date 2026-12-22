@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace AutocadMcp.Compare;
@@ -19,20 +20,25 @@ static class Comparison
         await Task.WhenAll(runner.Run(old, [.. opened], Mode.Opened), runner.Run(now, [.. mixed.Where(opened.Contains)], Mode.Opened));
 
         var changes = cases.ToDictionary(c => c, c => Diff.Between(Diff.Read(old, c), Diff.Read(now, c)));
-        var again = runner.Side("again", old.Engine);
-        var (varying, varied, runs) = (0, new HashSet<Case>(), 1);
-        foreach (var more in new[] { 1, 6 })
+        var (again, anew) = (runner.Side("again", old.Engine), runner.Side("anew", now.Engine));
+        var (varying, varied, either, runs) = (0, new HashSet<Case>(), new SortedSet<string>(), 1);
+        foreach (var (more, newToo) in new[] { (1, false), (6, true) })
         {
-            var repeats = cases.Where(c => changes[c].Count > 0).SelectMany(c => Enumerable.Range(runs, more).Select(n => (Case: c, Copy: c with { Id = $"{c.Id}~{n}" }))).ToArray();
-            await Task.WhenAll(
-                runner.Run(again, [.. repeats.Where(r => !opened.Contains(r.Case)).Select(r => r.Copy)], usual),
-                runner.Run(again, [.. repeats.Where(r => opened.Contains(r.Case)).Select(r => r.Copy)], Mode.Opened));
+            var repeats = cases.Where(c => changes[c].Count > 0 && Diff.Read(old, c) is not null && Diff.Read(now, c) is not null).SelectMany(c => Enumerable.Range(runs, more).Select(n => (Case: c, Copy: c with { Id = $"{c.Id}~{n}" }))).ToArray();
+            Task Repeat(Side side) => Task.WhenAll(
+                runner.Run(side, [.. repeats.Where(r => !opened.Contains(r.Case)).Select(r => r.Copy)], usual),
+                runner.Run(side, [.. repeats.Where(r => opened.Contains(r.Case)).Select(r => r.Copy)], Mode.Opened));
+            await Task.WhenAll(Repeat(again), newToo ? Repeat(anew) : Task.CompletedTask);
             foreach (var (one, copy) in repeats)
             {
-                var noise = Diff.Between(Diff.Read(old, one), Diff.Read(again, copy)).Select(c => c.At).ToHashSet();
-                var gone = changes[one].RemoveAll(c => noise.Contains(c.At) && c.Old?.ValueKind == c.New?.ValueKind);
+                var (before, after, rerun) = (Diff.Read(old, one), Diff.Read(now, one), Diff.Read(again, copy));
+                var (moves, unlike) = (Places(before, rerun), Places(rerun, after));
+                var gone = changes[one].RemoveAll(c => moves.Contains(c.At) && (c.Old?.ValueKind == c.New?.ValueKind || !unlike.Contains(c.At)));
                 varying += gone;
                 if (gone > 0) varied.Add(one);
+                if (!newToo || Diff.Read(anew, copy) is not { } renewed) continue;
+                var (itself, away) = (Places(after, renewed), Places(before, renewed));
+                if (changes[one].RemoveAll(c => itself.Contains(c.At) && !away.Contains(c.At)) > 0) either.Add(one.Id);
             }
             runs += more;
         }
@@ -42,9 +48,12 @@ static class Comparison
         foreach (var death in runner.Deaths) Console.WriteLine($"DIED {death}");
         if (opened.Count > 0) Console.WriteLine($"{opened.Count} cases ran again with the drawing open as a document");
         if (varying > 0) Console.WriteLine($"{varying} places in {varied.Count} cases change from run to run of the old engine and were left out");
+        if (either.Count > 0) Console.WriteLine($"the new engine answers both as before and otherwise, left out: {string.Join(", ", either)}");
         Console.WriteLine($"same {cases.Count - different.Length}  different {different.Length}  skipped {skipped}  of {cases.Count + skipped}  {clock.Elapsed.TotalSeconds:0} s");
         return different.Length > 0 || !runner.Deaths.IsEmpty ? 1 : 0;
     }
+
+    static HashSet<string> Places(JsonElement? one, JsonElement? other) => [.. Diff.Between(one, other).Select(c => c.At)];
 
     static bool NeedsDocument(Side side, Case one) =>
         File.Exists($"{side.Of(one)}/answer.json") && File.ReadAllText($"{side.Of(one)}/answer.json").Contains("\"DOCUMENT_REQUIRED\"");

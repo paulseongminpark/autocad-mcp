@@ -17,8 +17,6 @@ public static unsafe class Watch
     [DllImport("acdb26.dll", EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z", CallingConvention = CallingConvention.Cdecl)] static extern int acdbGetAdsName(long* ename, ObjectId id);
     [DllImport("acdb26.dll", EntryPoint = "?acdbSetDbmod@@YAHPEAVAcDbDatabase@@H@Z", CallingConvention = CallingConvention.Cdecl)] static extern int acdbSetDbmod(nint database, int modified);
 
-    static readonly object TraceWriting = typeof(System.Diagnostics.Trace).Assembly.GetType("System.Diagnostics.TraceInternal")!.GetField("critSec", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-
     static readonly PropertyInfo[] Variables = [.. typeof(Database).GetProperties(BindingFlags.Public | BindingFlags.Instance)
         .Where(p => p.CanRead && p.GetIndexParameters().Length == 0 && (p.PropertyType.IsPrimitive || p.PropertyType.IsEnum || p.PropertyType == typeof(string) || p.PropertyType == typeof(ObjectId) || p.PropertyType == typeof(Point3d) || p.PropertyType == typeof(Point2d) || p.PropertyType == typeof(Vector3d)))];
 
@@ -50,7 +48,7 @@ public static unsafe class Watch
                 db.ObjectModified += modified;
                 db.ObjectErased += erased;
                 using (var reply = File.Create(Path.Combine(folder, "answer.json")))
-                    lock (TraceWriting) answer.Invoke(null, [File.ReadAllText(Path.Combine(folder, "order.json")), reply, null]);
+                    answer.Invoke(null, [File.ReadAllText(Path.Combine(folder, "order.json")), reply, null]);
                 db.ObjectAppended -= appended;
                 db.ObjectModified -= modified;
                 db.ObjectErased -= erased;
