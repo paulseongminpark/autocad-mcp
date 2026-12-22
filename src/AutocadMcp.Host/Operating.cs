@@ -126,7 +126,11 @@ public static class Operating
         static JsonObject? Seen()
         {
             using var window = Window.Attach();
-            return window is null ? null : new() { ["autocad_version"] = window.Version, ["active_document"] = window.Drawing, ["idle"] = window.Idle };
+            if (window is null) return null;
+            var idle = window.Idle;
+            var seen = new JsonObject { ["autocad_version"] = window.Version, ["idle"] = idle, ["active_document"] = idle ? window.Drawing : null };
+            if (!idle) seen["reason"] = "AutoCAD is in the middle of a command and does not tell which drawing is open until it ends";
+            return seen;
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace AutocadMcp.Host;
@@ -8,6 +9,19 @@ public interface IWindow : IDisposable
     string? Drawing { get; }
     bool Idle { get; }
     void Send(string commands);
+}
+
+public static class Quiet
+{
+    public const string Busy = "AutoCAD is in the middle of a command; nothing was sent.";
+    static readonly TimeSpan Patience = TimeSpan.FromSeconds(30), Pause = TimeSpan.FromMilliseconds(250);
+
+    public static async Task<bool> Settle(this IWindow window, CancellationToken stop)
+    {
+        for (var waited = Stopwatch.StartNew(); !window.Idle; await Task.Delay(Pause, stop))
+            if (waited.Elapsed > Patience) return false;
+        return true;
+    }
 }
 
 public sealed class Window : IWindow

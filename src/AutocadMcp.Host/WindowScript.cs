@@ -15,6 +15,7 @@ public sealed class WindowScript(Home home, RouterArguments asked, Func<IWindow?
         try
         {
             if (window is null) return Told(-11, "NO_ACTIVE_AUTOCAD", "No running AutoCAD COM application was found for live_edit/full_autocad mode.");
+            if (!await window.Settle(stop)) return Told(-15, "FULL_AUTOCAD_BUSY_BEFORE_SEND", Quiet.Busy);
             active = window.Drawing;
             if (active is null) return Told(-12, "NO_ACTIVE_DOCUMENT", "AutoCAD is running but has no active document.");
             if (WindowJob.Other(asked, active) is { } wanted)
