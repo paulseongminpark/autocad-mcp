@@ -10,6 +10,7 @@
 # Python 3.10+ recommended (3.12 matches the build environment).
 
 jsonschema>=4.0
+fastjsonschema>=2.19
 # Keep the shared/default interpreter on the FastMCP v1 line.  The same
 # CADAgent entrypoint supports v2, but v2 must be installed only via the
 # isolated matrix target (requirements-mcp-sdk-v2.txt) until Grasshopper ports.

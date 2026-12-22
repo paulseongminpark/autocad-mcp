@@ -398,10 +398,11 @@ def _operation_artifact_requests(
         "original": _file_snapshot.FileRequest(
             original.parent, original.name, require_single_link=True
         ),
-        "baseline": _file_snapshot.FileRequest(
-            baseline.parent, baseline.name, require_single_link=True
-        ),
     }
+    if baseline != original:
+        requests["baseline"] = _file_snapshot.FileRequest(
+            baseline.parent, baseline.name, require_single_link=True
+        )
     if result is not None:
         requests["result"] = _file_snapshot.FileRequest(
             result.parent, result.name, require_single_link=True
@@ -929,8 +930,8 @@ class Cad:
     # ----------------------------------------------------------------- inspect
     def inspect(self, dwg_path: str, out_dir: str, mode: str = "graph",
                 include_rich: bool = False) -> dict:
-        """Stage a COPY of dwg_path, run the router DWG extraction on the copy,
-        normalize to dwg_graph_ir.v1, and write the full artifact set into out_dir.
+        """Read dwg_path in place (opened read-only), normalize the extraction to
+        dwg_graph_ir.v1, and write the full artifact set into out_dir.
 
         include_rich=True routes the native inspect.database.graph op (ObjectARX
         .dbx/.crx) instead of the geometry-only extractor, producing a
@@ -972,34 +973,22 @@ class Cad:
                                           None, None, staged=None,
                                           reason="input DWG not found")
 
-        # --- stage a COPY under staging/golden/<ts>/ (NEVER touch the original) ---
-        stage_root = self.staging_golden / _ts()
-        stage_root.mkdir(parents=True, exist_ok=True)
-        staged = stage_root / "input.dwg"
-        shutil.copy2(src, staged)
-        try:
-            os.chmod(staged, 0o666)  # ensure the staged copy is writable for the lane
-        except OSError:
-            pass
-        staged_meta = {
-            "staged_copy": str(staged),
-            "original": str(src.resolve()),
-            "byte_size": staged.stat().st_size,
-            "sha256_16": _sha256_head(staged),
-            "staged_at": _now_iso(),
+        src = src.resolve()
+        source_file = {
+            "byte_size": src.stat().st_size,
+            "sha256": _sha256_head(src, 64).lower(),
         }
 
-        cad_job = self._build_cad_job(operation, dwg_path, staged_meta, mode)
+        cad_job = self._build_cad_job(operation, dwg_path, source_file, mode)
         cad_job_path.write_text(json.dumps(cad_job, ensure_ascii=False, indent=2), encoding="utf-8")
 
         # --- rich native_full path: native inspect.database.graph ---
         if include_rich:
-            return self._inspect_rich_native(src, staged, staged_meta, out_dir_p,
+            return self._inspect_rich_native(src, source_file, out_dir_p,
                                              cad_job_path, cad_result_path, ir_path)
 
-        # --- run the router extraction on the COPY (captures stdout/stderr/exit) ---
         run_res = run_job.run_router_extract(
-            str(staged), str(out_dir_p), intent="dwg", extract_mode="geometry_native"
+            str(src), str(out_dir_p), intent="dwg", extract_mode="geometry_native"
         )
         envelope = run_res.get("envelope")
 
@@ -1020,13 +1009,10 @@ class Cad:
             result["status"] = status_word
             result["error"]["retryable"] = True
             result["job_ref"] = str(cad_job_path)
-            result.setdefault("artifacts", []).append(
-                {"kind": "dwg_staged", "ref": str(staged)}
-            )
             cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             return self._inspect_envelope(status_word, result, cad_job_path, cad_result_path,
                                           run_res.get("stdout_path"), run_res.get("stderr_path"),
-                                          staged=str(staged), reason=reason)
+                                          staged=None, reason=reason)
 
         result = normalize_result.normalize_router_run(
             envelope,
@@ -1043,7 +1029,7 @@ class Cad:
             return self._inspect_envelope(result.get("status", "error"), result,
                                           cad_job_path, cad_result_path,
                                           run_res.get("stdout_path"), run_res.get("stderr_path"),
-                                          staged=str(staged),
+                                          staged=None,
                                           reason="router extraction did not return ok")
 
         # --- load the extract JSON the router wrote ---
@@ -1068,7 +1054,7 @@ class Cad:
             cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             return self._inspect_envelope("partial", result, cad_job_path, cad_result_path,
                                           run_res.get("stdout_path"), run_res.get("stderr_path"),
-                                          staged=str(staged), reason=extract_err)
+                                          staged=None, reason=extract_err)
 
         # --- normalize extract -> dwg_graph_ir.v1 via Lane B3's ir_builder ---
         ir_builder, imp_err = _import_optional("ir_builder")
@@ -1084,17 +1070,16 @@ class Cad:
             cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             return self._inspect_envelope("not_implemented", result, cad_job_path, cad_result_path,
                                           run_res.get("stdout_path"), run_res.get("stderr_path"),
-                                          staged=str(staged),
+                                          staged=None,
                                           reason="ir_builder not available")
 
         engine_output = (envelope.get("execution") or {}).get("engine_output", {})
         source_meta = {
-            "dwg_path": str(staged),
-            "original_path": str(src.resolve()),
+            "dwg_path": str(src),
+            "original_path": str(src),
             "dwg_name": src.name,
             "format": "dwg",
-            "byte_size": staged_meta["byte_size"],
-            "sha256": _sha256_head(staged, 64).lower(),
+            **source_file,
             "extractor": engine_output.get("winning_engine") or "objectarx",
             "engine_tier": "native_arx",
             "extracted_at": _now_iso(),
@@ -1115,7 +1100,7 @@ class Cad:
             cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             return self._inspect_envelope("partial", result, cad_job_path, cad_result_path,
                                           run_res.get("stdout_path"), run_res.get("stderr_path"),
-                                          staged=str(staged), reason="ir_builder failed")
+                                          staged=None, reason="ir_builder failed")
 
         # --- success: attach IR ref + diagnostics, finalize cad_result.v2 ---
         ir_diag = (ir or {}).get("diagnostics", {})
@@ -1126,21 +1111,21 @@ class Cad:
 
         return self._inspect_envelope("ok", result, cad_job_path, cad_result_path,
                                       run_res.get("stdout_path"), run_res.get("stderr_path"),
-                                      staged=str(staged), ir_path=str(ir_path),
+                                      staged=None, ir_path=str(ir_path),
                                       entity_count=ir_diag.get("entity_count"),
                                       reason=None)
 
-    def _inspect_rich_native(self, src: Path, staged: Path, staged_meta: dict,
+    def _inspect_rich_native(self, src: Path, source_file: dict,
                              out_dir_p: Path, cad_job_path: Path,
                              cad_result_path: Path, ir_path: Path) -> dict:
         """Native inspect.database.graph -> coverage_level=native_full IR."""
         operation = "inspect.database.graph"
         # overwrite the cad_job with the rich operation for accuracy
-        cad_job = self._build_cad_job(operation, str(src), staged_meta, "graph")
+        cad_job = self._build_cad_job(operation, str(src), source_file, "graph")
         cad_job_path.write_text(json.dumps(cad_job, ensure_ascii=False, indent=2), encoding="utf-8")
 
         run_res = run_job.run_router_cad_job(
-            str(staged), str(out_dir_p), operation, write_mode="read")
+            str(src), str(out_dir_p), operation, write_mode="read")
         stdout_path = run_res.get("stdout_path")
         stderr_path = run_res.get("stderr_path")
         result_obj = run_res.get("result")
@@ -1154,10 +1139,9 @@ class Cad:
                 stdout_ref=stdout_path, stderr_ref=stderr_path)
             result["status"] = status_word
             result["job_ref"] = str(cad_job_path)
-            result.setdefault("artifacts", []).append({"kind": "dwg_staged", "ref": str(staged)})
             cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             return self._inspect_envelope(status_word, result, cad_job_path, cad_result_path,
-                                          stdout_path, stderr_path, staged=str(staged), reason=reason)
+                                          stdout_path, stderr_path, staged=None, reason=reason)
 
         ir_builder, imp_err = _import_optional("ir_builder")
         if ir_builder is None or not hasattr(ir_builder, "build_ir_from_database_graph"):
@@ -1169,16 +1153,15 @@ class Cad:
             result["job_ref"] = str(cad_job_path)
             cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             return self._inspect_envelope("not_implemented", result, cad_job_path, cad_result_path,
-                                          stdout_path, stderr_path, staged=str(staged),
+                                          stdout_path, stderr_path, staged=None,
                                           reason="ir_builder rich builder not available")
 
         source_meta = {
-            "dwg_path": str(staged),
-            "original_path": str(src.resolve()),
+            "dwg_path": str(src),
+            "original_path": str(src),
             "dwg_name": src.name,
             "format": "dwg",
-            "byte_size": staged_meta["byte_size"],
-            "sha256": _sha256_head(staged, 64).lower(),
+            **source_file,
             "extractor": "native_objectarx",
             "engine_tier": "native_arx",
             "route": "dwg_truth_autocad",
@@ -1199,14 +1182,20 @@ class Cad:
             result["job_ref"] = str(cad_job_path)
             cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             return self._inspect_envelope("partial", result, cad_job_path, cad_result_path,
-                                          stdout_path, stderr_path, staged=str(staged),
+                                          stdout_path, stderr_path, staged=None,
                                           reason="rich IR build failed")
 
         diag = ir.get("diagnostics", {})
+        incomplete = (diag.get("coverage") or {}).get("incomplete_entities") or []
+        complete = (run_res.get("execution") or {}).get("native_status") in (None, "ok")
+        status_word = "ok" if complete else "partial"
+        reason = None if complete else (
+            "AutoCAD could not read every entity completely; incomplete handles: "
+            + (", ".join(incomplete[:20]) or "unknown"))
         result = {
             "schema": "ariadne.autocad_sdk_result.v2",
             "operation": operation,
-            "status": "ok",
+            "status": status_word,
             "write_mode": "read",
             "job_ref": str(cad_job_path),
             "result_ref": run_res.get("result_json"),
@@ -1218,14 +1207,13 @@ class Cad:
             },
             "artifacts": [
                 {"kind": "ir", "ref": str(ir_path)},
-                {"kind": "dwg_staged", "ref": str(staged)},
             ],
         }
         cad_result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-        return self._inspect_envelope("ok", result, cad_job_path, cad_result_path,
-                                      stdout_path, stderr_path, staged=str(staged),
+        return self._inspect_envelope(status_word, result, cad_job_path, cad_result_path,
+                                      stdout_path, stderr_path, staged=None,
                                       ir_path=str(ir_path), entity_count=diag.get("entity_count"),
-                                      reason=None)
+                                      reason=reason)
 
     # ------------------------------------------------------------------- query
     def query(self, ir_path: str, sql: str) -> dict:
@@ -1488,7 +1476,9 @@ class Cad:
           * write-mode governance: defaults to the op's registry default_write_mode;
             an explicit write_mode must be in allowed_write_modes; write_original is
             ALWAYS refused from this surface (the original DWG stays READ-ONLY).
-          * a COPY is staged; the original DWG's sha is verified unchanged.
+          * read operations open the original with AutoCAD's /readonly switch;
+            write operations stage a COPY. The original's sha is verified
+            unchanged either way.
           * native output operations write only to a fresh private path beneath
             out_dir. The requested output name is never opened by CAD; callers
             publish the receipt-bound result separately after verification.
@@ -1553,6 +1543,7 @@ class Cad:
                 f"input DWG not found: {dwg_path}", out_dir_p,
                 registry_status=op_status, write_mode=wm)
         original_sha256_before = _sha256_head(src, 64).lower()
+        reads_original = wm == "read"
         try:
             resolved_out_dir = out_dir_p.resolve(strict=True)
             if _path_reparse_error(resolved_out_dir):
@@ -1565,7 +1556,7 @@ class Cad:
             staging_base.mkdir(parents=True, exist_ok=True)
             if _path_reparse_error(staging_base):
                 raise OSError("staging directory contains a reparse point")
-            stage_root = Path(tempfile.mkdtemp(
+            stage_root = None if reads_original else Path(tempfile.mkdtemp(
                 prefix=f"{_ts()}-",
                 dir=str(staging_base.resolve(strict=True)),
             ))
@@ -1578,22 +1569,27 @@ class Cad:
                 registry_status=op_status,
                 write_mode=wm,
             )
-        staged = stage_root / "input.dwg"
-        shutil.copy2(src, staged)
-        try:
-            os.chmod(staged, 0o666)
-        except OSError:
-            pass
+        if reads_original:
+            staged = src.resolve(strict=True)
+        else:
+            staged = stage_root / "input.dwg"
+            shutil.copy2(src, staged)
+            try:
+                os.chmod(staged, 0o666)
+            except OSError:
+                pass
         # Staged-copy semantics (envelope truth contract):
         #   staged_copy        = cadctl's pristine pre-op copy; sha MUST equal the
         #                        original and MUST stay byte-identical through the run
         #                        (the router re-stages into its own dwg_job_* file).
         #   staged_copy_sha256 = full sha256 of staged_copy captured NOW (pre-router).
         #   staged_result      = router-reported post-op file (run_res["staged_used"]);
-        #                        for write_copy this is the post-_QSAVE artifact; for
-        #                        read it is the router's unmutated second-level copy.
+        #                        for write_copy this is the post-_QSAVE artifact;
+        #                        read runs have none and staged_copy is the original.
         #   staged_result_sha256 = full sha256 of staged_result after the router returns.
-        staged_copy_sha256 = _sha256_head(staged, 64).lower()
+        staged_copy_sha256 = (
+            original_sha256_before if reads_original else _sha256_head(staged, 64).lower()
+        )
         staged_copy_matches_original = (staged_copy_sha256 == original_sha256_before)
         if not staged_copy_matches_original:
             receipt = build_execution_receipt(
@@ -1757,14 +1753,16 @@ class Cad:
             facts = {}
             fact_failures.append("EXECUTION_FACTS_MISSING")
         result_kind = facts.get("result_kind")
-        result_path, result_path_failures = _validated_operation_result_path(
-            facts.get("result_path"),
-            staging_root=Path(self.staging_golden).parent,
-            expected_output_path=(
-                expected_output_path if result_kind == "native_output" else None
-            ),
-        )
-        fact_failures.extend(result_path_failures)
+        result_path = None
+        if not reads_original or facts.get("result_path") is not None:
+            result_path, result_path_failures = _validated_operation_result_path(
+                facts.get("result_path"),
+                staging_root=Path(self.staging_golden).parent,
+                expected_output_path=(
+                    expected_output_path if result_kind == "native_output" else None
+                ),
+            )
+            fact_failures.extend(result_path_failures)
         result_is_baseline_path = (
             result_path is not None
             and os.path.normcase(str(result_path))
@@ -1791,7 +1789,9 @@ class Cad:
             else None
         )
         staged_copy_sha_after = (
-            artifact_snapshot.files["baseline"].sha256
+            artifact_snapshot.files[
+                "original" if reads_original else "baseline"
+            ].sha256
             if artifact_snapshot is not None
             else None
         )
@@ -3520,7 +3520,7 @@ class Cad:
 
     # ----------------------------------------------------------------- helpers
     def _build_cad_job(self, operation: str, original: str,
-                       staged_meta: dict | None, mode: str) -> dict:
+                       source_file: dict | None, mode: str) -> dict:
         sel = route_select.operation_route(operation)
         if not sel.get("found"):
             sel = route_select.intent_route("dwg")
@@ -3537,10 +3537,8 @@ class Cad:
                 "original_path": str(Path(original).resolve()) if Path(original).exists() else str(original),
             },
         }
-        if staged_meta:
-            job["input"]["staged_copy"] = staged_meta.get("staged_copy")
-            job["input"]["byte_size"] = staged_meta.get("byte_size")
-            job["input"]["sha256_16"] = staged_meta.get("sha256_16")
+        if source_file:
+            job["input"].update(source_file)
         return job
 
     def _inspect_envelope(self, status_word: str, result: dict,

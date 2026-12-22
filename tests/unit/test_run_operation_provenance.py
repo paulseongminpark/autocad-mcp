@@ -55,6 +55,7 @@ def _router_result(
     request_input_override: str | None = None,
 ) -> dict:
     baseline = Path(staged_dwg)
+    reads_original = authorized_write_mode == "read"
     result_path = tmp_path / "router" / "input.dwg"
     result_path.parent.mkdir(parents=True, exist_ok=True)
     if hardlink_result:
@@ -109,16 +110,24 @@ def _router_result(
         "native_error_code": native_error_code,
         "native_result_path": str(result_json.resolve()),
         "native_result_sha256": _sha256(result_json),
-        "result_kind": result_kind,
-        "result_path": str(canonical_result_path) if include_result else None,
+        "result_kind": None if reads_original else result_kind,
+        "result_path": (
+            str(canonical_result_path) if include_result and not reads_original else None
+        ),
         "operation": actual_operation or authorized_operation,
         "write_mode": actual_write_mode or authorized_write_mode,
-        "input_kind": "staged_copy",
+        "input_kind": "original_readonly" if reads_original else "staged_copy",
         "request_input": request_input_override or str(baseline),
         "original_input": str(baseline),
-        "input": str(result_path) if include_result else None,
+        "input": (
+            str(baseline) if reads_original
+            else str(result_path) if include_result else None
+        ),
         "working_sha256_before": _sha256(baseline),
-        "working_sha256_after": _sha256(result_path) if include_result else None,
+        "working_sha256_after": (
+            _sha256(baseline) if reads_original
+            else _sha256(result_path) if include_result else None
+        ),
         "save_command_issued": authorized_write_mode == "write_copy",
         "limitation_codes": [],
     }
@@ -157,6 +166,8 @@ def _run_with_fake(
     tmp_path: Path,
     *,
     staging_golden: Path | None = None,
+    operation: str = "inspect.database.graph",
+    write_mode: str = "read",
     **overrides,
 ) -> dict:
     source = tmp_path / "source.dwg"
@@ -175,11 +186,14 @@ def _run_with_fake(
     cad = cadctl.Cad()
     cad.staging_golden = staging_golden or (tmp_path / "staging")
     return cad.run_operation(
-        "inspect.database.graph",
-        write_mode="read",
+        operation,
+        write_mode=write_mode,
         dwg_path=str(source),
         out_dir=str(tmp_path / "out"),
     )
+
+
+WRITE = {"operation": "write.layer.create", "write_mode": "write_copy"}
 
 
 def test_matching_execution_has_one_bound_canonical_receipt(monkeypatch, tmp_path):
@@ -199,8 +213,37 @@ def test_matching_execution_has_one_bound_canonical_receipt(monkeypatch, tmp_pat
     assert receipt["matches"]["router_input_to_baseline"] is True
     assert receipt["matches"]["original_unchanged"] is True
     assert receipt["artifacts"]["baseline"]["unchanged"] is True
+    assert env["staged_copy"] == str((tmp_path / "source.dwg").resolve())
+    assert env["staged_result"] is None
+    assert receipt["artifacts"]["result"] == {"path": None, "sha256": None, "kind": None}
+    assert not list(tmp_path.glob("staging/*"))
+
+
+def test_matching_write_binds_the_router_working_copy(monkeypatch, tmp_path):
+    env = _run_with_fake(monkeypatch, tmp_path, **WRITE)
+
+    receipt = env["execution_receipt"]
+    assert env["status"] == "ok"
+    assert receipt["artifacts"]["baseline"]["path"] != receipt["artifacts"]["original"]["path"]
     assert env["staged_result"] == receipt["artifacts"]["result"]["path"]
     assert env["staged_result_sha256"] == receipt["artifacts"]["result"]["sha256"]
+
+
+def test_read_that_ran_on_a_copy_is_never_bound(monkeypatch, tmp_path):
+    real = _router_result
+
+    def on_a_copy(*args, **kwargs):
+        result = real(*args, **kwargs)
+        result["execution"]["input_kind"] = "staged_copy"
+        return result
+
+    monkeypatch.setitem(globals(), "_router_result", on_a_copy)
+    env = _run_with_fake(monkeypatch, tmp_path)
+
+    assert env["status"] != "ok"
+    assert "INPUT_KIND_NOT_ORIGINAL_READONLY" in (
+        env["execution_receipt"]["verification"]["failure_codes"]
+    )
 
 
 def test_different_reported_operation_is_executed_but_never_ok(monkeypatch, tmp_path):
@@ -326,6 +369,7 @@ def test_result_outside_staging_is_not_opened_or_exposed(monkeypatch, tmp_path):
     env = _run_with_fake(
         monkeypatch,
         tmp_path,
+        **WRITE,
         staging_golden=tmp_path / "allowed" / "staging",
     )
 
@@ -337,7 +381,7 @@ def test_result_outside_staging_is_not_opened_or_exposed(monkeypatch, tmp_path):
 
 
 def test_result_hardlinked_to_baseline_is_never_bound(monkeypatch, tmp_path):
-    env = _run_with_fake(monkeypatch, tmp_path, hardlink_result=True)
+    env = _run_with_fake(monkeypatch, tmp_path, hardlink_result=True, **WRITE)
 
     assert env["status"] != "ok"
     verification = env["execution_receipt"]["verification"]
@@ -349,6 +393,7 @@ def test_result_with_an_unlisted_hardlink_is_never_bound(monkeypatch, tmp_path):
     env = _run_with_fake(
         monkeypatch,
         tmp_path,
+        **WRITE,
         outside_hardlink_result=True,
     )
 
@@ -753,7 +798,7 @@ def test_result_lease_blocks_replacement_through_receipt_publication(
 
     monkeypatch.setattr(cadctl, "_acquire_operation_artifacts", acquire_then_probe)
 
-    env = _run_with_fake(monkeypatch, tmp_path)
+    env = _run_with_fake(monkeypatch, tmp_path, **WRITE)
 
     assert capture_count >= 2
     assert blocked_swap is True
@@ -776,7 +821,7 @@ def test_result_lease_blocks_replacement_through_receipt_publication(
 def test_incomplete_or_failed_execution_never_falls_back_to_ok(
     monkeypatch, tmp_path, overrides, failure_code
 ):
-    env = _run_with_fake(monkeypatch, tmp_path, **overrides)
+    env = _run_with_fake(monkeypatch, tmp_path, **WRITE, **overrides)
 
     assert env["status"] != "ok"
     verification = env["execution_receipt"]["verification"]

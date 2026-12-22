@@ -20,11 +20,8 @@ PERSISTENCE / RESUME SEMANTICS (batch-granular, no-fake-success):
     until the trailing _QSAVE. qsave_done=false => the staged DWG on disk is
     byte-wise unchanged by this batch => the batch is safe to re-run.
   * qsave_done=true + every op ok  => batch complete (resume skips it).
-  * qsave_done=true + some ops NOT ok => the ok ops ARE persisted; re-running
-    the whole batch would double-apply them. The executor STOPS there and
-    reports exactly which ops failed; it never auto-re-runs a half-persisted
-    batch. Fixing that state is a caller decision (new patch for the missing
-    ops), not something to paper over.
+  * any op NOT ok => the router does not save, so qsave_done=false and none of
+    the batch is on disk. The executor STOPS there and reports which ops failed.
   * Journal granularity stays per-op: every op's own result JSON is written by
     the native module the moment the op runs, and the executor emits one
     journal step per op via ``step_cb``.

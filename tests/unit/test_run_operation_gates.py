@@ -111,10 +111,7 @@ def test_normal_args_keep_the_allow_list_operation_and_reach_the_runner(
     captured = []
 
     def fake_runner(staged_dwg, run_dir, operation, *, job_path=None, **kwargs):
-        staged_result = tmp_path / "router-result.dwg"
-        staged_result.write_bytes(Path(staged_dwg).read_bytes())
         baseline_sha = hashlib.sha256(Path(staged_dwg).read_bytes()).hexdigest()
-        result_sha = hashlib.sha256(staged_result.read_bytes()).hexdigest()
         native_result_path = tmp_path / "native-result.json"
         native_result_path.write_text(json.dumps({
             "schema": "ariadne.autocad_native_job_result.v1",
@@ -132,7 +129,7 @@ def test_normal_args_keep_the_allow_list_operation_and_reach_the_runner(
         )
         return {
             "exit_code": 0,
-            "staged_used": str(staged_result),
+            "staged_used": None,
             "result_json": str(native_result_path),
             "stdout_path": None,
             "stderr_path": None,
@@ -159,16 +156,16 @@ def test_normal_args_keep_the_allow_list_operation_and_reach_the_runner(
                 "native_result_sha256": hashlib.sha256(
                     native_result_path.read_bytes()
                 ).hexdigest(),
-                "result_kind": "router_working_copy",
-                "result_path": str(staged_result.resolve()),
+                "result_kind": None,
+                "result_path": None,
                 "operation": operation,
                 "write_mode": write_mode,
-                "input_kind": "staged_copy",
+                "input_kind": "original_readonly",
                 "request_input": str(Path(staged_dwg).resolve()),
                 "original_input": str(Path(staged_dwg).resolve()),
-                "input": str(staged_result.resolve()),
+                "input": str(Path(staged_dwg).resolve()),
                 "working_sha256_before": baseline_sha,
-                "working_sha256_after": result_sha,
+                "working_sha256_after": baseline_sha,
                 "save_command_issued": write_mode == "write_copy",
                 "limitation_codes": [],
             },

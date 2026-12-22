@@ -69,9 +69,8 @@ def test_match_reports_concordant(monkeypatch, tmp_path):
     assert result["deltas"]["layers_only_libredwg"] == []
     assert result["original_unchanged"] is True
 
-    # Proof that the operation used a staged copy, not the original path.
     assert calls, "subprocess.run was not invoked"
-    assert str(dwg_path) not in calls[0]
+    assert str(dwg_path.resolve()) in calls[0]
 
 
 def test_mismatch_reports_deltas(monkeypatch, tmp_path):

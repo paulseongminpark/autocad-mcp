@@ -40,9 +40,6 @@ def _canonical_read_envelope(operation: str, path: Path) -> dict:
             baseline_path=str(resolved),
             baseline_sha256="a" * 64,
             baseline_sha256_after="a" * 64,
-            result_path=str(result_path),
-            result_sha256="a" * 64,
-            result_kind="router_working_copy",
             process_exit_code=0,
             engine_exit_code=0,
             engine_output_exit_code=0,
@@ -53,13 +50,13 @@ def _canonical_read_envelope(operation: str, path: Path) -> dict:
             native_result_source="file",
             native_result_is_object=True,
             native_error_code=None,
-            native_result_path=str(result_path) + ".native-result.json",
+            native_result_path=str(resolved) + ".native-result.json",
             native_result_sha256="c" * 64,
             router_status="PASS",
             router_schema="ariadne.autocad_router_run.v2",
             executed_route="dwg_truth_autocad",
             timed_out=False,
-            input_kind="staged_copy",
+            input_kind="original_readonly",
             save_command_issued=False,
             router_working_sha256_before="a" * 64,
             router_working_sha256_after="a" * 64,
@@ -186,10 +183,9 @@ def test_worker_forces_read_mode_and_records_canonical_result(tmp_path):
     payload = json.loads((run_dir / corpus_batch.RESULT_FILE).read_text(encoding="utf-8"))
     op_record = payload["ops_run"][0]
     assert op_record["status"] == "ok"
-    assert op_record["result_path"] == str(
-        (run_dir / "router_read_result.dwg").resolve()
-    )
-    assert op_record["result_sha256"] == "a" * 64
+    assert Path(calls[0]["dwg_path"]).resolve() == source.resolve()
+    assert op_record["result_path"] == str(source.resolve())
+    assert not list(run_dir.glob("*.dwg"))
 
 
 def test_operation_record_fails_closed_when_executed_receipt_is_missing():

@@ -93,7 +93,7 @@ class TestNativeInspectIntegration(unittest.TestCase):
         import cadctl
         self.cad = cadctl.Cad()
 
-    def test_native_inspect_stages_copy_and_is_consistent(self):
+    def test_native_inspect_reads_the_original_and_is_consistent(self):
         original = self.sample
         sha_before = _sha256(original)
         size_before = os.path.getsize(original)
@@ -135,13 +135,10 @@ class TestNativeInspectIntegration(unittest.TestCase):
                 if env.get("entity_count") is not None:
                     self.assertEqual(env["entity_count"],
                                      ir["diagnostics"]["entity_count"])
-                # The staged copy must be distinct from the original.
-                staged = env.get("staged_copy")
-                self.assertTrue(staged)
-                self.assertNotEqual(
-                    os.path.normcase(os.path.abspath(staged)),
-                    os.path.normcase(os.path.abspath(original)),
-                    "inspect operated on the original, not a staged copy",
+                self.assertIsNone(env.get("staged_copy"), "inspect made a copy")
+                self.assertEqual(
+                    os.path.normcase(ir["source"]["dwg_path"]),
+                    os.path.normcase(os.path.realpath(original)),
                 )
 
         # INVARIANT (always, regardless of inspect outcome): the original DWG was

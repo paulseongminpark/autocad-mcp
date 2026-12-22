@@ -40,6 +40,7 @@ param(
 # =============================================================================
 
 $ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}
 
 if ([string]::IsNullOrWhiteSpace($RouterHome)) {
   $RouterHome = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -442,67 +443,62 @@ function Read-CadJobResultSafe {
     [Parameter(Mandatory = $true)][string]$ExpectedOperation,
     [Parameter(Mandatory = $true)][string]$ExpectedSchema,
     [Parameter(Mandatory = $true)][string]$ExpectedEngine,
-    [int]$InlineMaxMB = 24
+    [int]$InlineMaxMB = 1
   )
   $out = [ordered]@{ Ok = $false; Inline = $null; SizeBytes = [int64]0 }
   if (-not (Test-Path -LiteralPath $ResultPath)) { return $out }
   $size = (Get-Item -LiteralPath $ResultPath).Length
   $out.SizeBytes = $size
-  if ($size -le ([int64]$InlineMaxMB * 1MB)) {
-    try {
-      $raw = Get-Content -LiteralPath $ResultPath -Raw -Encoding UTF8
-      # ConvertFrom-Json accepts duplicate keys and non-finite numbers. Validate
-      # with the router's existing Python dependency before creating Inline.
-      $strictPython = if (-not [string]::IsNullOrWhiteSpace([string]$PythonExe)) {
-        [string]$PythonExe
-      } else {
-        (Get-Command -Name python -ErrorAction Stop).Source
-      }
-      $strictScript = @(
-        'import json, sys'
-        'def object_no_duplicates(pairs):'
-        '    result = {}'
-        '    for key, value in pairs:'
-        '        if key in result: raise ValueError("duplicate key")'
-        '        result[key] = value'
-        '    return result'
-        'def reject_constant(value): raise ValueError("non-finite number")'
-        'raw = sys.stdin.buffer.read().decode("utf-8-sig")'
-        'document = json.loads(raw, object_pairs_hook=object_no_duplicates, parse_constant=reject_constant)'
-        'if not isinstance(document, dict): raise ValueError("top-level JSON must be an object")'
-        'if document.get("schema") != sys.argv[3]: raise ValueError("wrong schema")'
-        'if document.get("operation") != sys.argv[2]: raise ValueError("wrong operation")'
-        'if document.get("engine") != sys.argv[4]: raise ValueError("wrong engine")'
-        'if document.get("status") != "ok": raise ValueError("wrong status")'
-        'if document.get("error_code") not in (None, ""): raise ValueError("nonempty error_code")'
-        'if not isinstance(document.get("result"), dict): raise ValueError("result must be an object")'
-      ) -join "`n"
-      $strictScriptBase64 = [Convert]::ToBase64String(
-        [System.Text.Encoding]::UTF8.GetBytes($strictScript)
-      )
-      $strictLauncher = 'import base64,sys;exec(base64.b64decode(sys.argv[1]))'
-      $raw | & $strictPython -c $strictLauncher $strictScriptBase64 $ExpectedOperation $ExpectedSchema $ExpectedEngine *> $null
-      $strictJson = $LASTEXITCODE -eq 0
-      if (-not $strictJson) { return $out }
-
-      $parsed = $raw | ConvertFrom-Json
-      if ($parsed -is [PSCustomObject] -and
-          $parsed.schema -is [string] -and $parsed.schema -ceq $ExpectedSchema -and
-          $parsed.operation -is [string] -and $parsed.operation -ceq $ExpectedOperation -and
-          $parsed.engine -is [string] -and $parsed.engine -ceq $ExpectedEngine -and
-          $parsed.status -is [string] -and $parsed.status -ceq 'ok' -and
-          $parsed.result -is [PSCustomObject] -and
-          ($null -eq $parsed.error_code -or
-           ($parsed.error_code -is [string] -and $parsed.error_code.Length -eq 0))) {
-        $out.Ok = $true
-      }
-      $out.Inline = $parsed
+  try {
+    # ConvertFrom-Json accepts duplicate keys and non-finite numbers. Validate
+    # with the router's existing Python dependency before creating Inline.
+    $strictPython = if (-not [string]::IsNullOrWhiteSpace([string]$PythonExe)) {
+      [string]$PythonExe
+    } else {
+      (Get-Command -Name python -ErrorAction Stop).Source
     }
-    catch { $out.Ok = $false }
-    return $out
+    $strictScript = @(
+      'import json, sys'
+      'def object_no_duplicates(pairs):'
+      '    result = {}'
+      '    for key, value in pairs:'
+      '        if key in result: raise ValueError("duplicate key")'
+      '        result[key] = value'
+      '    return result'
+      'def reject_constant(value): raise ValueError("non-finite number")'
+      'with open(sys.argv[5], encoding="utf-8-sig") as stream:'
+      '    document = json.load(stream, object_pairs_hook=object_no_duplicates, parse_constant=reject_constant)'
+      'if not isinstance(document, dict): raise ValueError("top-level JSON must be an object")'
+      'if document.get("schema") != sys.argv[3]: raise ValueError("wrong schema")'
+      'if document.get("operation") != sys.argv[2]: raise ValueError("wrong operation")'
+      'if document.get("engine") != sys.argv[4]: raise ValueError("wrong engine")'
+      'if document.get("status") != "ok": raise ValueError("wrong status")'
+      'if document.get("error_code") not in (None, ""): raise ValueError("nonempty error_code")'
+      'if not isinstance(document.get("result"), dict): raise ValueError("result must be an object")'
+    ) -join "`n"
+    $strictScriptBase64 = [Convert]::ToBase64String(
+      [System.Text.Encoding]::UTF8.GetBytes($strictScript)
+    )
+    $strictLauncher = 'import base64,sys;exec(base64.b64decode(sys.argv[1]))'
+    & $strictPython -c $strictLauncher $strictScriptBase64 $ExpectedOperation $ExpectedSchema $ExpectedEngine $ResultPath *> $null
+    $out.Ok = $LASTEXITCODE -eq 0
+    if (-not $out.Ok -or $size -gt ([int64]$InlineMaxMB * 1MB)) { return $out }
+
+    $out.Ok = $false
+    $parsed = Get-Content -LiteralPath $ResultPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($parsed -is [PSCustomObject] -and
+        $parsed.schema -is [string] -and $parsed.schema -ceq $ExpectedSchema -and
+        $parsed.operation -is [string] -and $parsed.operation -ceq $ExpectedOperation -and
+        $parsed.engine -is [string] -and $parsed.engine -ceq $ExpectedEngine -and
+        $parsed.status -is [string] -and $parsed.status -ceq 'ok' -and
+        $parsed.result -is [PSCustomObject] -and
+        ($null -eq $parsed.error_code -or
+         ($parsed.error_code -is [string] -and $parsed.error_code.Length -eq 0))) {
+      $out.Ok = $true
+    }
+    $out.Inline = $parsed
   }
-  # Huge result: do NOT parse or inline (ConvertTo-Json would OOM), and fail
-  # closed because no bounded tail inspection can prove the full contract.
+  catch { $out.Ok = $false }
   return $out
 }
 
@@ -637,6 +633,7 @@ function Get-CadJobJigPointLine {
 }
 
 $script:_NativeJobOpSet = $null
+$script:_ReadOnlyJobOpSet = @{}
 $script:_NativeJobOpSetCacheKey = $null
 
 function Get-NativeJobOpSet {
@@ -669,7 +666,9 @@ function Get-NativeJobOpSet {
       }
       $reg = Get-Content -LiteralPath $regPath -Raw -Encoding UTF8 | ConvertFrom-Json
       $set = @{}
+      $readOnly = @{}
       foreach ($op in $reg.operations) {
+        if ((@($op.write_level.allowed_write_modes) -join ',') -eq 'read') { $readOnly[[string]$op.id] = $true }
         $lane = if ($op.handler) { $op.handler.router_lane } else { $null }
         if ($lane -eq 'ARIADNE_NATIVE_JOB') {
           $oid = if ($op.id) { $op.id } else { $op.operation }
@@ -678,6 +677,7 @@ function Get-NativeJobOpSet {
       }
       $fiAfter = Get-Item -LiteralPath $regPath -ErrorAction SilentlyContinue
       $script:_NativeJobOpSetCacheKey = if ($fiAfter) { '{0}:{1}' -f $fiAfter.LastWriteTimeUtc.Ticks, $fiAfter.Length } else { $cacheKey }
+      $script:_ReadOnlyJobOpSet = $readOnly
       $script:_NativeJobOpSet = $set
       return $set
     }
@@ -700,6 +700,13 @@ function Test-NativeP1CadJobOperation {
     throw "Test-NativeP1CadJobOperation: cannot resolve native-job routing for operation '$OperationName' -- $($_.Exception.Message)"
   }
   return [bool]$set.ContainsKey($OperationName)
+}
+
+function Test-ReadOnlyCadJobOperation {
+  param([string]$OperationName)
+  if ([string]::IsNullOrWhiteSpace($OperationName)) { return $false }
+  $null = Get-NativeJobOpSet
+  return [bool]$script:_ReadOnlyJobOpSet.ContainsKey($OperationName)
 }
 
 $script:_ExecutionHostClassMap = $null
@@ -826,19 +833,14 @@ function Test-NativeAcadModules {
   }
 
   $stamp = (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '_p' + $PID + '_' + (Get-Random -Maximum 9999).ToString('D4')  # collision-proof: second-granularity stamps let CONCURRENT pipelines claim the SAME staging dir (measured: R4j b149 ran on a foreign 37KB drawing staged by another process in the same second)
-  $stageRoot = Join-Path $StagingDir "native_status_$stamp"
   $runOut = Join-Path $RunsDir "native_status_$stamp"
-  New-Item -ItemType Directory -Force -Path $stageRoot | Out-Null
   New-Item -ItemType Directory -Force -Path $runOut | Out-Null
-  $stagedDwg = Join-Path $stageRoot 'input.dwg'
-  Copy-Item -LiteralPath $blank -Destination $stagedDwg -Force
-  Set-ItemProperty -LiteralPath $stagedDwg -Name IsReadOnly -Value $false
 
   $dbxFwd = $dbx.Replace('\', '/')
   $crxFwd = $crx.Replace('\', '/')
   $diag = Join-Path $runOut 'native_module_load.txt'
   $diagFwd = $diag.Replace('\', '/')
-  $scrPath = Join-Path $stageRoot 'native_status.scr'
+  $scrPath = Join-Path $runOut 'native_status.scr'
   $scrLines = @(
     '(vl-load-com)',
     '(if (getvar "REPORTERROR") (setvar "REPORTERROR" 0))',
@@ -856,8 +858,8 @@ function Test-NativeAcadModules {
     'QUIT',
     ''
   )
-  $scrLines | Set-Content -LiteralPath $scrPath -Encoding ASCII
-  $r = Invoke-AccoreScr -Engine $engine -StagedDwg $stagedDwg -ScrPath $scrPath -DwgDir (Split-Path -Parent $stagedDwg) -RunOut $runOut -EnvVars @{} -Tag 'native_status'
+  $scrLines | Set-Content -LiteralPath $scrPath -Encoding Unicode
+  $r = Invoke-AccoreScr -Engine $engine -StagedDwg $blank -ScrPath $scrPath -DwgDir $runOut -RunOut $runOut -EnvVars @{} -Tag 'native_status' -ReadOnly
   $diagText = if (Test-Path -LiteralPath $diag) { Get-Content -LiteralPath $diag -Raw -ErrorAction SilentlyContinue } else { '' }
   $ok = $r.ExitCode -eq 0 -and $diagText -match 'DBXLOAD_OK' -and $diagText -match 'CRXLOAD_OK'
 
@@ -866,7 +868,7 @@ function Test-NativeAcadModules {
     modules = $moduleRecords
     coreconsole_load = [ordered]@{
       status = if ($ok) { 'PASS' } else { 'FAIL' }
-      staged_input = $stagedDwg
+      input = $blank
       script = $scrPath
       result_file = $diag
       stdout_tail = $r.StdoutTail
@@ -902,6 +904,7 @@ function Get-CadProcessSnapshot {
 }
 
 function Invoke-Probe {
+  param([string]$Only = '')
   # Live availability probe. The probe writes JSON to a file (flush+fsync) AND
   # prints to stdout; we read the FILE so the result is immune to any
   # interpreter-shutdown segfault in heavy native extensions. The parent probe
@@ -910,9 +913,10 @@ function Invoke-Probe {
   if (-not (Test-Path -LiteralPath $ProbeScript)) {
     throw "Probe script missing: $ProbeScript"
   }
+  $probeArguments = if ([string]::IsNullOrWhiteSpace($Only)) { @() } else { @('--only', $Only) }
   $probeOut = Join-Path $env:TEMP ("acad_router_probe_{0}.json" -f ([guid]::NewGuid().ToString('N')))
   try {
-    & $PythonExe $ProbeScript '--out' $probeOut 2>&1 | Out-Null
+    & $PythonExe $ProbeScript '--out' $probeOut @probeArguments 2>&1 | Out-Null
     $code = $LASTEXITCODE
     if (Test-Path -LiteralPath $probeOut) {
       $parsed = Get-Content -LiteralPath $probeOut -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -926,8 +930,8 @@ function Invoke-Probe {
 }
 
 function Get-Status {
-  param([object]$Capabilities, [bool]$ProbeNativeModules = $false)
-  $probe = Invoke-Probe
+  param([object]$Capabilities, [bool]$ProbeNativeModules = $false, [string]$Only = '')
+  $probe = Invoke-Probe -Only $Only
   $routes = @()
   foreach ($cap in $Capabilities.routes) {
     $p = $probe.routes.PSObject.Properties[$cap.id]
@@ -959,6 +963,18 @@ function Get-Status {
     native_modules   = Test-NativeAcadModules -Capabilities $Capabilities -ProbeCoreConsoleLoad $ProbeNativeModules
     routes           = $routes
   }
+}
+
+function Get-RunStatus {
+  param([object]$Capabilities, [string]$Intent, [string]$Route)
+  $wanted = if ([string]::IsNullOrWhiteSpace($Route)) {
+    Resolve-IntentToRoute -Capabilities $Capabilities -Intent $Intent
+  } else { $Route }
+  if ($wanted) {
+    $status = Get-Status -Capabilities $Capabilities -Only $wanted
+    if (@($status.routes | Where-Object { $_.route -eq $wanted -and $_.available }).Count -gt 0) { return $status }
+  }
+  Get-Status -Capabilities $Capabilities
 }
 
 function Resolve-IntentToRoute {
@@ -1059,7 +1075,8 @@ function Invoke-AccoreScr {
   param(
     [string]$Engine, [string]$StagedDwg, [string]$ScrPath, [string]$DwgDir,
     [string]$RunOut, [hashtable]$EnvVars = @{}, [string]$Tag = 'job',
-    [int]$TimeoutMs = 2400000
+    [int]$TimeoutMs = 2400000,
+    [switch]$ReadOnly
   )
   $stdoutFile = Join-Path $RunOut ("accoreconsole_{0}_stdout.txt" -f $Tag)
   $stderrFile = Join-Path $RunOut ("accoreconsole_{0}_stderr.txt" -f $Tag)
@@ -1071,9 +1088,16 @@ function Invoke-AccoreScr {
   $preCad = Get-CadProcessSnapshot
   $code = $null
   try {
-    $p = Start-Process -FilePath $Engine -ArgumentList @('/i', $StagedDwg, '/s', $ScrPath) `
+    $arguments = @()
+    if (-not [string]::IsNullOrWhiteSpace($StagedDwg)) {
+      $arguments += @('/i', ('"{0}"' -f $StagedDwg))
+      if ($ReadOnly) { $arguments += '/readonly' }
+    }
+    $arguments += @('/s', ('"{0}"' -f $ScrPath))
+    $p = Start-Process -FilePath $Engine -ArgumentList $arguments `
       -WorkingDirectory $DwgDir -PassThru -WindowStyle Hidden `
       -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile
+    $null = $p.Handle
     $exited = $p.WaitForExit($TimeoutMs)
     if (-not $exited) {
       try { $p.Kill() } catch {}
@@ -1096,10 +1120,12 @@ function Invoke-AccoreScr {
   }
   $stdoutTail = ''
   if (Test-Path -LiteralPath $stdoutFile) {
-    $st = Get-Content -LiteralPath $stdoutFile -Raw -ErrorAction SilentlyContinue
+    $stdoutBytes = [System.IO.File]::ReadAllBytes($stdoutFile)
+    $stdoutEncoding = if ($stdoutBytes.Length -gt 1 -and $stdoutBytes[1] -eq 0) { [System.Text.Encoding]::Unicode } else { [System.Text.Encoding]::Default }
+    $st = $stdoutEncoding.GetString($stdoutBytes)
     if ($st) { $stdoutTail = ($st -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -Last 6) -join ' | ' }
   }
-  if ($null -eq $code) { $code = 0 }
+  if ($null -eq $code) { $code = -4 }
   [ordered]@{ ExitCode = $code; StdoutTail = $stdoutTail; Hygiene = $hygiene }
 }
 
@@ -1554,14 +1580,14 @@ function Invoke-FullAutoCadCadJob {
   if (-not [string]::IsNullOrWhiteSpace($jigPointLine)) {
     $scrLines += $jigPointLine
   }
-  $saveCommandIssued = @('write_copy', 'write_original', 'live_edit') -contains $effectiveWriteMode
-  if ($saveCommandIssued) {
-    $scrLines += '_QSAVE'
+  $saveRequested = @('write_copy', 'write_original', 'live_edit') -contains $effectiveWriteMode
+  if ($saveRequested) {
+    $scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'
   }
   $scrLines += '(ariadne-write-done)'
   $scrLines += '(princ)'
   $scrLines += ''
-  $scrLines | Set-Content -LiteralPath $scrPath -Encoding ASCII
+  $scrLines | Set-Content -LiteralPath $scrPath -Encoding Unicode
 
   $commandText = (Get-Content -LiteralPath $scrPath -Raw) + "`n"
   $sendAttempts = 0
@@ -1616,6 +1642,7 @@ function Invoke-FullAutoCadCadJob {
       $ok = $true
     }
   }
+  $saveCommandIssued = $saveRequested -and $result -and "$($result.status)" -eq 'ok'
   $engineExitCode = if ($ok) { 0 } else { 1 }
   return [ordered]@{
     engine_exit_code = $engineExitCode
@@ -1798,9 +1825,16 @@ function Invoke-CadJobRoute {
     }
   }
 
-  $inputDwg = $InputPath
+  $inputDwg = (Resolve-Path -LiteralPath $InputPath).ProviderPath
   $dwgDir = Split-Path -Parent $inputDwg
-  if ($effectiveWriteMode -ne 'write_original') {
+  $inputKind = 'original_input'
+  $readOriginal = $effectiveWriteMode -eq 'read' -and (Test-ReadOnlyCadJobOperation -OperationName $jobOperation)
+  if ($readOriginal) {
+    $inputKind = 'original_readonly'
+    $dwgDir = $runOut
+  }
+  elseif ($effectiveWriteMode -ne 'write_original') {
+    $inputKind = 'staged_copy'
     $stageRoot = Join-Path $StagingDir "dwg_job_$stamp"
     New-Item -ItemType Directory -Force -Path $stageRoot | Out-Null
     $inputDwg = Join-Path $stageRoot 'input.dwg'
@@ -1808,7 +1842,6 @@ function Invoke-CadJobRoute {
     Set-ItemProperty -LiteralPath $inputDwg -Name IsReadOnly -Value $false
     $dwgDir = Split-Path -Parent $inputDwg
   }
-  $inputKind = if ($effectiveWriteMode -eq 'write_original') { 'original_input' } else { 'staged_copy' }
   $workingSha256Before = Get-Sha256File -Path $inputDwg
 
   if (Test-NativeP1CadJobOperation -OperationName $jobOperation) {
@@ -1829,23 +1862,23 @@ function Invoke-CadJobRoute {
       "(setvar `"TRUSTEDPATHS`" `"$trusted`")",
       "(arxload `"$dbxFwd`")",
       "(arxload `"$crxFwd`")",
-      ('(setenv "ARIADNE_CAD_JOB_IN" "{0}")' -f $jobFwd),
-      ('(setenv "ARIADNE_CAD_JOB_OUT" "{0}")' -f $resultFwd),
-      '(setenv "ARIADNE_CAD_JOB_HOST_MODE" "coreconsole")',
+      ('(setq ARIADNE_CAD_JOB_IN "{0}")' -f $jobFwd),
+      ('(setq ARIADNE_CAD_JOB_OUT "{0}")' -f $resultFwd),
+      '(setq ARIADNE_CAD_JOB_HOST_MODE "coreconsole")',
       'ARIADNE_NATIVE_JOB'
     )
     if (@('write_copy', 'write_original', 'live_edit') -contains $effectiveWriteMode) {
-      $scrLines += '_QSAVE'
+      $scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'
     }
-    $scrLines += @('QUIT', '')
-    $scrLines | Set-Content -LiteralPath $scrPath -Encoding ASCII
+    $scrLines += @('QUIT', 'Y', '')
+    $scrLines | Set-Content -LiteralPath $scrPath -Encoding Unicode
 
     $envVars = @{
       ARIADNE_CAD_JOB_IN = $jobIn
       ARIADNE_CAD_JOB_OUT = $resultOut
       ARIADNE_CAD_JOB_WRITE_MODE = $effectiveWriteMode
     }
-    $r = Invoke-AccoreScr -Engine $engine -StagedDwg $inputDwg -ScrPath $scrPath -DwgDir $dwgDir -RunOut $runOut -EnvVars $envVars -Tag 'native_cad_job'
+    $r = Invoke-AccoreScr -Engine $engine -StagedDwg $inputDwg -ScrPath $scrPath -DwgDir $dwgDir -RunOut $runOut -EnvVars $envVars -Tag 'native_cad_job' -ReadOnly:$readOriginal
 
     $rr = Read-CadJobResultSafe `
       -ResultPath $resultOut `
@@ -1870,7 +1903,7 @@ function Invoke-CadJobRoute {
         -WorkingInput $inputDwg `
         -WorkingSha256Before $workingSha256Before `
         -WorkingSha256After $workingSha256After `
-        -SaveCommandIssued (@('write_copy', 'write_original', 'live_edit') -contains $effectiveWriteMode) `
+        -SaveCommandIssued ($ok -and @('write_copy', 'write_original', 'live_edit') -contains $effectiveWriteMode) `
         -Additional ([ordered]@{
           mode = 'native_cad_job'
           engine = $engine
@@ -1890,10 +1923,10 @@ function Invoke-CadJobRoute {
   $scrPath = Join-Path $runOut 'cad_job.scr'
   $scrLines = @('SECURELOAD', '0', 'FILEDIA', '0', 'CMDECHO', '0', 'NETLOAD', "`"$dllFwd`"", 'ARIADNE_CAD_JOB')
   if ($effectiveWriteMode -eq 'write_original') {
-    $scrLines += 'QSAVE'
+    $scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'
   }
-  $scrLines += @('QUIT', '')
-  $scrLines | Set-Content -LiteralPath $scrPath -Encoding ASCII
+  $scrLines += @('QUIT', 'Y', '')
+  $scrLines | Set-Content -LiteralPath $scrPath -Encoding Unicode
 
   $resultOut = Join-Path $runOut 'cad_job_result.json'
   $envVars = @{
@@ -1901,7 +1934,7 @@ function Invoke-CadJobRoute {
     ARIADNE_CAD_JOB_OUT = $resultOut
     ARIADNE_CAD_JOB_WRITE_MODE = $effectiveWriteMode
   }
-  $r = Invoke-AccoreScr -Engine $engine -StagedDwg $inputDwg -ScrPath $scrPath -DwgDir $dwgDir -RunOut $runOut -EnvVars $envVars -Tag 'cad_job'
+  $r = Invoke-AccoreScr -Engine $engine -StagedDwg $inputDwg -ScrPath $scrPath -DwgDir $dwgDir -RunOut $runOut -EnvVars $envVars -Tag 'cad_job' -ReadOnly:$readOriginal
 
   $rr = Read-CadJobResultSafe `
     -ResultPath $resultOut `
@@ -1926,7 +1959,7 @@ function Invoke-CadJobRoute {
       -WorkingInput $inputDwg `
       -WorkingSha256Before $workingSha256Before `
       -WorkingSha256After $workingSha256After `
-      -SaveCommandIssued ($effectiveWriteMode -eq 'write_original') `
+      -SaveCommandIssued ($ok -and $effectiveWriteMode -eq 'write_original') `
       -Additional ([ordered]@{
         mode = 'cad_job'
         engine = $engine
@@ -1972,13 +2005,17 @@ function Invoke-CadNativeBatchRoute {
   $resDir = Join-Path $runOut 'results'
   New-Item -ItemType Directory -Force -Path $runOut, $jobsDir, $resDir | Out-Null
 
-  # ASCII-staged read-only copy (never saved).
-  $stageRoot = Join-Path $StagingDir "native_batch_$stamp"
-  New-Item -ItemType Directory -Force -Path $stageRoot | Out-Null
-  $stagedDwg = Join-Path $stageRoot 'input.dwg'
-  Copy-Item -LiteralPath $InputPath -Destination $stagedDwg -Force
-  Set-ItemProperty -LiteralPath $stagedDwg -Name IsReadOnly -Value $false
-  $dwgDir = Split-Path -Parent $stagedDwg
+  $readOriginal = @($opList | Where-Object { -not (Test-ReadOnlyCadJobOperation -OperationName ([string]$_)) }).Count -eq 0
+  $stagedDwg = $null
+  $workingDwg = (Resolve-Path -LiteralPath $InputPath).ProviderPath
+  if (-not $readOriginal) {
+    $stageRoot = Join-Path $StagingDir "native_batch_$stamp"
+    New-Item -ItemType Directory -Force -Path $stageRoot | Out-Null
+    $stagedDwg = Join-Path $stageRoot 'input.dwg'
+    Copy-Item -LiteralPath $InputPath -Destination $stagedDwg -Force
+    Set-ItemProperty -LiteralPath $stagedDwg -Name IsReadOnly -Value $false
+    $workingDwg = $stagedDwg
+  }
 
   $dbx = Resolve-NativeAcadModule -LeafName 'Ariadne.AcadNativeDbx.dbx'
   $crx = Resolve-NativeAcadModule -LeafName 'Ariadne.AcadNative.crx'
@@ -2011,18 +2048,19 @@ function Invoke-CadNativeBatchRoute {
     }) -Path $jobPath | Out-Null
     $jobFwd = $jobPath.Replace('\', '/')
     $resFwd = $resPath.Replace('\', '/')
-    $scrLines.Add(('(setenv "ARIADNE_CAD_JOB_IN" "{0}")' -f $jobFwd))
-    $scrLines.Add(('(setenv "ARIADNE_CAD_JOB_OUT" "{0}")' -f $resFwd))
-    $scrLines.Add('(setenv "ARIADNE_CAD_JOB_HOST_MODE" "coreconsole")')
+    $scrLines.Add(('(setq ARIADNE_CAD_JOB_IN "{0}")' -f $jobFwd))
+    $scrLines.Add(('(setq ARIADNE_CAD_JOB_OUT "{0}")' -f $resFwd))
+    $scrLines.Add('(setq ARIADNE_CAD_JOB_HOST_MODE "coreconsole")')
     $scrLines.Add('ARIADNE_NATIVE_JOB')
     $manifest.Add([ordered]@{ index = $idx; operation = $opId; result_file = $resPath })
   }
   $scrLines.Add('QUIT')
+  $scrLines.Add('Y')
   $scrLines.Add('')
   $scrPath = Join-Path $runOut 'native_batch.scr'
-  Set-Content -LiteralPath $scrPath -Value $scrLines -Encoding ASCII
+  Set-Content -LiteralPath $scrPath -Value $scrLines -Encoding Unicode
 
-  $r = Invoke-AccoreScr -Engine $engine -StagedDwg $stagedDwg -ScrPath $scrPath -DwgDir $dwgDir -RunOut $runOut -EnvVars @{} -Tag 'native_batch' -TimeoutMs $TimeoutMs
+  $r = Invoke-AccoreScr -Engine $engine -StagedDwg $workingDwg -ScrPath $scrPath -DwgDir $runOut -RunOut $runOut -EnvVars @{} -Tag 'native_batch' -TimeoutMs $TimeoutMs -ReadOnly:$readOriginal
 
   # Collect per-op results (files written incrementally; survive a timeout kill).
   $results = [System.Collections.Generic.List[object]]::new()
@@ -2104,7 +2142,7 @@ function Invoke-CadNativeWriteBatchRoute {
     return [ordered]@{ status = 'ERROR'; detail = "job list is empty: $JobListPath" }
   }
 
-  $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+  $stamp = (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '_p' + $PID + '_' + (Get-Random -Maximum 9999).ToString('D4')
   $runOut = if (-not [string]::IsNullOrWhiteSpace($Out)) { $Out } else { Join-Path $RunsDir "native_write_batch_$stamp" }
   New-Item -ItemType Directory -Force -Path $runOut | Out-Null
   $dwgDir = Split-Path -Parent $InputPath
@@ -2135,17 +2173,18 @@ function Invoke-CadNativeWriteBatchRoute {
     }
     $jobFwd = $jobFile.Replace('\', '/')
     $resFwd = $resFile.Replace('\', '/')
-    $scrLines.Add(('(setenv "ARIADNE_CAD_JOB_IN" "{0}")' -f $jobFwd))
-    $scrLines.Add(('(setenv "ARIADNE_CAD_JOB_OUT" "{0}")' -f $resFwd))
-    $scrLines.Add('(setenv "ARIADNE_CAD_JOB_HOST_MODE" "coreconsole")')
+    $scrLines.Add(('(setq ARIADNE_CAD_JOB_IN "{0}")' -f $jobFwd))
+    $scrLines.Add(('(setq ARIADNE_CAD_JOB_OUT "{0}")' -f $resFwd))
+    $scrLines.Add('(setq ARIADNE_CAD_JOB_HOST_MODE "coreconsole")')
     $scrLines.Add('ARIADNE_NATIVE_JOB')
+    $scrLines.Add('(if (not ARIADNE_CAD_JOB_OK) (setq ariadne-wb-failed T))')
     $manifest.Add([ordered]@{ index = $entry.index; operation = "$($entry.operation)"; result_file = $resFile })
   }
-  $scrLines.Add('_QSAVE')
   $qsaveMarker = Join-Path $runOut 'qsave_done.txt'
   $qsaveFwd = $qsaveMarker.Replace('\', '/')
-  $scrLines.Add(('(progn (setq ariadne-wb-mf (open "{0}" "w")) (write-line "ok" ariadne-wb-mf) (close ariadne-wb-mf))' -f $qsaveFwd))
+  $scrLines.Add(('(if (not ariadne-wb-failed) (progn (command "_.QSAVE") (setq ariadne-wb-mf (open "{0}" "w")) (write-line "ok" ariadne-wb-mf) (close ariadne-wb-mf)))' -f $qsaveFwd))
   $scrLines.Add('QUIT')
+  $scrLines.Add('Y')
   $scrLines.Add('')
   $scrPath = Join-Path $runOut 'native_write_batch.scr'
   # Unicode (UTF-16LE): job/staged paths may contain non-ASCII characters; the
@@ -2236,22 +2275,20 @@ function Invoke-AutoCadRoute {
   }
 
   $stamp = (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '_p' + $PID + '_' + (Get-Random -Maximum 9999).ToString('D4')  # collision-proof: second-granularity stamps let CONCURRENT pipelines claim the SAME staging dir (measured: R4j b149 ran on a foreign 37KB drawing staged by another process in the same second)
-  $stageRoot = Join-Path $StagingDir "dwg_$stamp"
-  New-Item -ItemType Directory -Force -Path $stageRoot | Out-Null
-  # ASCII-safe staged copy of the input for the batch extractor path.
-  $stagedDwg = Join-Path $stageRoot 'input.dwg'
-  Copy-Item -LiteralPath $InputPath -Destination $stagedDwg -Force
-  Set-ItemProperty -LiteralPath $stagedDwg -Name IsReadOnly -Value $false
-  $dwgDir = Split-Path -Parent $stagedDwg
-
+  $sourceDwg = (Resolve-Path -LiteralPath $InputPath).ProviderPath
   $runOut = Join-Path $RunsDir "dwg_truth_autocad_$stamp"
   New-Item -ItemType Directory -Force -Path $runOut | Out-Null
 
   # Custom script short-circuits the whole chain (caller-supplied .scr).
   if (-not [string]::IsNullOrWhiteSpace($Script) -and (Test-Path -LiteralPath $Script)) {
+    $stageRoot = Join-Path $StagingDir "dwg_$stamp"
+    New-Item -ItemType Directory -Force -Path $stageRoot | Out-Null
+    $stagedDwg = Join-Path $stageRoot 'input.dwg'
+    Copy-Item -LiteralPath $sourceDwg -Destination $stagedDwg -Force
+    Set-ItemProperty -LiteralPath $stagedDwg -Name IsReadOnly -Value $false
     $scrPath = Join-Path $stageRoot 'job.scr'
     Copy-Item -LiteralPath $Script -Destination $scrPath -Force
-    $r = Invoke-AccoreScr -Engine $engine -StagedDwg $stagedDwg -ScrPath $scrPath -DwgDir $dwgDir -RunOut $runOut -EnvVars @{} -Tag 'custom' -TimeoutMs $ScriptTimeoutMs
+    $r = Invoke-AccoreScr -Engine $engine -StagedDwg $stagedDwg -ScrPath $scrPath -DwgDir $stageRoot -RunOut $runOut -EnvVars @{} -Tag 'custom' -TimeoutMs $ScriptTimeoutMs
     return [ordered]@{
       engine_exit_code = $r.ExitCode
       engine_output    = [ordered]@{
@@ -2279,7 +2316,8 @@ function Invoke-AutoCadRoute {
   $final = $null
   foreach ($mode in $chain) {
     $modeOut = (Join-Path $runOut ("extract_{0}.json" -f $mode)).Replace('\', '/')
-    $scrPath = Join-Path $stageRoot ("job_{0}.scr" -f $mode)
+    $scrPath = Join-Path $runOut ("job_{0}.scr" -f $mode)
+    $activeDwg = $sourceDwg
     $envVars = @{}
     $scrLines = $null
 
@@ -2291,23 +2329,18 @@ function Invoke-AutoCadRoute {
     }
     elseif ($mode -eq 'dbx') {
       if (-not $dll) { $attempts += [ordered]@{ mode = 'dbx'; status = 'skipped_no_dll' }; continue }
-      # DBX reads a SEPARATE staged copy via ReadDwgFile: the active /i document already
-      # holds a lock on input.dwg, so side-DB reading the SAME path throws
-      # eFileSharingViolation. A distinct copy avoids the lock entirely.
-      $dbxIn = Join-Path $stageRoot 'input_dbx.dwg'
-      Copy-Item -LiteralPath $stagedDwg -Destination $dbxIn -Force
-      Set-ItemProperty -LiteralPath $dbxIn -Name IsReadOnly -Value $false
+      $activeDwg = $null
       $dllFwd = $dll.Replace('\', '/')
       $scrLines = @('SECURELOAD', '0', 'FILEDIA', '0', 'CMDECHO', '0', 'NETLOAD', "`"$dllFwd`"", 'ARIADNE_DWG_DBX_EXTRACT', 'QUIT', '')
-      $envVars = @{ ARIADNE_DWG_DBX_IN = $dbxIn; ARIADNE_DWG_GEOM_OUT = $modeOut }
+      $envVars = @{ ARIADNE_DWG_DBX_IN = $sourceDwg; ARIADNE_DWG_GEOM_OUT = $modeOut }
     }
     elseif ($mode -eq 'autolisp') {
-      $scrLines = Get-AutoLispExtractScr -StageRoot $stageRoot
+      $scrLines = Get-AutoLispExtractScr -StageRoot $runOut
       $envVars = @{ SDK_DWG_EXTRACT_OUT = $modeOut }
     }
 
-    $scrLines | Set-Content -LiteralPath $scrPath -Encoding ASCII
-    $r = Invoke-AccoreScr -Engine $engine -StagedDwg $stagedDwg -ScrPath $scrPath -DwgDir $dwgDir -RunOut $runOut -EnvVars $envVars -Tag $mode
+    $scrLines | Set-Content -LiteralPath $scrPath -Encoding Unicode
+    $r = Invoke-AccoreScr -Engine $engine -StagedDwg $activeDwg -ScrPath $scrPath -DwgDir $runOut -RunOut $runOut -EnvVars $envVars -Tag $mode -ReadOnly
 
     $modeOutWin = $modeOut.Replace('/', '\')
     $extract = $null
@@ -2328,7 +2361,7 @@ function Invoke-AutoCadRoute {
   if ($null -eq $final) {
     return [ordered]@{
       engine_exit_code = -3
-      engine_output    = [ordered]@{ status = 'all_engines_failed'; mode = $ExtractMode; staged_input = $stagedDwg; attempts = $attempts }
+      engine_output    = [ordered]@{ status = 'all_engines_failed'; mode = $ExtractMode; input = $sourceDwg; attempts = $attempts }
     }
   }
   # Inline only a compact summary; the FULL extract (potentially tens of thousands of
@@ -2347,7 +2380,7 @@ function Invoke-AutoCadRoute {
       winning_engine  = $final.engine
       engine          = $engine
       extractor_dll   = $(if (@('arx', 'dbx') -contains $final.engine) { $dll } else { $null })
-      staged_input    = $stagedDwg
+      input           = $sourceDwg
       extract_json    = $final.extract_json
       extract_summary = $summary
       attempts        = $attempts
@@ -2377,8 +2410,7 @@ try {
     })
   }
   'run' {
-    $status = Get-Status -Capabilities $capabilities
-    Write-Json -Payload $status -Path $LatestStatusPath | Out-Null
+    $status = Get-RunStatus -Capabilities $capabilities -Intent $Intent -Route $Route
     $selection = Select-Route -Capabilities $capabilities -Status $status -Intent $Intent -Route $Route
     if (-not $selection.available) {
       Write-Json -Payload ([ordered]@{
@@ -2450,7 +2482,6 @@ try {
     })
   }
   'run-native-batch' {
-    $status = Get-Status -Capabilities $capabilities
     $batch = Invoke-CadNativeBatchRoute -Capabilities $capabilities
     Write-Json -Payload $batch
   }

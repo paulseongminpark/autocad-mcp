@@ -170,15 +170,13 @@ def test_rich_inspect_writes_producer_from_the_router_envelope(tmp_path, monkeyp
 
     monkeypatch.setattr(cadctl.run_job, "run_router_cad_job", fake_runner)
     src = tmp_path / "original.bin"
-    staged = tmp_path / "staged.bin"
     src.write_bytes(b"synthetic input")
-    staged.write_bytes(b"synthetic input")
     out = tmp_path / "out"
     out.mkdir()
     ir_path = out / "dwg_graph_ir.json"
 
     cadctl.Cad(router_home=tmp_path)._inspect_rich_native(
-        src, staged, {"byte_size": staged.stat().st_size}, out,
+        src, {"byte_size": src.stat().st_size, "sha256": "a" * 64}, out,
         out / "cad_job.json", out / "cad_result.json", ir_path)
 
     producer = json.loads(ir_path.read_text(encoding="utf-8"))["source"]["producer"]

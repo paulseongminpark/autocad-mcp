@@ -429,6 +429,7 @@ def _make_no_cad_router_home(
         "import argparse, json\n"
         "p = argparse.ArgumentParser()\n"
         "p.add_argument('--out', required=True)\n"
+        "p.add_argument('--only')\n"
         "a = p.parse_args()\n"
         "payload = {'routes': {'dwg_truth_autocad': "
         "{'available': True, 'required': []}}}\n"
@@ -649,7 +650,8 @@ def test_native_and_managed_job_results_share_the_provenance_shape() -> None:
     assert "-ExpectedEngine 'managed_objectarx_active_document'" in managed_block
 
     assert "if ($effectiveWriteMode -eq 'write_original')" in managed_block
-    assert "$scrLines += 'QSAVE'" in managed_block
+    for block in (native_block, managed_block):
+        assert """$scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'""" in block
 
 
 def test_cad_job_early_error_is_structured_and_missing_facts_are_null(
@@ -699,4 +701,4 @@ def test_full_autocad_job_is_explicitly_unbound_and_does_not_broaden_qsave() -> 
         "New-FullAutoCadCadJobEngineOutput"
     )
     assert "@('write_copy', 'write_original', 'live_edit') -contains " in body
-    assert body.count("$scrLines += '_QSAVE'") == 1
+    assert body.count("""$scrLines += '(if ARIADNE_CAD_JOB_OK (command "_.QSAVE"))'""") == 1

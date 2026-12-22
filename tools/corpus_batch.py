@@ -394,7 +394,6 @@ def _worker_impl(request_path: Path) -> int:
     started_at = _now_iso()
     started_monotonic = time.monotonic()
     result_path = run_dir / RESULT_FILE
-    staged_path = run_dir / "source_staged.dwg"
     source = Path(entry.source_path)
     ops_run: list[dict[str, Any]] = []
     source_sha = None
@@ -406,7 +405,7 @@ def _worker_impl(request_path: Path) -> int:
             status=status,
             error_class=error_class,
             source_sha256=source_sha,
-            staged_path=str(staged_path) if staged_path.exists() else None,
+            staged_path=None,
             ops_requested=ops_requested,
             ops_run=ops_run,
             started_at=started_at,
@@ -464,11 +463,6 @@ def _worker_impl(request_path: Path) -> int:
                 _json_dump(payload, result_path)
                 return 0
 
-        shutil.copy2(source, staged_path)
-        try:
-            os.chmod(staged_path, 0o666)
-        except OSError:
-            pass
         persist_progress("running")
 
         cad = cadctl.Cad(router_home=ROOT)
@@ -482,7 +476,7 @@ def _worker_impl(request_path: Path) -> int:
             result = cad.run_operation(
                 str(op["id"]),
                 args=dict(op.get("args") or {}),
-                dwg_path=str(staged_path),
+                dwg_path=str(source),
                 write_mode="read",
                 out_dir=str(op_dir),
             )
@@ -505,7 +499,7 @@ def _worker_impl(request_path: Path) -> int:
             status=overall_status,
             error_class=overall_error_class,
             source_sha256=source_sha,
-            staged_path=str(staged_path),
+            staged_path=None,
             ops_requested=ops_requested,
             ops_run=ops_run,
             started_at=started_at,
@@ -525,7 +519,7 @@ def _worker_impl(request_path: Path) -> int:
             status="failed",
             error_class=classify_error(source_path=entry.source_path, status="failed", reason=str(exc)),
             source_sha256=source_sha,
-            staged_path=str(staged_path) if staged_path.exists() else None,
+            staged_path=None,
             ops_requested=ops_requested,
             ops_run=ops_run,
             started_at=started_at,
@@ -592,7 +586,7 @@ def _run_entry_parent(
         _kill_process_tree(proc)
         partial_ops: list[dict[str, Any]] = []
         partial_source_sha = None
-        partial_staged_path = str(run_dir / "source_staged.dwg") if (run_dir / "source_staged.dwg").exists() else None
+        partial_staged_path = None
         partial_expected = entry.expected_sha256
         partial_match = None
         partial_ops_requested = op_ids(ops)

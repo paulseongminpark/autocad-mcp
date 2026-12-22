@@ -571,7 +571,9 @@ def _validate_receipt(raw: Mapping[str, object]) -> ExecutionReceipt:
         provenance_verified=provenance_verified,
         outcome_successful=outcome_successful,
         baseline=_artifact_view(baseline),
-        result=_artifact_view(result),
+        result=_artifact_view(
+            baseline if authorization["write_mode"] == "read" else result
+        ),
         provenance_failure_codes=tuple(provenance_failures),
         outcome_failure_codes=tuple(outcome_failures),
         failure_codes=tuple(failures),
@@ -619,6 +621,7 @@ def _computed_failure_code_groups(
     baseline = _mapping(artifacts["baseline"], "artifacts.baseline")
     result = _mapping(artifacts["result"], "artifacts.result")
     matches = _expected_matches(receipt)
+    reads_original = authorization["write_mode"] == "read"
     provenance_failures: list[str] = []
     outcome_failures: list[str] = []
 
@@ -675,6 +678,9 @@ def _computed_failure_code_groups(
         outcome_failures.append("LAUNCH_ERROR")
     if execution["input_kind"] is None:
         provenance_failures.append("INPUT_KIND_MISSING")
+    elif reads_original:
+        if execution["input_kind"] != "original_readonly":
+            provenance_failures.append("INPUT_KIND_NOT_ORIGINAL_READONLY")
     elif execution["input_kind"] != "staged_copy":
         provenance_failures.append("INPUT_KIND_NOT_STAGED_COPY")
     if execution["router_schema"] is None:
@@ -749,20 +755,29 @@ def _computed_failure_code_groups(
     elif baseline["unchanged"] is not True:
         provenance_failures.append("BASELINE_CHANGED")
 
-    if result["path"] is None or result["sha256"] is None:
-        provenance_failures.append("RESULT_MISSING")
-    elif _paths_equal_if_present(result["path"], baseline["path"]) is True:
-        provenance_failures.append("RESULT_BASELINE_PATH_COLLISION")
-    if result["kind"] is None:
-        provenance_failures.append("RESULT_KIND_MISSING")
-    elif result["kind"] not in _RESULT_KINDS:
-        provenance_failures.append("RESULT_KIND_UNKNOWN")
+    if reads_original:
+        if _paths_equal_if_present(original["path"], baseline["path"]) is False:
+            provenance_failures.append("READ_INPUT_NOT_ORIGINAL")
+        if any(result[key] is not None for key in ("path", "sha256", "kind")):
+            provenance_failures.append("READ_RESULT_UNEXPECTED")
+    else:
+        if result["path"] is None or result["sha256"] is None:
+            provenance_failures.append("RESULT_MISSING")
+        elif _paths_equal_if_present(result["path"], baseline["path"]) is True:
+            provenance_failures.append("RESULT_BASELINE_PATH_COLLISION")
+        if result["kind"] is None:
+            provenance_failures.append("RESULT_KIND_MISSING")
+        elif result["kind"] not in _RESULT_KINDS:
+            provenance_failures.append("RESULT_KIND_UNKNOWN")
     if execution["router_working_sha256_before"] is None:
         provenance_failures.append("ROUTER_WORKING_SHA_BEFORE_MISSING")
     elif execution["router_working_sha256_before"] != baseline["sha256"]:
         provenance_failures.append("ROUTER_WORKING_BEFORE_BASELINE_MISMATCH")
     if execution["router_working_sha256_after"] is None:
         provenance_failures.append("ROUTER_WORKING_SHA_AFTER_MISSING")
+    elif reads_original:
+        if execution["router_working_sha256_after"] != baseline["sha256"]:
+            provenance_failures.append("ROUTER_WORKING_CHANGED")
     elif (
         result["kind"] == "router_working_copy"
         and execution["router_working_sha256_after"] != result["sha256"]

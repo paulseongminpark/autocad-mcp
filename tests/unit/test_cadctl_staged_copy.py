@@ -73,6 +73,8 @@ class _FakeRouterRunJob:
             with open(staged_dwg, "ab") as fh:
                 fh.write(b"IN-PLACE-MUTATION")
             router_copy = staged_dwg
+        elif write_mode == "read":
+            router_copy = staged_dwg
         else:
             router_own_dir = os.path.join(run_dir, "router_own_stage")
             os.makedirs(router_own_dir, exist_ok=True)
@@ -120,11 +122,13 @@ class _FakeRouterRunJob:
                 "native_error_code": None,
                 "native_result_path": str(Path(result_json).resolve()),
                 "native_result_sha256": _sha256(result_json),
-                "result_kind": "router_working_copy",
-                "result_path": str(Path(router_copy).resolve()),
+                "result_kind": None if write_mode == "read" else "router_working_copy",
+                "result_path": (
+                    None if write_mode == "read" else str(Path(router_copy).resolve())
+                ),
                 "operation": operation,
                 "write_mode": write_mode,
-                "input_kind": "staged_copy",
+                "input_kind": "original_readonly" if write_mode == "read" else "staged_copy",
                 "request_input": str(Path(staged_dwg).resolve()),
                 "original_input": str(Path(staged_dwg).resolve()),
                 "input": str(Path(router_copy).resolve()),
@@ -170,8 +174,9 @@ def test_read_op_envelope_is_truthful(monkeypatch, tmp_path, fixture_dwg):
     assert env["original_sha256_before"] == env["original_sha256_after"]
     assert env["staged_copy_sha256"] == _sha256(fixture_dwg)
     assert env["staged_copy_sha256"] == _sha256(env["staged_copy"])
-    assert env["staged_result_sha256"] == env["staged_copy_sha256"]
-    assert Path(env["staged_result"]).is_file()
+    assert Path(env["staged_copy"]) == fixture_dwg.resolve()
+    assert env["staged_result"] is None
+    assert not list((tmp_path / "staging").glob("*"))
 
 
 def test_write_copy_op_envelope_is_truthful(monkeypatch, tmp_path, fixture_dwg):

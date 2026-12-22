@@ -143,7 +143,7 @@ FREECAD_CANDIDATES = [
 LIBREDWG_CANDIDATES = ["dwgread.exe", "dwgread", "dwg2dxf.exe", "dwg2dxf"]
 
 
-def probe():
+def probe(only=None):
     routes = {}
     # Cache module records so we don't spawn the same import twice.
     cache = {}
@@ -156,6 +156,8 @@ def probe():
 
     def add(rid, required_mods=(), required_cli=None, optional_mods=(),
             optional_cli=None):
+        if only is not None and rid != only:
+            return
         req = []
         ok_all = True
         for imp, dist in required_mods:
@@ -210,8 +212,11 @@ def probe():
         required_mods=[("open3d", "open3d"), ("laspy", "laspy")],
         optional_mods=[("pdal", "pdal")])
     # 9. geo_vector_route (native osgeo OR pyogrio gates availability)
-    osgeo = mod("osgeo", "gdal")
-    if osgeo["importable"]:
+    if only not in (None, "geo_vector_route"):
+        native_gdal = False
+    else:
+        native_gdal = mod("osgeo", "gdal")["importable"]
+    if native_gdal:
         add("geo_vector_route",
             required_mods=[("osgeo", "gdal"), ("pyproj", "pyproj")],
             optional_mods=[("pyogrio", "pyogrio")])
@@ -234,10 +239,11 @@ def probe():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--route", default=None)
+    ap.add_argument("--only", default=None, help="probe this route alone")
     ap.add_argument("--out", default=None, help="write probe JSON to this path")
     args = ap.parse_args()
 
-    routes = probe()
+    routes = probe(args.only)
     if args.route:
         rec = routes.get(args.route)
         if rec is None:

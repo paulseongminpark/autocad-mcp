@@ -4,7 +4,7 @@
 Intent (WHY):
   * This op persists the ad-hoc LibreDWG cross-engine comparison done during
     1004 investigation into a governed, deterministic verification entry point.
-  * It intentionally computes a read-only staged copy census and compares only
+  * It intentionally computes a read-only census and compares only
     the stable, high-signal invariants we care about cross-engine: entity_count
     and layer-name set.
 
@@ -22,7 +22,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -30,7 +29,6 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 _THIS_DIR = Path(__file__).resolve().parent
 ROUTER_HOME = _THIS_DIR.parent
-STAGING_DIR = ROUTER_HOME / "staging" / "cross_engine_verify"
 
 
 def _sha256(path: Path, n: int = 16) -> str:
@@ -222,14 +220,14 @@ def _libredwg_summary(libredwg_json: Dict[str, Any]) -> Dict[str, Any]:
     raise ValueError("unrecognized LibreDWG JSON shape")
 
 
-def _run_libredwg(staged_dwg: str, bin_dir: Optional[str]) -> Tuple[int, str, str]:
+def _run_libredwg(dwg_path: str, bin_dir: Optional[str]) -> Tuple[int, str, str]:
     dwgread = _resolve_dwgread_bin(bin_dir)
     if not dwgread:
         return -1, "", ""
 
     tmp_root = tempfile.mkdtemp(prefix="cross_engine_verify_")
     json_out = os.path.join(tmp_root, "libredwg_extract.json")
-    cmd = [dwgread, "-O", "JSON", "-o", json_out, staged_dwg]
+    cmd = [dwgread, "-O", "JSON", "-o", json_out, dwg_path]
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
     if getattr(result, "returncode", None) != 0:
         msg = (result.stderr or result.stdout or "dwgread returned non-zero").strip() or "dwgread failed"
@@ -247,7 +245,7 @@ def verify_cross_engine(
     autocad_ir_path: Optional[str] = None,
     libredwg_bin_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Run staged-dwg cross-check between AutoCAD IR truth and LibreDWG.
+    """Run a read-only cross-check between AutoCAD IR truth and LibreDWG.
 
     Return keys:
       - ok
@@ -270,17 +268,7 @@ def verify_cross_engine(
 
     original_before = _sha256(src)
 
-    STAGING_DIR.mkdir(parents=True, exist_ok=True)
-    stage_root = Path(tempfile.mkdtemp(prefix="cross_engine_verify_", dir=str(STAGING_DIR)))
-    staged = stage_root / src.name
-    shutil.copy2(src, staged)
-
-    try:
-        os.chmod(staged, 0o444)
-    except OSError:
-        pass
-
-    rc, raw_output, _json_out = _run_libredwg(str(staged), libredwg_bin_dir)
+    rc, raw_output, _json_out = _run_libredwg(str(src.resolve()), libredwg_bin_dir)
     if rc < 0:
         autocad_summary = None
         if autocad_ir_path and Path(autocad_ir_path).is_file():

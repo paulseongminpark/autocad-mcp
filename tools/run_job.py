@@ -428,7 +428,7 @@ def run_router_cad_job(staged_dwg: str, run_dir: str, operation: str, *,
             result_obj.get("output_path"), str
         ):
             facts["result_path"] = result_obj["output_path"]
-    else:
+    elif facts.get("input_kind") != "original_readonly":
         facts["result_kind"] = "router_working_copy"
         facts["result_path"] = facts.get("input")
     staged_used = facts.get("result_path")

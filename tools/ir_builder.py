@@ -1586,6 +1586,7 @@ def build_ir_from_database_graph(graph_result: dict, source_meta: dict) -> dict:
             "section_status": section_status,
             "counts": native_cov.get("counts", {}),
             "proxy_or_undecoded_count": proxy_undecoded,
+            "incomplete_entities": list(native_cov.get("incomplete_entities") or []),
         },
         "engines": [
             {"extractor": extractor, "engine_tier": engine_tier,
@@ -1873,6 +1874,25 @@ def _e212_profile_semantic_errors(ir: dict) -> list[str]:
     return errors
 
 
+_FAST_SCHEMA_CHECKS: dict = {}
+
+
+def _fast_schema_accepts(schema_path: Path, schema: dict, ir: dict) -> bool:
+    try:
+        import fastjsonschema  # type: ignore
+    except ImportError:
+        return False
+    check = _FAST_SCHEMA_CHECKS.get(schema_path)
+    if check is None:
+        check = fastjsonschema.compile(schema, use_default=False)
+        _FAST_SCHEMA_CHECKS[schema_path] = check
+    try:
+        check(ir)
+    except fastjsonschema.JsonSchemaException:
+        return False
+    return True
+
+
 def _validate_ir(ir: dict):
     """Validate an IR dict against the schema if jsonschema is importable.
 
@@ -1885,11 +1905,12 @@ def _validate_ir(ir: dict):
     try:
         import jsonschema  # type: ignore
         schema = json.loads(schema_path.read_text(encoding="utf-8-sig"))
-        validator = jsonschema.Draft7Validator(schema)
-        errors = [
-            f"{'/'.join(str(p) for p in e.path)}: {e.message}"
-            for e in sorted(validator.iter_errors(ir), key=lambda e: list(e.path))
-        ]
+        if not _fast_schema_accepts(schema_path, schema, ir):
+            validator = jsonschema.Draft7Validator(schema)
+            errors = [
+                f"{'/'.join(str(p) for p in e.path)}: {e.message}"
+                for e in sorted(validator.iter_errors(ir), key=lambda e: list(e.path))
+            ]
         errors.extend(_e212_profile_semantic_errors(ir))
         return (len(errors) == 0, "jsonschema", errors[:20])
     except ImportError:
