@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -7,7 +6,7 @@ namespace AutocadMcp.Tests;
 
 static class Drawn
 {
-    public static string File(string name, [CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "data", "ir", name);
+    public static string File(string name) => Repository.Data("ir", name);
 
     public static JsonObject Engine(string name) => Json.ReadObject(File($"{name}.engine.json"));
 

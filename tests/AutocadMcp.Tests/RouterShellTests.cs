@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -8,13 +7,12 @@ namespace AutocadMcp.Tests;
 
 public sealed class RouterShellTests
 {
-    static string Root([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
 
     static async Task<(int Code, string Output, string Errors)> Run(string shell, params string[] args)
     {
         var start = new ProcessStartInfo(shell, args) { RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
         start.Environment["AUTOCAD_MCP_EXE"] = Path.Combine(AppContext.BaseDirectory, "autocad-mcp.exe");
-        start.Environment["AUTOCAD_MCP_HOME"] = Root();
+        start.Environment["AUTOCAD_MCP_HOME"] = Repository.Root;
         Process process;
         try { process = Process.Start(start)!; }
         catch (System.ComponentModel.Win32Exception) { Assert.Skip($"{shell} is not installed"); throw; }
@@ -26,7 +24,7 @@ public sealed class RouterShellTests
         }
     }
 
-    static string Script => Path.Combine(Root(), "tools", "autocad-router.ps1");
+    static string Script => Path.Combine(Repository.Root, "tools", "autocad-router.ps1");
 
     [Theory]
     [InlineData("powershell.exe")]

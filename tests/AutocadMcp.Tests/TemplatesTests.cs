@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using AutocadMcp.Host;
@@ -24,18 +23,17 @@ public sealed class TemplatesTests
         File.WriteAllText(drawing, "drawing");
     }
 
-    internal static string Repository([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
 
     internal static void CopyDefinitions(string root)
     {
         var target = Directory.CreateDirectory(Path.Combine(root, "config", "command_templates")).FullName;
-        foreach (var file in Directory.GetFiles(Path.Combine(Repository(), "config", "command_templates"), "*.json"))
+        foreach (var file in Directory.GetFiles(Repository.At("config", "command_templates"), "*.json"))
             File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
     }
 
-    static string Data(string name) => File.ReadAllText(Path.Combine(Repository(), "tests", "AutocadMcp.Tests", "data", "templates", name));
+    static string Data(string name) => File.ReadAllText(Repository.Data("templates", name));
 
-    static Template Definition(string id) => Template.Read(Json.ReadObject(Path.Combine(Repository(), "config", "command_templates", id + ".json")));
+    static Template Definition(string id) => Template.Read(Json.ReadObject(Repository.At("config", "command_templates", id + ".json")));
 
     async Task<JsonObject> Envelope(JsonObject given, Console console) =>
         await Server.Envelope("cad.run_command_template", given, new Services(new Home(root, Path.Combine(root, "local")), console), Stop);
@@ -239,7 +237,7 @@ public sealed class TemplatesTests
     [Fact]
     public void Every_definition_loads_under_its_own_name()
     {
-        var files = Directory.GetFiles(Path.Combine(Repository(), "config", "command_templates"), "*.json");
+        var files = Directory.GetFiles(Repository.At("config", "command_templates"), "*.json");
         Assert.NotEmpty(files);
         Assert.All(files, f => Assert.Equal(Path.GetFileNameWithoutExtension(f), Definition(Path.GetFileNameWithoutExtension(f)).Id));
     }
@@ -309,7 +307,7 @@ public sealed class TemplatesLiveTests
     Services Live()
     {
         TemplatesTests.CopyDefinitions(root);
-        foreach (var year in Directory.GetDirectories(Path.Combine(TemplatesTests.Repository(), "prebuilt")))
+        foreach (var year in Directory.GetDirectories(Repository.At("prebuilt")))
             Directory.CreateDirectory(Path.Combine(root, "prebuilt", Path.GetFileName(year)));
         var home = new Home(root, Path.Combine(root, "local"));
         try { _ = home.Autocad; }
@@ -320,13 +318,12 @@ public sealed class TemplatesLiveTests
     static async Task<JsonObject> Run(Services services, string id, string dwg, string slots = "{}") =>
         (await Server.Envelope("cad.run_command_template", new() { ["template_id"] = id, ["dwg"] = dwg, ["slots"] = Json.Parse(slots) }, services, Stop))["result"]!.AsObject();
 
-    static string Fixture(params string[] path) => Path.Combine([TemplatesTests.Repository(), .. path]);
 
     [Fact]
     public async Task An_array_made_by_one_template_is_taken_apart_by_another()
     {
         var services = Live();
-        var made = await Run(services, "define.arrayrect", Fixture("tests", "fixtures", "native_sample.dwg"), """{"rows":3,"cols":2,"row_spacing":5,"col_spacing":5}""");
+        var made = await Run(services, "define.arrayrect", Repository.At("tests", "fixtures", "native_sample.dwg"), """{"rows":3,"cols":2,"row_spacing":5,"col_spacing":5}""");
         Assert.True((string?)made["status"] == "ok", made.ToJsonString());
         var taken = await Run(services, "edit.assocarray.explode", (string)made["staged_copy"]!);
         Assert.True((string?)taken["status"] == "ok", taken.ToJsonString());
@@ -338,7 +335,7 @@ public sealed class TemplatesLiveTests
     public async Task An_empty_drawing_is_audited_but_cannot_be_arrayed()
     {
         var services = Live();
-        var blank = Fixture("fixtures", "blank_seed.dwg");
+        var blank = Repository.At("fixtures", "blank_seed.dwg");
         var audited = await Run(services, "maintenance.drawing.audit", blank);
         Assert.True((string?)audited["status"] == "ok", audited.ToJsonString());
         var arrayed = await Run(services, "define.arraypolar", blank, """{"item_count":6}""");
