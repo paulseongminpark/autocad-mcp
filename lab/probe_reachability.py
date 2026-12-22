@@ -120,14 +120,14 @@ FIXTURES: dict[str, dict] = {
                  "dim_line": {"x": 0.0, "y": 5.0, "z": 0.0}},
         "evidence": "the C++ engine's m08h_handlers.inc "
                     "(write.entity.dim.rotated requires xline1/xline2/dim_line points; "
-                    "PLAN.md PART 0 sec 0.1 [V]: MISSING_ARG 'needs xline1,xline2,dim_line' on {})",
+                    "MISSING_ARG 'needs xline1,xline2,dim_line' on {})",
     },
     "write.entity.arc": {
         "args": {"layer": _F1_LAYER, "center": {"x": 5.0, "y": 5.0, "z": 0.0},
                  "radius": 2.5, "start_angle": 0.0, "end_angle": 3.14159265},
         "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.arc: center/radius/start_angle/end_angle keys); "
-                    "PLAN.md PART 0 sec 0.1 [V]: full-arg create is HONEST (control)",
+                    "full-arg create is honest (control)",
     },
     "write.entity.ellipse": {
         "args": {"layer": _F1_LAYER, "center": {"x": 0.0, "y": 0.0, "z": 0.0},

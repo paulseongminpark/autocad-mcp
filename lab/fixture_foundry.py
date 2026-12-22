@@ -193,8 +193,8 @@ KIND_MANIFEST: dict[str, dict[str, Any]] = {
         "args": {"primitive": "box", "x": 2.0, "y": 2.0, "z": 2.0, "layer": "0"},
         "hard": True,
         "note": "representative op is write.entity.solid3d.primitive "
-                "(primitive='box'; the one solid3d variant noted as "
-                "'creates headless [V]' in PLAN.md T9). The "
+                "(primitive='box'; the one solid3d variant known to "
+                "be created without a window). The "
                 "extrude/revolve/sweep/loft variants are separate, "
                 "ASM-riskier op_ids (0.1 FAKE SUCCESS on empty args) owned by "
                 "T9's non-degeneracy probe, not this per-kind fixture.",

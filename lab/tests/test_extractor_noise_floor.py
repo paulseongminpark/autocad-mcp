@@ -91,7 +91,7 @@ class TestSubTolJitterFailsDeterminismButIsToleranceSafe(unittest.TestCase):
         self.assertEqual(len(worst), 1)
         self.assertEqual(worst[0]["path"], "geometry.end.1")
         self.assertEqual(worst[0]["handle"], "2A7")
-        self.assertIn("WAVE-0", report["note"])
+        self.assertIn("NON-DETERMINISTIC", report["note"])
 
 
 class TestJitterAboveTwiceTolFailsBothAsserts(unittest.TestCase):
@@ -112,7 +112,7 @@ class TestJitterAboveTwiceTolFailsBothAsserts(unittest.TestCase):
         self.assertFalse(report["tolerance_safe_2x"])
         self.assertTrue(report["wave0_blocker"])
         self.assertEqual(report["status"], "FAIL")
-        self.assertIn("R4-12", report["note"])
+        self.assertIn("NON-DETERMINISTIC", report["note"])
 
 
 class TestNonNumericChangeFailsRegardlessOfMagnitude(unittest.TestCase):

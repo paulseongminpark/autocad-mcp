@@ -1,6 +1,6 @@
 # ALM-Bench v0 — DERIVE / EDIT / CHECK task-family spec
 
-이 문서는 `lab/docs/ALM_BENCH_V0.md`(READ task bank)를 확장하는 세 개의 task family를
+이 문서는 READ task bank(`bench/generate_read_tasks.py`)를 확장하는 세 개의 task family를
 정의한다: **DERIVE**(IR로부터 파생 수치/구조를 계산), **EDIT**(IR을 스크립트로
 변형한 뒤 재렌더링), **CHECK**(의도적으로 오염된 IR에 대해 게이트 판정을
 재현). 세 family 모두 round-trip-verified DWG IR을 기반으로 하며, gold는 항상

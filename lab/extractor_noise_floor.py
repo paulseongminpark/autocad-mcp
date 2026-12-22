@@ -167,16 +167,16 @@ def run_probe(ir_a: Dict[str, Any], ir_b: Dict[str, Any],
             note = ("extractor is NON-DETERMINISTIC: %d non-numeric leaf(ves) differ "
                     "(structural/scalar/added-removed/join) between the two extracts "
                     "of the SAME unchanged DWG -- no geometry-basis claim is "
-                    "falsifiable until fixed (WAVE-0 blocker, PLAN F11 / R4-12)."
+                    "falsifiable until fixed."
                     % measurement["non_numeric_leaf_count"])
         else:
             note = ("extractor is NON-DETERMINISTIC: noise_floor=%r (!= 0) across %d "
                     "numeric leaf(ves) -- no geometry-basis claim is falsifiable "
-                    "until fixed (WAVE-0 blocker, PLAN F11 / R4-12)."
+                    "until fixed."
                     % (measurement["noise_floor"], measurement["numeric_leaf_count"]))
     elif not tol_safe:
         note = ("2*tol (%r) <= noise_floor (%r): the configured geometry tolerance has "
-                "no safety margin over the measured extractor noise floor (R4-12)."
+                "no safety margin over the measured extractor noise floor."
                 % (2.0 * tol, measurement["noise_floor"]))
 
     return {
@@ -241,7 +241,7 @@ def run_live_probe(dwg_path: str, out_dir: str, tol: float = DEFAULT_TOLERANCE,
 def _selftest() -> int:
     ir_builder = _import_optional("ir_builder")
     if ir_builder is None or not hasattr(ir_builder, "make_fixture_ir"):
-        print("== extractor_noise_floor self-demo (F11) ==")
+        print("== extractor_noise_floor self-demo ==")
         print("ir_builder.make_fixture_ir unavailable -> NOT_IMPLEMENTED (no fake PASS)")
         return 3
 
@@ -250,7 +250,7 @@ def _selftest() -> int:
 
     report = run_probe(ir_a, ir_b)
 
-    print("== extractor_noise_floor self-demo (F11) ==")
+    print("== extractor_noise_floor self-demo ==")
     print("schema                  : %s" % report["schema"])
     print("entities (a/b)          : %d/%d" % (report["measurement"]["entity_count_a"],
                                                report["measurement"]["entity_count_b"]))
@@ -265,7 +265,7 @@ def _selftest() -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(
         prog="extractor_noise_floor.py",
-        description="F11 WAVE-0 blocker: measure the extractor's run-to-run "
+        description="Measure the extractor's run-to-run "
                     "noise floor and assert it against the geometry tolerance "
                     "(emits autocad_mcp.extractor_noise_floor.v1).")
     ap.add_argument("--dwg", default=None,

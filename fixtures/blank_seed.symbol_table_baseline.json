@@ -5,7 +5,7 @@
   "source_dwg_sha256": "292ed593c418d8f8c365ddb0b31d0afed5ae919de7cead1b875be18aa8b44230",
   "minted_from_template": "C:\\Users\\PAUL\\AppData\\Local\\Autodesk\\AutoCAD 2027\\R26.0\\kor\\Template\\acad.dwt",
   "captured_via_operation": "inspect.database.graph",
-  "note": "Default symbol-table/graph content of a fresh drawing minted from the kor acad.dwt template. F5 (config/diff_scope.json, full_database scope) subtracts these {handle,name} records from a real drawing's symbol tables so template defaults are never reported as added content. modelspace_entities is expected to be 0.",
+  "note": "Default symbol-table/graph content of a fresh drawing minted from the kor acad.dwt template. F5 (lab/config/diff_scope.json, full_database scope) subtracts these {handle,name} records from a real drawing's symbol tables so template defaults are never reported as added content. modelspace_entities is expected to be 0.",
   "baseline": {
     "modelspace_entities": 0,
     "entities": [],

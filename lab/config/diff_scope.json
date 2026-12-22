@@ -2,12 +2,11 @@
   "schema": "autocad_mcp.diff_scope.v1",
   "version": "1.0.0",
   "generated_at": "2026-07-01",
-  "generated_by": "CADOS Wave-0 F5 (diff-scope legislation + diff_id basis-hash + handle-independence fix)",
-  "purpose": "Legislates which entities lab/cad_diff.py's compute_diff() is even eligible to diff -- H-R18 / D1_tier_dag F5 / PLAN.md F5. Consumed by cad_diff.load_diff_scope_config()/_resolve_diff_scope(); compute_diff(diff_scope=None) resolves default_scope from here. Not consumed for tolerance -- see cad_diff.default_tolerance_profile() (v2-A5), which is Python constants, not config.",
+  "purpose": "Legislates which entities lab/cad_diff.py's compute_diff() is even eligible to diff. Consumed by cad_diff.load_diff_scope_config()/_resolve_diff_scope(); compute_diff(diff_scope=None) resolves default_scope from here. Not consumed for tolerance -- see cad_diff.default_tolerance_profile() (v2-A5), which is Python constants, not config.",
   "default_scope": "modelspace_entities_only",
   "freeze_scope": "full_database",
   "valid_scopes": ["modelspace_entities_only", "full_database"],
-  "paul_decision": "Default critical-path scope = modelspace-only; freeze scope = full_database. Both supported, chosen by config (PLAN.md F5 Paul-decision node, SEED open Q#1/#2).",
+  "paul_decision": "Default critical-path scope = modelspace-only; freeze scope = full_database. Both supported, chosen by config.",
   "scopes": {
     "modelspace_entities_only": {
       "description": "Keep only entities whose IR entity.space is \"model\" (ir_builder's own default when a producer omits space). Paperspace/layout entities and any future symbol-table/block-definition-shaped record are out of scope. This is the default critical-path scope: fast, and structurally immune to blank-seed noise because seed default records (layers, linetypes, text styles, dimstyles, block defs) never live in modelspace.",
