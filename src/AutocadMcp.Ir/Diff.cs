@@ -88,6 +88,8 @@ public static partial class Diff
             if (!Names.Is(schema.Str(), "dwg_graph_ir.v1"))
                 warnings.Add($"{label} IR schema is {(schema.Str() is { } text ? $"'{text}'" : schema.Absent() ? "None" : schema.GetRawText())} (expected {Names.Of("dwg_graph_ir.v1")})");
         }
+        if (Names.IsOld(before.Get("schema").Str()) != Names.IsOld(after.Get("schema").Str()))
+            warnings.Add("version 1 wrote one IR and version 2 the other: what only version 2 records is listed as a change; read the older drawing again to compare the two");
         return new JsonArray([.. warnings.Select(w => (JsonNode?)w)]);
     }
 

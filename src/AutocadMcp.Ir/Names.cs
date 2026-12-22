@@ -9,5 +9,7 @@ public static class Names
 
     public static string Of(string name) => Written + name;
 
+    public static bool IsOld(string? schema) => schema?.StartsWith(Accepted[0], StringComparison.Ordinal) == true;
+
     public static bool Is(string? schema, string name) => schema is not null && Accepted.Any(p => schema == p + name);
 }

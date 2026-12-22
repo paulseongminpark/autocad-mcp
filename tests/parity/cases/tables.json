@@ -401,7 +401,13 @@
     -0.25,
     0.0
    ]
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.[0-9A-F]+\\.dxf\\[10\\]",
+    "why": "C++는 선종류 무늬의 전체 길이를 0으로 남긴다. C#은 조각 길이의 합을 적는다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -1190,7 +1196,13 @@
     1.5,
     -0.5
    ]
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.[0-9A-F]+\\.dxf\\[10\\]",
+    "why": "C++는 선종류 무늬의 전체 길이를 0으로 남긴다. C#은 조각 길이의 합을 적는다"
+   }
+  ]
  },
  {
   "name": "dashes_empty",
@@ -1224,6 +1236,12 @@
      "name": "t1",
      "description": "two"
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.[0-9A-F]+\\.dxf\\[10\\]",
+    "why": "C++는 선종류 무늬의 전체 길이를 0으로 남긴다. C#은 조각 길이의 합을 적는다"
    }
   ]
  },
@@ -1259,6 +1277,12 @@
     "args": {
      "name": "T1"
     }
+   }
+  ],
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.[0-9A-F]+\\.dxf\\[10\\]",
+    "why": "C++는 선종류 무늬의 전체 길이를 0으로 남긴다. C#은 조각 길이의 합을 적는다"
    }
   ]
  },
@@ -1309,7 +1333,13 @@
     1,
     -1
    ]
-  }
+  },
+  "differs": [
+   {
+    "at": "step0\\.(status|error|error_code|result)|drawing\\.objects\\.279",
+    "why": "AutoCAD는 조각을 12개까지만 둔다. C++는 빈 선종류를 만들고 됐다고 답한다. C#은 만들지 않고 까닭을 답한다"
+   }
+  ]
  },
  {
   "name": "wrong_type",

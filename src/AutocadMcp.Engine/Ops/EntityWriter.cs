@@ -101,7 +101,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
                 break;
             case MText x:
                 w.Put("position", x.Location).Put("text", x.Contents).Put("height", x.TextHeight)
-                    .Put("attachment_point", (int)x.Attachment).Put("rotation", x.Rotation).Put("width", x.Width);
+                    .Put("attachment_point", (int)x.Attachment).Put("rotation", x.Rotation).Put("normal", x.Normal).Put("width", x.Width);
                 break;
             case DBText x:
                 Words(x);
@@ -151,7 +151,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
 
     Utf8JsonWriter Words(DBText x)
     {
-        w.Put("position", x.Position).Put("text", x.TextString).Put("height", x.Height).Put("rotation", x.Rotation)
+        w.Put("position", x.Position).Put("text", x.TextString).Put("height", x.Height).Put("rotation", x.Rotation).Put("normal", x.Normal)
             .Put("is_default_alignment", x.IsDefaultAlignment).Put("horizontal_mode", (int)x.HorizontalMode).Put("vertical_mode", (int)x.VerticalMode);
         return x.IsDefaultAlignment ? w : w.Put("alignment_point", x.AlignmentPoint);
     }

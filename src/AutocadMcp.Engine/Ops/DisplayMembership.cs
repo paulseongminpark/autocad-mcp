@@ -9,7 +9,7 @@ static class DisplayMembership
     const string Strict = "strict_layer_entities_v1", Linear = "linear_segments_v1";
     const string Scopes = $"{Strict} refuses a target layer that holds anything but straight lines; {Linear} takes the straight segments and counts what it leaves out";
 
-    [Op("e2.inspect.xclip_membership", "The straight segments of the target layers that model space shows, through inserts, layer states and clips")]
+    [Op("e2.inspect.xclip_membership", "The straight segments of the target layers that model space shows, through inserts, layer states and clips. An entity counts for its own layer only: one on layer 0 of a block does not count for the layer of its insert")]
     static object Inspect(Job job, [Description("Names of the layers to resolve")] string[] targetLayers, [Description(Scopes)] string geometryScope = Strict)
     {
         if (targetLayers.Length == 0) throw new OpError("TARGET_LAYERS_REQUIRED", "target_layers must name at least one layer");

@@ -68,6 +68,16 @@ public class ComparingTests
         Assert.Equal(1, (int)changed["modified"]!);
     }
 
+    [Theory]
+    [InlineData("ariadne", "autocad_mcp", 1)]
+    [InlineData("ariadne", "ariadne", 0)]
+    [InlineData("autocad_mcp", "autocad_mcp", 0)]
+    public async Task A_record_of_version_1_beside_one_of_version_2_is_pointed_out(string before, string after, int warnings)
+    {
+        string Record(string by) => File_(by + Guid.NewGuid().ToString("N"), $$"""{"schema":"{{by}}.dwg_graph_ir.v1","source":{},"entities":[]}""");
+        Assert.Equal(warnings, (await Diffed(Record(before), Record(after)))["diagnostics"]!["warnings"]!.AsArray().Count);
+    }
+
     [Fact]
     public async Task What_changed_in_tables_is_told_apart_from_entities()
     {

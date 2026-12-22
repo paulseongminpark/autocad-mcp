@@ -119,8 +119,9 @@ static class Field
 
     static readonly (byte[] Kind, byte[][] Names)[] later = [.. new (string Kind, string Names)[]
     {
-        ("text", "rotation"),
-        ("attribute", "rotation alignment_point is_default_alignment horizontal_mode vertical_mode"),
+        ("text", "rotation normal"),
+        ("mtext", "normal"),
+        ("attribute", "rotation normal alignment_point is_default_alignment horizontal_mode vertical_mode"),
         ("dimension", "position text"),
         ("viewport", "center height width")
     }.Select(row => (Encoding.UTF8.GetBytes(row.Kind), row.Names.Split(' ').Select(Encoding.UTF8.GetBytes).ToArray()))];

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine;
 
@@ -10,6 +11,16 @@ public static class Drawing
     {
         if (!File.Exists(path)) throw new OpError("DRAWING_NOT_FOUND", path);
         if (path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal)) path = @"\\?\" + path;
+        var tolerance = Tolerance.Global;
+        var db = Read(path);
+        if ((Tolerance.Global.EqualPoint, Tolerance.Global.EqualVector) == (tolerance.EqualPoint, tolerance.EqualVector)) return db;
+        Tolerance.Global = tolerance;
+        db.Dispose();
+        return Read(path);
+    }
+
+    static Database Read(string path)
+    {
         var db = new Database(false, true);
         try
         {

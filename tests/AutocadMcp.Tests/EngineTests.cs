@@ -69,6 +69,34 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal("AcDbLine", (string?)body["steps"]![1]!["result"]!["class"]);
     }
 
+    [Theory]
+    [InlineData("41 1", new double[] { 10, 20, 0, 211, 70, 0 })]
+    [InlineData("41 2 42 3 50 30", new double[] { -15, 20, 0, 184.937, 164.301, 0 })]
+    [InlineData("41 2 42 3 50 30 210 0 220 0 230 -1", new double[] { -184.937, 20, 0, 15, 164.301, 0 })]
+    [InlineData("50 30 210 0.6 220 0 230 0.8", new double[] { -131.041, -15, 12, -16, 184.071, 98.281 })]
+    public async Task The_box_of_a_grid_of_inserts_is_the_one_autocad_zooms_to(string turned, double[] box)
+    {
+        var drawing = Dxf($"0 INSERT 8 0 2 S 10 10 20 20 30 0 {turned} 70 3 71 2 44 100 45 50");
+        var graph = (await live.Did(drawing, null, Make("inspect.database.graph")))["steps"]![0]!["result"]!;
+        Assert.Equal(box, graph["entities"]![0]!["bbox"]!.AsArray().Select(n => Math.Round((double)n!, 3)));
+        Assert.Equal(box, new[] { "extmin", "extmax" }.SelectMany(end => graph["database"]!["extents"]![end]!.AsArray()).Select(n => Math.Round((double)n!, 3)));
+    }
+
+    [Fact]
+    public async Task Text_seen_from_behind_says_so()
+    {
+        var drawing = Dxf("0 TEXT 8 0 10 0 20 0 30 0 40 2 1 AB 50 30 0 TEXT 8 0 10 0 20 0 30 0 40 2 1 AB 50 30 210 0 220 0 230 -1");
+        Assert.Equal(["[0,0,1]", "[0,0,-1]"], (await live.Entities(drawing)).Select(e => e["normal"]!.ToJsonString()));
+    }
+
+    string Dxf(string entities)
+    {
+        var path = Path.ChangeExtension(live.New("글"), ".dxf");
+        var block = "0 BLOCK 8 0 2 S 70 0 10 0 20 0 30 0 0 LINE 8 0 10 0 20 0 30 0 11 1 21 0 31 0 0 ENDBLK 8 0";
+        File.WriteAllText(path, $"0 SECTION 2 BLOCKS {block} 0 ENDSEC 0 SECTION 2 ENTITIES {entities} 0 ENDSEC 0 EOF".Replace(' ', '\n'));
+        return path;
+    }
+
     [Fact]
     public async Task An_erased_entity_is_not_in_the_saved_drawing()
     {

@@ -51,7 +51,17 @@ public sealed unsafe class EntityExtents
         var move = x.BlockTransform;
         var all = new Reach(inside.Known, Moved(inside.Box, move), Clipped(x, Moved(inside.Shown, move)));
         foreach (ObjectId id in x.AttributeCollection) all += Of(id, false);
-        return all;
+        return x is MInsertBlock grid ? Repeated(all, grid) : all;
+    }
+
+    static Reach Repeated(Reach cell, MInsertBlock grid)
+    {
+        var turn = Matrix3d.PlaneToWorld(grid.Normal) * Matrix3d.Rotation(grid.Rotation, Vector3d.ZAxis, Point3d.Origin);
+        var across = new Vector3d((grid.Columns - 1) * grid.ColumnSpacing, 0, 0).TransformBy(turn);
+        var up = new Vector3d(0, (grid.Rows - 1) * grid.RowSpacing, 0).TransformBy(turn);
+        return cell + At(across) + At(up) + At(across + up);
+
+        Reach At(Vector3d to) => cell with { Box = Moved(cell.Box, Matrix3d.Displacement(to)), Shown = Moved(cell.Shown, Matrix3d.Displacement(to)) };
     }
 
     Reach Block(ObjectId id)
