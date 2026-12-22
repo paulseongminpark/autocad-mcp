@@ -21,8 +21,7 @@ from pathlib import Path
 
 REPO_NAME = "autocad-mcp"
 REPO_ROOT = Path(__file__).resolve().parent.parent
-# The repo always carries a regenerated reports/ status file, so "dirty" only
-# looks at the paths whose content can change an IR.
+# "dirty" only looks at the paths whose content can change an IR.
 _DIRTY_PATHS = ("tools", "src", "schemas", "prebuilt")
 _GIT_TIMEOUT_S = 10
 # engine_output keys under which router lanes report the native modules they loaded.

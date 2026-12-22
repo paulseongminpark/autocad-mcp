@@ -57,7 +57,7 @@ task explicitly overrides via `-Route`.
 
 | Action | What it does |
 |---|---|
-| `-Action status` | LIVE-probe every route's tool availability; write `reports\autocad_router_status_latest.json`. |
+| `-Action status` | LIVE-probe every route's tool availability; write `runs\router_status_latest.json`. |
 | `-Action select -Intent <intent>` | Map intent -> route; honor availability + fallback chain; emit the selection (no execution). |
 | `-Action run -Intent <intent> [-InputPath <file>] [-Out <file>]` | Select, then actually execute the route against the input. Refuses if the selected route is unavailable. |
 | `-Action explain -Intent <intent>` | Selection + full capability metadata dump. |
@@ -96,7 +96,7 @@ for `raster_compare_route`), `-Out <file>` (output for `parametric_rebuild`),
 | 11 | `raster_compare_route` | opencv-headless + skimage | yes | raster, image_compare, ssim, visual_qa |
 
 Full route metadata: `config\autocad_router_capabilities.json`.
-Live machine status: `reports\autocad_router_status_latest.json`.
+Live machine status: `runs\router_status_latest.json`.
 
 ## 3.1 AutoCAD SDK control-plane priority
 

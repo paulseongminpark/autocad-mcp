@@ -4,8 +4,8 @@
 **Single entrypoint (PowerShell)**: `tools\autocad-router.ps1`
 **Python route runner**: `tools\run_route.py` (invoked by the PS entrypoint; can be called directly for the python routes)
 **Capabilities (SoT)**: `config\autocad_router_capabilities.json`
-**Live machine status**: `reports\autocad_router_status_latest.json`
-**Agent contract (companion)**: `reports\AUTO_CAD_ROUTER_AGENT_CONTRACT.md`
+**Live machine status**: `runs\router_status_latest.json`
+**Agent contract (companion)**: `docs\AUTO_CAD_ROUTER_AGENT_CONTRACT.md`
 **Last rebuild**: 2026-06-16 (local rebuild of the Drive-mirror original; the old 6 AutoCAD-internal sub-routes are folded into `dwg_truth_autocad`; expanded to the frozen geometry-toolchain spec).
 
 ---
@@ -31,7 +31,7 @@
 5. **No fake success.** A route is `available:true` only if every REQUIRED tool resolves (live probe `tools\probe_routes.py`). A forced-but-unavailable route returns `status:UNAVAILABLE` and refuses to run. Current status: **11/11 available**.
 6. **RealDWG is excluded.** Use ObjectARX/ObjectDBX inside the AutoCAD SDK host; do not add a RealDWG dependency.
 7. **LibreDWG is GPL -> sidecar only.** `dwg_libredwg_sidecar` runs as a separate process for AutoCAD-free DWG cross-check. Never link/import LibreDWG into the production router.
-8. **Status JSON has a BOM.** PowerShell writes `autocad_router_status_latest.json` with a UTF-8 BOM. Reading it from Python on this cp949 machine needs `encoding='utf-8-sig'` (bare `open()` raises `UnicodeDecodeError`). The router's own PowerShell reader is fine.
+8. **Status JSON has a BOM.** PowerShell writes `router_status_latest.json` with a UTF-8 BOM. Reading it from Python on this cp949 machine needs `encoding='utf-8-sig'` (bare `open()` raises `UnicodeDecodeError`). The router's own PowerShell reader is fine.
 
 ---
 

@@ -222,7 +222,7 @@ def test_missing_historical_report_does_not_block_projection(tmp_path: Path) -> 
 
 
 def test_malformed_historical_report_is_typed_not_raised(tmp_path: Path) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     report.write_text("{not json", encoding="utf-8")
 
@@ -238,7 +238,7 @@ def test_malformed_historical_report_is_typed_not_raised(tmp_path: Path) -> None
 def test_parseable_arbitrary_json_is_not_a_valid_historical_artifact(
     tmp_path: Path,
 ) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     report.write_text("{}", encoding="utf-8")
 
@@ -259,7 +259,7 @@ def test_parseable_arbitrary_json_is_not_a_valid_historical_artifact(
 def test_unknown_historical_schema_cannot_publish_compatibility_routes(
     tmp_path: Path,
 ) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     unsupported = _valid_historical_report()
     unsupported["schema"] = "completely.unrelated.v999"
@@ -280,7 +280,7 @@ def test_unknown_historical_schema_cannot_publish_compatibility_routes(
 def test_valid_historical_report_pass_is_only_artifact_validation(
     tmp_path: Path,
 ) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     report.write_text(json.dumps(_valid_historical_report()), encoding="utf-8")
 
@@ -567,7 +567,7 @@ def test_native_proof_does_not_imply_revision_bound_ci_proof(tmp_path: Path) -> 
 
 
 def test_stale_legacy_availability_never_becomes_runtime_truth(tmp_path: Path) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     report.write_text(
         json.dumps(
@@ -637,7 +637,7 @@ def test_unbound_mcp_context_never_executes_target_module(tmp_path: Path) -> Non
 
 
 def test_historical_string_availability_invalidates_artifact(tmp_path: Path) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     report.write_text(
         json.dumps(
@@ -668,7 +668,7 @@ def test_historical_string_availability_invalidates_artifact(tmp_path: Path) -> 
 def test_historical_declared_counts_must_be_exact_non_bool_integers(
     tmp_path: Path,
 ) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     invalid = _valid_historical_report()
     invalid["route_count"] = True
@@ -689,7 +689,7 @@ def test_historical_declared_counts_must_be_exact_non_bool_integers(
 def test_historical_route_engine_field_is_required_even_when_null_is_valid(
     tmp_path: Path,
 ) -> None:
-    report = tmp_path / "reports" / "autocad_router_status_latest.json"
+    report = tmp_path / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     invalid = _valid_historical_report()
     del invalid["routes"][0]["engine"]

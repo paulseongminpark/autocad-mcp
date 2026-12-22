@@ -90,7 +90,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ROUTER_HOME = os.path.dirname(_THIS_DIR)
-_STATUS_JSON = os.path.join(_ROUTER_HOME, "reports", "autocad_router_status_latest.json")
+_STATUS_JSON = os.path.join(_ROUTER_HOME, "runs", "router_status_latest.json")
 _OPERATIONS_V2 = os.path.join(_ROUTER_HOME, "config", "operations.v2.json")
 _CAPABILITIES = os.path.join(_ROUTER_HOME, "config", "autocad_router_capabilities.json")
 _RUNS_DIR = os.path.join(_ROUTER_HOME, "runs")

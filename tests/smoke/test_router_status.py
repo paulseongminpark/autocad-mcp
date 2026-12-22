@@ -3,17 +3,13 @@
 """Lane E SMOKE -- cadctl classifies the router-published JSON as historical.
 
 Intent (WHY):
-  * The published reports/autocad_router_status_latest.json is an unbound legacy
+  * The published runs/router_status_latest.json is an unbound legacy
     observation, not current runtime truth. This smoke test proves cadctl keeps
     its route claims available under the historical compatibility section while
     refusing to elevate them into live availability.
-  * Read-only: this test only READS the status file (allowed) and calls
-    cadctl.status() (which is itself read-only). It never runs ``-Action status``
-    and never spawns AutoCAD.
-
-If the published file is absent (a fresh checkout that never ran a probe), the
-test SKIPS with an explicit SKIPPED marker rather than failing -- the artifact is
-environment-produced, not committed-guaranteed.
+  * Read-only: cadctl.status() reads a temporary router home that holds one real
+    status file the router wrote (tests/fixtures/router_status.v2.json). The test
+    never runs ``-Action status`` and never spawns AutoCAD.
 
 Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
 """
@@ -21,7 +17,9 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 _THIS = os.path.dirname(os.path.abspath(__file__))
@@ -31,17 +29,19 @@ for _p in (_REPO, os.path.join(_REPO, "tools")):
         sys.path.insert(0, _p)
 
 _JSON_ENCODING = "utf-8-sig"
-_STATUS_JSON = os.path.join(_REPO, "reports", "autocad_router_status_latest.json")
+_STATUS_FIXTURE = os.path.join(_REPO, "tests", "fixtures", "router_status.v2.json")
 
 
 class TestRouterStatusSmoke(unittest.TestCase):
     def setUp(self):
-        if not os.path.isfile(_STATUS_JSON):
-            self.skipTest("SKIPPED_ENV: published router status JSON absent: %s" % _STATUS_JSON)
-        with open(_STATUS_JSON, "r", encoding=_JSON_ENCODING) as fh:
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        os.makedirs(os.path.join(home.name, "runs"))
+        shutil.copyfile(_STATUS_FIXTURE, os.path.join(home.name, "runs", "router_status_latest.json"))
+        with open(_STATUS_FIXTURE, "r", encoding=_JSON_ENCODING) as fh:
             self.published = json.load(fh)
         import cadctl
-        self.cad = cadctl.Cad()
+        self.cad = cadctl.Cad(router_home=home.name)
         self.normalized = self.cad.status(schema_version=2)
 
     def test_published_status_is_well_formed(self):

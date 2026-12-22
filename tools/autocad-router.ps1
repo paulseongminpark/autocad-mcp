@@ -58,7 +58,7 @@ if ([string]::IsNullOrWhiteSpace($PythonExe)) {
 
 $ProbeScript = Join-Path $RouterHome 'tools\probe_routes.py'
 $RunRouteScript = Join-Path $RouterHome 'tools\run_route.py'
-$LatestStatusPath = Join-Path $RouterHome 'reports\autocad_router_status_latest.json'
+$LatestStatusPath = Join-Path $RouterHome 'runs\router_status_latest.json'
 $RunsDir = Join-Path $RouterHome 'runs'
 $StagingDir = Join-Path $RouterHome 'staging'
 $NativeExtractorProject = Join-Path $RouterHome 'src\Ariadne.DwgGeometryExtractor\Ariadne.DwgGeometryExtractor.csproj'
@@ -496,7 +496,7 @@ function Write-Json {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
     # Concurrency-safe write: a parallel across-drawing sweep runs many router
     # invocations at once, and the 'status'/'run' actions all write the SHARED
-    # reports\autocad_router_status_latest.json. A bare Set-Content fails
+    # runs\router_status_latest.json. A bare Set-Content fails
     # "cannot create the stream" when two writers race the destination handle --
     # observed to abort a concurrent pre-inspect 'run' entirely. Render to a
     # per-process temp (each writer owns its temp, so the slow write never

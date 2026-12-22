@@ -38,10 +38,9 @@ from pathlib import Path
 _THIS_DIR = Path(__file__).resolve().parent
 ROUTER_HOME = _THIS_DIR.parent
 CONFIG_DIR = ROUTER_HOME / "config"
-REPORTS_DIR = ROUTER_HOME / "reports"
 STAGING_GOLDEN_DIR = ROUTER_HOME / "staging" / "golden"
 
-STATUS_JSON = REPORTS_DIR / "autocad_router_status_latest.json"
+STATUS_JSON = ROUTER_HOME / "runs" / "router_status_latest.json"
 OPERATIONS_V2 = CONFIG_DIR / "operations.v2.json"
 DISPLAY_MEMBERSHIP_STRICT_LAYER_ENTITIES_V1 = "strict_layer_entities_v1"
 DISPLAY_MEMBERSHIP_LINEAR_SEGMENTS_V1 = "linear_segments_v1"
@@ -868,8 +867,7 @@ class Cad:
     def __init__(self, router_home: Path | str = ROUTER_HOME):
         self.router_home = Path(router_home)
         self.config_dir = self.router_home / "config"
-        self.reports_dir = self.router_home / "reports"
-        self.status_json = self.reports_dir / "autocad_router_status_latest.json"
+        self.status_json = self.router_home / "runs" / "router_status_latest.json"
         self.staging_golden = self.router_home / "staging" / "golden"
 
     # ------------------------------------------------------------------ status

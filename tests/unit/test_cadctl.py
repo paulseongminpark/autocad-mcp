@@ -21,10 +21,12 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 _THIS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_THIS))
@@ -33,7 +35,7 @@ for _p in (_REPO, os.path.join(_REPO, "tools")):
         sys.path.insert(0, _p)
 
 _JSON_ENCODING = "utf-8-sig"
-_STATUS_JSON = os.path.join(_REPO, "reports", "autocad_router_status_latest.json")
+_STATUS_FIXTURE = os.path.join(_REPO, "tests", "fixtures", "router_status.v2.json")
 
 
 def _load_json(path: str):
@@ -48,12 +50,15 @@ class TestCadctlStatusReadOnly(unittest.TestCase):
         import cadctl
         self.cadctl = cadctl
         self.cad = cadctl.Cad()
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        os.makedirs(os.path.join(home.name, "runs"))
+        shutil.copyfile(_STATUS_FIXTURE, os.path.join(home.name, "runs", "router_status_latest.json"))
+        self.published = cadctl.Cad(router_home=home.name)
 
     def test_status_present_normalizes_route_counts(self):
-        if not os.path.isfile(_STATUS_JSON):
-            self.skipTest("SKIPPED_ENV: published router status JSON absent")
-        published = _load_json(_STATUS_JSON)
-        out = self.cad.status()
+        published = _load_json(_STATUS_FIXTURE)
+        out = self.published.status()
         self.assertEqual(out.get("schema"), "ariadne.cadctl.status.v1")
         self.assertEqual(out.get("status"), "ok")
         self.assertEqual(out.get("evidence_class"), "historical_unbound")
@@ -88,13 +93,11 @@ class TestCadctlStatusReadOnly(unittest.TestCase):
         self.assertNotIn("native_available", out)
 
     def test_module_level_status_matches_instance(self):
-        if not os.path.isfile(_STATUS_JSON):
-            self.skipTest("SKIPPED_ENV: published router status JSON absent")
         # The convenience wrapper must agree with the bound method.
-        self.assertEqual(
-            self.cadctl.status().get("route_count"),
-            self.cad.status().get("route_count"),
-        )
+        with mock.patch.object(self.cadctl, "Cad", lambda: self.published):
+            wrapped = self.cadctl.status()
+        self.assertGreater(wrapped.get("route_count"), 0)
+        self.assertEqual(wrapped, self.published.status())
 
         current = self.cadctl.status(
             schema_version=2,
@@ -114,8 +117,6 @@ class TestCadctlStatusReadOnly(unittest.TestCase):
             self.assertFalse(out.get("native_available"))
 
     def test_status_note_declares_read_only(self):
-        if not os.path.isfile(_STATUS_JSON):
-            self.skipTest("SKIPPED_ENV: published router status JSON absent")
         out = self.cad.status(schema_version=2)
         self.assertIn("did not start autocad", (
             out["runtime_observation"].get("reason") or ""
@@ -132,7 +133,7 @@ class TestCadctlStatusReadOnly(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = json.loads(proc.stdout)
         self.assertEqual(out.get("schema"), "ariadne.cadctl.status.v1")
-        self.assertEqual(out.get("status"), "ok")
+        self.assertEqual(out.get("status"), self.cad.status().get("status"))
         self.assertIn("registry", out)
 
         current = subprocess.run(
