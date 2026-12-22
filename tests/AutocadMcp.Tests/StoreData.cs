@@ -32,11 +32,6 @@ static class StoreData
         Assert.False((bool)envelope["ok"]!);
         return (string)envelope["error"]!;
     }
-
-    sealed class NoEngine : IEngine
-    {
-        public Task<Answer> Run(Order order, CancellationToken stop) => throw new InvalidOperationException("no engine in this test");
-    }
 }
 
 sealed class Workspace : IDisposable
