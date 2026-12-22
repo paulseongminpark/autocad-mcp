@@ -6,12 +6,15 @@ using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine;
 
+public enum Needs { Database, Document, Window }
+
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class OpAttribute(string id, string summary = "") : Attribute
 {
     public string Id => id;
     public string Summary => summary;
     public bool Writes { get; init; }
+    public Needs Needs { get; init; }
 }
 
 [AttributeUsage(AttributeTargets.Parameter)]
@@ -33,6 +36,7 @@ public sealed class Op
 {
     static readonly HashSet<string> Reserved = ["schema", "operation", "args", "write_mode", "host_mode", "job_id", "request_id"];
     static readonly Dictionary<string, Op> Known = Load(typeof(Op).Assembly);
+    static readonly JsonElement None = JsonElement.Parse("{}");
 
     readonly MethodInfo method;
     readonly Argument[] arguments;
@@ -56,9 +60,15 @@ public sealed class Op
     public static Op Find(string id) => Known.TryGetValue(id, out var op) ? op
         : throw new OpError("OPERATION_NOT_IMPLEMENTED", $"operation '{id}' is not implemented");
 
+    public void Admit(string host)
+    {
+        if (Declared.Needs != Needs.Database && host == "side_database") throw new OpError("DOCUMENT_REQUIRED", $"{Declared.Id} works on an open document, not on a side database");
+        if (Declared.Needs == Needs.Window && host != "full_autocad") throw new OpError("HOST_UNAVAILABLE", $"{Declared.Id} needs the full AutoCAD window");
+    }
+
     public object? Run(Job job, JsonElement request)
     {
-        var args = request.TryGetProperty("args", out var a) && a.ValueKind == JsonValueKind.Object ? a : request;
+        var args = request.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? None : request.TryGetProperty("args", out var a) && a.ValueKind == JsonValueKind.Object ? a : request;
         var unknown = args.EnumerateObject().Select(p => p.Name).Where(n => !Reserved.Contains(n) && !arguments.Any(x => x.Answers(n))).ToArray();
         if (unknown.Length > 0)
             throw new OpError("INVALID_ARGUMENT", $"unknown argument {string.Join(", ", unknown)}; {Declared.Id} takes {(arguments.Length == 0 ? "no arguments" : string.Join(", ", arguments.Select(x => x.Name)))}");
@@ -73,6 +83,7 @@ public sealed class Op
         ["id"] = Declared.Id,
         ["summary"] = Declared.Summary,
         ["writes"] = Declared.Writes,
+        ["needs"] = Declared.Needs.ToString().ToLowerInvariant(),
         ["args"] = new JsonObject
         {
             ["type"] = "object",
