@@ -20,8 +20,8 @@ from typing import Any, Dict, Iterable, List, Optional
 from places import ROOT
 _ROOT = ROOT
 
+import autocad_mcp_exe  # noqa: E402
 import cadctl  # noqa: E402
-import validator  # noqa: E402
 import visual_report  # noqa: E402
 
 SCHEMA_VISUAL = "ariadne.cad_os.m06.visual_verification.v1"
@@ -121,7 +121,7 @@ def _validate_ir_fixture(fixture: Dict[str, Any], out: Path) -> Dict[str, Any]:
         return {"id": fid, "kind": "ir_validate", "status": "FAILED",
                 "reason": "ir_path not found", "ir_path": ir_path}
     t0 = _now_ms()
-    report = validator.validate_target(ir_path=ir_path)
+    report = autocad_mcp_exe.call("call cad.validate_ir", {"ir": ir_path})
     elapsed = round(_now_ms() - t0, 3)
     ref = out / f"{fid}_validation.json"
     _write_json(ref, report)
@@ -148,7 +148,7 @@ def _inspect_dwg_fixture(fixture: Dict[str, Any], out: Path) -> Dict[str, Any]:
         return {"id": fid, "kind": "dwg_inspect_validate", "status": "FAILED",
                 "dwg_path": dwg_path, "inspect_ref": str(run_dir / "inspect_result.json"),
                 "duration_ms": elapsed, "reason": result.get("reason") or result.get("status")}
-    report = validator.validate_target(ir_path=ir_ref, run_dir=str(run_dir))
+    report = autocad_mcp_exe.call("call cad.validate_ir", {"ir": ir_ref, "run_dir": str(run_dir)})
     validation_ref = run_dir / "validation.json"
     _write_json(validation_ref, report)
     status = "PASS" if report.get("status") == "pass" else "FAILED"

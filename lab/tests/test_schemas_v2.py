@@ -139,8 +139,8 @@ class TestDwgGraphIrAcceptsFixture(unittest.TestCase):
         actually fail (Rule 9: a gate that can't fail is worthless), and we also
         confirm the structural fallback in _validate_ir catches it when
         jsonschema is unavailable."""
+        import cadctl
         import ir_builder
-        import validator
 
         ir = ir_builder.make_fixture_ir()
         ir["entities"] = ir["entities"][:-1]  # drop one; entity_count now stale
@@ -155,7 +155,7 @@ class TestDwgGraphIrAcceptsFixture(unittest.TestCase):
             ir_path = os.path.join(tmp, "bad_ir.json")
             with open(ir_path, "w", encoding="utf-8") as fh:
                 json.dump(ir, fh)
-            report = validator.validate_target(ir_path=ir_path)
+            report = cadctl.Cad().validate(ir_path)["report"]
         gate = next(g for g in report["gates"] if g["id"] == "entity_count_consistency")
         self.assertEqual(gate["status"], "fail",
                          "the count-consistency gate did NOT fail on a desynced IR")
