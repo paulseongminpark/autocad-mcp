@@ -30,13 +30,18 @@ public static class Drawing
         finally { HostApplicationServices.WorkingDatabase = working; }
     }
 
+    public static void Write(Database db, Action write)
+    {
+        if (db != Application.DocumentManager.MdiActiveDocument?.Database) db.UpdateExt(false);
+        Apart(write);
+    }
+
     public static object Save(Database db, string path)
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
         var made = Path.Combine(Path.GetDirectoryName(path)!, $"~{Guid.NewGuid():N}.dwg");
-        db.UpdateExt(false);
         var version = db.OriginalFileVersion is DwgVersion.Unknown or DwgVersion.MC0To0 ? DwgVersion.Current : db.OriginalFileVersion;
-        Apart(() => db.SaveAs(made, version));
+        Write(db, () => db.SaveAs(made, version));
         using (var again = Open(made))
             if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
         File.Move(made, path);

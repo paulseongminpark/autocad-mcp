@@ -70,20 +70,20 @@ static class DatabaseFiles
 
     [Op("transform.database.save_as", "Save a copy of the drawing as DWG", Writes = true)]
     static object SaveAs(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
-        Save(job, @out, inputPath, overwrite, path => job.Db.SaveAs(path, true, DwgVersion.Current, job.Db.SecurityParameters));
+        Save(job, job.Db, @out, inputPath, overwrite, path => Dwg(job.Db, path));
 
     [Op("transform.database.save_as_simple", "Save a copy of the drawing as DWG", Writes = true)]
     static object SaveAsSimple(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) => SaveAs(job, @out, inputPath, overwrite);
 
     [Op("transform.database.dxf_out", "Save a copy of the drawing as DXF", Writes = true)]
     static object DxfOut(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
-        Save(job, @out, inputPath, overwrite, path => job.Db.DxfOut(path, 16, DwgVersion.Current));
+        Save(job, job.Db, @out, inputPath, overwrite, path => job.Db.DxfOut(path, 16, DwgVersion.Current));
 
     [Op("transform.database.wblock", "Copy the whole drawing into a new one, and save it when out is given", Writes = true)]
     static object Wblock(Job job, [Also("output_path", "output")] string @out = "", bool overwrite = false)
     {
         using var copy = job.Db.Wblock();
-        if (@out.Length > 0) Save(job, @out, "", overwrite, path => copy.SaveAs(path, DwgVersion.Current));
+        if (@out.Length > 0) Save(job, copy, @out, "", overwrite, path => Dwg(copy, path));
         return new { wblock_ok = true, errorstatus = 0, cloned_modelspace_entities = Count(copy), output_saved = @out.Length > 0 };
     }
 
@@ -95,7 +95,7 @@ static class DatabaseFiles
         return Tables.Attempt(() =>
         {
             job.Db.WblockCloneObjects(ids, SymbolUtilityServices.GetBlockModelSpaceId(copy), new IdMapping(), DuplicateRecordCloning.Ignore, false);
-            if (@out.Length > 0) Save(job, @out, "", overwrite, path => copy.SaveAs(path, DwgVersion.Current));
+            if (@out.Length > 0) Save(job, copy, @out, "", overwrite, path => Dwg(copy, path));
         }, status => new { cloned = status == 0, errorstatus = status, input_count = ids.Count, dest_modelspace_entities = Count(copy), output_saved = status == 0 && @out.Length > 0 });
     }
 
@@ -179,14 +179,20 @@ static class DatabaseFiles
         catch (System.Exception e) { throw new OpError("READ_DWG_FAILED", $"{path}: {e.Message}"); }
     }
 
-    static object Save(Job job, string output, string input, bool overwrite, Action<string> write)
+    static object Save(Job job, Database written, string output, string input, bool overwrite, Action<string> write)
     {
         if (output.Length == 0) throw new OpError("MISSING_OUTPUT_PATH", "out is required");
         var full = Path.GetFullPath(output);
         if (new[] { input, job.Db.OriginalFileName, Copies.Contains(full) ? "" : job.Db.Filename }.Any(o => o.Length > 0 && string.Equals(Path.GetFullPath(o), full, StringComparison.OrdinalIgnoreCase)))
             throw new OpError("ORIGINAL_WRITE_FORBIDDEN", $"{output} is the drawing itself");
         if (!overwrite && File.Exists(full)) throw new OpError("OUTPUT_EXISTS", $"{output} exists; pass overwrite to replace it");
-        return Tables.Attempt(() => { Drawing.Apart(() => write(full)); Copies.Add(full); }, status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
+        return Tables.Attempt(() => { Drawing.Write(written, () => write(full)); Copies.Add(full); }, status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
+    }
+
+    static void Dwg(Database db, string path)
+    {
+        if (File.Exists(path)) File.Move(path, Path.ChangeExtension(path, ".bak"), true);
+        db.SaveAs(path, false, DwgVersion.Current, db.SecurityParameters);
     }
 
     static ObjectIdCollection Ids(Job job, string[]? handles, string handle)
