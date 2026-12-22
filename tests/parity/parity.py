@@ -54,7 +54,7 @@ def job(case, folder, i, step):
 
 
 def cpp_command(case):
-    return "ARIADNE_NATIVE_JOB_MAILBOX" if any(INTERNAL.search(step["operation"]) for step in case["steps"]) else "ARIADNE_NATIVE_JOB"
+    return "ARIADNE_NATIVE_JOB_MAILBOX" if any(INTERNAL.search(step["op"]) for step in case["steps"]) else "ARIADNE_NATIVE_JOB"
 
 
 def script(engine, case, folder):
