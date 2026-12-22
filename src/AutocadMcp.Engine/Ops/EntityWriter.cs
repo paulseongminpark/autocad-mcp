@@ -5,8 +5,9 @@ using static AutocadMcp.Engine.Ops.ObjectReading;
 
 namespace AutocadMcp.Engine.Ops;
 
-public sealed partial class EntityWriter(Utf8JsonWriter w)
+public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared = null)
 {
+    readonly EntityExtents extents = shared ?? new();
     readonly Dictionary<ObjectId, string> layers = [];
     readonly Dictionary<ObjectId, string> linetypes = [];
     readonly Dictionary<ObjectId, string?> blocks = [];
@@ -17,29 +18,35 @@ public sealed partial class EntityWriter(Utf8JsonWriter w)
     public int HatchLoops { get; private set; }
     public int HatchVertices { get; private set; }
     public List<(Handle Owner, ObjectId Dictionary)> Extensions { get; } = [];
+    public Reach Reach { get; private set; }
 
-    public bool Write(ObjectId id, string space)
+    public bool Write(ObjectId id, string space, string? layout = null)
     {
         using var e = id.Read<Entity>();
-        return e is not null && Write(e, space);
+        if (e is not null) return Write(e, space, layout);
+        Reach = default;
+        return false;
     }
 
-    public bool Write(Entity e, string space)
+    public bool Write(Entity e, string space, string? layout = null)
     {
         whole = true;
+        Reach = extents.Of(e, space == "block");
         using (w.Object())
             try
             {
-                Header(e, space);
+                Header(e, space, layout);
                 Shape(e, !e.ExtensionDictionary.IsNull && Clip(e));
+                if (Reach is { Known: true, Box: { MinPoint: var low, MaxPoint: var high } }) w.Put("bbox", low.X, low.Y, low.Z, high.X, high.Y, high.Z);
             }
             catch (System.Exception) { whole = false; }
         return whole;
     }
 
-    void Header(Entity e, string space)
+    void Header(Entity e, string space, string? layout)
     {
         w.Put("handle", e.Handle).Put("dxf_name", e.GetRXClass().Name).Put("layer", Layer(e)).Put("owner_handle", e.OwnerId).Put("space", space);
+        if (layout is not null) w.Put("layout", layout);
         var color = e.EntityColor;
         w.Put("color_index", e.ColorIndex).Put("color_method", color.IsByLayer ? "bylayer" : color.IsByBlock ? "byblock" : color.IsByColor ? "bycolor" : "byaci");
         if (color.IsByColor)
@@ -135,14 +142,13 @@ public sealed partial class EntityWriter(Utf8JsonWriter w)
             case DBPoint x: w.Put("position", x.Position); break;
             case Ray x: w.Put("base_point", x.BasePoint).Put("unit_dir", x.UnitDir); break;
             case Xline x: w.Put("base_point", x.BasePoint).Put("unit_dir", x.UnitDir); break;
-            case Solid3d or Autodesk.AutoCAD.DatabaseServices.Surface or Region or Body: Box(e); break;
             default:
                 if (e.GetRXClass().Name == "AcDbMPolygon") Polygon(e);
                 break;
         }
     }
 
-    Utf8JsonWriter Words(DBText x) => w.Put("position", x.Position).Put("text", x.TextString).Put("height", x.Height);
+    Utf8JsonWriter Words(DBText x) => w.Put("position", x.Position).Put("text", x.TextString).Put("height", x.Height).Put("rotation", x.Rotation);
 
     void Quad(Func<short, Point3d> corner)
     {
@@ -221,6 +227,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w)
 
     void Measure(Dimension e)
     {
+        w.Put("position", e.TextPosition).Put("text", e.DimensionText);
         switch (e)
         {
             case RotatedDimension x:
@@ -259,12 +266,6 @@ public sealed partial class EntityWriter(Utf8JsonWriter w)
         if (x.ContentType != ContentType.MTextContent) return;
         using var text = x.MText;
         w.Put("text", text.Contents).Put("height", text.TextHeight);
-    }
-
-    void Box(Entity e)
-    {
-        if (Ask(() => e.Bounds, out var box) && box is { MinPoint: var low, MaxPoint: var high } && low.X <= high.X && low.Y <= high.Y && low.Z <= high.Z)
-            w.Put("bbox", low.X, low.Y, low.Z, high.X, high.Y, high.Z);
     }
 
     void Plane(double elevation, Vector3d normal, string? legacy = null)

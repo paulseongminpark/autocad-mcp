@@ -9,21 +9,21 @@ public sealed partial class EntityWriter
     void Insert(BlockReference x, bool clipped)
     {
         var name = Block(x.BlockTableRecord);
+        var isDynamic = x.IsDynamicBlock;
         whole &= name is not null;
         w.Put("position", x.Position).Put("scale", x.ScaleFactors.ToArray()).Put("rotation", x.Rotation).Put("normal", x.Normal);
         Matrix("definition_to_owner_transform", x.BlockTransform);
         w.Put("transform_convention", "row_major; q=M@[x,y,z,1]; definition_to_immediate_owner; btr_origin_included_once")
-            .Put("block_name", name ?? "").Put("block_record_handle", x.BlockTableRecord);
+            .Put("block_name", name ?? "").Put("effective_name", (isDynamic ? Block(x.DynamicBlockTableRecord) : name) ?? name ?? "").Put("block_record_handle", x.BlockTableRecord);
         using (w.List("attributes"))
             foreach (ObjectId id in x.AttributeCollection)
             {
                 using var a = Need<AttributeReference>(id);
                 if (a is not null)
-                    using (w.Object()) w.Put("handle", id).Put("tag", a.Tag).Put("value", a.TextString).Put("position", a.Position).Put("height", a.Height);
+                    using (w.Object()) w.Put("handle", id).Put("tag", a.Tag).Put("value", a.TextString).Put("position", a.Position).Put("height", a.Height).Put("rotation", a.Rotation);
             }
 
         var grid = x as MInsertBlock;
-        var isDynamic = x.IsDynamicBlock;
         using (w.Object("instance_semantics"))
         {
             w.Put("mode", grid is not null ? "MINSERT" : isDynamic ? "DYNAMIC" : x.Annotative == AnnotativeStates.True ? "ANNOTATIVE" : x.GetRXClass().Name == "AcDbBlockReference" ? "STATIC_SINGLE" : "OTHER")
@@ -56,7 +56,7 @@ public sealed partial class EntityWriter
         var toBlock = filter.OriginalInverseBlockTransform;
         var toWorld = filter.ClipSpaceToWorldCoordinateSystemTransform;
         var points = clip.GetPoints().Cast<Point2d>().ToArray();
-        Point2d[] ring = points is [var a, var c] ? [a, new(c.X, a.Y), c, new(a.X, c.Y)] : points;
+        var ring = clip.Ring();
         using (w.Object("xclip"))
             w.Put("enabled", clip.Enabled).Put("inverted", filter.Inverted).Put("elevation", clip.Elevation)
                 .Put("front_clip", clip.FrontClip).Put("back_clip", clip.BackClip).Put("normal", clip.Normal)
@@ -67,5 +67,13 @@ public sealed partial class EntityWriter
         return true;
 
         static Point3d Moved(Point2d p, Matrix3d by) => new Point3d(p.X, p.Y, 0).TransformBy(by);
+    }
+}
+
+static class ClipShape
+{
+    extension(SpatialFilterDefinition shape)
+    {
+        public Point2d[] Ring() => shape.GetPoints().Cast<Point2d>().ToArray() is var points && points is [var a, var c] ? [a, new(c.X, a.Y), c, new(a.X, c.Y)] : points;
     }
 }

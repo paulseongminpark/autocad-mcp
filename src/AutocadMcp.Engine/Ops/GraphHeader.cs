@@ -1,15 +1,17 @@
 using System.Text.Json;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine.Ops;
 
 static class GraphHeader
 {
-    public static void Write(Utf8JsonWriter w, Database db)
+    public static void Write(Utf8JsonWriter w, Database db, Extents3d? shown)
     {
         using var _ = w.Object("database");
         w.Put("insbase", db.OwnInsbase());
-        using (w.Object("extents")) w.Put("extmin", db.Extmin).Put("extmax", db.Extmax);
+        Range(w, "extents", shown?.MinPoint ?? new(1e20, 1e20, 1e20), shown?.MaxPoint ?? new(-1e20, -1e20, -1e20));
+        Range(w, "extents_stored", db.Extmin, db.Extmax);
         using (w.Object("units"))
             w.Put("insunits", (int)db.Insunits).Put("linear_units", db.Lunits).Put("angular_units", db.Aunits).Put("linear_precision", db.Luprec).Put("angular_precision", db.Auprec);
         using (w.Object("header_vars"))
@@ -25,5 +27,10 @@ static class GraphHeader
             w.Put("status", "BLOCKED").Put("reason_code", "NATIVE_EXACT_POPULATION_EXTENT_NOT_IMPLEMENTED")
                 .Put("algorithm_id", "cadagent.e212_native_scene_v2.extent.unavailable.v1").Put("block_expanded", false).Put("paper_included", false)
                 .Put("off_frozen_included_without_reading_style", true).Put("xref_mode", "none");
+    }
+
+    static void Range(Utf8JsonWriter w, string name, Point3d low, Point3d high)
+    {
+        using (w.Object(name)) w.Put("extmin", low).Put("extmax", high);
     }
 }

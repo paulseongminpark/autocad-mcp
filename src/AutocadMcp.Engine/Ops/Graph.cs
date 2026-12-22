@@ -11,26 +11,26 @@ static class Graph
     {
         var spool = new Spool();
         Action<Utf8JsonWriter> answer = spool.Replay;
-        return new GraphWriter(spool.Writer, job.Resolved()).Write() ? answer
+        return new GraphWriter(spool.Writer, job.Resolved(), new()).Write() ? answer
             : throw new OpError("POPULATION_INCOMPLETE", "some entities could not be read completely; see coverage.incomplete_entities", answer);
     }
 }
 
-sealed class GraphWriter(Utf8JsonWriter w, Database db)
+sealed class GraphWriter(Utf8JsonWriter w, Database db, EntityExtents extents)
 {
     readonly GraphCoverage coverage = new();
-    readonly EntityWriter drawn = new(w);
-    readonly EntityWriter defined = new(w);
+    readonly EntityWriter drawn = new(w, extents);
+    readonly EntityWriter defined = new(w, extents);
     readonly Dictionary<ObjectId, int> sizes = [];
 
     public bool Write()
     {
         using (w.Object())
         {
-            Spaces();
-            GraphHeader.Write(w, db);
-            new GraphTables(w, coverage).Write(db);
             Blocks();
+            Spaces();
+            GraphHeader.Write(w, db, extents.Shown(SymbolUtilityServices.GetBlockModelSpaceId(db)));
+            new GraphTables(w, coverage).Write(db);
             new GraphDictionaries(w, coverage).Write(db, drawn.Extensions);
             coverage["xdata_blocks"] = drawn.XdataBlocks;
             coverage["xdata_items"] = drawn.XdataItems;
@@ -49,8 +49,8 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         int model, paper;
         using (w.List("entities"))
         {
-            model = Space(SymbolUtilityServices.GetBlockModelSpaceId(db), "model");
-            paper = layouts.Where(l => l.Name != "Model").Sum(l => Space(l.Block, "paper"));
+            model = Space(SymbolUtilityServices.GetBlockModelSpaceId(db), "model", "Model");
+            paper = layouts.Where(l => l.Name != "Model").Sum(l => Space(l.Block, "paper", l.Name));
         }
         w.Put("modelspace_entities", model).Put("paperspace_entities", paper);
         using (w.List("layouts"))
@@ -72,21 +72,24 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
         return found;
     }
 
-    int Space(ObjectId id, string space)
+    int Space(ObjectId id, string space, string layout)
     {
         using var block = Need<BlockTableRecord>(id);
-        return block is null ? 0 : Members(block, drawn, space);
+        return block is null ? 0 : Members(block, drawn, space, layout);
     }
 
-    int Members(BlockTableRecord block, EntityWriter writer, string space)
+    int Members(BlockTableRecord block, EntityWriter writer, string space, string? layout = null)
     {
         var count = 0;
+        var reach = Reach.Nothing;
         foreach (var id in block)
         {
             count++;
-            if (!writer.Write(id, space)) coverage.Missing(id.Handle);
+            if (!writer.Write(id, space, layout)) coverage.Missing(id.Handle, writer == defined);
+            reach += writer.Reach;
             if (w.BytesPending > 1 << 20) w.Flush();
         }
+        extents.Know(block.ObjectId, reach);
         return count;
     }
 
@@ -125,8 +128,7 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db)
             .Put("origin", b.Origin).Put("entity_count", sizes.TryGetValue(b.ObjectId, out var size) ? size : b.Cast<ObjectId>().Count());
         using var source = b.IsFromExternalReference && b.GetXrefDatabase(false) is { } other ? SymbolUtilityServices.GetBlockModelSpaceId(other).Read<BlockTableRecord>() : null;
         using var extension = (source ?? b).ExtensionDictionary.Read<DBDictionary>();
-        if (extension?.Contains("ACAD_SORTENTS") != true) return;
-        using var order = extension.GetAt("ACAD_SORTENTS").Read<DrawOrderTable>();
+        using var order = extension.Child<DrawOrderTable>("ACAD_SORTENTS");
         if (order is null) return;
         using (w.List("sortents"))
             foreach (ObjectId id in order.GetFullDrawOrder(0))
