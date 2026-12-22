@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
@@ -6,75 +7,6 @@ using Autodesk.AutoCAD.Runtime;
 using Application = Autodesk.AutoCAD.ApplicationServices.Core.Application;
 
 namespace AutocadMcp.Engine.Ops;
-
-static class CommandReactor
-{
-    public const string Name = "AutocadMcpEditorReactor";
-    public static bool On { get; private set; }
-    public static int Starts { get; private set; }
-    public static int Ends { get; private set; }
-    public static string Last { get; private set; } = "";
-
-    public static bool Switch(bool on)
-    {
-        if (on == On) return false;
-        var documents = Application.DocumentManager;
-        if (on) documents.DocumentCreated += Created; else documents.DocumentCreated -= Created;
-        foreach (Document document in documents) Watch(document, on);
-        On = on;
-        return true;
-    }
-
-    static void Created(object? sender, DocumentCollectionEventArgs e) => Watch(e.Document, true);
-
-    static void Watch(Document document, bool on)
-    {
-        document.CommandWillStart -= Started;
-        document.CommandEnded -= Ended;
-        if (!on) return;
-        document.CommandWillStart += Started;
-        document.CommandEnded += Ended;
-    }
-
-    static void Started(object? sender, CommandEventArgs e) => (Starts, Last) = (Starts + 1, e.GlobalCommandName);
-    static void Ended(object? sender, CommandEventArgs e) => (Ends, Last) = (Ends + 1, e.GlobalCommandName);
-}
-
-sealed class ProbeOverrule : ObjectOverrule
-{
-    public const string Probe = "AutocadMcpProbe";
-    public const string Name = "AutocadMcpObjectOverrule";
-    public const string Target = $"AcDbEntity with {Probe} predicate";
-    static (ProbeOverrule Rule, RXClass Class)? hung;
-
-    public static bool On => hung is not null;
-    public static int Opens { get; private set; }
-    public static int Closes { get; private set; }
-
-    public static bool Switch(bool on)
-    {
-        if (on == On) return false;
-        if (hung is { } old)
-        {
-            RemoveOverrule(old.Class, old.Rule);
-            hung = null;
-            return true;
-        }
-        var rule = new ProbeOverrule();
-        rule.SetCustomFilter();
-        var target = ProbeClass();
-        AddOverrule(target, rule, true);
-        Overruling = true;
-        hung = (rule, target);
-        return true;
-    }
-
-    static RXClass ProbeClass() => SystemObjects.ClassDictionary.Contains(Probe) ? (RXClass)SystemObjects.ClassDictionary[Probe] : GetClass(typeof(Entity));
-
-    public override bool IsApplicable(RXObject subject) => subject.GetRXClass().Name == Probe;
-    public override void Open(DBObject o, OpenMode mode) { Opens++; base.Open(o, mode); }
-    public override void Close(DBObject o) { Closes++; base.Close(o); }
-}
 
 sealed class LineJig(Line line) : EntityJig(line)
 {
@@ -110,27 +42,56 @@ static class Live
     [Op("live.reactor.enable", "Start counting the commands that start and end", Needs = Needs.Document)]
     static object ReactorOn(Job job)
     {
-        var created = CommandReactor.Switch(true);
-        return new { registered = CommandReactor.On, created, name = CommandReactor.Name };
+        var created = CommandReactor.Watch.Switch(true);
+        return new { registered = CommandReactor.Watch.On, created, name = CommandReactor.Watch.Name };
     }
 
     [Op("live.reactor.disable", "Stop counting commands", Needs = Needs.Document)]
     static object ReactorOff(Job job)
     {
-        var removed = CommandReactor.Switch(false);
-        return new { registered = CommandReactor.On, removed, name = CommandReactor.Name };
+        var removed = CommandReactor.Watch.Switch(false);
+        return new { registered = CommandReactor.Watch.On, removed, name = CommandReactor.Watch.Name };
     }
 
     [Op("inspect.reactor.registry", "Whether commands are being counted, and the counts", Needs = Needs.Document)]
     static object Reactors(Job job) => new
     {
         host = Program,
-        registered = CommandReactor.On,
-        count = CommandReactor.On ? 1 : 0,
+        registered = CommandReactor.Watch.On,
+        count = CommandReactor.Watch.On ? 1 : 0,
         command_starts = CommandReactor.Starts,
         command_ends = CommandReactor.Ends,
         last_command = CommandReactor.Last,
-        items = CommandReactor.On ? new[] { CommandReactor.Name } : []
+        items = CommandReactor.Watch.On ? new[] { CommandReactor.Watch.Name } : []
+    };
+
+    [Op("live.selection.monitor.enable", "Start counting how often the selection changes", Needs = Needs.Document)]
+    static object MonitorOn(Job job)
+    {
+        var created = SelectionMonitor.Watch.Switch(true);
+        return new { registered = SelectionMonitor.Watch.On, created, name = SelectionMonitor.Watch.Name };
+    }
+
+    [Op("live.selection.monitor.disable", "Stop counting how often the selection changes", Needs = Needs.Document)]
+    static object MonitorOff(Job job)
+    {
+        var removed = SelectionMonitor.Watch.Switch(false);
+        return new { registered = SelectionMonitor.Watch.On, removed, name = SelectionMonitor.Watch.Name };
+    }
+
+    [Op("inspect.selection.monitor.registry", "Whether selection changes are being counted, and the counts", Needs = Needs.Document)]
+    static object Selections(Job job) => new
+    {
+        host = Program,
+        implemented = true,
+        registered = SelectionMonitor.Watch.On,
+        interactive_editor_required = true,
+        live_events_supported = Full,
+        pickfirst_modified = SelectionMonitor.Changes,
+        command_ends = SelectionMonitor.Ends,
+        items = SelectionMonitor.Watch.On ? new[] { SelectionMonitor.Watch.Name } : [],
+        reason = Full ? "Full AutoCAD editor delivers interactive selection notifications"
+            : "Core Console has no interactive pick UI, but programmatic pickfirst (acedSSSetFirst) still fires pickfirstModified -- see firing_report counts"
     };
 
     [Op("live.overrule.enable", "Start counting how often AutocadMcpProbe objects are opened and closed")]
@@ -160,6 +121,48 @@ static class Live
         close_calls = ProbeOverrule.Closes,
         items = ProbeOverrule.On ? new[] { ProbeOverrule.Name } : []
     };
+
+    [Op("inspect.deep_native.firing_report", "Counts of commands, probe openings and selection changes together", Needs = Needs.Document)]
+    static object Report(Job job) => new { reactor = Reactors(job), overrule = Overruled(job), selection_monitor = Selections(job) };
+
+    [Op("extend.deep_native.firing_selftest", "Turn on every counter and set the probe and selection counters off once, making a probe when there is none", Writes = true, Needs = Needs.Document)]
+    static object Fire(Job job)
+    {
+        CommandReactor.Watch.Switch(true);
+        ProbeOverrule.Switch(true);
+        SelectionMonitor.Watch.Switch(true);
+        var probe = FirstProbe(job);
+        var created = probe.IsNull;
+        if (created)
+        {
+            using var tr = job.Db.TransactionManager.StartOpenCloseTransaction();
+            Op.Find("extend.customclass.create").Run(new Job(job.Db, tr, job.Host), JsonSerializer.SerializeToElement(new { x = 150000, y = 350000, size = 3000 }));
+            tr.Commit();
+            probe = FirstProbe(job);
+        }
+        using (var tr = job.Db.TransactionManager.StartOpenCloseTransaction()) tr.GetObject(probe, OpenMode.ForRead);
+        Application.DocumentManager.MdiActiveDocument.Editor.SetImpliedSelection([probe]);
+        return new
+        {
+            host_mode = Program,
+            reactor_registered = CommandReactor.Watch.On,
+            overrule_registered = ProbeOverrule.On,
+            selection_monitor_registered = SelectionMonitor.Watch.On,
+            probe_found_or_created = !probe.IsNull,
+            probe_created = created,
+            overrule_open_calls = ProbeOverrule.Opens,
+            overrule_close_calls = ProbeOverrule.Closes,
+            selmon_pickfirst_mods = SelectionMonitor.Changes,
+            selmon_command_ends = SelectionMonitor.Ends,
+            sssetfirst_ok = true
+        };
+    }
+
+    static ObjectId FirstProbe(Job job)
+    {
+        using var tr = job.Db.TransactionManager.StartOpenCloseTransaction();
+        return new Job(job.Db, tr, job.Host).ModelSpace().Cast<ObjectId>().FirstOrDefault(id => id.ObjectClass.Name == ProbeOverrule.Probe);
+    }
 
     [Op("inspect.jig.host_support", "Whether this AutoCAD can drag a line and ask for a point")]
     static object JigSupport(Job job) => new
@@ -211,8 +214,8 @@ static class Live
             blocks = Has("write.block.insert"),
             layouts = Has("write.layout.create"),
             xrefs_inspect = Has("inspect.xref.list"),
-            reactors = new { implemented = true, registered = CommandReactor.On },
-            selection_monitor = new { implemented = Has("live.selection.monitor.enable"), registered = false, live_events = "attended_only" },
+            reactors = new { implemented = true, registered = CommandReactor.Watch.On },
+            selection_monitor = new { implemented = true, registered = SelectionMonitor.Watch.On, live_events = "attended_only" },
             overrules = new { implemented = true, registered = ProbeOverrule.On },
             jigs = new { interactive = Full, implemented = true, reason = Full ? "Full AutoCAD has an editor interaction loop" : "Core Console has no interactive editor prompt loop" }
         };
