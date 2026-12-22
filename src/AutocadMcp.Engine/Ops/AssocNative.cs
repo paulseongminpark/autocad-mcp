@@ -6,7 +6,7 @@ namespace AutocadMcp.Engine.Ops;
 
 static unsafe class AssocNative
 {
-    const string Acdb = "acdb26.dll";
+    const string Acdb = Libraries.Acdb;
 
     [DllImport(Acdb, EntryPoint = "?isDisabled@AcDbAssocNetworkEvaluationDisabler@@SA_NPEBVAcDbDatabase@@@Z")] [return: MarshalAs(UnmanagedType.I1)] static extern bool IsDisabled(nint database);
     [DllImport(Acdb, EntryPoint = "??0AcDbAssocNetworkEvaluationDisabler@@QEAA@PEAVAcDbDatabase@@_N@Z")] static extern nint Disabler(nint* previous, nint database, byte disable);

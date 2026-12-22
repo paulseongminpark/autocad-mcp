@@ -61,7 +61,7 @@ static class AssociativeDimension
         _ => []
     };
 
-    const string Acdb = "acdb26.dll";
+    const string Acdb = Libraries.Acdb;
     const int Room = 1024;
 
     [DllImport(Acdb, EntryPoint = "??2AcDbDimAssoc@@SAPEAX_K@Z")] static extern nint NewMemory(nuint size);

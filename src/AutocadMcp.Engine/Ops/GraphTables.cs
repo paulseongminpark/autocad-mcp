@@ -96,8 +96,8 @@ sealed class GraphTables(Utf8JsonWriter w, GraphCoverage coverage)
         return record?.Name ?? "";
     }
 
-    [DllImport("acdb26.dll", EntryPoint = "?dimmzf@AcDbDimStyleTableRecord@@UEBANXZ")] static extern double SubUnitScale(nint style);
-    [DllImport("acdb26.dll", EntryPoint = "?dimaltmzf@AcDbDimStyleTableRecord@@UEBANXZ")] static extern double AlternateSubUnitScale(nint style);
-    [DllImport("acdb26.dll", EntryPoint = "?dimmzs@AcDbDimStyleTableRecord@@UEBAPEB_WXZ")] static extern nint SubUnitSuffix(nint style);
-    [DllImport("acdb26.dll", EntryPoint = "?dimaltmzs@AcDbDimStyleTableRecord@@UEBAPEB_WXZ")] static extern nint AlternateSubUnitSuffix(nint style);
+    [DllImport(Libraries.Acdb, EntryPoint = "?dimmzf@AcDbDimStyleTableRecord@@UEBANXZ")] static extern double SubUnitScale(nint style);
+    [DllImport(Libraries.Acdb, EntryPoint = "?dimaltmzf@AcDbDimStyleTableRecord@@UEBANXZ")] static extern double AlternateSubUnitScale(nint style);
+    [DllImport(Libraries.Acdb, EntryPoint = "?dimmzs@AcDbDimStyleTableRecord@@UEBAPEB_WXZ")] static extern nint SubUnitSuffix(nint style);
+    [DllImport(Libraries.Acdb, EntryPoint = "?dimaltmzs@AcDbDimStyleTableRecord@@UEBAPEB_WXZ")] static extern nint AlternateSubUnitSuffix(nint style);
 }

@@ -53,9 +53,9 @@ static unsafe class ToolPaletteWindow
     [DllImport(Ui, EntryPoint = "?AddItem@CAcTcUiToolPaletteGroup@@QEAAHPEAV1@@Z")] static extern int AddGroup(nint group, nint child);
     [DllImport(Ui, EntryPoint = "?DeleteItem@CAcTcUiToolPaletteGroup@@QEAAHPEAV1@@Z")] public static extern bool DeleteGroup(nint group, nint child);
 
-    [DllImport("adui26.dll", EntryPoint = "?GetPaletteCount@CAdUiPaletteSet@@QEAAHXZ")] static extern int PaletteCount(nint set);
-    [DllImport("adui26.dll", EntryPoint = "?GetPalette@CAdUiPaletteSet@@QEAAPEAVCAdUiPalette@@H@Z")] static extern nint PaletteAt(nint set, int index);
-    [DllImport("adui26.dll", EntryPoint = "?GetName@CAdUiPalette@@QEAA?AV?$CStringT@_WV?$StrTraitMFC_DLL@_WV?$ChTraitsCRT@_W@ATL@@@@@ATL@@XZ")] static extern nint PaletteName(nint palette, nint* text);
+    [DllImport(Libraries.Adui, EntryPoint = "?GetPaletteCount@CAdUiPaletteSet@@QEAAHXZ")] static extern int PaletteCount(nint set);
+    [DllImport(Libraries.Adui, EntryPoint = "?GetPalette@CAdUiPaletteSet@@QEAAPEAVCAdUiPalette@@H@Z")] static extern nint PaletteAt(nint set, int index);
+    [DllImport(Libraries.Adui, EntryPoint = "?GetName@CAdUiPalette@@QEAA?AV?$CStringT@_WV?$StrTraitMFC_DLL@_WV?$ChTraitsCRT@_W@ATL@@@@@ATL@@XZ")] static extern nint PaletteName(nint palette, nint* text);
 
     [StructLayout(LayoutKind.Sequential)]
     struct PointerArray { public nint Table; public nint* Items; public long Count, Capacity, Growth; }

@@ -6,7 +6,7 @@ namespace AutocadMcp.Engine.Ops;
 
 static unsafe class PropertyDefinitions
 {
-    const string Core = "acdb26.dll";
+    const string Core = Libraries.Acdb;
     const string Text = "AutocadMcp property", PaletteText = "AutocadMcp OPM property", Category = "AutocadMcp", Path = "Owner/Name", ComName = "AutocadMcpComProp";
     const int Weight = 100, Distance = 1, TwoPointers = 16;
 
@@ -119,7 +119,7 @@ static unsafe class PropertyDefinitions
         return attached ? report : throw new OpError("ATTRIBUTE_NOT_ATTACHED", $"{attribute} did not stay on {name}: {status}", report);
     }
 
-    [DllImport(Core, EntryPoint = "?newAcRxClass@@YAPEAVAcRxClass@@PEB_W0GP6APEAVAcRxObject@@XZ00@Z", CharSet = CharSet.Unicode)] static extern nint newAcRxClass(string name, string parent, ushort proxyFlags, nint create, nint dxfName, nint appName);
+    [DllImport(Core, EntryPoint = Libraries.NewClass, CharSet = CharSet.Unicode)] static extern nint newAcRxClass(string name, string parent, int proxyFlags, nint create, nint dxfName, nint appName);
     [DllImport(Core, EntryPoint = "?deleteAcRxClass@@YAXPEAVAcRxClass@@@Z")] static extern void deleteAcRxClass(nint made);
     [DllImport(Core, EntryPoint = "?acrxBuildClassHierarchy@@YAXXZ")] static extern void acrxBuildClassHierarchy();
     [DllImport(Core, EntryPoint = "?attributes@AcRxClass@@QEAAAEAVAcRxAttributeCollection@@XZ")] static extern nint attributes(nint owner);

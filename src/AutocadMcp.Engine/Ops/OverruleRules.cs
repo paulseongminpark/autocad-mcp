@@ -129,7 +129,7 @@ sealed class CountedDimensionStyle : DimensionStyleOverrule
 
 sealed unsafe partial class QueryXRule : IRule
 {
-    const string Core = "acdb26.dll";
+    const string Core = Libraries.Acdb;
     const int Slots = 16;
     static readonly nint* Instance = Build();
     static delegate* unmanaged<nint, nint, nint, nint> original;

@@ -20,7 +20,7 @@ static class Ads
     [DllImport("accore.dll")] public static extern int acedSSSetFirst(nint grips, in AdsName set);
     [DllImport("accore.dll", CharSet = CharSet.Unicode)] public static extern unsafe int acedSSGet(string mode, void* first, void* second, nint filter, out AdsName set);
 
-    [DllImport("acdb26.dll", EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z")] static extern int acdbGetAdsName(out AdsName name, nint id);
+    [DllImport(Libraries.Acdb, EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z")] static extern int acdbGetAdsName(out AdsName name, nint id);
 
     public static AdsName Of(ObjectId id) => acdbGetAdsName(out var name, id.OldIdPtr) == 0 ? name : throw new OpError("ADS_NAME_FAILED", $"no selection name for {id.Handle}");
 }

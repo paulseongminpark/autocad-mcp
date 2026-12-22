@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ENVELOPE_SCHEMA = "autocad_mcp.cadctl.run_operation.v1"
-ENGINE_UNAVAILABLE = frozenset({"AUTOCAD_NOT_FOUND", "CONSOLE_DID_NOT_START", "ENGINE_DID_NOT_DESCRIBE"})
+ENGINE_UNAVAILABLE = frozenset({"AUTOCAD_NOT_FOUND", "NO_ENGINE_FOR_AUTOCAD", "CONSOLE_DID_NOT_START", "ENGINE_DID_NOT_DESCRIBE"})
 _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 
 

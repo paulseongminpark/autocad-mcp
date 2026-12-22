@@ -76,7 +76,7 @@ public sealed class RouterJob(Services services, RouterArguments asked)
     (string, JsonNode?)[] Modules()
     {
         string? module = null;
-        try { module = Path.Combine(home.Autocad.Unpack(home.Local), home.Autocad.Maker.Engine); }
+        try { module = Path.Combine(home.Autocad.Engine.Unpack(home.Local), EngineFiles.Name); }
         catch (EngineFailure) { }
         return [("dbx_module", module), ("crx_module", module)];
     }

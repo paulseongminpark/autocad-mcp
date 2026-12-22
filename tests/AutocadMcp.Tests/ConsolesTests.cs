@@ -16,7 +16,7 @@ public sealed class ConsolesTests
         get
         {
             var home = Home.Find();
-            try { _ = home.Autocad.Version; }
+            try { _ = home.Autocad.Engine.Version; }
             catch (EngineFailure e) { Assert.Skip(e.Message); }
             return home;
         }
@@ -128,8 +128,9 @@ public sealed class ConsolesTests
     public async Task A_console_of_another_engine_gives_way()
     {
         var drawing = Drawing();
-        var other = Directory.CreateDirectory(Path.Combine(folder, "other", "prebuilt", "2027")).FullName;
-        foreach (var file in Directory.GetFiles(Path.Combine(Repository.Root, "prebuilt", "2027"))) FileCopy.ByReading(file, Path.Combine(other, Path.GetFileName(file)));
+        var year = Here().Autocad.Engine.Year;
+        var other = Directory.CreateDirectory(Path.Combine(folder, "other", "prebuilt", year)).FullName;
+        foreach (var file in Directory.GetFiles(Path.Combine(Repository.Root, "prebuilt", year))) FileCopy.ByReading(file, Path.Combine(other, Path.GetFileName(file)));
         File.WriteAllText(Path.Combine(other, "another.txt"), "");
         Assert.True((await new Consoles(Here(), seats: 1).Run(Draw(drawing), Stop)).Ok);
         Assert.True((await new Consoles(Here(Path.Combine(folder, "other")), seats: 1).Run(Draw(drawing), Stop)).Ok);

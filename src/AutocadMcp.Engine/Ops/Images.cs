@@ -58,5 +58,5 @@ static class Images
         bool Same(RasterImageDef d) => d.SourceFileName.Equals(path.Replace('/', '\\'), StringComparison.OrdinalIgnoreCase);
     }
 
-    static void LoadImageModule() => SystemObjects.DynamicLinker.LoadModule("acismobj26.dbx", false, false);
+    static void LoadImageModule() => SystemObjects.DynamicLinker.LoadModule(Libraries.Image, false, false);
 }

@@ -10,7 +10,7 @@ namespace AutocadMcp.Engine.Ops;
 static class Monitors
 {
     const string OnHelp = "false takes the monitor off and returns every count it held", ResetHelp = "Set the counts back to zero first", ProbeHelp = "Also cause one harmless event so that the count can be checked";
-    const int NoProbe = 5000, ProbeDone = 5100, FileNameSlot = 7, TitleSlot = 17;
+    const int NoProbe = 5000, ProbeDone = 5100, FileNameSlot = 7, TitleSlot = 17, Moved = Libraries.EditorReactorShift;
 
     static readonly Remembered
         Command = Words("last_command"), DrawingFile = Words("last_dwg_file"), Variable = Words("last_sysvar"),
@@ -18,29 +18,29 @@ static class Monitors
         DocumentTitle = new("last_document_title", 1, "", d => Ask(d, TitleSlot));
 
     static readonly ReactorMonitor Editor = new("AcEditorReactor", () => ((Dictionary)RXObject.Create(acrxSysRegistry(), false)).At("AcEditor").UnmanagedObject, 7, 8,
-        new(58, "unknown_commands", Words("last_unknown_command")),
-        new(59, "command_starts", Command),
-        new(60, "command_ends", Command),
-        new(61, "command_cancelled", Command),
-        new(62, "command_failed", Command),
-        new(63, "lisp_starts", Words("last_lisp")),
-        new(64, "lisp_ends"),
-        new(65, "lisp_cancelled"),
-        new(66, "dwg_open_begin", DrawingFile),
-        new(67, "dwg_open_end", DrawingFile),
-        new(71, "sysvar_changed", Variable, new("last_sysvar_change_success", 2, false, ok => (byte)ok != 0)),
-        new(71, "sysvar_changed_success") { When = a => (byte)a[2] != 0 },
-        new(72, "sysvar_will_change", Variable),
-        new(84, "pickfirst_modified"),
-        new(85, "layout_switched", Words("last_layout")),
-        new(88, "full_regen_ended"),
-        new(91, "double_clicks"),
-        new(92, "right_clicks"),
-        new(98, "doc_close_begin"),
-        new(100, "doc_close_will_start"),
-        new(101, "close_all_begin"),
-        new(102, "quit_begin"),
-        new(104, "quit_will_start"));
+        new(58 + Moved, "unknown_commands", Words("last_unknown_command")),
+        new(59 + Moved, "command_starts", Command),
+        new(60 + Moved, "command_ends", Command),
+        new(61 + Moved, "command_cancelled", Command),
+        new(62 + Moved, "command_failed", Command),
+        new(63 + Moved, "lisp_starts", Words("last_lisp")),
+        new(64 + Moved, "lisp_ends"),
+        new(65 + Moved, "lisp_cancelled"),
+        new(66 + Moved, "dwg_open_begin", DrawingFile),
+        new(67 + Moved, "dwg_open_end", DrawingFile),
+        new(71 + Moved, "sysvar_changed", Variable, new("last_sysvar_change_success", 2, false, ok => (byte)ok != 0)),
+        new(71 + Moved, "sysvar_changed_success") { When = a => (byte)a[2] != 0 },
+        new(72 + Moved, "sysvar_will_change", Variable),
+        new(84 + Moved, "pickfirst_modified"),
+        new(85 + Moved, "layout_switched", Words("last_layout")),
+        new(88 + Moved, "full_regen_ended"),
+        new(91 + Moved, "double_clicks"),
+        new(92 + Moved, "right_clicks"),
+        new(98 + Moved, "doc_close_begin"),
+        new(100 + Moved, "doc_close_will_start"),
+        new(101 + Moved, "close_all_begin"),
+        new(102 + Moved, "quit_begin"),
+        new(104 + Moved, "quit_will_start"));
 
     static readonly ReactorMonitor Documents = new("AcApDocManagerReactor", acDocManagerPtr, 14, 15,
         new(7, "document_create_started", DocumentFile, DocumentTitle),
@@ -165,7 +165,7 @@ static class Monitors
         return report;
     }
 
-    [DllImport("acdb26.dll")] static extern nint acrxSysRegistry();
+    [DllImport(Libraries.Acdb)] static extern nint acrxSysRegistry();
     [DllImport("accore.dll", EntryPoint = "?acDocManagerPtr@@YAPEAVAcApDocManager@@XZ")] static extern nint acDocManagerPtr();
     [DllImport("accore.dll", EntryPoint = "?acapLongTransactionManagerPtr@@YAPEAVAcApLongTransactionManager@@XZ")] static extern nint acapLongTransactionManagerPtr();
 }

@@ -17,4 +17,5 @@
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>
+  <Import Project="src\AutocadMcp.Engine\Autocad.props" Condition="$(MSBuildProjectName.StartsWith('AutocadMcp.Engine'))" />
 </Project>

@@ -31,7 +31,7 @@ public sealed class Window : IWindow
 
     Window(Automation autocad) => this.autocad = autocad;
 
-    public static IWindow? Attach() => Attach("AutoCAD.Application", "AutoCAD.Application.26");
+    public static IWindow? Attach() => Attach("AutoCAD.Application", "AutoCAD.Application.26", "AutoCAD.Application.25.1", "AutoCAD.Application.25");
 
     public static IWindow? Attach(params string[] programs) => programs.Select(Automation.Running).FirstOrDefault(a => a is not null) is { } found ? new Window(found) : null;
 

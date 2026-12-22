@@ -6,7 +6,7 @@ namespace AutocadMcp.Engine.Ops;
 
 sealed unsafe class RuntimeClass : IDisposable
 {
-    const string Core = "acdb26.dll";
+    const string Core = Libraries.Acdb;
 
     public RXClass Class { get; }
 
@@ -28,14 +28,14 @@ sealed unsafe class RuntimeClass : IDisposable
     [UnmanagedCallersOnly] static nint Construct() => create(RXObject.GetClass(typeof(Xrecord)).UnmanagedObject);
 
     [DllImport(Core, EntryPoint = "?acrxBuildClassHierarchy@@YAXXZ")] public static extern void BuildHierarchy();
-    [DllImport(Core, EntryPoint = "?newAcRxClass@@YAPEAVAcRxClass@@PEB_W0HHGP6APEAVAcRxObject@@XZ00P6AXPEBV1@AEAPEA_WH@Z@Z", CharSet = CharSet.Unicode)] static extern nint newAcRxClass(string name, string parent, int dwgVersion, int maintenance, ushort proxyFlags, delegate* unmanaged<nint> construct, string? dxfName, string application, nint translate);
+    [DllImport(Core, EntryPoint = Libraries.NewVersionedClass, CharSet = CharSet.Unicode)] static extern nint newAcRxClass(string name, string parent, int dwgVersion, int maintenance, int proxyFlags, delegate* unmanaged<nint> construct, string? dxfName, string application, nint translate);
     [DllImport(Core, EntryPoint = "?deleteAcRxClass@@YAXPEAVAcRxClass@@@Z")] static extern void deleteAcRxClass(nint made);
     [DllImport(Core, EntryPoint = "?create@AcRxClass@@QEAAPEAVAcRxObject@@XZ")] static extern nint create(nint of);
 }
 
 static class RuntimeClasses
 {
-    [DllImport("acdb26.dll", EntryPoint = "?acrxRegisterService@@YAPEAXPEB_W@Z", CharSet = CharSet.Unicode)] static extern nint acrxRegisterService(string name);
+    [DllImport(Libraries.Acdb, EntryPoint = "?acrxRegisterService@@YAPEAXPEB_W@Z", CharSet = CharSet.Unicode)] static extern nint acrxRegisterService(string name);
 
     [Op("extend.customclass.declare", "Register a class without a constructor, look it up and remove it")]
     static object Declare(Job job, string name = "AutocadMcp_declare") => Define("extend.customclass.declare", name);

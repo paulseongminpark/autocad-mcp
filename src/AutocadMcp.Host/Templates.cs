@@ -92,7 +92,7 @@ public static class Templates
 
         Played played;
         try { played = await call.Services.Engine.Play(script, call.Stop); }
-        catch (EngineFailure e) when (e.Code == "AUTOCAD_NOT_FOUND") { return Fail("unavailable", "HOST_UNAVAILABLE", e.Message, true); }
+        catch (EngineFailure e) when (e.Code is "AUTOCAD_NOT_FOUND" or Engines.NoneFits) { return Fail("unavailable", "HOST_UNAVAILABLE", e.Message, true); }
         catch (EngineFailure e) { return Fail("error", e.Code, e.Message); }
         catch (Win32Exception e) { return Fail("unavailable", "HOST_UNAVAILABLE", $"accoreconsole did not start: {e.Message}", true); }
 

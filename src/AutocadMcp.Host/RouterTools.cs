@@ -43,7 +43,7 @@ public sealed class RouterTools(Home home, string python)
 
     JsonObject Modules()
     {
-        var files = Autocad() is { } autocad ? Directory.GetFiles(autocad.Unpack(home.Local)) : [];
+        var files = Autocad() is { } autocad ? Directory.GetFiles(autocad.Engine.Unpack(home.Local)) : [];
         return new()
         {
             ["status"] = files.Length > 0 ? "PRESENT" : "MISSING",

@@ -98,7 +98,7 @@ sealed class RouterBench : IEngine
 
 sealed class FakeWindow : IWindow
 {
-    public string? Version => "26.0";
+    public string? Version { get; init; } = "26.0";
     public string? Drawing { get => Asking > 0 ? throw new COMException("the call was rejected by the callee") : drawing; set => drawing = value; }
     public bool Idle => Asking == 0 || --Asking == 0;
     public int Asking { get; set; }

@@ -15,11 +15,11 @@ function Invoke-Checked([scriptblock]$Command) {
 
 if (-not (Test-Path -LiteralPath $exe)) { throw "$exe is missing. Pull the repository again, or build it with build.ps1." }
 $status = Invoke-Checked { & $exe status } | ConvertFrom-Json
-if (-not $status.autocad.found) { throw 'AutoCAD (accoreconsole.exe) was not found under Program Files\Autodesk.' }
-if (-not $status.engine.present) { throw "There is no engine for $($status.autocad.console). Build one with build.ps1 (Visual Studio, ObjectARX and .NET SDK)." }
+if (-not $status.autocad.found) { throw $status.autocad.reason }
+if (-not $status.engine.present) { throw "There is no engine for $($status.autocad.console). Build one with build.ps1." }
 Write-Host "autocad-mcp $($status.version)"
 Write-Host "  AutoCAD     $($status.autocad.console)"
-Write-Host "  engine      $($status.engine.version)"
+Write-Host "  engine      $($status.engine.version) for AutoCAD $($status.engine.year)"
 Write-Host "  operations  $($status.registry.implemented)"
 
 if ($Full) {

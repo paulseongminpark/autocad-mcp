@@ -1,12 +1,9 @@
-using System.Buffers;
-using System.IO.Pipelines;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
-using PipeOptions = System.IO.Pipes.PipeOptions;
 
 [assembly: CommandClass(typeof(AutocadMcp.Engine.LivePump))]
 
@@ -30,9 +27,9 @@ public static class LivePump
             Wait(pipe.WaitForConnectionAsync);
             Serving = true;
             Say("CADAGENT_PUMP: client connected");
-            var requests = PipeReader.Create(pipe);
+            var requests = new Requests(pipe);
             var stop = false;
-            while (!stop && Next(requests) is { } line)
+            while (!stop && requests.Next() is { } line)
             {
                 using var answer = new MemoryStream();
                 stop = Answer(line, answer);
@@ -62,22 +59,6 @@ public static class LivePump
         reading_ops = Op.All.Count(o => !o.Declared.Writes),
         write_policy = "read_only"
     }, Wire.Options));
-
-    static byte[]? Next(PipeReader requests)
-    {
-        while (true)
-        {
-            var got = Wait(limit => requests.ReadAsync(limit).AsTask());
-            if (got.Buffer.PositionOf((byte)'\n') is { } end)
-            {
-                var line = got.Buffer.Slice(0, end).ToArray();
-                requests.AdvanceTo(got.Buffer.GetPosition(1, end));
-                return line;
-            }
-            if (got.IsCompleted || got.Buffer.Length > LongestRequest) return null;
-            requests.AdvanceTo(got.Buffer.Start, got.Buffer.End);
-        }
-    }
 
     static bool Answer(byte[] line, Stream to)
     {
@@ -111,4 +92,28 @@ public static class LivePump
     }
 
     static void Say(string text) => Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage($"\n{text}\n");
+
+    sealed class Requests(Stream from)
+    {
+        readonly byte[] held = new byte[LongestRequest + 1];
+        int count;
+
+        public byte[]? Next()
+        {
+            for (var seen = 0; ;)
+            {
+                if (held.AsSpan(seen, count - seen).IndexOf((byte)'\n') is >= 0 and var found)
+                {
+                    var line = held[..(seen + found)];
+                    held.AsSpan(line.Length + 1, count - line.Length - 1).CopyTo(held);
+                    count -= line.Length + 1;
+                    return line;
+                }
+                seen = count;
+                if (count == held.Length) return null;
+                count += Wait(limit => from.ReadAsync(held.AsMemory(count), limit).AsTask());
+                if (count == seen) return null;
+            }
+        }
+    }
 }

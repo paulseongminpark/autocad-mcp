@@ -117,5 +117,5 @@ public sealed unsafe class EntityExtents
         return low.X <= high.X && low.Y <= high.Y ? new(low, high) : null;
     }
 
-    [DllImport("acdb26.dll", EntryPoint = "?getGeomExtents@AcDbEntity@@UEBA?AW4ErrorStatus@Acad@@AEAVAcDbExtents@@@Z")] static extern ErrorStatus getGeomExtents(nint entity, double* box);
+    [DllImport(Libraries.Acdb, EntryPoint = "?getGeomExtents@AcDbEntity@@UEBA?AW4ErrorStatus@Acad@@AEAVAcDbExtents@@@Z")] static extern ErrorStatus getGeomExtents(nint entity, double* box);
 }

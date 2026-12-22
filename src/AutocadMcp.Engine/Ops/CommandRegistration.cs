@@ -7,8 +7,8 @@ namespace AutocadMcp.Engine.Ops;
 
 static unsafe partial class CommandStack
 {
-    [LibraryImport("acdb26.dll")] private static partial nint acrxSysRegistry();
-    [LibraryImport("acdb26.dll", EntryPoint = "?empty@AcRxResourceInstance@@SAAEBV1@XZ")] private static partial nint NoResources();
+    [LibraryImport(Libraries.Acdb)] private static partial nint acrxSysRegistry();
+    [LibraryImport(Libraries.Acdb, EntryPoint = "?empty@AcRxResourceInstance@@SAAEBV1@XZ")] private static partial nint NoResources();
 
     public static readonly nint Pointer = DisposableWrapper.Create(typeof(Dictionary), acrxSysRegistry(), false) is Dictionary registry ? registry.At("ACAD_REGISTERED_COMMANDS").UnmanagedObject : 0;
 
@@ -59,11 +59,11 @@ static unsafe partial class CommandRegistration
     [LibraryImport("accore.dll", StringMarshalling = StringMarshalling.Utf16)] private static partial int acedUndef(string name, int code);
     [LibraryImport("accore.dll")] private static partial int acedRegFunc(delegate* unmanaged[Cdecl]<int> run, int code);
     [LibraryImport("accore.dll")] private static partial int acedRetNil();
-    [LibraryImport("acdb26.dll", EntryPoint = "?acrxServiceIsRegistered@@YA_NPEB_W@Z", StringMarshalling = StringMarshalling.Utf16)] [return: MarshalAs(UnmanagedType.U1)] private static partial bool IsRegistered(string service);
-    [LibraryImport("acdb26.dll", EntryPoint = "?acrxRegisterService@@YAPEAXPEB_W@Z", StringMarshalling = StringMarshalling.Utf16)] private static partial nint Register(string service);
-    [LibraryImport("acdb26.dll", EntryPoint = "?newAcRxClass@@YAPEAVAcRxClass@@PEB_W0GP6APEAVAcRxObject@@XZ00@Z", StringMarshalling = StringMarshalling.Utf16)] private static partial nint NewClass(string name, string parent, ushort proxyFlags, nint make, string? dxfName, string? appName);
-    [LibraryImport("acdb26.dll", EntryPoint = "?acrxBuildClassHierarchy@@YAXXZ")] private static partial void BuildClassHierarchy();
-    [LibraryImport("acdb26.dll", EntryPoint = "?deleteAcRxClass@@YAXPEAVAcRxClass@@@Z")] private static partial void DeleteClass(nint made);
+    [LibraryImport(Libraries.Acdb, EntryPoint = "?acrxServiceIsRegistered@@YA_NPEB_W@Z", StringMarshalling = StringMarshalling.Utf16)] [return: MarshalAs(UnmanagedType.U1)] private static partial bool IsRegistered(string service);
+    [LibraryImport(Libraries.Acdb, EntryPoint = "?acrxRegisterService@@YAPEAXPEB_W@Z", StringMarshalling = StringMarshalling.Utf16)] private static partial nint Register(string service);
+    [LibraryImport(Libraries.Acdb, EntryPoint = Libraries.NewClass, StringMarshalling = StringMarshalling.Utf16)] private static partial nint NewClass(string name, string parent, int proxyFlags, nint make, string? dxfName, string? appName);
+    [LibraryImport(Libraries.Acdb, EntryPoint = "?acrxBuildClassHierarchy@@YAXXZ")] private static partial void BuildClassHierarchy();
+    [LibraryImport(Libraries.Acdb, EntryPoint = "?deleteAcRxClass@@YAXPEAVAcRxClass@@@Z")] private static partial void DeleteClass(nint made);
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)] private static partial nint GetModuleHandleW(string? name);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] static void RunCommand() => Input.Document.Editor.WriteMessage($"\n{Command}\n");

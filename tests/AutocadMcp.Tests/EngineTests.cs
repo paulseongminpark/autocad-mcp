@@ -20,7 +20,7 @@ public sealed class LiveEngine
 
     public async Task<JsonObject> Run(Order order)
     {
-        try { _ = Services.Home.Autocad.Version; }
+        try { _ = Services.Home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
         return (await Services.Engine.Run(order, TestContext.Current.CancellationToken)).Body;
     }

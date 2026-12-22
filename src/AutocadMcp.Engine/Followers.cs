@@ -7,8 +7,8 @@ namespace AutocadMcp.Engine;
 
 sealed class Followers : IDisposable
 {
-    [DllImport("acdb26.dll", EntryPoint = "?updateDimension@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@_N0@Z")] static extern ErrorStatus Measure(nint link, byte update, byte skipReactors);
-    [DllImport("acdb26.dll", EntryPoint = "?getDictionaryVariable@@YA_NPEAVAcDbDatabase@@PEB_WAEAVAcString@@@Z", CharSet = CharSet.Unicode)] static extern byte Variable(nint database, string name, ref AssocNative.Text value);
+    [DllImport(Libraries.Acdb, EntryPoint = "?updateDimension@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@_N0@Z")] static extern ErrorStatus Measure(nint link, byte update, byte skipReactors);
+    [DllImport(Libraries.Acdb, EntryPoint = "?getDictionaryVariable@@YA_NPEAVAcDbDatabase@@PEB_WAEAVAcString@@@Z", CharSet = CharSet.Unicode)] static extern byte Variable(nint database, string name, ref AssocNative.Text value);
 
     static readonly RXClass Link = (RXClass)SystemObjects.ClassDictionary["AcDbDimAssoc"];
     static readonly RXClass Fill = RXObject.GetClass(typeof(Hatch)), Arrow = RXObject.GetClass(typeof(Leader));
@@ -61,7 +61,7 @@ sealed class Followers : IDisposable
             for (var i = 0; i < hatch.NumberOfLoops; i++)
             {
                 if (hatch.GetAssociatedObjectIdsAt(i) is not { Count: > 0 } edges) continue;
-                hatch.InsertLoopAt(i, hatch.LoopTypeAt(i), edges);
+                Hatches.InsertSources(hatch, i, hatch.LoopTypeAt(i), edges);
                 hatch.RemoveLoopAt(i + 1);
             }
             hatch.EvaluateHatch(true);

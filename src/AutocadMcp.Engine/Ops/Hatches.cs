@@ -102,8 +102,11 @@ sealed record HatchContent(string PatternName = "", string PatternPatPath = "", 
 
 static class Hatches
 {
-    [DllImport("acdb26.dll", EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")]
+    [DllImport(Libraries.Acdb, EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")]
     static extern int AddPersistentReactor(nint target, ObjectId reactor);
+
+    public static void InsertSources(Hatch hatch, int index, HatchLoopTypes type, ObjectIdCollection sources) =>
+        hatch.InsertLoopAt(index, type & ~HatchLoopTypes.Polyline, sources);
 
     [Op("write.block.relink_hatch_assoc", "Tie the loops of a hatch to the entities they came from, so that it follows them", Writes = true)]
     static object Relink(Job job, string hatchHandle, string[][] loopsSourceHandles)
@@ -119,7 +122,7 @@ static class Hatches
         {
             var type = hatch.LoopTypeAt(i);
             Tables.Coded("ASSOC_RELINK_REMOVE_LOOP_FAILED", () => hatch.RemoveLoopAt(i));
-            Tables.Coded("ASSOC_RELINK_INSERT_LOOP_FAILED", () => hatch.InsertLoopAt(i, type, new(ids)));
+            Tables.Coded("ASSOC_RELINK_INSERT_LOOP_FAILED", () => InsertSources(hatch, i, type, new(ids)));
         }
         var linked = sources.SelectMany(ids => ids).ToArray();
         if (linked.Length > 0) Tables.Coded("ASSOC_RELINK_EVALUATE_FAILED", () => hatch.EvaluateHatch(false));

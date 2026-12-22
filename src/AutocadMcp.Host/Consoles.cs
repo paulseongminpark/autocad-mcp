@@ -34,7 +34,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
 
     async Task<Line> Reach(Order order, CancellationToken stop)
     {
-        var mine = family + home.Autocad.Version + ".";
+        var mine = $"{family}{home.Autocad.Engine.Version}.{home.Autocad.At.Release}.";
         var waited = Stopwatch.StartNew();
         (Process Process, string Name)? starting = null;
         try

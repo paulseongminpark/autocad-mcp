@@ -12,7 +12,7 @@ public sealed class PatchCompareAutocadTests
     static Services Real(string folder)
     {
         var home = new Home(Home.Find().Root, folder);
-        try { _ = home.Autocad.Version; }
+        try { _ = home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
         return new(home, new Consoles(home));
     }

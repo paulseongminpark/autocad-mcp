@@ -11,13 +11,13 @@ static class Subentities
 {
     const string Kinds = "face, edge or vertex";
 
-    [DllImport("acdb26.dll", EntryPoint = "??0AcDbFullSubentPath@@QEAA@VAcDbObjectId@@I_J@Z")]
+    [DllImport(Libraries.Acdb, EntryPoint = "??0AcDbFullSubentPath@@QEAA@VAcDbObjectId@@I_J@Z")]
     static extern nint NewPath(nint self, nint id, uint type, long index);
 
-    [DllImport("acdb26.dll", EntryPoint = "??1AcDbFullSubentPath@@QEAA@XZ")]
+    [DllImport(Libraries.Acdb, EntryPoint = "??1AcDbFullSubentPath@@QEAA@XZ")]
     static extern void FreePath(nint self);
 
-    [DllImport("acdb26.dll", EntryPoint = "?getSubentClassId@AcDbEntity@@UEBA?AW4ErrorStatus@Acad@@AEBVAcDbFullSubentPath@@PEAU_GUID@@@Z")]
+    [DllImport(Libraries.Acdb, EntryPoint = "?getSubentClassId@AcDbEntity@@UEBA?AW4ErrorStatus@Acad@@AEBVAcDbFullSubentPath@@PEAU_GUID@@@Z")]
     static extern int ClassIdStatus(nint entity, nint path, out Guid classId);
 
     static unsafe int ClassStatus(Entity entity, SubentityType kind, int index)

@@ -10,8 +10,8 @@ static class ObjectsModule
 {
     const int OnProxyOrCommandOrRequest = 0xD;
 
-    [DllImport("acdb26.dll", EntryPoint = "?theEngine@AcRxMemberQueryEngine@@SAPEAV1@XZ")] static extern nint theEngine();
-    [DllImport("acdb26.dll", EntryPoint = "?find@AcRxMemberQueryEngine@@QEBAPEAVAcRxMember@@PEBVAcRxObject@@PEB_WPEBVAcRxMemberQueryContext@@@Z", CharSet = CharSet.Unicode)] static extern nint find(nint engine, nint on, string member, nint context);
+    [DllImport(Libraries.Acdb, EntryPoint = "?theEngine@AcRxMemberQueryEngine@@SAPEAV1@XZ")] static extern nint theEngine();
+    [DllImport(Libraries.Acdb, EntryPoint = "?find@AcRxMemberQueryEngine@@QEBAPEAVAcRxMember@@PEBVAcRxObject@@PEB_WPEBVAcRxMemberQueryContext@@@Z", CharSet = CharSet.Unicode)] static extern nint find(nint engine, nint on, string member, nint context);
 
     static bool Attached => CustomObjects.Probe.QueryX(CustomObjects.Protocol) != 0;
 
@@ -68,6 +68,7 @@ static class ObjectsModule
         string description = "AutoCAD MCP custom objects",
         [Description("Release key such as R26.0; the running AutoCAD when left out")] string? rootVersion = null)
     {
+        if (loaderPath is null) CustomObjects.Load();
         rootVersion ??= $"R{Application.Version.Major}.{Application.Version.Minor}";
         return new
         {

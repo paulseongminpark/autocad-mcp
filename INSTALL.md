@@ -4,7 +4,7 @@ autocad-mcp lets an AI agent or a script read and change AutoCAD drawings. It is
 
 ## What you need
 
-- Windows and **AutoCAD 2027**.
+- Windows and **AutoCAD 2025, 2026 or 2027**.
 - git, with access to this repository.
 
 Drawings need nothing else: no Python, no Visual Studio, no ObjectARX.
@@ -67,7 +67,7 @@ All are environment variables, and none is needed for a normal installation.
 
 | Variable | Meaning | Without it |
 |---|---|---|
-| `AUTOCAD_MCP_AUTOCAD` | folder of AutoCAD 2027, when it is installed somewhere else | `AutoCAD 2027` under `Program Files\Autodesk` |
+| `AUTOCAD_MCP_AUTOCAD` | the AutoCAD to use when there are several: its folder, or the `accoreconsole.exe` in it | the newest installed AutoCAD that has an engine |
 | `AUTOCAD_MCP_RUNS` | where result folders go | `runs` in the repository |
 | `AUTOCAD_MCP_LOCAL` | where the engine is unpacked and the consoles keep their files. A full path with a drive letter | `%LOCALAPPDATA%\autocad-mcp` |
 | `AUTOCAD_MCP_HOME` | the repository, when the exe was copied out of it | found from where the exe is |
@@ -79,20 +79,26 @@ All are environment variables, and none is needed for a normal installation.
 | `AUTOCAD_MCP_PUMP_TIMEOUT` | seconds the window waits for a request; read by AutoCAD | 30 |
 | `AUTOCAD_MCP_EXE` | the exe that the Python files in `tools/` start | `prebuilt\autocad-mcp.exe` |
 
-The consoles have an AutoCAD profile of their own under `AUTOCAD_MCP_LOCAL`, so your AutoCAD settings stay as they are.
+The consoles have an AutoCAD profile of their own under `AUTOCAD_MCP_LOCAL`, so your AutoCAD settings stay as they are. One part of AutoCAD does not follow this: when it loads its AEC objects, they write their default values into your own profile.
 
-## Other AutoCAD versions
+## AutoCAD versions
 
-An engine works with one AutoCAD version, and only the one for 2027 is here, in `prebuilt\2027`. The program looks for the AutoCAD that belongs to each folder in `prebuilt` and takes the newest it finds.
+An engine works only with the AutoCAD it was built for. `prebuilt\2027` is for AutoCAD 2027, and `prebuilt\2025` is for 2025 and 2026. The program looks for AutoCAD in the registry, then under `Program Files\Autodesk`, then in `PATH`, and takes the newest that has an engine. `autocad-mcp status` shows its year. An open AutoCAD window gets the engine for its own version.
 
-`build.ps1 -AutoCAD <folder>` builds an engine for another version into `prebuilt\<year>`. Expect to change code first: the engine uses .NET 10 and calls `acdb26.dll` by name, and both belong to AutoCAD 2027. It does not compile against AutoCAD 2025 as it is.
+Both engines have the same operations, but on 2025 and 2026 those that need the custom objects of autocad-mcp, such as `extend.customentity.*` and `extend.customobject.*`, answer `OBJECTS_MODULE_MISSING`. That part is C++ and is built only for 2027.
+
+The engine for 2025 was tried on AutoCAD 2025.1.4. It has not been tried on AutoCAD 2026, nor on a 2025 without that update.
+
+`build.ps1 -AutoCAD <folder> -EngineOnly` builds the engine for the AutoCAD in that folder. It needs the .NET SDK 10 and that AutoCAD, nothing else. AutoCAD 2024 and older cannot run it: they have no .NET 8.
 
 ## When it does not work
 
 | You see | Do this |
 |---|---|
 | The agent has no `cad.` tools | start a new session; check the path in the registration |
-| `AUTOCAD_NOT_FOUND` | install AutoCAD 2027, or set `AUTOCAD_MCP_AUTOCAD` |
+| `AUTOCAD_NOT_FOUND` | install AutoCAD 2025, 2026 or 2027, or set `AUTOCAD_MCP_AUTOCAD` |
+| `NO_ENGINE_FOR_AUTOCAD` | the message names the AutoCAD that was found and the years there are engines for. Set `AUTOCAD_MCP_AUTOCAD` to one of those |
+| `OBJECTS_MODULE_MISSING` | the operation needs AutoCAD 2027 |
 | `CONSOLE_DID_NOT_START` | `log` in the answer has what the console said. If `AUTOCAD_MCP_LOCAL` is set, check that it has a drive letter |
 | `HOST_UNAVAILABLE` for an operation | it needs an AutoCAD window; see [the router](docs/AUTO_CAD_ROUTER_AGENT_CONTRACT.md) |
 | a route is `UNAVAILABLE` | run `install.ps1 -Full`; `router -Action status` names the missing package |
