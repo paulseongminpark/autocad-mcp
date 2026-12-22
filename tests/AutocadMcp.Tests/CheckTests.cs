@@ -12,7 +12,7 @@ public class CheckTests
         var source = StoreData.PathOf("patch_run");
         Directory.CreateDirectory(work.At("post"));
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
-            File.Copy(file, work.At(Path.GetRelativePath(source, file)));
+            FileCopy.ByReading(file, work.At(Path.GetRelativePath(source, file)));
         work.Write("staged_input.dwg", "stub");
         work.Write("staged_output.dwg", "stub");
         return work;

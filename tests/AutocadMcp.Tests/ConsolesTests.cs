@@ -27,7 +27,7 @@ public sealed class ConsolesTests
     string Drawing(string name = "도면 하나.dwg")
     {
         var path = Path.Combine(folder, name);
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), path, true);
+        FileCopy.ByReading(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), path);
         return path;
     }
 
@@ -129,7 +129,7 @@ public sealed class ConsolesTests
     {
         var drawing = Drawing();
         var other = Directory.CreateDirectory(Path.Combine(folder, "other", "prebuilt", "2027")).FullName;
-        foreach (var file in Directory.GetFiles(Path.Combine(Repository.Root, "prebuilt", "2027"))) File.Copy(file, Path.Combine(other, Path.GetFileName(file)));
+        foreach (var file in Directory.GetFiles(Path.Combine(Repository.Root, "prebuilt", "2027"))) FileCopy.ByReading(file, Path.Combine(other, Path.GetFileName(file)));
         File.WriteAllText(Path.Combine(other, "another.txt"), "");
         Assert.True((await new Consoles(Here(), seats: 1).Run(Draw(drawing), Stop)).Ok);
         Assert.True((await new Consoles(Here(Path.Combine(folder, "other")), seats: 1).Run(Draw(drawing), Stop)).Ok);

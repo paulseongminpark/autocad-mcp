@@ -34,7 +34,7 @@ sealed class Workspace : IDisposable
 
     public string Copy(string data, string? name = null)
     {
-        File.Copy(StoreData.PathOf(data), At(name ?? data), true);
+        FileCopy.ByReading(StoreData.PathOf(data), At(name ?? data));
         return At(name ?? data);
     }
 

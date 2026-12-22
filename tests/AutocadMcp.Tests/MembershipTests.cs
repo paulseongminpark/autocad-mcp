@@ -36,7 +36,7 @@ public sealed class MembershipTests : IDisposable
 
     static Answer Said(Order order, string file)
     {
-        File.Copy(file, order.Steps[0].Answer!);
+        FileCopy.ByReading(file, order.Steps[0].Answer!);
         return new(new JsonObject { ["steps"] = new JsonArray(new JsonObject { ["answer"] = order.Steps[0].Answer, ["status"] = "ok" }), ["status"] = "ok" }, "", 12) { By = By, Process = 7 };
     }
 

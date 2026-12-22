@@ -21,7 +21,7 @@ public sealed class WindowScript(Home home, RouterArguments asked, Func<IWindow?
             if (WindowJob.Other(asked, active) is { } wanted)
                 return Told(-13, "ACTIVE_DOCUMENT_MISMATCH", "Refusing to send live edit commands to a different active drawing.", ("requested_input", wanted), ("active_document", active));
             var script = Path.Combine(RouterJob.Folder(home, asked, "dwg_truth_autocad_live_edit"), "live_autocad_script_sent.scr");
-            File.Copy(asked.Script, script, true);
+            File.WriteAllBytes(script, File.ReadAllBytes(asked.Script));
             var sending = Task.Run(() => window.Send(string.Join('\n', [.. RouterScript.Lines(script), ""])), stop);
             if (await Task.WhenAny(sending, Task.Delay(Taken, stop)) == sending) await sending;
             return Told(0, "command_sent_async", "Commands were sent to the active document through COM SendCommand. AutoCAD runs them by itself; the script should include any required SAVE/QSAVE command.",

@@ -27,7 +27,7 @@ public sealed class Original
             var opened = await engine.Run(new Order(made, []), stop);
             if (!opened.Ok) throw Kept($"the new drawing cannot be opened: {(string?)opened.Body["error"]}");
             if (Digest.OfFile(path) != Sha256) throw Kept("it changed while the new drawing was made");
-            File.Copy(path, backup);
+            FileCopy.ByReading(path, backup);
             if (Digest.OfFile(backup) != Sha256) throw Kept($"its backup {backup} does not hold the same bytes");
             File.Move(made, path, true);
         }

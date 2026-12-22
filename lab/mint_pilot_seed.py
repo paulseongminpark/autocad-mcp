@@ -564,7 +564,7 @@ def _mint_locked(
         f".{BASELINE_PATH.name}.{publication_id}.tmp"
     )
     # --- step 6+7: assemble one complete generation before publication ---
-    shutil.copy2(saved_fixture_path, fixture_temp)
+    shutil.copyfile(saved_fixture_path, fixture_temp)
     fixture_sha256 = _sha256_file(fixture_temp)
     source_ir_source = pre_ir.get("source") or {}
     baseline = build_baseline_document(

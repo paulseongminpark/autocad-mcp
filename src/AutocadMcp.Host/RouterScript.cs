@@ -15,7 +15,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         var folder = services.Home.NewRun(RouterRoutes.Drawing);
         var copy = Copy(Path.Combine(folder, "input.dwg"));
         var script = Path.Combine(folder, "job.scr");
-        File.Copy(asked.Script, script);
+        FileCopy.ByReading(asked.Script, script);
         var told = new JsonObject { ["mode"] = "custom_script", ["staged_input"] = copy, ["script"] = script };
         try { return Told(await Play(copy, [], stop), "custom_script", folder, told); }
         catch (EngineFailure e) { return Failed(e, "custom_script", told); }
@@ -27,7 +27,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         if (!File.Exists(asked.Script)) return Required("write_original/coreconsole mode requires -Script <file.scr>. The script is responsible for SAVE/QSAVE when mutation should persist.");
         var folder = services.Home.NewRun($"{RouterRoutes.Drawing}_write_original");
         var script = Path.Combine(folder, "write_original_job.scr");
-        File.Copy(asked.Script, script);
+        FileCopy.ByReading(asked.Script, script);
         var drawing = Path.GetFullPath(asked.InputPath);
         var told = new JsonObject { ["host"] = "accoreconsole_original_input", ["write_mode"] = "write_original", ["input"] = drawing, ["script"] = script, ["save_command_issued"] = false };
         try
@@ -78,8 +78,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
 
     string Copy(string to)
     {
-        File.Copy(asked.InputPath, to);
-        File.SetAttributes(to, FileAttributes.Normal);
+        FileCopy.ByReading(asked.InputPath, to);
         return to;
     }
 

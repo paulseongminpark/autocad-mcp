@@ -23,7 +23,7 @@ public sealed class RouterConsoleTests
     string Drawing(string name = "도면 하나.dwg")
     {
         var path = Path.Combine(folder, name);
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), path);
+        FileCopy.ByReading(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), path);
         return path;
     }
 

@@ -64,7 +64,7 @@ public sealed class PatchCompareAutocadTests
         var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
         var services = Real(folder);
         var drawing = Path.Combine(folder, "blank.dwg");
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), drawing);
+        FileCopy.ByReading(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), drawing);
         var original = Digest.OfFile(drawing);
         var line = new JsonObject
         {

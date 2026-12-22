@@ -84,8 +84,7 @@ public static class Templates
 
         var before = Digest.OfFile(drawing);
         var copy = Copy();
-        File.Copy(drawing, copy);
-        File.SetAttributes(copy, FileAttributes.Normal);
+        FileCopy.ByReading(drawing, copy);
         var mark = "AMCP" + Guid.NewGuid().ToString("N")[..8];
         var script = new Script(copy, TemplateConsole.Script(tokens, mark)) { Writes = true };
         var scriptFile = Path.Combine(Folder(), id.Replace('.', '_') + ".scr");

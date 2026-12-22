@@ -28,7 +28,7 @@ public sealed class TemplatesTests
     {
         var target = Directory.CreateDirectory(Path.Combine(root, "config", "command_templates")).FullName;
         foreach (var file in Directory.GetFiles(Repository.At("config", "command_templates"), "*.json"))
-            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+            FileCopy.ByReading(file, Path.Combine(target, Path.GetFileName(file)));
     }
 
     static string Data(string name) => File.ReadAllText(Repository.Data("templates", name));

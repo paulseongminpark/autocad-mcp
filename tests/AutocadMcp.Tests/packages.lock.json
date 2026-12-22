@@ -2,6 +2,12 @@
   "version": 2,
   "dependencies": {
     "net10.0-windows7.0": {
+      "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
+        "type": "Direct",
+        "requested": "[5.0.0, )",
+        "resolved": "5.0.0",
+        "contentHash": "HgXgTx6M2VqK2kwiA/Hl+XxMxn8JUxqx09u/U2wOEUOY47WYzUwer3e6sy0Y+NRY6S41CyXEP9Ew1wtRY/ubbQ=="
+      },
       "xunit.v3": {
         "type": "Direct",
         "requested": "[4.0.4, )",
@@ -191,7 +197,7 @@
       "autocad-mcp": {
         "type": "Project",
         "dependencies": {
-          "AutocadMcp.Ir": "[1.0.0, )",
+          "AutocadMcp.Ir": "[2.0.0, )",
           "ModelContextProtocol.Core": "[2.5.0, )"
         }
       },

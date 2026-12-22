@@ -37,7 +37,7 @@ public sealed class Autocad(string folder, string engines)
         if (Directory.Exists(target)) return target;
         var made = $"{target}.{Environment.ProcessId}.{Environment.CurrentManagedThreadId}";
         Directory.CreateDirectory(made);
-        foreach (var file in Directory.GetFiles(engines)) File.Copy(file, Path.Combine(made, Path.GetFileName(file)));
+        foreach (var file in Directory.GetFiles(engines)) FileCopy.ByReading(file, Path.Combine(made, Path.GetFileName(file)));
         try { Directory.Move(made, target); }
         catch (IOException) when (Directory.Exists(target)) { Directory.Delete(made, true); }
         return target;

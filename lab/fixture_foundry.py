@@ -307,18 +307,6 @@ def _write_json(path: str | Path, payload: dict) -> str:
 
 
 def _retry_transient_windows_io(fn, *, attempts: int = 5, delay_s: float = 0.05):
-    """Retry `fn()` a few times on a transient Windows sharing violation.
-
-    cadctl.Cad.run_operation()/inspect() each stage a fresh copy via a bare
-    ``shutil.copy2`` with no try/except around it (that staging step is
-    shared infrastructure this node does not own -- not this module's to
-    patch). Observed empirically on this box: chaining a create's staged
-    output straight into a re-inspect (this module's whole point) can hit
-    WinError 32 (ERROR_SHARING_VIOLATION -- typically real-time antivirus
-    briefly holding a just-written small file) on the very next copy. This
-    is a transient OS condition, not a logic error, so we retry at the call
-    site with a short backoff instead of silently swallowing it forever.
-    """
     last_exc: PermissionError | None = None
     for attempt in range(attempts):
         try:
@@ -523,7 +511,7 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
     fixtures_dir_p = Path(fixtures_dir)
     fixtures_dir_p.mkdir(parents=True, exist_ok=True)
     fixture_path = fixtures_dir_p / ("%s.dwg" % kind)
-    _retry_transient_windows_io(lambda: shutil.copy2(staged_with_entity, fixture_path))
+    _retry_transient_windows_io(lambda: shutil.copyfile(staged_with_entity, fixture_path))
     sha = _sha256_file(fixture_path)
     (fixtures_dir_p / ("%s.dwg.sha256" % kind)).write_text(sha + "\n", encoding="utf-8")
 
