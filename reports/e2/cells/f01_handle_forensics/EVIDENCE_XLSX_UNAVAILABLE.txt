@@ -1,3 +1,0 @@
-evidence.xlsx was not created.
-Reason: the Spreadsheets skill requires load_workspace_dependencies and @oai/artifact-tool for XLSX authoring; that runtime is not exposed in this session, and the skill forbids alternate XLSX libraries.
-Packet-authorized fallback emitted: evidence.csv, PREREG.csv, and detailed CSV artifacts under D:\runs\e2_program\cells\f01_handle_forensics.

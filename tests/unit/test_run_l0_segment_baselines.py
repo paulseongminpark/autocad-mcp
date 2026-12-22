@@ -273,14 +273,3 @@ def test_frozen_jury_uses_the_sealed_a4_rule_library():
     assert 'self.components["rules_lib"].evaluate' in source
     assert "rule_scorer" not in source
     assert "/ 16.0" in source
-
-
-def test_report_retracts_layer_only_binary_metrics():
-    report = (
-        REPO / "reports" / "e2" / "E2_L0_LINEAR_SEGMENT_BASELINES_20260807.md"
-    ).read_text(encoding="utf-8")
-
-    assert report.startswith("상태: **RETRACTED**")
-    assert "LABEL_COMPLETENESS_UNKNOWN" in report
-    assert "7,189개는 음성 정답이 아니다" in report
-    assert "AP·PR-AUC·confusion matrix는 모두 철회" in report

@@ -19,11 +19,7 @@ obj-crx/
 runs/
 staging/
 ErrorReports/
-
-# e2e roundtrip: raw native IR extraction artifacts are large (measured:
-# 1.dwg rich IR 31 MB + native stdout 119 MB) -- keep only distilled
-# report .md / summary JSONs under reports/e2e_roundtrip_*/.
-reports/e2e_roundtrip_*/ir_a/
+/reports/
 
 # ── Caches / generated indexes ──
 .pytest_cache/
@@ -79,18 +75,6 @@ handoff/zip/*.zip
 
 # ── Build-wave / session evidence scratch (not part of the distributable) ──
 docs/CADOS_ClaudeCode_Handoff_Report.md
-reports/M08_PARALLEL_BUILD_BOARD.*
-reports/WAVE4*
-reports/remaining_after_wave*
-reports/merge/MERGE_WAVE4*
-reports/merge/MAIN_DIRTY_STATE_*
-reports/tickets/WAVE4*
-# headless_safe certification: keep the small *.certification.json envelopes + the
-# report .md, but NOT the transient per-template IR artifacts (native inspect stdout
-# is ~169 MB each -> multi-GB) or the batch logs.
-reports/headless_cert_*/_ir/
-reports/headless_cert_*/_ir_baseline/
-reports/headless_cert_*/_batch_*
 
 # ── OS noise ──
 Thumbs.db
