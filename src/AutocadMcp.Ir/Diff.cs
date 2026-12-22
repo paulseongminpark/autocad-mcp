@@ -5,16 +5,25 @@ using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Ir;
 
-public enum DiffScope { ModelSpace, FullDatabase }
-
 public static partial class Diff
 {
-    public const double LengthTolerance = 1e-6;
+    const double LengthTolerance = 1e-6;
+    const string Scope = "modelspace_entities_only";
 
-    public static JsonObject ByHandle(JsonElement before, JsonElement after, DiffScope scope = DiffScope.ModelSpace)
+    public static JsonObject Of(JsonElement before, JsonElement after)
     {
-        var (old, oldSkipped) = Entities(before, scope);
-        var (now, nowSkipped) = Entities(after, scope);
+        var result = ByHandle(before, after);
+        var paper = (JsonArray)ByHandle(before, after, true)["changed_handles"]!;
+        var blocks = Blocks(before, after);
+        (result["paperspace_changes"], result["block_changes"]) = (paper.DeepClone(), blocks);
+        (result["summary"]!["paperspace_changes"], result["summary"]!["block_changes"]) = (paper.Count, blocks.Count(b => !((string)b!["name"]!).StartsWith('*')));
+        return result;
+    }
+
+    static JsonObject ByHandle(JsonElement before, JsonElement after, bool paper = false)
+    {
+        var (old, oldSkipped) = Entities(before, paper);
+        var (now, nowSkipped) = Entities(after, paper);
         var oldProblems = new List<string>();
         var nowProblems = new List<string>();
         var oldByHandle = Index(old, oldProblems);
@@ -24,12 +33,7 @@ public static partial class Diff
         join.Added.AddRange(nowByHandle.Where(e => !oldByHandle.ContainsKey(e.Key)).Select(e => e.Value));
         join.Removed.AddRange(oldByHandle.Where(e => !nowByHandle.ContainsKey(e.Key)).Select(e => e.Value));
         foreach (var (handle, was) in oldByHandle)
-        {
-            if (!nowByHandle.TryGetValue(handle, out var item)) continue;
-            var changed = DiffEntity.Changes(was, item);
-            if (changed.Count == 0) join.Unchanged++;
-            else join.Modified.Add(new DiffPair(handle, was, item, changed));
-        }
+            if (nowByHandle.TryGetValue(handle, out var item)) join.Pair(handle, was, item, DiffEntity.Changes(was, item));
 
         var warnings = oldProblems.Select(p => "before IR: " + p).Concat(nowProblems.Select(p => "after IR: " + p)).ToList();
         var diagnostics = new JsonObject
@@ -40,46 +44,21 @@ public static partial class Diff
             ["unjoinable_before"] = oldProblems.Count,
             ["unjoinable_after"] = nowProblems.Count
         };
-        return Report(HandleId(scope, oldByHandle, nowByHandle), before, after, oldByHandle.Count, nowByHandle.Count, join, diagnostics, scope, oldSkipped, nowSkipped);
+        return Report(Id(oldByHandle, nowByHandle, join), before, after, oldByHandle.Count, nowByHandle.Count, join, diagnostics, oldSkipped, nowSkipped);
     }
 
-    public static JsonObject ByGeometry(JsonElement before, JsonElement after, DiffScope scope = DiffScope.ModelSpace, double tolerance = LengthTolerance)
-    {
-        var (old, oldSkipped) = Entities(before, scope);
-        var (now, nowSkipped) = Entities(after, scope);
-        var requested = new DiffTolerance(tolerance);
-        var join = DiffGeometry.Join(old, now, requested);
-        var diagnostics = new JsonObject
-        {
-            ["comparison_basis"] = "geometry",
-            ["geometry_tolerance"] = requested.Length,
-            ["tolerance_profile"] = new JsonObject
-            {
-                ["length"] = requested.Length,
-                ["angle"] = requested.Angle,
-                ["scale"] = requested.Scale,
-                ["large_coordinate_threshold"] = DiffTolerance.LargeCoordinate,
-                ["large_coordinate_relative_tolerance"] = DiffTolerance.LargeCoordinateRelative
-            },
-            ["warnings"] = Warnings([], before, after),
-            ["errors"] = new JsonArray()
-        };
-        var id = GeometryId(scope, old, now, requested.Widened(old.Concat(now)));
-        return Report(id, before, after, old.Count, now.Count, join, diagnostics, scope, oldSkipped, nowSkipped);
-    }
-
-    static (List<DiffEntity>, int) Entities(JsonElement ir, DiffScope scope)
+    static (List<DiffEntity>, int) Entities(JsonElement ir, bool paper)
     {
         var list = ir.Get("entities");
-        var kept = new List<DiffEntity>(list.ValueKind is JsonValueKind.Array ? list.GetArrayLength() : 0);
+        var kept = new List<DiffEntity>(paper || list.ValueKind is not JsonValueKind.Array ? 0 : list.GetArrayLength());
         var skipped = 0;
         if (list.ValueKind is not JsonValueKind.Array) return (kept, skipped);
         foreach (var record in list.EnumerateArray())
         {
             if (record.ValueKind is not JsonValueKind.Object) continue;
             var entity = DiffEntity.Read(record);
-            if (scope is DiffScope.ModelSpace && entity.Space.Truthy() && entity.Space.Str() != "model") skipped++;
-            else kept.Add(entity);
+            if ((entity.Space.Truthy() && entity.Space.Str() != "model") == paper) kept.Add(entity);
+            else skipped++;
         }
         return (kept, skipped);
     }
@@ -112,7 +91,7 @@ public static partial class Diff
         return new JsonArray([.. warnings.Select(w => (JsonNode?)w)]);
     }
 
-    static JsonObject Report(string id, JsonElement before, JsonElement after, int oldCount, int nowCount, DiffJoin join, JsonObject diagnostics, DiffScope scope, int oldSkipped, int nowSkipped)
+    static JsonObject Report(string id, JsonElement before, JsonElement after, int oldCount, int nowCount, DiffJoin join, JsonObject diagnostics, int oldSkipped, int nowSkipped)
     {
         var records = new List<(int Kind, string Handle, JsonObject Record)>();
         var byType = new JsonObject();
@@ -159,14 +138,9 @@ public static partial class Diff
 
         diagnostics["pre_coverage_level"] = Node(before.Get("coverage_level"));
         diagnostics["post_coverage_level"] = Node(after.Get("coverage_level"));
-        diagnostics["diff_scope"] = ScopeName(scope);
+        diagnostics["diff_scope"] = Scope;
         diagnostics["scope_excluded_before"] = oldSkipped;
         diagnostics["scope_excluded_after"] = nowSkipped;
-        if (scope is DiffScope.FullDatabase)
-        {
-            diagnostics["seed_baseline_excluded_before"] = oldSkipped;
-            diagnostics["seed_baseline_excluded_after"] = nowSkipped;
-        }
 
         var tables = Tables(before, after);
         return new JsonObject
@@ -231,12 +205,10 @@ public static partial class Diff
         return state;
     }
 
-    static string ScopeName(DiffScope scope) => scope is DiffScope.ModelSpace ? "modelspace_entities_only" : "full_database";
-
-    static string HandleId(DiffScope scope, SortedDictionary<string, DiffEntity> before, SortedDictionary<string, DiffEntity> after)
+    static string Id(SortedDictionary<string, DiffEntity> before, SortedDictionary<string, DiffEntity> after, DiffJoin join)
     {
         using var hash = new DiffHash();
-        hash.Text.Append("[\"handle\", \"").Append(ScopeName(scope)).Append('"');
+        hash.Text.Append("[\"handle\", \"").Append(Scope).Append('"');
         foreach (var side in new[] { before, after })
         {
             hash.Text.Append(", [");
@@ -261,32 +233,14 @@ public static partial class Diff
             }
             hash.Text.Append(']');
         }
-        hash.Text.Append(']');
-        return hash.Id();
-    }
-
-    static string GeometryId(DiffScope scope, List<DiffEntity> before, List<DiffEntity> after, DiffTolerance tolerance)
-    {
-        using var hash = new DiffHash();
-        hash.Text.Append("geometry|").Append(ScopeName(scope));
-        var text = new StringBuilder();
-        foreach (var side in new[] { before, after })
-        {
-            var prints = side.Select(e =>
+        foreach (var (handle, was, item, changed) in join.Modified)
+            foreach (var field in changed.Where(DiffEntity.Shown.Contains))
             {
-                text.Clear();
-                DiffValues.Canonical(text, e.DxfName);
-                DiffValues.Canonical(text.Append('\u0001'), e.Layer);
-                tolerance.Quantized(text.Append('\u0001'), e.Geometry);
-                return text.ToString();
-            }).Order(StringComparer.Ordinal);
-            hash.Text.Append('\u0002');
-            foreach (var print in prints)
-            {
-                hash.Text.Append(print).Append('\u0003');
+                DiffValues.Canonical(hash.Text.Append(", ").Append(handle).Append(field), was.Field(field));
+                DiffValues.Canonical(hash.Text, item.Field(field));
                 hash.Spill();
             }
-        }
+        hash.Text.Append(']');
         return hash.Id();
     }
 

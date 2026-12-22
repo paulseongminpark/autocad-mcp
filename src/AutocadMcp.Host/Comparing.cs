@@ -28,9 +28,7 @@ public static class Comparing
         if (after is null) return Task.FromResult(NoDiff("error", $"post_ir {afterProblem}", pre, post));
         call.Stop.ThrowIfCancellationRequested();
 
-        var result = Diff.ByHandle(before.RootElement, after.RootElement);
-        var definitions = (JsonArray)Diff.Blocks(before.RootElement, after.RootElement)["per_def"]!;
-        result["block_changes"] = new JsonArray([.. definitions.Where(Changed).Select(row => row!.DeepClone())]);
+        var result = Diff.Of(before.RootElement, after.RootElement);
         if (output is not null)
         {
             var saved = Path.Combine(output, "cad_diff.json");
@@ -44,13 +42,10 @@ public static class Comparing
     {
         using var left = Read(before, out var problem) ?? throw new InvalidDataException($"the IR before {problem}");
         using var right = Read(after, out problem) ?? throw new InvalidDataException($"the IR after {problem}");
-        var diff = Diff.ByHandle(left.RootElement, right.RootElement);
+        var diff = Diff.Of(left.RootElement, right.RootElement);
         Json.Save(diff, saveTo);
         return diff["summary"]!.DeepClone();
     }
-
-    static bool Changed(JsonNode? row) =>
-        (int)row!["added"]! + (int)row["removed"]! + (int)row["modified"]! > 0 || row["missing_side"] is not null;
 
     public static JsonDocument? Read(string path, out string problem)
     {

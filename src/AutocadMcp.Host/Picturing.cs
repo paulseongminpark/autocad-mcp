@@ -74,7 +74,7 @@ public static class Picturing
         if (after is not null)
         {
             call.Stop.ThrowIfCancellationRequested();
-            var diff = Diff.ByHandle(before.RootElement, after.RootElement);
+            var diff = Diff.Of(before.RootElement, after.RootElement);
             album.Add("after", after.RootElement);
             album.Add("overlay", after.RootElement, marked ?? Changed(diff));
             album.Add(diff);

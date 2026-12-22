@@ -1,10 +1,13 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
 namespace AutocadMcp.Ir;
 
-readonly record struct DiffEntity(string? Handle, JsonElement DxfName, JsonElement Layer, JsonElement Space, JsonElement Bbox, JsonElement Geometry, JsonElement Xdata)
+readonly record struct DiffEntity(JsonElement Record, string? Handle, JsonElement DxfName, JsonElement Layer, JsonElement Space, JsonElement Bbox, JsonElement Geometry, JsonElement Xdata)
 {
+    public static readonly string[] Shown = ["color_index", "linetype", "lineweight", "true_color", "visible"];
+
     public string Order => Handle ?? "";
 
     public static DiffEntity Read(JsonElement record)
@@ -21,7 +24,7 @@ readonly record struct DiffEntity(string? Handle, JsonElement DxfName, JsonEleme
             else if (property.NameEquals("geometry")) geometry = property.Value;
             else if (property.NameEquals("xdata")) xdata = property.Value;
         }
-        return new DiffEntity(handle, dxf, layer, space, bbox, geometry, xdata);
+        return new DiffEntity(record, handle, dxf, layer, space, bbox, geometry, xdata);
     }
 
     public JsonElement Field(string name) => name switch
@@ -30,12 +33,14 @@ readonly record struct DiffEntity(string? Handle, JsonElement DxfName, JsonEleme
         "dxf_name" => DxfName,
         "geometry" => Geometry,
         "layer" => Layer,
-        _ => Xdata
+        "xdata" => Xdata,
+        _ => Record.Get(name)
     };
 
-    public static List<string> Changes(in DiffEntity before, in DiffEntity after)
+    public static List<string> Changes(in DiffEntity before, in DiffEntity after, bool dress = true)
     {
         var changed = new List<string>();
+        if (JsonMarshal.GetRawUtf8Value(before.Record).SequenceEqual(JsonMarshal.GetRawUtf8Value(after.Record))) return changed;
         if (!DiffValues.Same(before.Bbox, after.Bbox)) changed.Add("bbox");
         if (!DiffValues.Same(before.DxfName, after.DxfName)) changed.Add("dxf_name");
         if (!DiffValues.Same(before.Geometry, after.Geometry))
@@ -44,8 +49,17 @@ readonly record struct DiffEntity(string? Handle, JsonElement DxfName, JsonEleme
             changed.AddRange(GeometryKeys(before.Geometry, after.Geometry));
         }
         if (!DiffValues.Same(before.Layer, after.Layer)) changed.Add("layer");
-        if (!DiffValues.Same(before.Xdata, after.Xdata) && !Applications(before.Xdata, true).SequenceEqual(Applications(after.Xdata, true))) changed.Add("xdata");
+        if (dress) changed.AddRange(Dress(before, after));
+        changed.Sort(StringComparer.Ordinal);
         return changed;
+    }
+
+    public static IEnumerable<string> Dress(DiffEntity before, DiffEntity after)
+    {
+        if (!DiffValues.Same(before.Xdata, after.Xdata) && !Applications(before.Xdata, true).SequenceEqual(Applications(after.Xdata, true))) yield return "xdata";
+        if (before.Record.Get("color_index").Absent() || after.Record.Get("color_index").Absent()) yield break;
+        foreach (var name in Shown)
+            if (!DiffValues.Same(before.Record.Get(name), after.Record.Get(name))) yield return name;
     }
 
     public static List<(string App, string Rows)> Applications(JsonElement xdata, bool everyNumberReal = false)
@@ -81,5 +95,11 @@ sealed class DiffJoin
     public List<DiffEntity> Added { get; } = [];
     public List<DiffEntity> Removed { get; } = [];
     public List<DiffPair> Modified { get; } = [];
-    public int Unchanged { get; set; }
+    public int Unchanged { get; private set; }
+
+    public void Pair(string handle, in DiffEntity before, in DiffEntity after, List<string> changed)
+    {
+        if (changed.Count == 0) Unchanged++;
+        else Modified.Add(new DiffPair(handle, before, after, changed));
+    }
 }

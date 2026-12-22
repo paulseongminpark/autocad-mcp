@@ -35,15 +35,20 @@ public static partial class Check
             var changes = Changes(root).Select(c => c.Kind).ToList();
             (created, modified, deleted) = (changes.Count(k => k == "added"), changes.Count(k => k == "modified"), changes.Count(k => k == "removed"));
         }
-        var tables = Int(At(summary, "table_changes")) ?? 0;
-        var total = created + modified + deleted + tables;
+        var elsewhere = Elsewhere.Select(place => (place.Name, Count: Int(At(summary, place.Key)) ?? 0)).Where(p => p.Count > 0 || p.Name == "tables").ToArray();
+        var total = created + modified + deleted + elsewhere.Sum(p => p.Count);
+        var measured = new JsonObject { ["created"] = created, ["modified"] = modified, ["deleted"] = deleted };
+        foreach (var (name, count) in elsewhere) measured[name] = count;
+        measured["total"] = total;
         return Gate(id, total >= 1 ? "pass" : "fail", about,
-            total >= 1 ? $"{total} change(s): +{created} ~{modified} -{deleted}" + (tables > 0 ? $", {tables} in tables" : "") : "diff has zero changes: the patch produced no effect",
-            ">=1 change", new JsonObject { ["created"] = created, ["modified"] = modified, ["deleted"] = deleted, ["tables"] = tables, ["total"] = total }, "ge", evidence: diff.Path);
+            total >= 1 ? $"{total} change(s): +{created} ~{modified} -{deleted}{string.Concat(elsewhere.Where(p => p.Count > 0).Select(p => $", {p.Count} in {p.Name}"))}" : "diff has zero changes: the patch produced no effect",
+            ">=1 change", measured, "ge", evidence: diff.Path);
     }
 
-    static IEnumerable<(string? Kind, string? Handle)> Changes(JsonElement diff) =>
-        At(diff, "changed_handles") is { ValueKind: JsonValueKind.Array } list
+    static readonly (string Key, string Name)[] Elsewhere = [("table_changes", "tables"), ("block_changes", "blocks"), ("paperspace_changes", "paperspace")];
+
+    static IEnumerable<(string? Kind, string? Handle)> Changes(JsonElement diff, string within = "changed_handles") =>
+        At(diff, within) is { ValueKind: JsonValueKind.Array } list
             ? list.EnumerateArray().Select(c => (Str(At(c, "change")), Str(At(c, "handle"))))
             : [];
 
@@ -67,7 +72,7 @@ public static partial class Check
         const string id = "no_unrelated_changes", about = "modified or deleted handles are ones the patch declares (informational without a declaration)";
         if (!diff.Named) return Skip(id, about, "no diff supplied; unrelated-changes gate skipped");
         if (diff.Root is not { } root) return Gate(id, "blocked", about, $"diff could not be loaded: {diff.Error}", required: false, evidence: diff.Path);
-        var touched = Changes(root).Where(c => c.Kind is "modified" or "removed" && c.Handle is not null)
+        var touched = Changes(root).Concat(Changes(root, "paperspace_changes")).Where(c => c.Kind is "modified" or "removed" && c.Handle is not null)
             .Select(c => c.Handle!.ToUpperInvariant()).Distinct().Order(StringComparer.Ordinal).ToArray();
         if (Declared(patch.Root) is not { } handles)
             return Gate(id, "pass", about, $"informational: {touched.Length} modified/removed handle(s); no declared per-handle expectation to enforce",

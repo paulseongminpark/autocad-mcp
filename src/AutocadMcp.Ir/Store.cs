@@ -35,10 +35,22 @@ public sealed partial class Store : IDisposable
         if (temporary) File.Delete(file);
     }
 
-    public static string PathFor(string ir)
+    static string PathFor(string ir)
     {
         var beside = Path.ChangeExtension(ir, ".sqlite");
-        return beside.Equals(ir, StringComparison.OrdinalIgnoreCase) ? ir + ".sqlite" : beside;
+        return beside.Equals(ir, StringComparison.OrdinalIgnoreCase) || Foreign(beside) ? ir + ".sqlite" : beside;
+    }
+
+    static bool Foreign(string path)
+    {
+        if (!File.Exists(path)) return false;
+        try
+        {
+            using var db = Sql.Open(path, raw.SQLITE_OPEN_READONLY);
+            using var source = Sql.Prepare(db, "SELECT 1 FROM ir_source");
+            return false;
+        }
+        catch (SqlFailure) { return true; }
     }
 
     public static Store Of(string ir)
@@ -51,7 +63,7 @@ public sealed partial class Store : IDisposable
         var made = $"{target}.{Guid.NewGuid():N}.tmp";
         try
         {
-            for (var attempt = 1; attempt <= PublishAttempts; attempt++)
+            for (var attempt = 1; attempt <= PublishAttempts && !Foreign(target); attempt++)
             {
                 if (!File.Exists(made)) BuildFile(made, bytes, stamp);
                 try { File.Move(made, target, true); }

@@ -14,11 +14,11 @@ Entities are matched by `handle`, the id AutoCAD gives each object and keeps for
 
 An entity without a handle cannot be matched. It is counted in `diagnostics.unjoinable_before` or `unjoinable_after` and named in `diagnostics.warnings`. When two entities share a handle, the later one is kept and a warning says so.
 
-Only entities in model space are compared as entities. `diagnostics.scope_excluded_before` and `scope_excluded_after` count the ones in paper space that were left out.
+`changed_handles` and the counts in `summary` are about model space. Changes in paper space are listed the same way in `paperspace_changes`, and changes inside block definitions in `block_changes`.
 
 ## What counts as changed
 
-An entity is `modified` when one of these differs: `layer`, `dxf_name`, `bbox`, `geometry`, `xdata`. Numbers are compared exactly, so a line end that moved by 0.000000001 is a change. Color, linetype and lineweight are not compared.
+An entity is `modified` when one of these differs: `layer`, `dxf_name`, `bbox`, `geometry`, `xdata`, `color_index`, `true_color`, `linetype`, `lineweight`, `visible`. Numbers are compared exactly, so a line end that moved by 0.000000001 is a change.
 
 ## The answer
 
@@ -31,7 +31,7 @@ An entity is `modified` when one of these differs: `layer`, `dxf_name`, `bbox`, 
     { "handle": "27E", "change": "modified", "dxf_name": "LINE", "layer": "KINDS",
       "fields": [ { "field": "geometry", "before": {}, "after": {}, "changed_subfields": ["geometry.end"] } ] }
   ],
-  "summary": { "added": 0, "removed": 1, "modified": 2, "unchanged": 60, "table_changes": 0 }
+  "summary": { "added": 0, "removed": 1, "modified": 2, "unchanged": 60, "table_changes": 0, "paperspace_changes": 0, "block_changes": 0 }
 }
 ```
 
@@ -40,7 +40,7 @@ An entity is `modified` when one of these differs: `layer`, `dxf_name`, `bbox`, 
 - `summary` also counts by entity type in `by_type`.
 - `layer_changes`, `geometry_changes` and `bbox_changes` list the same modifications again, one list for each kind of change.
 - `table_changes` lists layers, linetypes, styles, views, layouts, xrefs, dictionaries and other named records that were added, removed or modified. This is where a changed layer color shows.
-- `block_changes` has one row for each block definition that differs: `a_total` and `b_total` entities before and after, and how many are `removed`, `added`, `modified` or the same (`diff0`). `missing_side` is `a` or `b` when only one drawing has the block.
+- `block_changes` has one row for each block definition that differs: `a_total` and `b_total` entities before and after, and how many are `removed`, `added`, `modified` or the same (`diff0`). `missing_side` is `a` or `b` when only one drawing has the block. Entities of a block are matched by geometry, not by handle.
 - `before_ref` and `after_ref` name the drawings, with their SHA-256.
 
 The answer holds no time and no random value. The same two files always give the same bytes and the same `diff_id`.

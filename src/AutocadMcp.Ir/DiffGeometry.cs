@@ -59,36 +59,6 @@ sealed record DiffTolerance(double Length, double Angle = 1e-9, double Scale = 1
             default: return DiffValues.Same(a, b);
         }
     }
-
-    public void Quantized(StringBuilder into, JsonElement value, string? key = null)
-    {
-        switch (value.ValueKind)
-        {
-            case JsonValueKind.Number when For(key) > 0:
-                into.Append(SortedJson.Float(Math.Round(value.GetDouble() / For(key))));
-                break;
-            case JsonValueKind.Object:
-                into.Append('{');
-                foreach (var property in value.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal))
-                {
-                    DiffValues.Quote(into, property.Name);
-                    Quantized(into.Append(':'), property.Value, property.Name);
-                    into.Append(',');
-                }
-                into.Append('}');
-                break;
-            case JsonValueKind.Array:
-                into.Append('[');
-                foreach (var item in value.EnumerateArray())
-                {
-                    Quantized(into, item, key);
-                    into.Append(',');
-                }
-                into.Append(']');
-                break;
-            default: DiffValues.Canonical(into, value); break;
-        }
-    }
 }
 
 static class DiffGeometry
@@ -102,18 +72,16 @@ static class DiffGeometry
         foreach (var (lefts, rights) in ByTypeAndLayer(left, right))
         {
             var n = Math.Min(lefts.Count, rights.Count);
-            for (var i = 0; i < n; i++)
-            {
-                var changed = DiffEntity.Changes(lefts[i], rights[i]);
-                changed.Remove("xdata");
-                if (changed.Count == 0) join.Unchanged++;
-                else join.Modified.Add(new DiffPair(rights[i].Order.Length > 0 ? rights[i].Order : lefts[i].Order, lefts[i], rights[i], changed));
-            }
+            for (var i = 0; i < n; i++) join.Pair(rights[i].Order, lefts[i], rights[i], DiffEntity.Changes(lefts[i], rights[i], Kept(lefts[i], rights[i])));
             join.Added.AddRange(rights.Skip(n));
             join.Removed.AddRange(lefts.Skip(n));
         }
         return join;
     }
+
+    static bool Kept(in DiffEntity before, in DiffEntity after) => before.Order.Length > 0 && before.Handle == after.Handle;
+
+    static void Match(DiffJoin join, in DiffEntity before, in DiffEntity after) => join.Pair(after.Order, before, after, Kept(before, after) ? [.. DiffEntity.Dress(before, after)] : []);
 
     static (List<DiffEntity>, List<DiffEntity>) Exact(IReadOnlyList<DiffEntity> before, IReadOnlyList<DiffEntity> after, DiffJoin join)
     {
@@ -141,7 +109,7 @@ static class DiffGeometry
             if (waiting.TryGetValue(Key(entity), out var queue) && queue.TryDequeue(out var i))
             {
                 taken[i] = true;
-                join.Unchanged++;
+                Match(join, entity, after[i]);
             }
             else left.Add(entity);
         }
@@ -166,7 +134,7 @@ static class DiffGeometry
                 else
                 {
                     used[found] = true;
-                    join.Unchanged++;
+                    Match(join, entity, rights[found]);
                 }
             }
             right.AddRange(rights.Where((_, j) => !used[j]));

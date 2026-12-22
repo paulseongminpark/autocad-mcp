@@ -15,7 +15,7 @@ public class ComparingTests
     static JsonObject Expected(string name)
     {
         var python = (JsonObject)JsonNode.Parse(File.ReadAllText(Data(name)))!;
-        if (python["summary"] is JsonObject summary) summary["table_changes"] = 0;
+        if (python["summary"] is JsonObject summary) (summary["table_changes"], summary["paperspace_changes"], summary["block_changes"]) = (0, 0, 1);
         return python;
     }
 
@@ -107,6 +107,27 @@ public class ComparingTests
     }
 
     [Theory]
+    [InlineData("changed_handles", """{"handle":"1","dxf_name":"LINE","space":"model","color_index":3,"linetype":"ByLayer","lineweight":-1}""", "color_index")]
+    [InlineData("changed_handles", """{"handle":"1","dxf_name":"LINE","space":"model","color_index":1,"linetype":"ByLayer","lineweight":-1,"visible":false}""", "visible")]
+    [InlineData("paperspace_changes", """{"handle":"2","dxf_name":"LINE","space":"paper","layer":"B"}""", "layer")]
+    [InlineData("block_changes", """{"handle":"3","dxf_name":"LINE","layer":"0","color_index":5}""", null)]
+    public async Task Every_change_counts_wherever_it_is(string place, string changed, string? field)
+    {
+        string[] start = ["""{"handle":"1","dxf_name":"LINE","space":"model","color_index":1,"linetype":"ByLayer","lineweight":-1}""",
+            """{"handle":"2","dxf_name":"LINE","space":"paper","layer":"A"}""", """{"handle":"3","dxf_name":"LINE","layer":"0","color_index":1}"""];
+        string Ir(string name, string[] e) => File_(name, $$"""{"schema":"autocad_mcp.dwg_graph_ir.v1","entities":[{{e[0]}},{{e[1]}}],"block_definitions":[{"name":"문","entities":[{{e[2]}}]}]}""");
+        var before = Ir("a.json", start);
+        var after = Ir("b.json", [.. start.Select(e => e[..12] == changed[..12] ? changed : e)]);
+
+        var answer = await Diffed(before, after, Path.Combine(folder, "out"));
+
+        var row = Assert.Single((JsonArray)answer[place]!)!;
+        if (field is not null) Assert.Equal(field, (string?)Assert.Single((JsonArray)row["fields"]!)!["field"]);
+        Assert.Equal(1, ((string[])["modified", "paperspace_changes", "block_changes"]).Sum(k => (int)answer["summary"]![k]!));
+        Assert.NotEqual((string?)(await Diffed(before, before))["diff_id"], place == "changed_handles" ? (string?)answer["diff_id"] : null);
+    }
+
+    [Theory]
     [InlineData("pre_ir_path", "post_ir_path")]
     [InlineData("pre", "post")]
     public async Task The_diff_takes_its_old_argument_names(string pre, string post)
@@ -134,7 +155,7 @@ public class ComparingTests
         Same(Expected("diff.json")["summary"], summary);
         var written = (JsonObject)JsonNode.Parse(File.ReadAllText(saved))!;
         Same(Expected("diff.json")["changed_handles"], written["changed_handles"]);
-        Assert.False(written.ContainsKey("block_changes"));
+        Assert.Equal("문짝", (string?)Assert.Single((JsonArray)written["block_changes"]!)!["name"]);
         Assert.Throws<InvalidDataException>(() => PatchParts.Real.Compare(Data("pre.json"), File_("empty.json", "{}"), saved));
     }
 
@@ -157,32 +178,6 @@ public class ComparingTests
         Assert.Equal("error", (string?)answer["status"]);
         Assert.StartsWith($"post_ir {reason}", (string?)answer["reason"]);
         Assert.False(Directory.Exists(Path.Combine(folder, "out")));
-    }
-
-    [Fact]
-    public void The_geometry_basis_agrees_with_python_on_everything_but_its_own_id()
-    {
-        using var before = Json.Open(Data("pre.json"));
-        using var after = Json.Open(Data("post.json"));
-        var expected = Expected("geometry.json");
-
-        var answer = Diff.ByGeometry(before.RootElement, after.RootElement);
-
-        foreach (var key in (string[])["changed_handles", "summary"])
-            Same(expected[key], answer[key]);
-    }
-
-    [Fact]
-    public void Block_definitions_compare_as_python_compared_them()
-    {
-        using var before = Json.Open(Data("pre.json"));
-        using var after = Json.Open(Data("post.json"));
-        var expected = Expected("blocks.json");
-
-        var answer = Diff.Blocks(before.RootElement, after.RootElement);
-
-        foreach (var key in (string[])["per_def", "by_kind_gap"])
-            Same(expected[key], answer[key]);
     }
 
     [Fact]

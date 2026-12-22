@@ -98,12 +98,26 @@ public class StoreTests
     }
 
     [Fact]
-    public async Task A_file_that_is_not_a_store_is_replaced()
+    public async Task A_file_of_someone_else_is_left_as_it_is()
     {
         var work = new Workspace();
         var ir = work.Copy("ir.json");
-        work.Write("ir.sqlite", "not a database, just text that happens to sit where the store belongs");
+        using (var mine = new SqliteConnection($"Data Source={work.At("ir.sqlite")};Pooling=False"))
+        {
+            mine.Open();
+            using var command = mine.CreateCommand();
+            command.CommandText = "create table takeoff (area real); insert into takeoff values (12.5)";
+            command.ExecuteNonQuery();
+        }
+        var before = File.ReadAllBytes(work.At("ir.sqlite"));
         Assert.Equal(5, await Entities(ir));
+        Assert.Equal(["ir.json", "ir.json.sqlite", "ir.sqlite"], work.Files());
+
+        work.Write("ir.json.sqlite", "a text file");
+        Assert.Equal(5, await Entities(ir));
+        Assert.Equal("a text file", File.ReadAllText(work.At("ir.json.sqlite")));
+        Assert.Equal(before, File.ReadAllBytes(work.At("ir.sqlite")));
+        Assert.Equal(["ir.json", "ir.json.sqlite", "ir.sqlite"], work.Files());
     }
 
     [Theory]
