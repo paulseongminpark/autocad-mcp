@@ -26,9 +26,9 @@ static class StoreData
     }
 }
 
-sealed class Workspace : IDisposable
+sealed class Workspace
 {
-    public string Root { get; } = Directory.CreateTempSubdirectory("autocad-mcp-store-").FullName;
+    public string Root { get; } = Scratch.New("store");
 
     public string At(string name) => Path.Combine(Root, name);
 
@@ -53,9 +53,4 @@ sealed class Workspace : IDisposable
     }
 
     public string[] Files() => [.. Directory.EnumerateFiles(Root).Select(p => Path.GetFileName(p)!).Order(StringComparer.Ordinal)];
-
-    public void Dispose()
-    {
-        if (!Directory.EnumerateFiles(Root, "*.dwg", SearchOption.AllDirectories).Any()) Directory.Delete(Root, true);
-    }
 }

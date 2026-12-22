@@ -9,7 +9,7 @@ public sealed class ConsolesTests
 {
     static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
     static readonly JsonObject Line = new() { ["start"] = new JsonArray(0, 0), ["end"] = new JsonArray(5, 5) };
-    readonly string folder = Directory.CreateTempSubdirectory("autocad-mcp-").FullName;
+    readonly string folder = Scratch.New("consoles");
 
     static Home Repository
     {

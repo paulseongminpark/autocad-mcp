@@ -2,13 +2,11 @@ using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Tests;
 
-public sealed class StatusTests : IDisposable
+public sealed class StatusTests
 {
     const string Head = "1111111111111111111111111111111111111111";
     const string Other = "2222222222222222222222222222222222222222";
     readonly ShimHome box = new();
-
-    public void Dispose() => box.Dispose();
 
     static JsonObject V2(string? expected = null) =>
         expected is null ? new() { ["schema_version"] = 2 } : new() { ["schema_version"] = 2, ["expected_revision"] = expected };

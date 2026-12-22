@@ -3,12 +3,10 @@ using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
-public sealed class RegistrySyncTests : IDisposable
+public sealed class RegistrySyncTests
 {
     const string Args = """{"type":"object","properties":{}}""";
     readonly ShimHome box = new();
-
-    public void Dispose() => box.Dispose();
 
     sealed class Describing(string[] operations) : IEngine
     {

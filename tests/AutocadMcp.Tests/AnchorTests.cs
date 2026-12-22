@@ -41,7 +41,7 @@ public class AnchorTests
     [Fact]
     public async Task The_new_application_name_is_read_and_wins_over_the_old_one()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy("anchors_ir.json");
         work.Edit("anchors_ir.json", d =>
         {
@@ -62,7 +62,7 @@ public class AnchorTests
     [InlineData("[1]", "error")]
     public async Task An_ir_that_cannot_be_read_is_never_ok(string? content, string status)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         if (content is not null) work.Write("ir.json", content);
         Assert.Equal(status, (string?)(await Get(work.At("ir.json"), "A1"))["status"]);
         Assert.Equal(status, (string?)(await List(work.At("ir.json")))["status"]);

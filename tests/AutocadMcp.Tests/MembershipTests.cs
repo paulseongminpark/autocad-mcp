@@ -4,18 +4,16 @@ using AutocadMcp.Ir;
 
 namespace AutocadMcp.Tests;
 
-public sealed class MembershipTests : IDisposable
+public sealed class MembershipTests
 {
     const string W1 = "X-평면도(기본형)$0$W1", W2 = "X-평면도(기본형)$0$W2";
     static readonly Maker By = new(@"C:\acad\accoreconsole.exe", "26.0.60.0", "AutocadMcp.Engine.dll", new('a', 64));
     static CancellationToken Stop => TestContext.Current.CancellationToken;
 
-    readonly string root = Directory.CreateTempSubdirectory("membership").FullName;
+    readonly string root = Scratch.New("membership");
     readonly List<Order> orders = [];
 
     public MembershipTests() => File.WriteAllText(Dwg, "drawing");
-
-    public void Dispose() => Directory.Delete(root, true);
 
     string Dwg => Path.Combine(root, "평면도.dwg");
     string Out => Path.Combine(root, "out");
@@ -223,7 +221,7 @@ public sealed class MembershipTests : IDisposable
         var home = Home.Find();
         try { _ = home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
-        var here = new Home(home.Root, Directory.CreateTempSubdirectory("autocad-mcp-").FullName);
+        var here = new Home(home.Root, Scratch.New("consoles"));
         var engine = new Consoles(here);
         var drawn = Path.Combine(root, "선.dwg");
         var line = new JsonObject { ["start"] = new JsonArray(0, 0), ["end"] = new JsonArray(5, 5), ["layer"] = "벽" };

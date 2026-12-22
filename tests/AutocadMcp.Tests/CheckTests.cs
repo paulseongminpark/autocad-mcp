@@ -49,7 +49,7 @@ public class CheckTests
     [Fact]
     public async Task A_complete_patch_run_passes_every_gate_python_passed()
     {
-        using var work = PatchRun();
+        var work = PatchRun();
         var python = StoreData.Read("patch_run_python.json");
         var report = await Validate(run: work.Root);
         Assert.Equal((string?)python["status"], (string?)report["status"]);
@@ -64,7 +64,7 @@ public class CheckTests
     [Fact]
     public async Task Every_gate_says_its_id_status_and_detail_once()
     {
-        using var work = PatchRun();
+        var work = PatchRun();
         foreach (var report in new[] { await Validate(run: work.Root), await Validate(work.At("nothing.json")) })
             Assert.All(report["gates"]!.AsArray().Cast<JsonObject>(), gate =>
             {
@@ -128,7 +128,7 @@ public class CheckTests
     [MemberData(nameof(Breakage))]
     public async Task A_broken_patch_run_is_named_by_its_gate(string how, string gate, string status, string verdict)
     {
-        using var work = PatchRun();
+        var work = PatchRun();
         Break(work, how);
         var report = await Validate(run: work.Root);
         Assert.Equal(status, Status(report, gate));
@@ -141,7 +141,7 @@ public class CheckTests
     [InlineData("[1]")]
     public async Task An_ir_that_cannot_be_read_never_passes(string? content)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         if (content is not null) work.Write("ir.json", content);
         var report = await Validate(work.At("ir.json"));
         Assert.Equal("blocked", (string?)report["status"]);
@@ -152,7 +152,7 @@ public class CheckTests
     [Fact]
     public async Task A_clean_ir_alone_passes_and_run_folder_gates_are_skipped()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var report = await Validated(work);
         Assert.Equal("pass", (string?)report["status"]);
         Assert.Equal("skipped", Status(report, "required_artifacts_exist"));
@@ -162,7 +162,7 @@ public class CheckTests
     [Fact]
     public async Task The_new_schema_name_is_accepted_and_a_wrong_one_fails()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         Assert.Equal("pass", (string?)(await Validated(work, d => d["schema"] = "autocad_mcp.dwg_graph_ir.v1"))["status"]);
         Assert.Equal("fail", Status(await Validated(work, d => d["schema"] = "something.else.v1"), "ir_schema_present"));
     }
@@ -170,7 +170,7 @@ public class CheckTests
     [Fact]
     public async Task A_count_the_entities_do_not_back_fails()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var report = await Validated(work, d =>
         {
             d["diagnostics"] = new JsonObject
@@ -190,7 +190,7 @@ public class CheckTests
     [InlineData("unrecorded", "skipped", "partial")]
     public async Task A_drawing_read_in_place_passes_only_while_the_original_is_the_same_bytes(string original, string status, string verdict)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var drawing = work.Write("original.bin", "the drawing");
         var sha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(drawing)));
         if (original == "changed") work.Write("original.bin", "edited since");
@@ -205,7 +205,7 @@ public class CheckTests
     [Fact]
     public async Task An_original_that_cannot_be_read_blocks_instead_of_failing_the_call()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var drawing = work.Write("original.bin", "the drawing");
         using var holder = new FileStream(drawing, FileMode.Open, FileAccess.Read, FileShare.None);
         var report = await Validated(work, d => d["source"] = new JsonObject { ["dwg_path"] = drawing, ["original_path"] = drawing, ["sha256"] = "00" });
@@ -216,7 +216,7 @@ public class CheckTests
     [Fact]
     public async Task A_missing_operation_registry_blocks()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Write("dwg_graph_ir.json", Drawing().ToJsonString());
         var report = await StoreData.Call("cad.validate_ir", new JsonObject { ["ir"] = ir }, new Services(new Home(work.Root), StoreData.Services.Engine));
         Assert.Equal("blocked", Status(report, "registry_status_consistency"));

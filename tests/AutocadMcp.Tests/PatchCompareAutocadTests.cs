@@ -47,7 +47,7 @@ public sealed class PatchCompareAutocadTests
     [InlineData("native_sample")]
     public async Task A_patch_that_only_makes_a_layer_changes_nothing_else(string fixture)
     {
-        var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
+        var folder = Scratch.New("patch");
         var services = Real(folder);
         var drawing = Path.Combine(services.Home.Root, "tests", "fixtures", fixture + ".dwg");
         var made = await Apply(services, drawing, Path.Combine(folder, "o"), 0, new JsonObject { ["step_id"] = "layer", ["operation"] = "create_layer", ["args"] = new JsonObject { ["name"] = "A-NEW" } });
@@ -61,7 +61,7 @@ public sealed class PatchCompareAutocadTests
     [Fact]
     public async Task A_drawing_kept_in_an_old_format_loses_nothing_when_it_is_patched()
     {
-        var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
+        var folder = Scratch.New("patch");
         var services = Real(folder);
         var (drawing, old) = (Path.Combine(folder, "now.dwg"), Path.Combine(folder, "old.dwg"));
         FileCopy.ByReading(Path.Combine(services.Home.Root, "tests", "fixtures", "graph_kinds.dwg"), drawing);
@@ -82,7 +82,7 @@ public sealed class PatchCompareAutocadTests
     [Fact]
     public async Task A_real_patch_run_reports_the_added_line_and_then_the_xdata_only_change()
     {
-        var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
+        var folder = Scratch.New("patch");
         var services = Real(folder);
         var drawing = Path.Combine(folder, "blank.dwg");
         FileCopy.ByReading(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), drawing);

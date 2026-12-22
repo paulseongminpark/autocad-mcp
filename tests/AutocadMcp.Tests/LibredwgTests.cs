@@ -6,7 +6,7 @@ public sealed class LibredwgTests
 {
     static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
     static readonly string Blank = Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg");
-    readonly string folder = Directory.CreateTempSubdirectory("autocad-mcp-libredwg-").FullName;
+    readonly string folder = Scratch.New("libredwg");
 
     [Theory]
     [InlineData("", 4, "input_required")]

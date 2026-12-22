@@ -6,15 +6,9 @@ using AutocadMcp.Ir;
 
 namespace AutocadMcp.Tests;
 
-public class ComparingTests : IDisposable
+public class ComparingTests
 {
-    readonly string folder = Directory.CreateTempSubdirectory("autocad-mcp-compare-").FullName;
-
-    public void Dispose()
-    {
-        Directory.Delete(folder, true);
-        GC.SuppressFinalize(this);
-    }
+    readonly string folder = Scratch.New("compare");
 
     static string Data(string name) => Repository.Data("compare", name);
 

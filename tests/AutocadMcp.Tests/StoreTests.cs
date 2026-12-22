@@ -21,7 +21,7 @@ public class StoreTests
     [InlineData("ir_listed")]
     public async Task Every_table_holds_the_rows_the_python_store_held(string name)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy(name + ".json");
         var python = StoreData.Read(name + "_python.json");
         foreach (var (table, expected) in (JsonObject)python["tables"]!)
@@ -43,7 +43,7 @@ public class StoreTests
     [Fact]
     public async Task A_query_answers_with_columns_rows_and_the_store_beside_the_ir()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy("ir.json", "dwg_graph_ir.json");
         var found = await StoreData.Call("cad.query_entities", new JsonObject { ["ir_path"] = ir, ["sql"] = "select handle, layer from entities order by handle limit 2" });
         Assert.Equal("autocad_mcp.cadctl.query.v1", (string?)found["schema"]);
@@ -57,7 +57,7 @@ public class StoreTests
     [Fact]
     public async Task The_store_is_reused_until_the_ir_changes()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy("ir.json");
         Assert.Equal(5, await Entities(ir));
         var built = File.GetLastWriteTimeUtc(work.At("ir.sqlite"));
@@ -73,7 +73,7 @@ public class StoreTests
     [Fact]
     public async Task Queries_that_build_the_same_store_at_once_all_answer()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy("ir.json");
         var counts = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Entities(ir)));
         Assert.All(counts, n => Assert.Equal(5, n));
@@ -83,7 +83,7 @@ public class StoreTests
     [Fact]
     public async Task A_store_another_program_holds_open_never_gives_old_rows()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy("ir.json");
         Assert.Equal(5, await Entities(ir));
         using (var holder = new SqliteConnection($"Data Source={work.At("ir.sqlite")};Pooling=False"))
@@ -100,7 +100,7 @@ public class StoreTests
     [Fact]
     public async Task A_file_that_is_not_a_store_is_replaced()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy("ir.json");
         work.Write("ir.sqlite", "not a database, just text that happens to sit where the store belongs");
         Assert.Equal(5, await Entities(ir));
@@ -128,7 +128,7 @@ public class StoreTests
     [InlineData("select zeroblob(2000000000)")]
     public async Task Anything_but_one_read_is_refused_and_changes_nothing(string sql)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var ir = work.Copy("ir.json");
         await Query(ir, "select 1");
         var before = File.ReadAllBytes(work.At("ir.sqlite"));
@@ -149,7 +149,7 @@ public class StoreTests
     [InlineData("select 1; -- trailing comment", 1)]
     public async Task Reads_of_the_schema_and_the_spatial_index_are_allowed(string sql, int rows)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var found = await Query(work.Copy("ir.json"), sql);
         Assert.Equal("ok", (string?)found["status"]);
         Assert.Equal(rows, (int)found["row_count"]!);
@@ -160,7 +160,7 @@ public class StoreTests
     [InlineData("with recursive c(x) as (select 1 union all select x + 1 from c) select x from c where x < 0")]
     public void A_query_that_never_ends_is_stopped(string sql)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         using var store = Store.Of(work.Copy("ir.json"));
         var failure = Assert.Throws<SqlFailure>(() => store.Query(sql, [], TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
         Assert.Contains("stopped", failure.Message);
@@ -170,7 +170,7 @@ public class StoreTests
     [Fact]
     public async Task A_result_too_large_is_an_error_not_a_cut_answer()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var found = await Query(work.Copy("ir.json"), "with recursive c(x) as (select 1 union all select x + 1 from c) select x from c");
         Assert.Equal("error", (string?)found["status"]);
         Assert.Contains("LIMIT", (string)found["reason"]!);
@@ -182,7 +182,7 @@ public class StoreTests
     [InlineData("[1, 2]", "error")]
     public async Task An_ir_that_cannot_be_read_is_never_ok(string? content, string status)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         if (content is not null) work.Write("ir.json", content);
         var ir = work.At("ir.json");
         Assert.Equal(status, (string?)(await Query(ir, "select 1"))["status"]);
@@ -193,7 +193,7 @@ public class StoreTests
     [Fact]
     public async Task An_entity_is_answered_by_its_handle()
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var found = await StoreData.Call("cad.get_entity", new JsonObject { ["ir"] = work.Copy("ir.json"), ["handle"] = "2A7" });
         Assert.Equal("autocad_mcp.cadctl.get_entity.v1", (string?)found["schema"]);
         Assert.Equal("ok", (string?)found["status"]);
@@ -209,7 +209,7 @@ public class StoreTests
     [InlineData("2A7' or '1'='1")]
     public async Task A_handle_that_is_not_there_is_not_found(string handle)
     {
-        using var work = new Workspace();
+        var work = new Workspace();
         var found = await StoreData.Call("cad.get_entity", new JsonObject { ["ir"] = work.Copy("ir.json"), ["handle"] = handle });
         Assert.Equal("not_found", (string?)found["status"]);
         Assert.Equal(0, (int)found["row_count"]!);

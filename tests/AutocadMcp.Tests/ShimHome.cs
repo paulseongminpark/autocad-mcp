@@ -3,9 +3,9 @@ using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
-sealed class ShimHome : IDisposable
+sealed class ShimHome
 {
-    public string Root { get; } = Directory.CreateTempSubdirectory("shim-홈-").FullName;
+    public string Root { get; } = Scratch.New("홈");
 
     public ShimHome() => Registry(
         """{"id":"inspect.layers","family":"inspect","status":"implemented","summary":"Layers.","write_mode":"read"}""",
@@ -46,8 +46,6 @@ sealed class ShimHome : IDisposable
             new Services(new Home(Root), new NoEngine()), output, errors, TestContext.Current.CancellationToken);
         return (exit, (JsonObject)JsonNode.Parse(output.ToString())!);
     }
-
-    public void Dispose() => Directory.Delete(Root, true);
 
     sealed class NoEngine : IEngine
     {

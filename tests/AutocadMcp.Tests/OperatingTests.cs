@@ -3,11 +3,9 @@ using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
-public sealed class OperatingTests : IDisposable
+public sealed class OperatingTests
 {
     readonly ShimHome box = new();
-
-    public void Dispose() => box.Dispose();
 
     async Task<JsonObject> Run(string id, JsonObject? args = null, string? mode = null, string? drawing = "blank.dwg")
     {

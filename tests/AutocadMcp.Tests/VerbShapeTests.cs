@@ -3,11 +3,9 @@ using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
-public sealed class VerbShapeTests : IDisposable
+public sealed class VerbShapeTests
 {
     readonly ShimHome box = new();
-
-    public void Dispose() => box.Dispose();
 
     string At(string name) => Path.Combine(box.Root, name);
 

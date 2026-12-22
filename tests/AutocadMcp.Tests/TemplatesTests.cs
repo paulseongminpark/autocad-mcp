@@ -13,7 +13,7 @@ public sealed class TemplatesTests
     static readonly JsonObject Along = new() { ["path"] = "277", ["item_count"] = 5 };
     static readonly JsonObject Box = new() { ["rows"] = 3, ["cols"] = 2, ["row_spacing"] = 5, ["col_spacing"] = 5 };
 
-    readonly string root = Directory.CreateTempSubdirectory("autocad-mcp-templates-").FullName;
+    readonly string root = Scratch.New("templates");
     readonly string drawing;
 
     public TemplatesTests()
@@ -323,7 +323,7 @@ public sealed class TemplatesTests
 public sealed class TemplatesLiveTests
 {
     static CancellationToken Stop => TestContext.Current.CancellationToken;
-    readonly string root = Directory.CreateTempSubdirectory("autocad-mcp-templates-live-").FullName;
+    readonly string root = Scratch.New("templates-live");
 
     Services Live()
     {

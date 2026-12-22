@@ -106,7 +106,7 @@ sealed class FakeEngine : IEngine
 
 sealed class PatchBench
 {
-    public string Root { get; } = Directory.CreateTempSubdirectory("patch_").FullName;
+    public string Root { get; } = Scratch.New("patch");
     public FakeEngine Engine { get; } = new();
     public string Drawing => Path.Combine(Root, "input.dwg");
     public string Out => Path.Combine(Root, "out");

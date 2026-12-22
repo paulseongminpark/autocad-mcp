@@ -6,7 +6,7 @@ namespace AutocadMcp.Tests;
 public sealed class RouterPythonTests
 {
     static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
-    readonly string folder = Directory.CreateTempSubdirectory("autocad-mcp-python-").FullName;
+    readonly string folder = Scratch.New("python");
     readonly string packages;
     readonly Home home;
 

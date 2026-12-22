@@ -9,7 +9,7 @@ sealed class RouterBench : IEngine
 {
     static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
 
-    public string Folder { get; } = Directory.CreateTempSubdirectory("autocad-mcp-router-").FullName;
+    public string Folder { get; } = Scratch.New("router");
     public List<Order> Orders { get; } = [];
     public List<Script> Scripts { get; } = [];
     public Func<Step, JsonObject> Does { get; set; } = step => new() { ["result"] = new JsonObject { ["did"] = step.Operation }, ["status"] = "ok" };

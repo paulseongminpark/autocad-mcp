@@ -5,13 +5,13 @@ namespace AutocadMcp.Tests;
 
 public sealed class LiveEngine
 {
-    public string Folder { get; } = Directory.CreateTempSubdirectory("autocad-mcp-엔진-").FullName;
+    public string Folder { get; } = Scratch.New("엔진");
     public Services Services { get; }
 
     public LiveEngine()
     {
         var home = new Home(Repository.Root, Path.Combine(Folder, "local"));
-        Services = new(home, new Consoles(home, seats: 2, rest: TimeSpan.FromSeconds(10)));
+        Services = new(home, new Consoles(home, seats: 2));
     }
 
     public string Blank => Repository.At("tests", "fixtures", "blank_seed.dwg");

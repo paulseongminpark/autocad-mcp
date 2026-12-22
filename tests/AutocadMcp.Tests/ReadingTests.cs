@@ -5,9 +5,9 @@ using AutocadMcp.Ir;
 
 namespace AutocadMcp.Tests;
 
-public sealed class ReadingTests : IDisposable
+public sealed class ReadingTests
 {
-    readonly string root = Directory.CreateTempSubdirectory("reading").FullName;
+    readonly string root = Scratch.New("reading");
     readonly List<Order> orders = [];
 
     static CancellationToken Stop => TestContext.Current.CancellationToken;
@@ -17,8 +17,6 @@ public sealed class ReadingTests : IDisposable
     static string Sha(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
 
     public ReadingTests() => File.WriteAllText(Dwg, "drawing");
-
-    public void Dispose() => Directory.Delete(root, true);
 
     sealed class Scripted(List<Order> orders, Func<Order, Answer> play) : IEngine
     {

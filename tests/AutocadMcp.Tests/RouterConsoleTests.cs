@@ -8,7 +8,7 @@ namespace AutocadMcp.Tests;
 public sealed class RouterConsoleTests
 {
     static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
-    readonly string folder = Directory.CreateTempSubdirectory("autocad-mcp-router-").FullName;
+    readonly string folder = Scratch.New("router");
     readonly Services services;
     IWindow? window;
 
@@ -17,7 +17,7 @@ public sealed class RouterConsoleTests
         var home = new Home(Home.Find().Root, folder);
         try { _ = home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
-        services = new(home, new Consoles(home, rest: TimeSpan.FromSeconds(10)));
+        services = new(home, new Consoles(home));
     }
 
     string Drawing(string name = "도면 하나.dwg")

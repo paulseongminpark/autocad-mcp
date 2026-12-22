@@ -3,11 +3,9 @@ using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
-public sealed class AutocadTests : IDisposable
+public sealed class AutocadTests
 {
-    readonly string root = Directory.CreateTempSubdirectory("autocad-mcp-autocad-").FullName;
-
-    public void Dispose() => Directory.Delete(root, true);
+    readonly string root = Scratch.New("autocad");
 
     static Installation Installed(string release) => new($@"C:\{release}", Version.Parse(release));
 

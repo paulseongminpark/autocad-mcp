@@ -3,11 +3,9 @@ using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
-public sealed class RegistryTests : IDisposable
+public sealed class RegistryTests
 {
     readonly ShimHome box = new();
-
-    public void Dispose() => box.Dispose();
 
     [Fact]
     public async Task The_totals_count_the_operations_by_family_status_and_need()
