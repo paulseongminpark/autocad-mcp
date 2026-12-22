@@ -1,0 +1,1 @@
+[{"name": "layer0_already_thawed", "op": "write.layer.create", "args": {"name": "0", "frozen": false, "color_index": 3}, "dwg": "blank"}]
