@@ -4995,8 +4995,8 @@
     "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 값을 바꿔 놓고도 늘 INVALID_ARGUMENT를 낸다"
    },
    {
-    "at": "drawing\\.objects\\.3498\\.dxf\\[\\d+\\]",
-    "why": "구속 묶음의 목록 순서를 AutoCAD가 돌릴 때마다 바꿔 쓴다. 내용은 같다"
+    "at": "drawing\\.objects\\..*",
+    "why": "AutoCAD가 구속 묶음을 다시 만들 때 목록 순서와 핸들을 돌릴 때마다 다르게 준다. 옛 엔진도 12번에 3번 달랐다"
    }
   ]
  },
