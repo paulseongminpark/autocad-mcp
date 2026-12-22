@@ -15,16 +15,32 @@ sealed class Drawn
     public int Vertices { get; private set; }
     public int FacedSurfaces { get; private set; }
     public Point3d? First { get; private set; }
-    public Extents3d? Extents { get; set; }
+    public Extents3d? Extents { get; private set; }
+    public Matrix3d World => worlds.TryPeek(out var world) ? world : Matrix3d.Identity;
+    readonly Stack<Matrix3d> worlds = [];
 
-    public bool Add(string kind, Point3dCollection? points = null, FaceData? faces = null)
+    public bool Push(Matrix3d matrix)
+    {
+        worlds.Push(World * matrix);
+        return true;
+    }
+
+    public bool Pop() => worlds.TryPop(out _);
+
+    public void Bound(Extents3d extents)
+    {
+        extents.TransformBy(World);
+        Extents = extents;
+    }
+
+    public bool Add(string kind, Point3dCollection? points = null, FaceData? faces = null, bool eye = false)
     {
         Primitives[kind]++;
         if (faces is not null) FacedSurfaces++;
         if (points is { Count: > 0 })
         {
             Vertices += points.Count;
-            First ??= points[0];
+            First ??= eye ? points[0] : points[0].TransformBy(World);
         }
         return true;
     }
@@ -121,14 +137,14 @@ sealed class TopView : Viewport
 
 sealed class WorldPen(Drawn drawn) : WorldGeometry
 {
-    public override void SetExtents(Extents3d extents) => drawn.Extents = extents;
+    public override void SetExtents(Extents3d extents) => drawn.Bound(extents);
     public override void StartAttributesSegment() { }
 
-    public override Matrix3d ModelToWorldTransform => Matrix3d.Identity;
-    public override Matrix3d WorldToModelTransform => Matrix3d.Identity;
-    public override bool PushModelTransform(Vector3d normal) => true;
-    public override bool PushModelTransform(Matrix3d matrix) => true;
-    public override bool PopModelTransform() => true;
+    public override Matrix3d ModelToWorldTransform => drawn.World;
+    public override Matrix3d WorldToModelTransform => drawn.World.Inverse();
+    public override bool PushModelTransform(Vector3d normal) => drawn.Push(Matrix3d.PlaneToWorld(normal));
+    public override bool PushModelTransform(Matrix3d matrix) => drawn.Push(matrix);
+    public override bool PopModelTransform() => drawn.Pop();
     public override Matrix3d PushPositionTransform(PositionBehavior behavior, Point3d offset) => Matrix3d.Identity;
     public override Matrix3d PushPositionTransform(PositionBehavior behavior, Point2d offset) => Matrix3d.Identity;
     public override Matrix3d PushScaleTransform(ScaleBehavior behavior, Point3d extents) => Matrix3d.Identity;
@@ -167,17 +183,17 @@ sealed class WorldPen(Drawn drawn) : WorldGeometry
 
 sealed class ViewportPen(Drawn drawn) : ViewportGeometry
 {
-    public override bool PolylineEye(Point3dCollection points) => drawn.Add("polyline", points);
-    public override bool PolygonEye(Point3dCollection points) => drawn.Add("polygon", points);
-    public override bool DeviceContextPolyline(Point3dCollection points) => drawn.Add("polyline", points);
-    public override bool DeviceContextPolygon(Point3dCollection points) => drawn.Add("polygon", points);
+    public override bool PolylineEye(Point3dCollection points) => drawn.Add("polyline", points, eye: true);
+    public override bool PolygonEye(Point3dCollection points) => drawn.Add("polygon", points, eye: true);
+    public override bool DeviceContextPolyline(Point3dCollection points) => drawn.Add("polyline", points, eye: true);
+    public override bool DeviceContextPolygon(Point3dCollection points) => drawn.Add("polygon", points, eye: true);
     public override bool DeviceContextRasterImage(Point3d origin, Vector3d u, Vector3d v, Matrix2d pixel, ObjectId entity, ImageOrg org, int width, int height, short depth, bool transparency, ImageSource source, Vector3d unrotated, ImageOrg original, Matrix2d unrotatedPixel, int unrotatedWidth, int unrotatedHeight) => drawn.Add("image");
 
-    public override Matrix3d ModelToWorldTransform => Matrix3d.Identity;
-    public override Matrix3d WorldToModelTransform => Matrix3d.Identity;
-    public override bool PushModelTransform(Vector3d normal) => true;
-    public override bool PushModelTransform(Matrix3d matrix) => true;
-    public override bool PopModelTransform() => true;
+    public override Matrix3d ModelToWorldTransform => drawn.World;
+    public override Matrix3d WorldToModelTransform => drawn.World.Inverse();
+    public override bool PushModelTransform(Vector3d normal) => drawn.Push(Matrix3d.PlaneToWorld(normal));
+    public override bool PushModelTransform(Matrix3d matrix) => drawn.Push(matrix);
+    public override bool PopModelTransform() => drawn.Pop();
     public override Matrix3d PushPositionTransform(PositionBehavior behavior, Point3d offset) => Matrix3d.Identity;
     public override Matrix3d PushPositionTransform(PositionBehavior behavior, Point2d offset) => Matrix3d.Identity;
     public override Matrix3d PushScaleTransform(ScaleBehavior behavior, Point3d extents) => Matrix3d.Identity;

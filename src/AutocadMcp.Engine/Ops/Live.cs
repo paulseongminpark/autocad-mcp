@@ -42,7 +42,7 @@ static class CommandReactor
 
 sealed class ProbeOverrule : ObjectOverrule
 {
-    const string Probe = "AutocadMcpProbe";
+    public const string Probe = "AutocadMcpProbe";
     public const string Name = "AutocadMcpObjectOverrule";
     public const string Target = $"AcDbEntity with {Probe} predicate";
     static (ProbeOverrule Rule, RXClass Class)? hung;
@@ -106,6 +106,13 @@ static class Live
 {
     static bool Full(Job job) => job.Host == "full_autocad";
 
+    static string Reason(Job job, string console) => job.Host switch
+    {
+        "full_autocad" => "Full AutoCAD has an editor interaction loop",
+        "side_database" => "The job works on a side database, not on a drawing open in an editor",
+        _ => console
+    };
+
     [Op("live.reactor.enable", "Start counting the commands that start and end")]
     static object ReactorOn(Job job)
     {
@@ -168,12 +175,13 @@ static class Live
         supported = Full(job),
         interactive_editor_required = true,
         point_probe_operation = "live.jig.point_probe",
-        reason = Full(job) ? "Full AutoCAD has an editor interaction loop" : "Jigs require a full AutoCAD editor interaction loop, not Core Console batch execution"
+        reason = Reason(job, "Jigs require a full AutoCAD editor interaction loop, not Core Console batch execution")
     };
 
     [Op("live.jig.point_probe", "Drag a line from a point and return the point the person picks")]
     static object Jig(Job job, [Also("base")] Point3d point = default)
     {
+        if (job.Host == "side_database") throw new OpError("DOCUMENT_REQUIRED", "a jig needs the drawing open as a document");
         if (!Full(job))
             return new { host = job.Host, supported = false, interactive_editor_required = true, reason = "AcEdJig drag requires the full AutoCAD editor interaction loop" };
         using var line = new Line(point, point);
@@ -215,7 +223,7 @@ static class Live
             reactors = new { implemented = true, registered = CommandReactor.On },
             selection_monitor = new { implemented = Has("live.selection.monitor.enable"), registered = false, live_events = "attended_only" },
             overrules = new { implemented = true, registered = ProbeOverrule.On },
-            jigs = new { interactive = Full(job), implemented = true, reason = Full(job) ? "Full AutoCAD has an editor interaction loop" : "Core Console has no interactive editor prompt loop" }
+            jigs = new { interactive = Full(job), implemented = true, reason = Reason(job, "Core Console has no interactive editor prompt loop") }
         };
     }
 }

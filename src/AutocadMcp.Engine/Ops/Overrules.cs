@@ -65,7 +65,7 @@ static class Overrules
                 has_overrule_after_add = Overrule.HasOverrule(subject, overrule),
                 is_applicable = subject.GetRXClass().IsDerivedFrom(on),
                 removed = true,
-                effect_fires = fired.Count > 0 ? "here" : "in_app_only",
+                effect_fires = fired.Count > 0 ? "observed" : "not_observed",
                 fired = fired.Values.Sum(),
                 fired_methods = fired
             };
@@ -122,13 +122,14 @@ static class Overrules
         var entity = handle is null ? null : job.Open<Entity>(handle);
         using var point = entity is null ? new DBPoint() : null;
         var subject = entity ?? point!;
-        return While(kind, Class("AcDbEntity"), overrule => new
+        var on = Class("AcDbEntity");
+        return While(kind, on, overrule => new
         {
             overrule_class = overrule.Name,
             subject_class = subject.GetRXClass().Name,
             used_handle = entity is not null,
             registered = true,
-            is_applicable = true,
+            is_applicable = subject.GetRXClass().IsDerivedFrom(on),
             has_overrule = Overrule.HasOverrule(subject, overrule),
             removed = true
         });
