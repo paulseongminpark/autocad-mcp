@@ -399,7 +399,7 @@
  {"name": "app_empty", "op": "modify.entity.xdata", "args": {"handle": "11935", "app_name": "", "values": [{"code": 1000, "value": "x"}]}},
  {"name": "app_invalid", "op": "modify.entity.xdata", "args": {"handle": "11935", "app_name": "A|B*", "values": [{"code": 1000, "value": "x"}]}, "differs": [{"at": "step0\\.result\\.errorstatus", "why": "C++은 이름이 빈 APPID를 도면에 남기고 xdata를 쓰다 실패한다. C#은 APPID를 만들 때 실패하고 아무것도 남기지 않는다"}]},
  {"name": "values_missing", "op": "modify.entity.xdata", "args": {"handle": "11935", "app_name": "A"}},
- {"name": "values_empty", "op": "modify.entity.xdata", "args": {"handle": "11935", "app_name": "A", "values": []}, "differs": [{"at": "step0", "why": "C++은 xdata를 뗄 방법이 없어 빈 목록을 거절한다. C#은 그 앱의 xdata를 뗀다. 없던 앱이면 바꿀 것이 없다"}]},
+ {"name": "values_empty", "op": "modify.entity.xdata", "args": {"handle": "11935", "app_name": "A", "values": []}, "differs": [{"at": "step0\\..*", "why": "C++은 xdata를 뗄 방법이 없어 빈 목록을 거절한다. C#은 그 앱의 xdata를 뗀다. 없던 앱이면 바꿀 것이 없다"}]},
  {"name": "no_such_handle", "op": "modify.entity.xdata", "dwg": "blank", "args": {"handle": "FFFFFFF", "app_name": "A", "values": [{"code": 1000, "value": "x"}]}},
  {"name": "code_1001", "op": "modify.entity.xdata", "args": {"handle": "11935", "app_name": "A", "values": [{"code": 1001, "value": "x"}]}},
  {"name": "code_1002", "op": "modify.entity.xdata", "args": {"handle": "11935", "app_name": "A", "values": [{"code": 1002, "value": "{"}]}},

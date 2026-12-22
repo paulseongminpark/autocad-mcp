@@ -157,9 +157,13 @@ def together(todo):
     return out
 
 
+def content(name):
+    return "" if name in DWG else hashlib.sha256(open(drawing(name), "rb").read()).hexdigest()
+
+
 def stamp(case):
     crx = os.path.join(CPP, "Ariadne.AcadNative.crx")
-    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + str(os.path.getsize(crx)) + DUMP + cpp_command(case).removeprefix("ARIADNE_NATIVE_JOB")).encode()).hexdigest()[:16]
+    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + content(case["dwg"]) + str(os.path.getsize(crx)) + DUMP + cpp_command(case).removeprefix("ARIADNE_NATIVE_JOB")).encode()).hexdigest()[:16]
 
 
 def sound(answer):
