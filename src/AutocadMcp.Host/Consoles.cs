@@ -21,7 +21,12 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
             for (var again = false; ; again = true)
             {
                 using var line = await Reach(order, limit.Token);
-                try { return await line.Ask(order, limit.Token) with { By = home.Autocad.Maker }; }
+                try
+                {
+                    var answer = await line.Ask(order, limit.Token);
+                    if (order.AsDocument || !answer.NeedsDocument) return answer with { By = home.Autocad.Maker };
+                    order = order with { AsDocument = true };
+                }
                 catch (IOException) when (!again && !File.Exists(order.SaveAs)) { }
                 catch (IOException e) { throw new EngineFailure("CONSOLE_DIED", e.Message, Seat.End(home, line.Name)); }
             }

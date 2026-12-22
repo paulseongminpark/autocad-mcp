@@ -51,7 +51,7 @@ public static class RegistrySync
             ["summary"] = (string)made["summary"]! is { Length: > 0 } summary ? summary : (string?)known?["summary"] ?? ""
         };
         if (known?["tool"] is { } tool) row["tool"] = tool.DeepClone();
-        row["write_mode"] = writes ? (string?)known?["write_mode"] ?? "write_copy" : "read";
+        row["write_mode"] = writes ? (string?)known?["write_mode"] is { } mode and not "read" ? mode : "write_copy" : "read";
         if (known?["also"] is { } also) row["also"] = also.DeepClone();
         if ((string)made["needs"]! is not "database" and var needs) row["needs"] = needs;
         row["args"] = made["args"]!.DeepClone();

@@ -92,7 +92,7 @@ static class AssocNetworks
         return new { evaluation_disabled = AssocNative.EvaluationDisabled(job.Db), network_present = !id.IsNull, action_count = id.IsNull ? 0 : job.Open<AssocNetwork>(id).GetActions.Count };
     }
 
-    [Op("config.assocmanager.evalDisabler", "Read or switch associative evaluation of this drawing. While it is off, actions, dependencies and constraints can be built over several calls; it stays off until it is switched on again", Writes = true)]
+    [Op("config.assocmanager.evalDisabler", "Read or switch associative evaluation of this drawing. While it is off, actions, dependencies and constraints can be built over several calls; it stays off until it is switched on again")]
     static object Disabler(Job job, [Description("true stops evaluation, false starts it again; leave out to only read")] bool? disable = null)
     {
         var before = AssocNative.EvaluationDisabled(job.Db);

@@ -7,6 +7,8 @@ namespace AutocadMcp.Engine;
 
 public sealed class Job(Database db, Transaction tr, string host)
 {
+    static readonly RXClass Inserted = RXObject.GetClass(typeof(BlockReference));
+
     public Database Db => db;
     public Transaction Tr => tr;
     public string Host => host;
@@ -51,12 +53,21 @@ public sealed class Job(Database db, Transaction tr, string host)
 
     public ObjectId Append(Entity entity, string layer = "", BlockTableRecord? space = null)
     {
+        if (entity is BlockReference { BlockTableRecord: { IsNull: false } block } && Holds(block, space?.ObjectId ?? default, []))
+            throw new Autodesk.AutoCAD.Runtime.Exception(ErrorStatus.SelfReference, "a layout cannot be inserted, nor a block into itself");
         entity.SetDatabaseDefaults(db);
         if (layer.Length > 0) entity.LayerId = Layer(layer);
         space ??= ModelSpace(true);
         var id = space.AppendEntity(entity);
         tr.AddNewlyCreatedDBObject(entity, true);
         return id;
+    }
+
+    bool Holds(ObjectId id, ObjectId space, HashSet<ObjectId> seen)
+    {
+        if (id.IsNull || !seen.Add(id)) return false;
+        var block = Open<BlockTableRecord>(id);
+        return block.IsLayout || id == space || !space.IsNull && block.Cast<ObjectId>().Where(e => e.ObjectClass.IsDerivedFrom(Inserted)).Any(e => Holds(Open<BlockReference>(e).BlockTableRecord, space, seen));
     }
 
     public object Create(Entity entity, string layer = "", object? more = null)

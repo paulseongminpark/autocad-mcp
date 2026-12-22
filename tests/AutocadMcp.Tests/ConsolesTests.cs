@@ -78,12 +78,12 @@ public sealed class ConsolesTests : ConsoleBench
         var drawing = Drawing();
         var consoles = new Consoles(Here(), seats: 1);
         await consoles.Run(Draw(drawing), Stop);
-        var step = new Step("automate.com.lock_document");
-        var side = await consoles.Run(new Order(drawing, [step]), Stop);
-        Assert.Equal("DOCUMENT_REQUIRED", (string?)side.Body["steps"]![0]!["error_code"]);
-        var open = await consoles.Run(new Order(drawing, [step]) { AsDocument = true }, Stop);
-        Assert.True(open.Ok, open.Body.ToJsonString());
-        Assert.Contains("document", open.Console);
+        foreach (var known in (bool[])[true, false])
+        {
+            var open = await consoles.Run(new Order(drawing, [new("automate.com.lock_document")]) { AsDocument = known }, Stop);
+            Assert.True(open.Ok, open.Body.ToJsonString());
+            Assert.Contains("document", open.Console);
+        }
     }
 
     [Fact]

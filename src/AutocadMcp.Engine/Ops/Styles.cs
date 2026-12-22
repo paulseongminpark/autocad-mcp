@@ -81,8 +81,10 @@ static unsafe class Styles
             if (description is not null) linetype.Comments = description;
             var dashes = dashLengths is { Length: > 0 } ? dashLengths : description is null ? null : [.. Enumerable.Range(0, linetype.NumDashes).Select(linetype.DashLengthAt)];
             if (dashes is null) return;
+            if (dashes.Length > 12) throw new OpError("INVALID_ARGUMENT", $"AutoCAD keeps at most 12 dash_lengths, not {dashes.Length}");
             linetype.NumDashes = dashes.Length;
             for (var i = 0; i < dashes.Length; i++) linetype.SetDashLengthAt(i, dashes[i]);
+            linetype.PatternLength = dashes.Sum(Math.Abs);
         });
 
     [Op("write.textstyle.create", "Create a text style, or change only the given properties of an existing one", Writes = true)]

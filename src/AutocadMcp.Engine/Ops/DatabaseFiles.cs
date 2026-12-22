@@ -79,7 +79,7 @@ static class DatabaseFiles
     static object DxfOut(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
         Save(job, job.Db, @out, inputPath, overwrite, path => job.Db.DxfOut(path, 16, DwgVersion.Current));
 
-    [Op("transform.database.wblock", "Copy the whole drawing into a new one, and save it when out is given", Writes = true)]
+    [Op("transform.database.wblock", "Copy the whole drawing into a new one, and save it when out is given")]
     static object Wblock(Job job, [Also("output_path", "output")] string @out = "", bool overwrite = false)
     {
         using var copy = job.Db.Wblock();
@@ -116,7 +116,12 @@ static class DatabaseFiles
     {
         using var source = Read(path);
         var id = ObjectId.Null;
-        return Tables.Attempt(() => id = job.Db.Insert(name, source, true), status => new
+        return Tables.Attempt(() =>
+        {
+            SymbolUtilityServices.ValidateSymbolName(name, false);
+            if (job.Open<BlockTable>(job.Db.BlockTableId).Has(name)) throw new Exception(Autodesk.AutoCAD.Runtime.ErrorStatus.DuplicateRecordName, $"the drawing already has a block '{name}'");
+            id = job.Db.Insert(name, source, true);
+        }, status => new
         {
             block_name = name,
             created_block_record = status == 0,
@@ -156,14 +161,12 @@ static class DatabaseFiles
         if (job.Host != "side_database")
             try { return Application.GetSystemVariable(name); }
             catch (Exception) { return null; }
-        var kept = typeof(Database).GetProperty(name, BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance)
-            ?? throw new OpError("DOCUMENT_REQUIRED", $"{name} is not kept in the drawing file; open the drawing as a document to read it");
-        return kept.GetValue(job.Db) switch
+        return typeof(Database).GetProperty(name, BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance)?.GetValue(job.Db) switch
         {
-            ObjectId id => job.Open<DBObject>(id) is SymbolTableRecord record ? record.Name : id,
             bool on => on ? 1 : 0,
             Enum choice => Convert.ToInt32(choice),
-            var value => value
+            IConvertible and not DateTime and var value => value,
+            _ => throw new OpError("DOCUMENT_REQUIRED", $"{name} is read from an open document")
         };
     }
 
@@ -182,6 +185,7 @@ static class DatabaseFiles
     static object Save(Job job, Database written, string output, string input, bool overwrite, Action<string> write)
     {
         if (output.Length == 0) throw new OpError("MISSING_OUTPUT_PATH", "out is required");
+        if (!Path.IsPathFullyQualified(output)) throw new OpError("AUTHORIZED_OUTPUT_PATH_NOT_ABSOLUTE", $"{output} is not a full path");
         var full = Path.GetFullPath(output);
         if (new[] { input, job.Db.OriginalFileName, Copies.Contains(full) ? "" : job.Db.Filename }.Any(o => o.Length > 0 && string.Equals(Path.GetFullPath(o), full, StringComparison.OrdinalIgnoreCase)))
             throw new OpError("ORIGINAL_WRITE_FORBIDDEN", $"{output} is the drawing itself");

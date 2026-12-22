@@ -101,8 +101,8 @@ static class DynamicBlocks
             throw new OpError("MISSING_VALUE", "value is required as a number or a string");
         var reference = Reference(job, handle);
         if (!reference.IsDynamicBlock) throw new OpError("NOT_A_DYNAMIC_BLOCK", $"block reference '{handle}' has no dynamic block properties");
-        if (job.Host == "side_database" && Constrained(job, reference.DynamicBlockTableRecord))
-            throw new OpError("DOCUMENT_REQUIRED", "a block with parametric constraints is re-evaluated only in an open document");
+        var constrained = Constrained(job, reference.DynamicBlockTableRecord);
+        if (job.Host == "side_database" && constrained) throw new OpError("DOCUMENT_REQUIRED", "a block with parametric constraints is re-evaluated only in an open document");
         job.Editable(reference.ObjectId);
         reference.UpgradeOpen();
         using var properties = reference.DynamicBlockReferencePropertyCollection;
@@ -118,6 +118,7 @@ static class DynamicBlocks
         var boxBefore = Box(reference);
         var before = target.Value;
         target.Value = wanted;
+        if (constrained) AssocNetworks.Evaluate(job);
         var after = target.Value;
         var anonymous = reference.AnonymousBlockTableRecord;
         return new

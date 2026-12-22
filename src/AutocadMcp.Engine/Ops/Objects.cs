@@ -51,14 +51,14 @@ static class Objects
     [Op("write.object.downgrade_open", "Open one object for write, downgrade it to read, and close it", Writes = true)]
     static object Downgrade(Job job, [Also("object_handle")] string handle = "") => Reopen(job, handle, OpenMode.ForWrite, o => o.DowngradeOpen());
 
-    [Op("write.object.upgrade_open", "Open one object for read, upgrade it to write, and close it", Writes = true)]
+    [Op("write.object.upgrade_open", "Open one object for read, upgrade it to write, and close it")]
     static object Upgrade(Job job, [Also("object_handle")] string handle = "") => Reopen(job, handle, OpenMode.ForRead, o =>
     {
         o.UpgradeOpen();
         o.DowngradeOpen();
     });
 
-    [Op("write.object.cancel", "Open one object for read and cancel the open", Writes = true)]
+    [Op("write.object.cancel", "Open one object for read and cancel the open")]
     static object Cancel(Job job, [Also("object_handle")] string handle = "")
     {
         var found = Lookup(job, handle);

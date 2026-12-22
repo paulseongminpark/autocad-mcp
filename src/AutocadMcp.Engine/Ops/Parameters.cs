@@ -69,13 +69,13 @@ static class Parameters
     }
 
     [Op("define.parameter.merge", "Set the expression of a named parameter, creating the parameter when it is not there", Writes = true)]
-    static object Merge(Job job, string name, [Description(ExpressionHelp)] string expression = "0")
+    static object Merge(Job job, string name, [Description(ExpressionHelp + "; without it an existing parameter keeps its own and a new one is 0")] string expression = "")
     {
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
-        if (expression.Length == 0) expression = "0";
         var network = Network(job, true);
         var found = All(job, network).FirstOrDefault(v => v.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (found is not null)
+        if (expression.Length == 0) expression = found?.Expression ?? "0";
+        else if (found is not null)
         {
             found.UpgradeOpen();
             SetExpression(found, expression);
