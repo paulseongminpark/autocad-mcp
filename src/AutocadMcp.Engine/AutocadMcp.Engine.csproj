@@ -20,5 +20,6 @@
     <Reference Include="accoremgd"><HintPath>$(AcadDir)\accoremgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="acdbmgd"><HintPath>$(AcadDir)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="acdbmgdbrep"><HintPath>$(AcadDir)\acdbmgdbrep.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AcMPolygonMGD"><HintPath>$(AcadDir)\AcMPolygonMGD.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 </Project>
