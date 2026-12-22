@@ -61,7 +61,7 @@ sealed class Followers : IDisposable
             for (var i = 0; i < hatch.NumberOfLoops; i++)
             {
                 if (hatch.GetAssociatedObjectIdsAt(i) is not { Count: > 0 } edges) continue;
-                hatch.InsertLoopAt(i, hatch.LoopTypeAt(i), edges);
+                Hatches.InsertSources(hatch, i, hatch.LoopTypeAt(i), edges);
                 hatch.RemoveLoopAt(i + 1);
             }
             hatch.EvaluateHatch(true);
