@@ -904,6 +904,12 @@
   "host": "full",
   "answers": [
    "3,4,0"
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\..*",
+    "why": "C++ 지그는 입력한 점을 받지 못하고 취소로 끝났다"
+   }
   ]
  },
  {
@@ -3249,6 +3255,190 @@
     "args": {
      "path": "$OUT/set.json",
      "restore": true
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_docked_round_trip",
+  "op": "editor.palette.persist",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "dock": "right",
+     "width": 260,
+     "height": 500
+    }
+   },
+   {
+    "op": "editor.palette.persist",
+    "args": {
+     "set": "MCP set",
+     "path": "$OUT/set.json"
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   },
+   {
+    "op": "editor.palette.persist",
+    "args": {
+     "path": "$OUT/set.json",
+     "restore": true
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_rolled_round_trip",
+  "op": "editor.palette.persist",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "width": 320,
+     "height": 420
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "auto_roll_up": true,
+     "rolled_up": true
+    }
+   },
+   {
+    "op": "editor.palette.persist",
+    "args": {
+     "set": "MCP set",
+     "path": "$OUT/set.json"
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   },
+   {
+    "op": "editor.palette.persist",
+    "args": {
+     "path": "$OUT/set.json",
+     "restore": true
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "rolled_up": false
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_rolls_only_with_its_button",
+  "op": "editor.palette.persist",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "width": 320,
+     "height": 420
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "style": [
+      "show_close_button"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "auto_roll_up": true
+    }
+   },
+   {
+    "op": "editor.palette.dock",
+    "args": {
+     "set": "MCP set",
+     "side": "left"
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "style": [
+      "show_auto_hide_button"
+     ],
+     "rolled_up": true
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "auto_roll_up": true
     }
    },
    {
