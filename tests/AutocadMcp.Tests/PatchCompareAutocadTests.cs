@@ -47,7 +47,7 @@ public sealed class PatchCompareAutocadTests
     static async Task Hatched(Services services, string run, string definitions)
     {
         var pattern = JsonNode.Parse(definitions)!;
-        var hatch = JsonNode.Parse("""{"kind":"hatch","pattern_name":"벽돌","pattern_type":1,"loops":[{"loop_type":2,"vertices":[{"point":[0,0]},{"point":[10,0]},{"point":[10,10]},{"point":[0,10]}]}]}""")!;
+        var hatch = JsonNode.Parse("""{"kind":"hatch","pattern_name":"벽돌","pattern_type":1.0,"hatch_style":2.0,"loops":[{"loop_type":3.0,"vertices":[{"point":[0,0]},{"point":[10,0]},{"point":[10,10]},{"point":[0,10]}]}]}""")!;
         hatch["pattern_definitions"] = pattern;
         await Apply(services, Path.Combine(Repository.Root, "tests", "fixtures", "graph_kinds.dwg"), run, 0,
             new() { ["operation"] = "append_block_entity", ["args"] = new JsonObject { ["block_name"] = "K1", ["entity"] = hatch } });

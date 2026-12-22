@@ -22,7 +22,7 @@ public static class Wire
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters =
         {
-            new Number(), new Whole(), new Short(), new Flag(), new Words(),
+            new Number(), new Whole<int>(), new Whole<short>(), new Choices(), new Flag(), new Words(),
             new Tuple<Point3d>(3, v => new(v[0], v[1], v[2]), p => [p.X, p.Y, p.Z]),
             new Tuple<Vector3d>(3, v => new(v[0], v[1], v[2]), p => [p.X, p.Y, p.Z]),
             new Tuple<Point2d>(2, v => new(v[0], v[1]), p => [p.X, p.Y]),
@@ -84,16 +84,32 @@ public static class Wire
         public override void Write(Utf8JsonWriter w, double v, JsonSerializerOptions o) => WriteNumber(w, v);
     }
 
-    sealed class Whole : JsonConverter<int>
+    sealed class Whole<T> : JsonConverter<T> where T : INumberBase<T>
     {
-        public override int Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => ReadWhole<int>(ref r);
-        public override void Write(Utf8JsonWriter w, int v, JsonSerializerOptions o) => w.WriteNumberValue(v);
+        public override T Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => ReadWhole<T>(ref r);
+        public override void Write(Utf8JsonWriter w, T v, JsonSerializerOptions o) => w.WriteNumberValue(int.CreateChecked(v));
     }
 
-    sealed class Short : JsonConverter<short>
+    sealed class Choices : JsonConverterFactory
     {
-        public override short Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => ReadWhole<short>(ref r);
-        public override void Write(Utf8JsonWriter w, short v, JsonSerializerOptions o) => w.WriteNumberValue(v);
+        public override bool CanConvert(Type t) => t.IsEnum;
+        public override JsonConverter CreateConverter(Type t, JsonSerializerOptions o) => (JsonConverter)Activator.CreateInstance(typeof(Choice<>).MakeGenericType(t))!;
+    }
+
+    sealed class Choice<T> : JsonConverter<T> where T : struct, Enum
+    {
+        static readonly bool Combines = typeof(T).IsDefined(typeof(FlagsAttribute), false);
+
+        public override T Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+        {
+            var value = ReadWhole<int>(ref r);
+            var choice = (T)Enum.ToObject(typeof(T), value);
+            if (Combines || Enum.IsDefined(choice)) return choice;
+            var problem = $"{value} is none of {string.Join(", ", Enum.GetValues<T>().Select(v => $"{v:D} ({v})"))}";
+            throw new JsonException(problem, new FormatException(problem));
+        }
+
+        public override void Write(Utf8JsonWriter w, T v, JsonSerializerOptions o) => w.WriteNumberValue(Convert.ToInt32(v));
     }
 
     sealed class Flag : JsonConverter<bool>
