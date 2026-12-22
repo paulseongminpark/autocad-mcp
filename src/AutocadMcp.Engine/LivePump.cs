@@ -20,7 +20,6 @@ public static class LivePump
 
     static string PipeName => Path.GetFileName(Environment.GetEnvironmentVariable("AUTOCAD_MCP_PUMP_PIPE")) is { Length: > 0 } name ? name : "autocad_mcp_cad_pump";
     static TimeSpan Patience => TimeSpan.FromSeconds(int.TryParse(Environment.GetEnvironmentVariable("AUTOCAD_MCP_PUMP_TIMEOUT"), out var seconds) && seconds > 0 ? seconds : 30);
-    static string Host => Path.GetFileNameWithoutExtension(Environment.ProcessPath)!.Equals("acad", StringComparison.OrdinalIgnoreCase) ? "full_autocad" : "coreconsole";
 
     [CommandMethod("CADAGENT_PUMP", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
     public static void Serve()
@@ -55,7 +54,7 @@ public static class LivePump
         build_id = typeof(LivePump).Module.ModuleVersionId,
         pipe_name = @"\\.\pipe\" + PipeName,
         timeout_ms = Patience.TotalMilliseconds,
-        host_mode = Host,
+        host_mode = Ops.Live.Program,
         serving = Serving,
         start_command = "CADAGENT_PUMP",
         stop_via = new { stop = true },

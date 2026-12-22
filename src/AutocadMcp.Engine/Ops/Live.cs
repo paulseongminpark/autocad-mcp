@@ -104,33 +104,27 @@ sealed class LineJig(Line line) : EntityJig(line)
 
 static class Live
 {
-    static bool Full(Job job) => job.Host == "full_autocad";
+    public static bool Full { get; } = Path.GetFileNameWithoutExtension(Environment.ProcessPath)!.Equals("acad", StringComparison.OrdinalIgnoreCase);
+    public static string Program => Full ? "full_autocad" : "coreconsole";
 
-    static string Reason(Job job, string console) => job.Host switch
-    {
-        "full_autocad" => "Full AutoCAD has an editor interaction loop",
-        "side_database" => "The job works on a side database, not on a drawing open in an editor",
-        _ => console
-    };
-
-    [Op("live.reactor.enable", "Start counting the commands that start and end")]
+    [Op("live.reactor.enable", "Start counting the commands that start and end", Needs = Needs.Document)]
     static object ReactorOn(Job job)
     {
         var created = CommandReactor.Switch(true);
         return new { registered = CommandReactor.On, created, name = CommandReactor.Name };
     }
 
-    [Op("live.reactor.disable", "Stop counting commands")]
+    [Op("live.reactor.disable", "Stop counting commands", Needs = Needs.Document)]
     static object ReactorOff(Job job)
     {
         var removed = CommandReactor.Switch(false);
         return new { registered = CommandReactor.On, removed, name = CommandReactor.Name };
     }
 
-    [Op("inspect.reactor.registry", "Whether commands are being counted, and the counts")]
+    [Op("inspect.reactor.registry", "Whether commands are being counted, and the counts", Needs = Needs.Document)]
     static object Reactors(Job job) => new
     {
-        host = job.Host,
+        host = Program,
         registered = CommandReactor.On,
         count = CommandReactor.On ? 1 : 0,
         command_starts = CommandReactor.Starts,
@@ -156,7 +150,7 @@ static class Live
     [Op("inspect.overrule.registry", "Whether AutocadMcpProbe objects are being watched, and the counts")]
     static object Overruled(Job job) => new
     {
-        host = job.Host,
+        host = Program,
         implemented = true,
         registered = ProbeOverrule.On,
         count = ProbeOverrule.On ? 1 : 0,
@@ -170,12 +164,12 @@ static class Live
     [Op("inspect.jig.host_support", "Whether this AutoCAD can drag a line and ask for a point")]
     static object JigSupport(Job job) => new
     {
-        host = job.Host,
+        host = Program,
         implemented = true,
-        supported = Full(job),
+        supported = Full,
         interactive_editor_required = true,
         point_probe_operation = "live.jig.point_probe",
-        reason = Reason(job, "Jigs require a full AutoCAD editor interaction loop, not Core Console batch execution")
+        reason = Full ? "Full AutoCAD has an editor interaction loop" : "Jigs require a full AutoCAD editor interaction loop, not Core Console batch execution"
     };
 
     [Op("live.jig.point_probe", "Drag a line from a point and return the point the person picks", Needs = Needs.Window)]
@@ -187,7 +181,7 @@ static class Live
         var picked = status == PromptStatus.OK;
         return new
         {
-            host = job.Host,
+            host = Program,
             supported = true,
             jig = "AcEdJig",
             drag_status = (int)status,
@@ -205,8 +199,8 @@ static class Live
         static bool Has(string op) => Op.All.Any(o => o.Declared.Id == op);
         return new
         {
-            host = job.Host,
-            full_autocad_job = Full(job),
+            host = Program,
+            full_autocad_job = Full,
             active_document = Application.DocumentManager.MdiActiveDocument is not null,
             database_write = Op.All.Any(o => o.Declared.Writes),
             custom_entities = Has("extend.customclass.create"),
@@ -220,7 +214,7 @@ static class Live
             reactors = new { implemented = true, registered = CommandReactor.On },
             selection_monitor = new { implemented = Has("live.selection.monitor.enable"), registered = false, live_events = "attended_only" },
             overrules = new { implemented = true, registered = ProbeOverrule.On },
-            jigs = new { interactive = Full(job), implemented = true, reason = Reason(job, "Core Console has no interactive editor prompt loop") }
+            jigs = new { interactive = Full, implemented = true, reason = Full ? "Full AutoCAD has an editor interaction loop" : "Core Console has no interactive editor prompt loop" }
         };
     }
 }

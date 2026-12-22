@@ -8,10 +8,12 @@ namespace AutocadMcp.Engine.Ops;
 sealed class OverruleStage : IDisposable
 {
     readonly Database db = new(true, true);
+    readonly Database before = HostApplicationServices.WorkingDatabase;
     readonly ObjectId[] ids;
 
     public OverruleStage()
     {
+        HostApplicationServices.WorkingDatabase = db;
         using var tr = db.TransactionManager.StartTransaction();
         var space = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
         var box = new Solid3d();
@@ -83,5 +85,9 @@ sealed class OverruleStage : IDisposable
         yield return () => d.SetDimstyleData(d.GetDimstyleData());
     }
 
-    public void Dispose() => db.Dispose();
+    public void Dispose()
+    {
+        HostApplicationServices.WorkingDatabase = before;
+        db.Dispose();
+    }
 }
