@@ -257,9 +257,24 @@ public class ComparingTests : IDisposable
         Assert.Equal(5, (int)answer["diagnostics"]!["overlay"]!["highlighted"]!);
         Same(Expected("diff.json")["summary"], answer["diagnostics"]!["changes"]);
         Same(Expected("diff.json")["changed_handles"], JsonNode.Parse(File.ReadAllText(Assert.Single(files["diff"])))!["changed_handles"]);
-
-        static string[] Red(string svg) => [.. System.Text.RegularExpressions.Regex.Matches(svg, "class=\"hl\" data-handle=\"([^\"]+)\"").Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal)];
     }
+
+    [Theory]
+    [InlineData(null, "ok", "before.svg", "A2")]
+    [InlineData("post.json", "ok", "overlay.svg", "A2")]
+    [InlineData(null, "partial", "before.svg", "A2", "FFFF")]
+    public async Task Entities_can_be_asked_for_in_red(string? after, string status, string file, params string[] handles)
+    {
+        var given = new JsonObject { ["source_ref"] = Data("pre.json"), ["kind"] = "svg", ["out_dir"] = Path.Combine(folder, "picture"), ["highlight_handles"] = new JsonArray([.. handles.Select(h => JsonValue.Create("0" + h.ToLowerInvariant()))]) };
+        if (after is not null) given["post_ir"] = Data(after);
+
+        var answer = await Run("cad.visual_report", given);
+
+        Assert.Equal(status, (string?)answer["status"]);
+        Assert.Equal(["A2"], Red(File.ReadAllText(Path.Combine(folder, "picture", file))));
+    }
+
+    static string[] Red(string svg) => [.. System.Text.RegularExpressions.Regex.Matches(svg, "class=\"hl\" data-handle=\"([^\"]+)\"").Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal)];
 
     [Theory]
     [InlineData(null, "blocked", "diff_overlay needs post_ir")]

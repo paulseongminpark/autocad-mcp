@@ -91,7 +91,7 @@ static class Field
         (Lift.Origin, "origin"),
         (Lift.BlockRecord, "block_record_handle"),
         (Lift.Clip, "xclip"),
-        (Lift.Entity, "color_index true_color lineweight spline_control_points spline_knots color_method linetype extension_dictionary_handle dim_block_handle dim_block_name"),
+        (Lift.Entity, "visible color_index true_color lineweight spline_control_points spline_knots color_method linetype extension_dictionary_handle dim_block_handle dim_block_name"),
         (Lift.EntityNumber, "leader_length"),
         (Lift.Number, "radius start_angle end_angle rotation radius_ratio height measurement degree m_size n_size jog_angle elevation default_start_width default_end_width const_width"
             + " pattern_angle pattern_scale pattern_type hatch_style gradient_type gradient_angle clip_boundary_type attachment_point width loop_count ole_type ole_version"),
@@ -117,12 +117,20 @@ static class Field
         return known.TryGetValue(text, out lift);
     }
 
-    public static bool CountsForIdentity(ReadOnlySpan<byte> name, ReadOnlySpan<byte> kind) => name switch
+    static readonly (byte[] Kind, byte[][] Names)[] later = [.. new (string Kind, string Names)[]
     {
-        _ when name.SequenceEqual("kind"u8) => true,
-        _ when name.SequenceEqual("rotation"u8) => !kind.SequenceEqual("\"text\""u8) && !kind.SequenceEqual("\"attribute\""u8),
-        _ when name.SequenceEqual("position"u8) || name.SequenceEqual("text"u8) => !kind.SequenceEqual("\"dimension\""u8),
-        _ when name.SequenceEqual("center"u8) || name.SequenceEqual("height"u8) || name.SequenceEqual("width"u8) => !kind.SequenceEqual("\"viewport\""u8),
-        _ => Find(name, out var lift) && lift is not Lift.Effective
-    };
+        ("text", "rotation"),
+        ("attribute", "rotation alignment_point is_default_alignment horizontal_mode vertical_mode"),
+        ("dimension", "position text"),
+        ("viewport", "center height width")
+    }.Select(row => (Encoding.UTF8.GetBytes(row.Kind), row.Names.Split(' ').Select(Encoding.UTF8.GetBytes).ToArray()))];
+
+    public static bool CountsForIdentity(ReadOnlySpan<byte> name, ReadOnlySpan<byte> kind)
+    {
+        foreach (var (of, names) in later)
+            if (kind[1..^1].SequenceEqual(of))
+                foreach (var added in names)
+                    if (name.SequenceEqual(added)) return false;
+        return name.SequenceEqual("kind"u8) || Find(name, out var lift) && lift is not Lift.Effective;
+    }
 }

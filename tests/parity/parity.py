@@ -14,7 +14,7 @@ CPP_OF = {"membership": os.path.join(LAB, "work", "host", "membership", "lab", "
 CS = os.path.join(REPO, "src", "AutocadMcp.Engine", "bin", "AutocadMcp.Engine.dll")
 DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "native": "native_sample.dwg", "array": "assoc_array_seed.dwg"}
 INTERNAL = re.compile(r"(live|inspect)\.selection\.monitor\.|\.deep_native\.|^e2\.")
-RENAME = [("AUTOCAD_MCP", "AUTOCAD_MCP"), ("AutocadMcp", "AutocadMcp"), ("autocad_mcp", "autocad_mcp")]
+RENAME = [("ARIADNE", "AUTOCAD_MCP"), ("Ariadne", "AutocadMcp"), ("ariadne", "autocad_mcp")]
 SEATS = 14
 LOT = 60
 CRASH = re.compile(r"Access Violation|치명적 오류|FATAL ERROR")
@@ -56,14 +56,14 @@ def job(case, folder, i, step):
 
 
 def cpp_command(case):
-    return "AUTOCAD_MCP_NATIVE_JOB_MAILBOX" if any(INTERNAL.search(step["op"]) for step in case["steps"]) else "AUTOCAD_MCP_NATIVE_JOB"
+    return "ARIADNE_NATIVE_JOB_MAILBOX" if any(INTERNAL.search(step["op"]) for step in case["steps"]) else "ARIADNE_NATIVE_JOB"
 
 
 def script(engine, case, folder):
     lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(DUMP)}")']
-    prefix, command = ("AUTOCAD_MCP_CAD", cpp_command(case)) if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
+    prefix, command = ("ARIADNE_CAD", cpp_command(case)) if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
     if engine == "cpp":
-        lines += [f'(arxload "{fwd(case["cpp"])}/AutocadMcp.AcadNativeDbx.dbx")', f'(arxload "{fwd(case["cpp"])}/AutocadMcp.AcadNative.crx")']
+        lines += [f'(arxload "{fwd(case["cpp"])}/Ariadne.AcadNativeDbx.dbx")', f'(arxload "{fwd(case["cpp"])}/Ariadne.AcadNative.crx")']
     else:
         lines += [f'(command "_.NETLOAD" "{fwd(CS)}")']
     lines.append("PARITY_WATCH")
@@ -170,8 +170,8 @@ def content(name):
 
 
 def stamp(case):
-    crx = os.path.join(case["cpp"], "AutocadMcp.AcadNative.crx")
-    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + content(case["dwg"]) + str(os.path.getsize(crx)) + case["cpp"].removeprefix(CPP) + DUMP + cpp_command(case).removeprefix("AUTOCAD_MCP_NATIVE_JOB")).encode()).hexdigest()[:16]
+    crx = os.path.join(case["cpp"], "Ariadne.AcadNative.crx")
+    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + content(case["dwg"]) + str(os.path.getsize(crx)) + case["cpp"].removeprefix(CPP) + DUMP + cpp_command(case).removeprefix("ARIADNE_NATIVE_JOB")).encode()).hexdigest()[:16]
 
 
 def sound(answer):

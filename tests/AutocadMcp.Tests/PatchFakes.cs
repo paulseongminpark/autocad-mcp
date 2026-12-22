@@ -10,12 +10,13 @@ sealed class FakeEngine : IEngine
     public List<Order> Orders { get; } = [];
     public Func<Order, Answer?> Instead { get; set; } = _ => null;
     public Action<Order> Afterwards { get; set; } = _ => { };
+    public string? Warning { get; set; }
     public IEnumerable<string> Operations => Orders.SelectMany(o => o.Steps).Select(s => s.Operation);
     public Order Writing => Orders.Single(o => o.SaveAs is not null);
 
     public Task<Answer> Run(Order order, CancellationToken stop)
     {
-        Orders.Add(new(order.Drawing, [.. order.Steps.Select(s => s with { Args = s.Args?.DeepClone() })], order.SaveAs) { Limit = order.Limit });
+        Orders.Add(new(order.Drawing, [.. order.Steps.Select(s => s with { Args = s.Args?.DeepClone() })], order.SaveAs) { Limit = order.Limit, CarryOn = order.CarryOn });
         var answer = Instead(order) ?? new(Work(order), "", 1);
         Afterwards(order);
         return Task.FromResult(answer);
@@ -23,7 +24,7 @@ sealed class FakeEngine : IEngine
 
     public Task<Played> Play(Script script, CancellationToken stop) => throw new InvalidOperationException("a patch plays no script");
 
-    static JsonObject Work(Order order)
+    JsonObject Work(Order order)
     {
         if (!File.Exists(order.Drawing)) return Fault("DRAWING_NOT_FOUND", order.Drawing!);
         JsonObject drawing;
@@ -34,12 +35,14 @@ sealed class FakeEngine : IEngine
         {
             var done = Do(drawing, step, steps);
             done["operation"] = step.Operation;
+            if (Warning is not null) done["warnings"] = new JsonArray(Warning);
             steps.Add((JsonNode)done);
-            if ((string?)done["status"] != "ok" && order.SaveAs is not null) break;
+            if ((string?)done["status"] != "ok" && order.SaveAs is not null && !order.CarryOn) break;
         }
         var ok = steps.All(s => (string?)s!["status"] == "ok");
         var body = new JsonObject { ["steps"] = steps, ["status"] = ok ? "ok" : "error" };
-        if (!ok || order.SaveAs is not { } file) return body;
+        var saves = ok || order.CarryOn && steps.Any(s => s!["answer"] is null && (string?)s["status"] == "ok");
+        if (!saves || order.SaveAs is not { } file) return body;
         if (File.Exists(file)) return Fault("OUTPUT_EXISTS", file);
         File.WriteAllText(file, drawing.ToJsonString());
         body["saved"] = new JsonObject { ["path"] = file, ["bytes"] = new FileInfo(file).Length, ["sha256"] = Digest.OfFile(file) };

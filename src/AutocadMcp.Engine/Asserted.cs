@@ -3,16 +3,33 @@ using System.Text.Json;
 
 namespace AutocadMcp.Engine;
 
-sealed class Asserted : TraceListener
+sealed class Asserted : IDisposable
 {
-    readonly TraceListener[] usual = [.. Trace.Listeners.Cast<TraceListener>()];
+    sealed class Ear : TraceListener
+    {
+        public override void Fail(string? message, string? detail) => hearing?.said.Add(string.Join("; ", new[] { message, detail }.Where(t => !string.IsNullOrEmpty(t))));
+
+        public override void Fail(string? message) => Fail(message, null);
+
+        public override void Write(string? message) { }
+
+        public override void WriteLine(string? message) { }
+    }
+
+    [ThreadStatic] static Asserted? hearing;
+
+    readonly Asserted? outer = hearing;
     readonly List<string> said = [];
 
-    public Asserted()
+    static Asserted()
     {
-        Trace.Listeners.Clear();
-        Trace.Listeners.Add(this);
+        foreach (var usual in Trace.Listeners.OfType<DefaultTraceListener>()) usual.AssertUiEnabled = false;
+        Trace.Listeners.Add(new Ear());
     }
+
+    public Asserted() => hearing = this;
+
+    public void Dispose() => hearing = outer;
 
     public void Tell(Utf8JsonWriter w)
     {
@@ -20,20 +37,5 @@ sealed class Asserted : TraceListener
         w.WriteStartArray("warnings");
         foreach (var one in said.Distinct()) w.WriteStringValue($"AutoCAD reported an error of its own: {one}");
         w.WriteEndArray();
-    }
-
-    public override void Fail(string? message, string? detail) => said.Add(string.Join("; ", new[] { message, detail }.Where(t => !string.IsNullOrEmpty(t))));
-
-    public override void Fail(string? message) => Fail(message, null);
-
-    public override void Write(string? message) { }
-
-    public override void WriteLine(string? message) { }
-
-    protected override void Dispose(bool disposing)
-    {
-        Trace.Listeners.Clear();
-        Trace.Listeners.AddRange(usual);
-        base.Dispose(disposing);
     }
 }

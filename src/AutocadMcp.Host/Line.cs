@@ -33,7 +33,7 @@ sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
         {
             ["drawing"] = order.AsDocument ? null : Full(order.Drawing),
             ["steps"] = new JsonArray([.. order.Steps.Select(s => new JsonObject { ["operation"] = s.Operation, ["args"] = s.Args?.DeepClone() ?? new JsonObject(), ["answer"] = Full(s.Answer) })]),
-            ["save_as"] = Full(order.SaveAs)
+            ["save_as"] = Full(order.SaveAs), ["carry_on"] = order.CarryOn
         }, stop);
         if (order.AsDocument) await Retire(stop);
         return new(body, name, Math.Round(clock.Elapsed.TotalMilliseconds, 1)) { Process = id };

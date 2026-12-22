@@ -16,21 +16,21 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
         var graph = Path.Combine(folder, "graph.json");
         try
         {
-            var answer = await services.Engine.Run(new Order(drawing, [new Step("inspect.database.graph") { Answer = graph }, new Step("inspect.dynblock.references")]) { Limit = Limit }, stop);
-            var steps = answer.Body["steps"] as JsonArray;
-            if ((string?)steps?[0]?["status"] != "ok") return Failed((string?)(steps?[0] ?? answer.Body)["error_code"], (string?)(steps?[0] ?? answer.Body)["error"]);
+            var answer = await services.Engine.Run(new Order(drawing, [new Step("inspect.database.graph") { Answer = graph }]) { Limit = Limit }, stop);
+            var said = answer.Body["steps"]?[0] ?? answer.Body;
+            var read = File.Exists(graph) ? new GraphAnswer(await File.ReadAllBytesAsync(graph, stop)) : null;
+            if (read is not { HasEntities: true }) return Failed((string?)said["error_code"], (string?)said["error"]);
             var extract = Path.Combine(folder, "extract.json");
-            JsonObject summary;
-            await using (var to = File.Create(extract))
-                summary = Extract.Write(new GraphAnswer(await File.ReadAllBytesAsync(graph, stop)), drawing, Named(steps[1]), to);
+            var (summary, incomplete) = Extract.Save(read, drawing, extract);
             return new(0, new JsonObject
             {
-                ["status"] = "ok",
+                ["status"] = incomplete.Length == 0 ? "ok" : "partial",
                 ["mode"] = asked.ExtractMode,
                 ["engine"] = answer.By?.Autocad,
                 ["input"] = drawing,
                 ["extract_json"] = extract,
-                ["extract_summary"] = summary
+                ["extract_summary"] = summary,
+                ["incomplete_entities"] = new JsonArray([.. incomplete.Select(h => JsonValue.Create(h))])
             });
         }
         catch (EngineFailure e) { return Failed(e.Code, e.Message); }
@@ -39,9 +39,4 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
         Executed Failed(string? code, string? why) =>
             new(-3, new JsonObject { ["status"] = "all_engines_failed", ["mode"] = asked.ExtractMode, ["input"] = drawing, ["error_code"] = code, ["detail"] = why });
     }
-
-    static Dictionary<string, string> Named(JsonNode? step) =>
-        step?["result"]?["references"] is JsonArray references
-            ? references.ToDictionary(r => (string)r!["handle"]!, r => (string)r!["block_name"]!)
-            : [];
 }

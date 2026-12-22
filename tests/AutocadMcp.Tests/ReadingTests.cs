@@ -109,7 +109,6 @@ public sealed class ReadingTests : IDisposable
         Assert.Equal(0, (int)engine["engine_exit_code"]!);
         Assert.False((bool)engine["save_command_issued"]!);
         Assert.Equal((string?)engine["working_sha256_before"], (string?)engine["working_sha256_after"]);
-        Assert.Equal((string?)result["result_ref"], (string?)engine["result_json"]);
         Assert.Equal("native_cad_job_result.json", Path.GetFileName((string?)engine["result_json"]));
 
         var native = File.ReadAllText((string)engine["result_json"]!);
@@ -125,7 +124,7 @@ public sealed class ReadingTests : IDisposable
     [InlineData("""{"mode":"extract"}""")]
     [InlineData("""{"mode":"rich"}""")]
     [InlineData("""{"include_rich":true}""")]
-    public async Task Every_mode_reads_the_whole_drawing(string extra)
+    public async Task Every_mode_reads_the_whole_drawing_and_only_rich_names_the_engines_answer(string extra)
     {
         var args = Json.ParseObject(extra);
         args["dwg"] = Dwg;
@@ -134,6 +133,19 @@ public sealed class ReadingTests : IDisposable
         var ir = Json.ReadObject(At("dwg_graph_ir.json"));
         Assert.Equal("native_full", (string?)ir["coverage_level"]);
         Assert.NotEmpty(ir["symbol_tables"]!["linetypes"]!.AsArray());
+
+        var named = (string)Json.ReadObject(At("cad_result.json"))["result_ref"]!;
+        var engine = Json.ReadObject(At("stdout.txt"))["execution"]!["engine_output"]!;
+        if (extra.Contains("rich"))
+        {
+            Assert.Equal((At("native_cad_job_result.json"), false), (named, File.Exists(At("extract.json"))));
+            Assert.Null(engine["extract_json"]);
+            return;
+        }
+        Assert.Equal((At("extract.json"), named), (named, (string?)engine["extract_json"]));
+        var listed = Json.ReadObject(named);
+        Assert.Equal(63, listed["entities"]!.AsArray().Count);
+        Assert.True(JsonNode.DeepEquals(listed["summary"], engine["extract_summary"]));
     }
 
     [Fact]
@@ -197,6 +209,7 @@ public sealed class ReadingTests : IDisposable
         Assert.Null(told["dwg_graph_ir"]);
         Assert.False(File.Exists(At("dwg_graph_ir.json")));
         Assert.False(File.Exists(At("native_cad_job_result.json")));
+        Assert.False(File.Exists(At("extract.json")));
         Assert.Equal("HOST_UNAVAILABLE", (string?)Json.ReadObject(At("cad_result.json"))["error"]!["code"]);
         var output = Json.ReadObject(At("stdout.txt"));
         Assert.Equal("ROUTE_NONZERO", (string?)output["status"]);

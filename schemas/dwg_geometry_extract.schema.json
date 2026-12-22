@@ -1,15 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://autocad-mcp.local/schemas/dwg_geometry_extract.schema.json",
   "title": "DWG Native Geometry Extract",
+  "description": "The entities of model space, one flat record each: extract.json of inspect (without include_rich) and of the router's drawing route.",
   "type": "object",
   "required": [
     "schema",
     "route",
+    "engine",
     "extractor",
+    "extractor_version",
     "status",
     "source",
     "summary",
-    "entities"
+    "entities",
+    "errors"
   ],
   "properties": {
     "schema": {
@@ -17,6 +22,9 @@
     },
     "route": {
       "const": "dwg_truth_autocad"
+    },
+    "engine": {
+      "type": "string"
     },
     "extractor": {
       "type": "string"
@@ -26,26 +34,60 @@
     },
     "status": {
       "enum": [
-        "ok",
-        "error"
+        "ok"
       ]
     },
     "source": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "dwg_name",
+        "dwg_path",
+        "units",
+        "tilemode"
+      ],
+      "properties": {
+        "dwg_name": {
+          "type": "string"
+        },
+        "dwg_path": {
+          "type": "string"
+        },
+        "database_filename": {
+          "type": "string"
+        },
+        "units": {
+          "type": "string",
+          "description": "INSUNITS by name, for example Millimeters."
+        },
+        "tilemode": {
+          "type": "boolean",
+          "description": "true when the drawing was saved with model space on the screen."
+        }
+      }
     },
     "summary": {
       "type": "object",
       "required": [
+        "space",
         "modelspace_count",
-        "entities_by_type"
+        "entities_by_type",
+        "supported_geometry_count",
+        "unsupported_geometry_count"
       ],
       "properties": {
+        "space": {
+          "const": "Model"
+        },
         "modelspace_count": {
           "type": "integer",
           "minimum": 0
         },
         "entities_by_type": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
         },
         "supported_geometry_count": {
           "type": "integer",
@@ -57,76 +99,249 @@
         }
       }
     },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One line for every listed entity that AutoCAD could not read completely."
+    },
     "entities": {
       "type": "array",
       "items": {
-        "type": "object",
-        "required": [
-          "handle",
-          "object_id",
-          "type",
-          "layer",
-          "geometry"
-        ],
-        "properties": {
-          "handle": {
-            "type": "string"
+        "$ref": "#/$defs/entity"
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "handle",
+        "type",
+        "runtime_type",
+        "layer",
+        "layout",
+        "visible",
+        "xdata",
+        "geometry"
+      ],
+      "properties": {
+        "handle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "description": "DXF name, for example LWPOLYLINE."
+        },
+        "runtime_type": {
+          "type": "string",
+          "description": "Name of the .NET class, for example Autodesk.AutoCAD.DatabaseServices.Polyline."
+        },
+        "layer": {
+          "type": "string"
+        },
+        "layout": {
+          "const": "Model"
+        },
+        "color_index": {
+          "type": "integer"
+        },
+        "linetype": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "bbox": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/point"
+            },
+            "max": {
+              "$ref": "#/$defs/point"
+            }
           },
-          "object_id": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "runtime_type": {
-            "type": "string"
-          },
-          "layer": {
-            "type": "string"
-          },
-          "layout": {
-            "type": "string"
-          },
-          "bbox": {
-            "type": "object"
-          },
-          "xdata": {
-            "type": "array"
-          },
-          "geometry": {
+          "description": "Missing when the entity has no extent, for example XLINE."
+        },
+        "xdata": {
+          "type": "array",
+          "items": {
             "type": "object",
             "required": [
-              "kind"
+              "type_code",
+              "value"
             ],
             "properties": {
-              "kind": {
-                "enum": [
-                  "line",
-                  "polyline",
-                  "arc",
-                  "circle",
-                  "block_reference",
+              "type_code": {
+                "type": "integer"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "geometry": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "line",
+                "polyline",
+                "arc",
+                "circle",
+                "block_reference",
+                "text",
+                "mtext",
+                "dimension",
+                "hatch",
+                "unsupported"
+              ]
+            },
+            "start": {
+              "$ref": "#/$defs/point"
+            },
+            "end": {
+              "$ref": "#/$defs/point"
+            },
+            "center": {
+              "$ref": "#/$defs/point"
+            },
+            "position": {
+              "$ref": "#/$defs/point"
+            },
+            "alignment_point": {
+              "$ref": "#/$defs/point"
+            },
+            "scale": {
+              "$ref": "#/$defs/point"
+            },
+            "radius": {
+              "type": "number"
+            },
+            "start_angle": {
+              "type": "number"
+            },
+            "end_angle": {
+              "type": "number"
+            },
+            "rotation": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "measurement": {
+              "type": "number"
+            },
+            "text": {
+              "type": "string"
+            },
+            "block_name": {
+              "type": "string"
+            },
+            "effective_name": {
+              "type": "string",
+              "description": "For a dynamic block the name of its definition instead of *U12."
+            },
+            "is_default_alignment": {
+              "type": "boolean"
+            },
+            "horizontal_mode": {
+              "type": "integer"
+            },
+            "vertical_mode": {
+              "type": "integer"
+            },
+            "closed": {
+              "type": "boolean"
+            },
+            "loop_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transform": {
+              "type": "array",
+              "minItems": 16,
+              "maxItems": 16,
+              "items": {
+                "type": "number"
+              }
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "point"
+                ],
+                "properties": {
+                  "point": {
+                    "$ref": "#/$defs/point"
+                  },
+                  "bulge": {
+                    "type": "number"
+                  },
+                  "start_width": {
+                    "type": "number"
+                  },
+                  "end_width": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "attributes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "tag",
                   "text",
-                  "mtext",
-                  "dimension",
-                  "hatch",
-                  "unsupported"
-                ]
-              },
-              "start": {
-                "type": "object"
-              },
-              "end": {
-                "type": "object"
-              },
-              "center": {
-                "type": "object"
-              },
-              "vertices": {
-                "type": "array"
-              },
-              "position": {
-                "type": "object"
+                  "position"
+                ],
+                "properties": {
+                  "tag": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "$ref": "#/$defs/point"
+                  }
+                }
               }
             }
           }

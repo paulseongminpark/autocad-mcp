@@ -9,6 +9,8 @@ autocad-mcp visual --source-ref pre/dwg_graph_ir.json --post-ir post/dwg_graph_i
 
 `--kind` is `png` (the default), `jpg`, `svg`, `pdf` or `diff_overlay`. Without `--out-dir` the files go to a new folder under the runs folder.
 
+`--highlight-handles 27E,281` draws these entities in red: in the picture itself, or with `--post-ir` in the overlay, in place of what the diff found. The answer is `partial` when one of them is not in the picture.
+
 ## The files
 
 | Role in `refs` | File | When |

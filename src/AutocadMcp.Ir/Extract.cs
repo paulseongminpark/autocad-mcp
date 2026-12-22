@@ -1,12 +1,34 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Ir;
 
+public sealed record Extracted(JsonObject Summary, string[] Incomplete);
+
 public static class Extract
 {
-    const string Schema = "dwg_geometry_extract.v1";
+    const string Schema = "dwg_geometry_extract.v1", Managed = "Autodesk.AutoCAD.DatabaseServices.";
+
+    static readonly string[] Units =
+    [
+        "Undefined", "Inches", "Feet", "Miles", "Millimeters", "Centimeters", "Meters", "Kilometers", "MicroInches", "Mils", "Yards", "Angstroms", "Nanometers", "Microns", "Decimeters",
+        "Dekameters", "Hectometers", "Gigameters", "Astronomical", "LightYears", "Parsecs", "USSurveyFeet", "USSurveyInch", "USSurveyYard", "USSurveyMile"
+    ];
+
+    static readonly Dictionary<string, string> Wrappers = new()
+    {
+        ["AcDbText"] = "DBText",
+        ["AcDbPoint"] = "DBPoint",
+        ["AcDbFcf"] = "FeatureControlFrame",
+        ["AcDbZombieEntity"] = "ProxyEntity",
+        ["AcDb2dPolyline"] = "Polyline2d",
+        ["AcDb3dPolyline"] = "Polyline3d",
+        ["AcDb3dSolid"] = "Solid3d",
+        ["AcDb2LineAngularDimension"] = "LineAngularDimension2",
+        ["AcDb3PointAngularDimension"] = "Point3AngularDimension"
+    };
 
     static readonly Dictionary<string, string> Types = new()
     {
@@ -28,21 +50,36 @@ public static class Extract
         ["AcDbPdfReference"] = "PDFUNDERLAY",
         ["AcDbDwfReference"] = "DWFUNDERLAY",
         ["AcDbDgnReference"] = "DGNUNDERLAY",
-        ["AcDbProxyEntity"] = "ACAD_PROXY_ENTITY"
+        ["AcDbZombieEntity"] = "ACAD_PROXY_ENTITY"
     };
 
-    public static JsonObject Write(GraphAnswer graph, string drawing, IReadOnlyDictionary<string, string> dynamicNames, Stream to)
+    public static Extracted Save(GraphAnswer graph, string drawing, string path)
     {
+        using var to = File.Create(path, 1 << 20);
+        return Write(graph, drawing, to);
+    }
+
+    public static Extracted Write(GraphAnswer graph, string drawing, Stream to)
+    {
+        var database = graph.Section("database");
         var types = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var supported = 0;
+        var broken = graph.Incomplete.ToHashSet();
+        var incomplete = new List<string>();
         using var w = new Utf8JsonWriter(to, Json.PrettyWriter);
         w.WriteStartObject();
         w.WriteString("schema", Names.Of(Schema));
         w.WriteString("route", "dwg_truth_autocad");
+        w.WriteString("engine", Builder.Extractor);
+        w.WriteString("extractor", "AutocadMcp");
+        w.WriteString("extractor_version", typeof(Extract).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0]);
         w.WriteString("status", "ok");
         w.WriteStartObject("source");
         w.WriteString("dwg_name", Path.GetFileName(drawing));
         w.WriteString("dwg_path", drawing);
+        w.WriteString("database_filename", drawing);
+        w.WriteString("units", Unit(database.Member("units"u8).Member("insunits"u8)));
+        w.WriteBoolean("tilemode", !database.Member("header_vars"u8).Member("TILEMODE"u8).SequenceEqual("false"u8));
         w.WriteEndObject();
         w.WriteStartArray("entities");
         foreach (var at in graph.Entities)
@@ -51,7 +88,8 @@ public static class Extract
             if (Text(entity, "space") != "model") continue;
             var type = TypeOf(entity);
             types[type] = types.GetValueOrDefault(type) + 1;
-            if (Entity(w, entity, type, dynamicNames)) supported++;
+            if (Entity(w, entity, type)) supported++;
+            if (Text(entity, "handle") is { } handle && broken.Contains(handle)) incomplete.Add(handle);
             if (w.BytesPending > 1 << 16) w.Flush();
         }
         w.WriteEndArray();
@@ -66,8 +104,11 @@ public static class Extract
         };
         w.WritePropertyName("summary");
         summary.WriteTo(w);
+        w.WriteStartArray("errors");
+        foreach (var handle in incomplete) w.WriteStringValue($"AutoCAD could not read {handle} completely");
+        w.WriteEndArray();
         w.WriteEndObject();
-        return summary;
+        return new(summary, [.. incomplete]);
     }
 
     static string TypeOf(JsonElement entity)
@@ -76,14 +117,26 @@ public static class Extract
         return Types.GetValueOrDefault(Text(entity, "dxf_name")!) ?? Kind.Of(JsonMarshal.GetRawUtf8Value(entity.GetProperty("dxf_name"))).Type;
     }
 
-    static bool Entity(Utf8JsonWriter w, JsonElement entity, string type, IReadOnlyDictionary<string, string> dynamicNames)
+    static string Unit(ReadOnlySpan<byte> insunits) => Units.ElementAtOrDefault(insunits.IsNothing ? 0 : (int)insunits.Number()) ?? Units[0];
+
+    static bool Entity(Utf8JsonWriter w, JsonElement entity, string type)
     {
+        var made = Text(entity, "dxf_name")!;
         w.WriteStartObject();
         w.WriteString("handle", Text(entity, "handle"));
         w.WriteString("type", type);
+        w.WriteString("runtime_type", Managed + (Wrappers.GetValueOrDefault(made) ?? (made.StartsWith("AcDb", StringComparison.Ordinal) ? made[4..] : "ImpEntity")));
         w.WriteString("layer", Text(entity, "layer"));
         w.WriteString("layout", "Model");
         Copy(w, entity, "color_index", "linetype");
+        w.WriteBoolean("visible", !entity.TryGetProperty("visible", out var visible) || visible.GetBoolean());
+        if (entity.TryGetProperty("bbox", out var box))
+        {
+            w.WriteStartObject("bbox");
+            Point(w, "min", box);
+            Point(w, "max", box, 3);
+            w.WriteEndObject();
+        }
         w.WriteStartArray("xdata");
         if (entity.TryGetProperty("xdata", out var blocks))
             foreach (var block in blocks.EnumerateArray())
@@ -93,7 +146,7 @@ public static class Extract
             }
         w.WriteEndArray();
         w.WriteStartObject("geometry");
-        var supported = Geometry(w, entity, type, dynamicNames);
+        var supported = Geometry(w, entity, type);
         w.WriteEndObject();
         w.WriteEndObject();
         return supported;
@@ -110,7 +163,7 @@ public static class Extract
         w.WriteEndObject();
     }
 
-    static bool Geometry(Utf8JsonWriter w, JsonElement e, string type, IReadOnlyDictionary<string, string> dynamicNames)
+    static bool Geometry(Utf8JsonWriter w, JsonElement e, string type)
     {
         var kind = type switch
         {
@@ -138,12 +191,15 @@ public static class Extract
                 Copy(w, e, "closed");
                 Vertices(w, e.GetProperty("vertices"), type == "LWPOLYLINE");
                 break;
-            case "block_reference": Insert(w, e, dynamicNames); break;
+            case "block_reference": Insert(w, e); break;
             case "text" or "mtext":
                 Points(w, e, "position", "alignment_point");
                 Copy(w, e, "is_default_alignment", "horizontal_mode", "vertical_mode", "text", "height", "rotation");
                 break;
-            case "dimension": Copy(w, e, "measurement"); break;
+            case "dimension":
+                Points(w, e, "position");
+                Copy(w, e, "text", "measurement");
+                break;
             case "hatch": Copy(w, e, "loop_count"); break;
         }
         return kind != "unsupported";
@@ -168,13 +224,10 @@ public static class Extract
         w.WriteEndArray();
     }
 
-    static void Insert(Utf8JsonWriter w, JsonElement e, IReadOnlyDictionary<string, string> dynamicNames)
+    static void Insert(Utf8JsonWriter w, JsonElement e)
     {
         Points(w, e, "position", "scale");
-        Copy(w, e, "block_name");
-        var evaluated = e.TryGetProperty("instance_semantics", out var how) && how.TryGetProperty("dynamic_evaluated_btr_handle", out var block) && block.ValueKind == JsonValueKind.String;
-        if ((evaluated ? dynamicNames.GetValueOrDefault(Text(e, "handle")!) : Text(e, "block_name")) is { Length: > 0 } effective) w.WriteString("effective_name", effective);
-        Copy(w, e, "rotation");
+        Copy(w, e, "block_name", "effective_name", "rotation");
         if (e.TryGetProperty("definition_to_owner_transform", out var transform))
         {
             w.WritePropertyName("transform");
@@ -208,10 +261,10 @@ public static class Extract
             if (from.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array) Point(w, name, value);
     }
 
-    static void Point(Utf8JsonWriter w, string name, JsonElement at)
+    static void Point(Utf8JsonWriter w, string name, JsonElement at, int from = 0)
     {
         w.WriteStartObject(name);
-        foreach (var (axis, i) in ((string, int)[])[("x", 0), ("y", 1), ("z", 2)])
+        foreach (var (axis, i) in ((string, int)[])[("x", from), ("y", from + 1), ("z", from + 2)])
         {
             w.WritePropertyName(axis);
             if (i < at.GetArrayLength()) at[i].WriteTo(w); else w.WriteNumberValue(0);

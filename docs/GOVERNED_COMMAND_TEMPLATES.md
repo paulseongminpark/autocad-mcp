@@ -70,6 +70,7 @@ Add `config/command_templates/<template_id>.json`. The file name must equal `tem
 | `enum` | one of `values` |
 | `int_range`, `float_range` | a number from `min` to `max` |
 | `point2` | `"x,y"` |
+| `name_token` | a name of letters, digits, `-` and `_` |
 | `handle` | the handle of an entity in the drawing |
 | `staged_path` | nothing: the program fills in the path of the copy |
 

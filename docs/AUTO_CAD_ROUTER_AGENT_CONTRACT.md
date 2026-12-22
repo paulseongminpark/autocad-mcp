@@ -32,7 +32,7 @@ The routes, their intents and what each can do are in `config/autocad_router_cap
 
 ## Drawings
 
-Without `-Script`, `-Operation` or `-JobPath`, the router lists the entities of model space in `extract.json` and returns the counts. `inspect` reads much more; use it unless you need this file.
+Without `-Script`, `-Operation` or `-JobPath`, the router lists the entities of model space in `extract.json` and returns the counts. Every entity is one flat record with its type, layer, box and shape (`schemas/dwg_geometry_extract.schema.json`). When AutoCAD could not read one of them completely, `status` in `engine_output` is `partial` and `incomplete_entities` has its handle. `inspect` reads much more, and writes the same `extract.json` unless you give it `--include-rich`.
 
 `-Operation inspect.layers` runs one operation. When it has arguments, write a job file:
 
@@ -44,7 +44,7 @@ Without `-Script`, `-Operation` or `-JobPath`, the router lists the entities of 
 autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\work\job.json -WriteMode write_copy
 ```
 
-`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept.
+`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept. Everything the console printed is in the file named by `stdout_file`.
 
 `-WriteMode` decides what happens to the result:
 

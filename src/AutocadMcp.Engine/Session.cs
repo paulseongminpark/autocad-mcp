@@ -13,12 +13,12 @@ namespace AutocadMcp.Engine;
 public sealed record Step(string Operation, JsonElement Args = default, string? Answer = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, bool Stop = false);
+public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, bool Stop = false, bool CarryOn = false);
 
 public static class Session
 {
     const long Enough = 2L << 30;
-    public const string ResultSchema = "autocad_mcp.native_job_result.v1";
+    const string ResultSchema = "autocad_mcp.autocad_native_job_result.v1", Native = "native_objectarx";
 
     public static bool Single(string input, string output, Database db) => Filed(output, db, () =>
     {
@@ -103,18 +103,21 @@ public static class Session
         {
             var opened = clock.Elapsed.TotalMilliseconds;
             System.Exception? failure = null;
+            var done = 0;
             var trail = new Trail();
             w.WriteStartArray("steps");
             foreach (var step in order.Steps ?? [])
             {
                 w.WriteStartObject();
-                failure = (step.Answer is null ? Run(step, db, w, trail) : Filed(step, db, w, trail)) ?? failure;
+                var fault = step.Answer is null ? Run(step, db, w, trail) : Filed(step, db, w, trail);
                 w.WriteEndObject();
-                if (failure is not null && order.SaveAs is not null) break;
+                if (fault is null && step.Answer is null) done++;
+                failure = fault ?? failure;
+                if (fault is not null && order.SaveAs is not null && !order.CarryOn) break;
             }
             w.WriteEndArray();
             var ran = clock.Elapsed.TotalMilliseconds;
-            if (failure is null && order.SaveAs is not null)
+            if (order.SaveAs is not null && (failure is null || order.CarryOn && done > 0))
             {
                 if (side is not null) Followers.EvaluateFields(side);
                 w.WritePropertyName("saved");
@@ -147,7 +150,7 @@ public static class Session
         {
             var asked = step();
             w.WriteString("schema", ResultSchema);
-            w.WriteString("engine", "autocad_dotnet");
+            w.WriteString("engine", Native);
             return Run(asked, db, w, trail);
         });
     }

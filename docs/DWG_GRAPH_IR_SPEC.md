@@ -16,7 +16,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 | Section | Holds |
 |---|---|
 | `source` | the drawing's path, size and SHA-256, and the time it was read |
-| `database` | units, `INSBASE`, header variables, `EXTMIN` and `EXTMAX` |
+| `database` | units, `INSBASE`, header variables and the extents |
 | `symbol_tables` | layers, linetypes, text and dimension styles, UCS, views, viewports, application names, block table records |
 | `entities` | everything drawn in model space and in the paper layouts |
 | `block_definitions` | each block, with its own entities in `def_entities` |
@@ -26,7 +26,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 | `layouts`, `extension_dictionaries`, `xrecords` | as in the drawing |
 | `diagnostics` | counts, and what was not read |
 
-- `database.extents` are the values stored in the drawing. AutoCAD does not always keep them up to date, so they can be smaller than the entities.
+- `database.extents` is the box around everything model space shows, measured while reading: hidden entities, frozen layers and what a clip cuts away do not count. In an empty drawing the smallest value is 1e20 and the largest -1e20, as in AutoCAD. `extents_stored` are `EXTMIN` and `EXTMAX` as somebody last saved them; AutoCAD does not always keep them up to date.
 - `modelspace_realized_extent_receipt` always says `BLOCKED`: the program does not compute the exact extent of all entities.
 - Linetypes, text styles and blocks of a loaded xref are listed under their `xref|name`. What an xref draws in its own model space is not in the file; run `inspect` on that drawing.
 - `sortents` on a block table record is the draw order, as pairs of entity handle and sort handle. It is there only when somebody changed the order.
@@ -43,8 +43,9 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 ```
 
 - **Angles** are radians. Hatch edges also carry `start_angle_wcs_deg` and `end_angle_wcs_deg`, in degrees.
-- **`bbox`** is `[minX, minY, minZ, maxX, maxY, maxZ]`, in drawing coordinates. For an INSERT it is only the insertion point. It is `[]` for hatches, splines, rays, faces, viewports and some dimensions, so do not use it alone to ask what lies in an area.
+- **`bbox`** is `[minX, minY, minZ, maxX, maxY, maxZ]`, in drawing coordinates. In `def_entities` it is in the coordinates of the block. For an INSERT it covers all the block holds, also what is hidden or clipped. It is `[]` for a RAY, an XLINE and an entity that has no extent.
 - **`color_index`** is 0 for ByBlock and 256 for ByLayer; `true_color` is there only for an RGB colour. `lineweight` is in 1/100 mm, with -1 for ByLayer, -2 for ByBlock and -3 for the default.
+- **`visible`** is there only as `false`, for an entity that somebody hid. Whether its layer is off or frozen is in `symbol_tables.layers`.
 - **`xdata`** is a list of `{app, items}`; each item is `{code, value}`.
 - **`xclip`** is there when the INSERT is clipped. `boundary_wcs` is the clip outline in world coordinates.
 - **`source.decoded: false`** with `geometry.kind: "unsupported"` means the entity exists and its shape is not read, for example a table, a tolerance, a light or an object of a program that is not installed. Such entities count in `diagnostics.coverage.proxy_or_undecoded_count`.

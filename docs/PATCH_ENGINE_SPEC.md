@@ -31,9 +31,9 @@ Two commands use it. Each is also an MCP tool.
 - `{"$handle": "<step_id>"}` stands for the handle of the entity that an earlier operation makes.
 - An operation may carry `source: {"handle": "..."}`, the handle of the entity it copies. `handle_map.json` then pairs old and new handles, and `relink_hatch_assoc` uses the pairs.
 - `policy.write_mode` may be `write_copy` or absent. `write_original` and `live_edit` are refused.
-- `policy.atomic: true` applies nothing when one operation name is unknown.
-
-`policy.dry_run` is not read. To plan without applying, call `patch dry-run`.
+- `policy.stop_on_error: false` goes on after an operation that failed and saves the ones that worked. Without it, one failure means nothing is saved.
+- `policy.atomic: true` is stricter: nothing is saved when an operation fails, whatever `stop_on_error` says, and nothing is applied when an operation name is unknown.
+- `policy.dry_run: true` makes `patch apply-staged` answer with the plan and apply nothing.
 
 ## Conditions
 
@@ -50,12 +50,13 @@ Two commands use it. Each is also an MCP tool.
 
 ## The result
 
-All operations run in one AutoCAD session and are saved once, at the end. If one of them fails, nothing is saved.
+All operations run in one AutoCAD session and are saved once, at the end. If one of them fails, nothing is saved, unless the patch has `stop_on_error: false`.
 
 | Status | Meaning |
 |---|---|
 | `ok` | applied, saved, and every condition that could be checked holds |
-| `partial` | an operation failed and nothing was saved, or the drawing was saved but a postcondition failed or an unknown operation was left out |
+| `partial` | an operation failed, or the drawing was saved but a postcondition failed or an unknown operation was left out |
+| `planned` | the patch has `dry_run: true` |
 | `blocked` | refused before anything ran: schema, guard, precondition or missing drawing |
 | `not_implemented` | no operation in the patch is known |
 | `error` | the AutoCAD console failed, for example `CONSOLE_DID_NOT_START` |
@@ -66,6 +67,8 @@ All operations run in one AutoCAD session and are saved once, at the end. If one
 "status": "partial",
 "reason": "operation [1] set_layer (modify.entity.common) failed, nothing was saved: ENTITY_NOT_FOUND: no object for handle ZZZZ"
 ```
+
+`failed_ops` lists every operation that failed. An operation that AutoCAD carried out with a complaint has `warnings` in the answer.
 
 `status` answers whether the patch did what it said. `validation_status` is the verdict of the gates in [VALIDATION_SPEC.md](VALIDATION_SPEC.md).
 

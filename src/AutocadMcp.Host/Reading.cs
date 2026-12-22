@@ -19,8 +19,8 @@ public static class Reading
         [
             new("dwg", Kind.Text, "Path of the drawing.", true, Also: ["dwg_path"]),
             new("out", Kind.Text, "Folder for the result files. The files of an earlier read there are replaced.", true, Also: ["out_dir"]),
-            new("mode", Kind.Text, "Accepted for older callers. Every mode reads the whole drawing.", Default: "graph"),
-            new("include_rich", Kind.Flag, "Accepted for older callers. Every read is a rich read.", Default: "false")
+            new("mode", Kind.Text, "rich is the same as include_rich. Every mode reads the whole drawing.", Default: "graph"),
+            new("include_rich", Kind.Flag, "What result_ref names. true: native_cad_job_result.json, all that AutoCAD said. false: extract.json, the entities of model space with one flat record each.", Default: "false")
         ], Inspect)
     ];
 
@@ -28,6 +28,7 @@ public static class Reading
     {
         var read = new Files(Path.GetFullPath(call.Text("out")));
         var dwg = Path.GetFullPath(call.Text("dwg"));
+        var rich = call.Flag("include_rich") || call.Text("mode") == "rich";
         read.Clear();
 
         if (!File.Exists(dwg)) return Blocked("input DWG not found");
@@ -48,8 +49,10 @@ public static class Reading
 
         var rehash = Digest.OfFileAsync(dwg, call.Stop);
         var native = Task.Run(() => Native(graph, code, message, read.Native));
+        var listed = rich ? null : Task.Run(() => Extract.Save(graph, dwg, read.Extract));
         var built = Build(graph, new Origin(dwg, bytes, before, Now(), Producer(answer.By)), read.Ir);
         await native;
+        var summary = listed is null ? null : (await listed).Summary;
         var after = await rehash;
 
         string[] reasons =
@@ -59,7 +62,7 @@ public static class Reading
         ];
         var status = reasons.Length == 0 ? "ok" : "partial";
         var result = Result(status, read);
-        result["result_ref"] = read.Native;
+        result["result_ref"] = rich ? read.Native : read.Extract;
         result["ir_ref"] = read.Ir;
         result["diagnostics"] = new JsonObject
         {
@@ -71,7 +74,14 @@ public static class Reading
         if (code is not null) result["error"] = new JsonObject { ["code"] = code, ["message"] = message, ["retryable"] = false };
         result["artifacts"] = new JsonArray(new JsonObject { ["kind"] = "ir", ["ref"] = read.Ir });
         Json.Save(result, read.Result);
-        Json.Save(Output(code is null, dwg, read.Native, before, after, null), read.Output);
+        var output = Output(code is null, dwg, read.Native, before, after, null);
+        if (summary is not null)
+        {
+            var engine = output["execution"]!["engine_output"]!;
+            engine["extract_json"] = read.Extract;
+            engine["extract_summary"] = summary;
+        }
+        Json.Save(output, read.Output);
 
         var told = Told(status, read, read.Output);
         told["dwg_graph_ir"] = read.Ir;
@@ -113,12 +123,13 @@ public static class Reading
         public string Result => Path.Combine(Folder, "cad_result.json");
         public string Output => Path.Combine(Folder, "stdout.txt");
         public string Native => Path.Combine(Folder, "native_cad_job_result.json");
+        public string Extract => Path.Combine(Folder, "extract.json");
         public string Ir => Path.Combine(Folder, "dwg_graph_ir.json");
 
         public void Clear()
         {
             Directory.CreateDirectory(Folder);
-            foreach (var file in (string[])[Output, Result, Ir, Native]) File.Delete(file);
+            foreach (var file in (string[])[Output, Result, Ir, Native, Extract]) File.Delete(file);
         }
     }
 

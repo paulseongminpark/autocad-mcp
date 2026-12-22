@@ -8,7 +8,7 @@ ALLOWED = re.compile(
     r"ariadne\.(?:e2[._]|e1[._]|e15[._]|semantic\.|wsd_eval)"
     r"|ARIADNE_(?:P3B_TAIL|XDATA_1004_TEST|ANCHOR|NATIVE)\b"
 )
-SEALED = ("tools/e2/", "config/e2_", "schemas/e2_", "tests/AutocadMcp.Tests/data/")
+SEALED = ("tools/e2/", "config/e2_", "schemas/e2_", "tests/AutocadMcp.Tests/data/", "tests/parity/")
 READS_OLD_FILES = {"src/AutocadMcp.Ir/Names.cs", "tests/unit/test_names.py"}
 
 

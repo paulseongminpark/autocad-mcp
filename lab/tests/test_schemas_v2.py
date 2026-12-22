@@ -31,7 +31,7 @@ _JSON_ENCODING = "utf-8-sig"  # config/schema JSON on this box carries a UTF-8 B
 
 # The NEW v2/v1 schemas this packet adds (additive to the frozen v1 schemas).
 _NEW_SCHEMA_FILES = (
-    "cad_job.v2.schema.json",
+    "cad_job.schema.json",
     "cad_result.v2.schema.json",
     "dwg_graph_ir.v1.schema.json",
     "cad_patch.v1.schema.json",

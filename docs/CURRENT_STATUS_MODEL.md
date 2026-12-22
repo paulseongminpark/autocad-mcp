@@ -26,4 +26,4 @@ autocad-mcp status --schema-version 2 --expected-revision <커밋 SHA 40자>
 | `autocad` | AutoCAD를 찾았는지, 몇 년도 것인지. 그 버전에 맞는 엔진이 없으면 `reason`에 있는 버전이 나옵니다 |
 | `runtime_observation` | 늘 `BLOCKED`입니다. `status`는 AutoCAD를 켜 보지 않습니다 |
 
-`anchor`는 커밋만 봅니다. 저장하지 않은 수정이 있는지는 보지 않으며, 그래서 `uncommitted_changes`가 `not_checked`입니다. 그것은 `git status`로 확인합니다.
+`anchor`의 `status`는 커밋만 봅니다. 저장소의 파일을 고치고 커밋하지 않은 것이 있으면 `uncommitted_changes`가 `true`입니다. git이 없어서 볼 수 없으면 `UNKNOWN`입니다.

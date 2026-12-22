@@ -8,6 +8,13 @@ public static class Checkout
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    public static async Task<bool?> Changed(string root, CancellationToken stop)
+    {
+        if (Revision(root) is null || Programs.Find("git") is not { } git) return null;
+        var seen = await Programs.Run(git, ["--no-optional-locks", "-C", root, "status", "--porcelain", "--untracked-files=no"], TimeSpan.FromSeconds(10), stop);
+        return seen.ExitCode == 0 ? seen.Output.Length > 0 : null;
+    }
+
     static string? Head(string root)
     {
         var git = Path.Combine(root, ".git");

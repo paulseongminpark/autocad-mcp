@@ -88,11 +88,33 @@ public sealed class StatusTests : IDisposable
     }
 
     [Fact]
+    public async Task Version_2_tells_whether_a_file_was_changed_since_the_commit()
+    {
+        box.Write("kept.txt", "one");
+        Git("init", "-q");
+        Git("add", "-A");
+        Git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "one");
+        box.Write("new.txt", "not added");
+        Assert.False((bool)(await box.Call("cad.status", V2()))["anchor"]!["uncommitted_changes"]!);
+        box.Write("kept.txt", "two");
+        Assert.True((bool)(await box.Call("cad.status", V2()))["anchor"]!["uncommitted_changes"]!);
+        foreach (var file in Directory.EnumerateFiles(box.Root, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+
+        void Git(params string[] words)
+        {
+            using var git = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", ["-C", box.Root, .. words]) { CreateNoWindow = true })!;
+            git.WaitForExit();
+            Assert.Equal(0, git.ExitCode);
+        }
+    }
+
+    [Fact]
     public async Task Version_2_cannot_verify_without_a_git_folder()
     {
         var anchor = (await box.Call("cad.status", V2(Head)))["anchor"]!;
         Assert.Equal("UNKNOWN", (string?)anchor["verification"]);
         Assert.Equal("REVISION_NOT_OBSERVED", (string?)anchor["reason_code"]);
+        Assert.Equal("UNKNOWN", (string?)anchor["uncommitted_changes"]);
     }
 
     [Fact]

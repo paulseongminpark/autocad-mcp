@@ -165,7 +165,7 @@ public static class Builder
         foreach (var (type, n) in drawn.SelectMany(c => c.Types)) types[type] = (int?)types[type] + n ?? n;
         var native = JsonNode.Parse(answer.Section("coverage"))!.AsObject();
         int model = Whole("modelspace_entities"), paper = Whole("paperspace_entities");
-        string[] incomplete = [.. native["incomplete_entities"]!.AsArray().Select(h => (string)h!), .. unreadable];
+        string[] incomplete = [.. answer.Incomplete, .. unreadable];
         string[] present = ["entities", .. native["sections_present"]!.AsArray().Select(s => (string)s!)];
         string[] warnings =
         [

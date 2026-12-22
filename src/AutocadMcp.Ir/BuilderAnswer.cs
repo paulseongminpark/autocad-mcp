@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Ir;
 
@@ -14,6 +15,7 @@ public sealed class GraphAnswer
 
     public ReadOnlyMemory<byte> Graph { get; private set; }
     public bool HasEntities => sections.ContainsKey("entities");
+    public string[] Incomplete => sections.ContainsKey("coverage") && JsonNode.Parse(Section("coverage"))!["incomplete_entities"] is JsonArray handles ? [.. handles.Select(h => (string)h!)] : [];
 
     public GraphAnswer(ReadOnlyMemory<byte> file)
     {

@@ -33,6 +33,8 @@ public sealed class Patch
     public JsonObject Policy => Body["policy"] as JsonObject ?? [];
     public bool StagedCopy => IsTrue(Policy["staged_copy"]);
     public bool Atomic => IsTrue(Policy["atomic"]);
+    public bool DryRun => IsTrue(Policy["dry_run"]);
+    public bool CarriesOn => !Atomic && Policy["stop_on_error"]?.GetValueKind() is JsonValueKind.False;
     public string WriteMode => Policy["write_mode"] is { } mode ? Text(mode) ?? mode.ToJsonString() : "write_copy";
     public string? StagedPath => Text((Body["target_dwg"] as JsonObject)?["staged_path"]);
     public bool TargetsOriginal => StagedPath is { } staged && Text((Body["target_dwg"] as JsonObject)?["original_path"]) is { } original && SamePath(staged, original);

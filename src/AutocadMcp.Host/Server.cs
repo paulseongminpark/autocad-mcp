@@ -35,11 +35,11 @@ public static class Server
     public static async Task<JsonObject> Envelope(string name, JsonObject given, Services services, CancellationToken stop)
     {
         var tool = Tools.Find(name);
-        if (tool is null) return new JsonObject { ["ok"] = false, ["status"] = "error", ["error"] = $"unknown tool: {name}" };
+        if (tool is null) return new JsonObject { ["ok"] = false, ["status"] = "error", ["error"] = $"unknown tool: {name}", ["tool"] = name };
         try { return new JsonObject { ["ok"] = true, ["result"] = await tool.Answer(given, services, stop) }; }
         catch (OperationCanceledException) { throw; }
-        catch (BadCall e) { return new JsonObject { ["ok"] = false, ["status"] = "error", ["error"] = e.Message }; }
-        catch (Exception e) { return new JsonObject { ["ok"] = false, ["status"] = "error", ["error"] = $"{name} failed: {e.GetType().Name}: {e.Message}" }; }
+        catch (BadCall e) { return new JsonObject { ["ok"] = false, ["status"] = "error", ["error"] = e.Message, ["tool"] = name }; }
+        catch (Exception e) { return new JsonObject { ["ok"] = false, ["status"] = "error", ["error"] = $"{name} failed: {e.GetType().Name}: {e.Message}", ["tool"] = name }; }
     }
 
     static JsonObject Given(CallToolRequestParams request) =>

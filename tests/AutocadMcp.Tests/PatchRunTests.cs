@@ -86,6 +86,57 @@ public class PatchRunTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(Quick)]
+    public async Task A_patch_that_carries_on_saves_what_worked_and_names_what_did_not(string? batch)
+    {
+        var bench = new PatchBench("7F");
+        var patch = Make(Line + "," + BadHandle + "," + Line.Replace("\"line\"", "\"two\""), policy: """{"staged_copy":true,"stop_on_error":false}""");
+        foreach (var turn in (string[])["first", "again"])
+        {
+            var result = await bench.Apply(patch, batch);
+            Assert.Equal(("partial", turn == "again"), (Status(result), result["already_applied"] is not null));
+            Assert.Contains("1 operation(s) failed and were left out: [1] set_layer: ENTITY_NOT_FOUND", (string?)result["reason"]);
+            Assert.Equal((3, 2, 2), ((int)result["batch"]!["ops_total"]!, (int)result["batch"]!["ops_ok"]!, (int)result["op_count_applied"]!));
+            Assert.Equal(1, (int)Assert.Single((JsonArray)result["failed_ops"]!)!["index"]!);
+        }
+        Assert.Equal(3, bench.Entities().Count);
+    }
+
+    [Theory]
+    [InlineData("""{"staged_copy":true,"stop_on_error":false}""", BadHandle)]
+    [InlineData("""{"staged_copy":true,"stop_on_error":false,"atomic":true}""", Line + "," + BadHandle)]
+    public async Task Nothing_is_saved_when_nothing_worked_or_the_patch_is_atomic(string policy, string operations)
+    {
+        var bench = new PatchBench("7F");
+        var result = await bench.Apply(Make(operations, policy: policy));
+        Assert.Equal(("partial", 0), (Status(result), (int)result["op_count_applied"]!));
+        Assert.Contains("nothing was saved", (string?)result["reason"]);
+        Assert.Empty(Directory.GetFiles(bench.Out, "*.dwg"));
+    }
+
+    [Fact]
+    public async Task A_dry_run_policy_plans_and_applies_nothing()
+    {
+        var bench = new PatchBench();
+        var planned = await bench.Apply(Make(Line, policy: """{"staged_copy":true,"dry_run":true}"""));
+        Assert.Equal("planned", Status(planned));
+        Assert.Contains("policy.dry_run is true", planned["notes"]!.ToJsonString());
+        Assert.Empty(bench.Engine.Orders);
+        Assert.False(File.Exists(bench.Output));
+        Assert.Equal("ok", Status(await bench.Apply(Make(Line))));
+    }
+
+    [Fact]
+    public async Task A_warning_of_the_engine_reaches_the_answer()
+    {
+        var bench = new PatchBench();
+        bench.Engine.Warning = "eDegenerateGeometry";
+        var result = await bench.Apply(Make(Line));
+        Assert.Equal("eDegenerateGeometry", (string?)result["applied_ops"]![0]!["warnings"]![0]);
+    }
+
+    [Theory]
     [InlineData(null, "partial")]
     [InlineData(Quick, "blocked")]
     public async Task A_patch_whose_first_operation_fails_has_done_nothing(string? batch, string status) =>
