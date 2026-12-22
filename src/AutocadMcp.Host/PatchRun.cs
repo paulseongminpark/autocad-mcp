@@ -17,6 +17,7 @@ public sealed class PatchRun
     readonly JsonObject conditions = [];
     PatchFacts? before, after;
     string? hash;
+    Maker? by;
 
     PatchRun(Services services, PatchParts parts, PatchOptions options, PatchFolder folder, PatchJournal journal, Patch patch, string drawing, CancellationToken stop) =>
         (this.services, this.parts, this.options, this.folder, this.journal, this.patch, this.drawing, this.stop) = (services, parts, options, folder, journal, patch, drawing, stop);
@@ -55,7 +56,9 @@ public sealed class PatchRun
         if (!together && (await Read("pre", drawing, options.ReadBefore) ?? Admit()) is { } refused) return refused;
         if (saves)
         {
-            var (receipt, failure) = await new PatchSave(patch, folder, journal, options).Run(services.Engine, drawing, hash, together ? [Graph("pre")] : [], stop);
+            var save = new PatchSave(patch, folder, journal, options);
+            var (receipt, failure) = await save.Run(services.Engine, drawing, hash, together ? [Graph("pre")] : [], stop);
+            by = save.By;
             if ((failure ?? (together ? Admit() : null)) is { } stopped) return stopped;
             journal.Step("apply", "pass", ("op_count", patch.Runnable.Count), ("staged_output", folder.Output));
             journal.Commit(receipt!);
@@ -96,6 +99,7 @@ public sealed class PatchRun
         try
         {
             var answer = await services.Engine.Run(new(file, [Graph(when)]), stop);
+            by = answer.By;
             if (answer.Ok) return null;
             var fault = (answer.Body?["steps"] as JsonArray)?.FirstOrDefault() ?? answer.Body;
             return Unread(when, $"{(string?)fault?["error_code"]}: {(string?)fault?["error"]}");
@@ -114,7 +118,8 @@ public sealed class PatchRun
         if (wanted)
             try
             {
-                parts.Build(folder.Graph(when), file, drawing, folder.Ir(when));
+                var sha = when == "pre" ? hash! : (string)journal.Applied!["output_sha256"]!;
+                parts.Build(folder.Graph(when), new(file, new FileInfo(file).Length, sha, Reading.Now(), Reading.Producer(by)) { Original = drawing, Phase = when }, folder.Ir(when));
                 File.Delete(folder.Graph(when));
                 facts = PatchFacts.Read(folder.Ir(when), asked);
                 journal.Keep("ir", folder.Ir(when));

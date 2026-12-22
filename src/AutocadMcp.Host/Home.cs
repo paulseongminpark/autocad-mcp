@@ -3,10 +3,12 @@ namespace AutocadMcp.Host;
 public sealed class Home(string root, string? local = null)
 {
     readonly Lazy<Autocad> autocad = new(() => Autocad.Find(Path.Combine(root, "prebuilt")));
-    readonly Lazy<Operations> operations = new(() => Operations.Load(Path.Combine(root, "config")));
+    readonly Lazy<Operations> operations = new(() => Operations.Load(Path.Combine(root, "config", "operations.json")));
 
     public string Root => root;
     public string Config => Path.Combine(root, "config");
+    public string Registry => Path.Combine(root, "config", "operations.json");
+    public string DiffSchema => Path.Combine(root, "schemas", "cad_diff.v1.schema.json");
     public string Runs => Setting("AUTOCAD_MCP_RUNS") ?? Path.Combine(root, "runs");
     public string Local { get; } = local ?? Setting("AUTOCAD_MCP_LOCAL") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "autocad-mcp");
     public Autocad Autocad => autocad.Value;

@@ -4,7 +4,11 @@ using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Ir;
 
-public sealed record Origin(string Path, long Bytes, string Sha256, string ReadAt, JsonObject Producer);
+public sealed record Origin(string Path, long Bytes, string Sha256, string ReadAt, JsonObject Producer)
+{
+    public string Original { get; init; } = Path;
+    public string? Phase { get; init; }
+}
 
 public sealed record Built(int Entities, string CoverageLevel, string[] SectionsPresent, string[] Incomplete, string[] Warnings);
 
@@ -135,19 +139,24 @@ public static class Builder
         to.Add("]"u8);
     }
 
-    static JsonObject Source(Origin origin) => new()
+    static JsonObject Source(Origin origin)
     {
-        ["dwg_path"] = origin.Path,
-        ["original_path"] = origin.Path,
-        ["dwg_name"] = Path.GetFileName(origin.Path),
-        ["format"] = "dwg",
-        ["byte_size"] = origin.Bytes,
-        ["sha256"] = origin.Sha256,
-        ["extracted_at"] = origin.ReadAt,
-        ["producer"] = origin.Producer.DeepClone(),
-        ["extractor"] = Extractor,
-        ["engine_tier"] = Tier
-    };
+        var source = new JsonObject
+        {
+            ["dwg_path"] = origin.Path,
+            ["original_path"] = origin.Original,
+            ["dwg_name"] = Path.GetFileName(origin.Original),
+            ["format"] = "dwg",
+            ["byte_size"] = origin.Bytes,
+            ["sha256"] = origin.Sha256,
+            ["extracted_at"] = origin.ReadAt,
+            ["producer"] = origin.Producer.DeepClone(),
+            ["extractor"] = Extractor,
+            ["engine_tier"] = Tier
+        };
+        if (origin.Phase is { } phase) source["phase"] = phase;
+        return source;
+    }
 
     static (JsonObject, Built) Diagnose(Chunk[] drawn, string[] unreadable, GraphAnswer answer)
     {

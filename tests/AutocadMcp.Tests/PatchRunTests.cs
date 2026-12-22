@@ -208,7 +208,7 @@ public class PatchRunTests
         var bench = new PatchBench();
         var parts = bench.Parts;
         bench.Parts = new(
-            (graph, drawing, original, to) => { if (where == "post" && drawing != original) throw new InvalidDataException("broken"); parts.Build(graph, drawing, original, to); },
+            (graph, origin, to) => { if (where == origin.Phase) throw new InvalidDataException("broken"); parts.Build(graph, origin, to); },
             (before, after, to) => where == "diff" ? throw new InvalidDataException("broken") : parts.Compare(before, after, to),
             (home, run, after, diff, patch) => where == "check" ? throw new InvalidDataException("broken") : parts.Check(home, run, after, diff, patch));
         var result = await bench.Apply(Make(Line));
