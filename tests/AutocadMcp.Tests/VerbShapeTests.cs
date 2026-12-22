@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
@@ -62,6 +63,8 @@ public sealed class VerbShapeTests : IDisposable
         var (exit, answer) = await box.Command("membership", JsonNode.Parse(args)!.AsObject());
         Assert.Equal((0, "BLOCKED", false), (exit, (string?)answer["status"], (bool)answer["executed"]!));
         Assert.StartsWith(about, (string?)answer["reason"]);
+        Assert.Equal("e2.inspect.xclip_membership", (string?)answer["operation"]);
+        Assert.True(answer.ContainsKey("geometry_scope") && answer.ContainsKey("out_dir"));
     }
 
     [Fact]
@@ -70,6 +73,26 @@ public sealed class VerbShapeTests : IDisposable
         var (exit, answer) = await box.Command("template", new() { ["template_id"] = "maintenance.drawing.purge" });
         Assert.Equal((0, "blocked"), (exit, (string?)answer["status"]));
         Assert.Equal("maintenance.drawing.purge", (string?)answer["template_id"]);
+        Assert.True(answer.ContainsKey("staged_copy") && answer.ContainsKey("original_unchanged"));
+    }
+
+    [Fact]
+    public async Task A_dry_run_without_a_patch_is_rejected_by_the_command_and_refused_by_the_tool()
+    {
+        var (exit, answer) = await box.Command("patch dry-run", []);
+        Assert.Equal((0, "rejected"), (exit, (string?)answer["status"]));
+        Assert.Equal("ariadne.cad_patch.dry_run.v1", (string?)answer["schema"]);
+        Assert.Equal("missing required args: patch", await box.Refused("cad.patch_dry_run", []));
+    }
+
+    [Fact]
+    public async Task No_command_is_a_usage_error()
+    {
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        var exit = await CommandLine.Run([], new Services(new Home(box.Root), null!), output, errors, TestContext.Current.CancellationToken);
+        Assert.Equal((2, ""), (exit, output.ToString()));
+        Assert.Contains("the following arguments are required: command", errors.ToString());
     }
 
     [Fact]

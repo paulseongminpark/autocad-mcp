@@ -6,7 +6,7 @@ using var stop = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
 var home = Home.Find();
 var services = new Services(home, new Consoles(home));
-if (args is ["serve"] or [] && Console.IsInputRedirected)
+if (args is ["serve"])
 {
     await Server.Serve(services, stop.Token);
     return 0;

@@ -32,7 +32,7 @@ public static class CommandLine
         new("registry coverage", "cad.registry_status", "operation counts by family and status"),
         new("registry explain", "cad.registry_explain", "the record of one operation", new Option("op_id", "op_id", Take.Position, true)),
         new("patch dry-run", "cad.patch_dry_run", "check and plan a patch without running it",
-            new("--patch", "patch", Take.JsonFile), new("--patch-file", "patch", Take.JsonFile), new("--patch-json", "patch", Take.Json), new("--dwg", "dwg"), new("--out", "out")),
+            new("--patch", "patch", Take.JsonFile), new("--patch-file", "patch", Take.JsonFile), new("--patch-json", "patch", Take.Json), new("--dwg", "dwg"), new("--out", "out")) { Before = VerbShapes.DryRun },
         new("patch apply-staged", "cad.patch_apply_staged", "apply a patch to a new file; the original is never written",
             new("--dwg", "dwg_path", Required: true), new("--patch", "patch", Take.JsonFile, true), new("--out", "out_dir", Required: true), new("--batch-json", "batch", Take.Json)),
         new("diff", "cad.diff_before_after", "what changed between two IRs",
@@ -59,7 +59,12 @@ public static class CommandLine
         if (args is ["--help" or "-h" or "help"]) { output.WriteLine(Help()); return 0; }
         if (args is ["call", var name, .. var payload]) return await Print(name, Payload(payload), services, output, stop);
         var verb = Verbs.Where(v => v.Name.Split(' ') is var words && args.Length >= words.Length && words.SequenceEqual(args[..words.Length])).MaxBy(v => v.Name.Length);
-        if (verb is null) { errors.WriteLine($"{Help()}\nautocad-mcp: error: unknown command: {string.Join(' ', args.Take(2))}"); return 2; }
+        if (verb is null)
+        {
+            var problem = args.Length == 0 ? "the following arguments are required: command" : $"unknown command: {string.Join(' ', args.Take(2))}";
+            errors.WriteLine($"{Help()}\nautocad-mcp: error: {problem}");
+            return 2;
+        }
         var rest = args[verb.Name.Split(' ').Length..];
         JsonObject given;
         try { given = rest is ["-"] or [['@', ..]] ? Payload(rest) : Read(verb, rest); }

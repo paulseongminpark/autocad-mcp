@@ -9,7 +9,7 @@ import autocad_mcp_exe as exe
 
 
 def main(argv=None):
-    done = exe.run((sys.argv[1:] if argv is None else argv) or [""])
+    done = exe.run(sys.argv[1:] if argv is None else argv)
     sys.stderr.buffer.write(done.stderr)
     try:
         answer = json.loads(done.stdout)

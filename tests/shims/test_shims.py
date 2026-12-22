@@ -162,11 +162,6 @@ class CommandLine(Faked):
                                  self.run_cli("inspect", "--dwg", "평면.dwg", "--out", "o", "--include-rich"))
         self.assertEqual(["inspect", "--dwg", "평면.dwg", "--out", "o", "--include-rich"], self.calls()[-1]["argv"])
 
-    def test_no_command_does_not_start_the_server(self):
-        self.environ({"FAKE_REPLY": "", "FAKE_EXIT": "2"})
-        self.assertEqual(2, self.run_cli()[0])
-        self.assertEqual([""], self.calls()[-1]["argv"])
-
     def test_help_text_passes_through(self):
         self.environ({"FAKE_REPLY": "usage: autocad-mcp"})
         self.assertEqual((0, "usage: autocad-mcp"), self.run_cli("--help")[:2])
@@ -219,6 +214,11 @@ class Built(unittest.TestCase):
 
     def test_korean_arguments_come_back_as_sent(self):
         self.assertEqual("없는.연산", cadctl.registry_explain("없는.연산")["operation"])
+
+    def test_no_command_is_a_usage_error_and_does_not_start_the_server(self):
+        done = exe.run([], timeout=60)
+        self.assertEqual((2, b""), (done.returncode, done.stdout))
+        self.assertIn(b"required: command", done.stderr)
 
     def test_the_methods_answer_with_the_command_shapes(self):
         with tempfile.TemporaryDirectory(prefix="도면-") as folder:

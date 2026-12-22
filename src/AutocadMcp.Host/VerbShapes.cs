@@ -24,6 +24,12 @@ public static class VerbShapes
         return answer;
     }
 
+    public static JsonObject? DryRun(JsonObject given)
+    {
+        given["patch"] ??= new JsonObject();
+        return null;
+    }
+
     public static JsonObject? Diff(JsonObject given) =>
         Text(given, "pre_ir") is not null && Text(given, "post_ir") is not null
             ? null
@@ -38,7 +44,13 @@ public static class VerbShapes
                 || layers.Select(l => (string)l!).Distinct().Count() != layers.Count ? "target_layers must be non-empty and unique"
             : scope is not (null or "strict_layer_entities_v1" or "linear_segments_v1") ? "geometry_scope must be strict_layer_entities_v1 or linear_segments_v1"
             : null;
-        return reason is null ? null : Refused("cadctl.display_membership.v1", "BLOCKED", reason);
+        if (reason is null) return null;
+        var answer = Refused("cadctl.display_membership.v1", "BLOCKED", reason);
+        answer["operation"] = "e2.inspect.xclip_membership";
+        answer["execution_context"] = "dedicated_full_autocad";
+        answer["geometry_scope"] = scope ?? "strict_layer_entities_v1";
+        answer["out_dir"] = given["out"]?.DeepClone();
+        return answer;
     }
 
     public static JsonObject? Template(JsonObject given)
@@ -46,6 +58,8 @@ public static class VerbShapes
         if (Text(given, "dwg") is not null || Text(given, "dwg_path") is not null) return null;
         var answer = Refused("cadctl.run_command_template.v1", "blocked", "run_command_template requires a dwg path (a copy is staged)");
         answer["template_id"] = given["template_id"]?.DeepClone();
+        answer["staged_copy"] = null;
+        answer["original_unchanged"] = null;
         return answer;
     }
 
