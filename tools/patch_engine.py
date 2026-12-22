@@ -688,6 +688,17 @@ def create_staged_copy(dwg_path: str, out_dir: str) -> Dict[str, Any]:
     return out
 
 
+def _edited_staged_copy(dwg_path: str, out_dir: str) -> Dict[str, Any]:
+    staged = os.path.join(out_dir, "staged_input.dwg")
+    return {
+        "ok": True,
+        "staged_path": staged,
+        "original_path": os.path.abspath(dwg_path),
+        "original_sha256": _sha256_file(dwg_path),
+        "original_byte_size": _byte_size(dwg_path),
+    }
+
+
 def _unknown_patch_op_reason(patch_op: Any, live_map: Dict[str, str]) -> str:
     return ("unknown patch operation %r (not in registry-backed supported set; "
             "known patch ops: %s)" % (patch_op, sorted(live_map)))
@@ -1185,11 +1196,28 @@ def _normalize_batch_options(batch_options: Optional[Dict[str, Any]]) -> Dict[st
     return cfg
 
 
+def _batch_resume_point(patch: Any, dwg_path: str, out_dir: str,
+                        batch_cfg: Dict[str, Any]) -> Tuple[int, Optional[str]]:
+    batches_dir = os.path.join(out_dir, "apply_batches")
+    if (not (batch_cfg["enabled"] and batch_cfg["resume"])
+            or not os.path.isdir(batches_dir) or not dwg_path
+            or not os.path.isfile(dwg_path) or not validate_patch_schema(patch)["valid"]):
+        return 0, None
+    pbe, _pbe_err = _import_optional("patch_batch_executor")
+    applied_records, _deferred, registry_err = _resolve_native_write_ops(patch)
+    if pbe is None or registry_err or not applied_records:
+        return 0, None
+    return pbe.resume_point(applied_records, os.path.join(out_dir, "staged_input.dwg"),
+                            batches_dir, max_ops_per_batch=batch_cfg["max_ops_per_batch"],
+                            original_dwg=dwg_path)
+
+
 def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
                           artifacts, staged_path, original_path,
                           _original_unchanged, applied_records, deferred_ops,
                           ir_builder, run_job, batch_cfg,
-                          patch_json_path, handle_map_doc) -> Dict[str, Any]:
+                          patch_json_path, handle_map_doc,
+                          resumed) -> Dict[str, Any]:
     """Batched apply lane (#39): plan -> per-batch native write sessions.
 
     Differences from the per-op lane, all recorded in the journal:
@@ -1221,7 +1249,10 @@ def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
     # preserve the pre-mutation state once (batches mutate staged_path in place)
     staged_pre = os.path.join(out_dir, "staged_pre.dwg")
     try:
-        shutil.copy2(staged_path, staged_pre)
+        if not resumed:
+            shutil.copy2(staged_path, staged_pre)
+        elif _sha256_file(staged_pre) != _sha256_file(original_path):
+            shutil.copyfile(original_path, staged_pre)
         artifacts.append({"kind": "dwg_staged", "ref": staged_pre})
         _step("stage_pre_snapshot", "pass", staged_pre=staged_pre)
     except OSError as exc:
@@ -1236,9 +1267,10 @@ def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
     pre = None
     if batch_cfg["pre_inspect"] == "full":
         pre_dir = os.path.join(out_dir, "pre")
+        pre_dwg = staged_pre if resumed else staged_path
         pre_run = run_job.run_router_cad_job(
-            staged_path, pre_dir, "inspect.database.graph", write_mode="read")
-        pre = _native_full_ir(ir_builder, pre_run, staged_path, original_path,
+            pre_dwg, pre_dir, "inspect.database.graph", write_mode="read")
+        pre = _native_full_ir(ir_builder, pre_run, pre_dwg, original_path,
                               os.path.join(pre_dir, "dwg_graph_ir.json"), "pre")
         _step("pre_inspect", "pass" if pre["ok"] else "partial",
               ir_path=pre.get("ir_path"), entity_count=pre.get("entity_count"),
@@ -1437,8 +1469,15 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
     staged_output.dwg, pre/dwg_graph_ir.json, post/dwg_graph_ir.json,
     cad_diff.json, validation_report.json, journal.json, result.json.
     """
-    os.makedirs(out_dir, exist_ok=True)
     patch_id = patch.get("patch_id") if isinstance(patch, dict) else None
+    batch_cfg = _normalize_batch_options(batch_options)
+    finished_batches, refusal = _batch_resume_point(patch, dwg_path, out_dir, batch_cfg)
+    if refusal:
+        return _result_envelope(
+            "blocked", patch_id=patch_id, out_dir=out_dir, journal_path=None,
+            artifacts=[], original_unchanged=None,
+            reason="cannot resume in this out_dir, nothing was changed: %s" % refusal)
+    os.makedirs(out_dir, exist_ok=True)
     journal: Dict[str, Any] = {
         "schema": "ariadne.cad_patch.journal.v1",
         "patch_id": patch_id,
@@ -1560,7 +1599,8 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             reason="run_job.run_router_cad_job unavailable: %s" % runjob_err))
 
     # 4. create the staged copy (NEVER the original) ---------------------------
-    staged = create_staged_copy(dwg_path, out_dir)
+    staged = (_edited_staged_copy(dwg_path, out_dir) if finished_batches
+              else create_staged_copy(dwg_path, out_dir))
     if not staged["ok"]:
         _step("create_staged_copy", "blocked", reason=staged.get("reason"))
         return _finish(_result_envelope(
@@ -1571,7 +1611,8 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
     original_path = staged["original_path"]
     original_sha_before = staged["original_sha256"]
     artifacts.append({"kind": "dwg_staged", "ref": staged_path})
-    _step("create_staged_copy", "pass", staged_path=staged_path,
+    _step("reuse_staged_copy" if finished_batches else "create_staged_copy", "pass",
+          staged_path=staged_path,
           original_path=original_path, original_sha256_before=original_sha_before,
           original_byte_size=staged.get("original_byte_size"))
 
@@ -1586,7 +1627,6 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
     # one process per op -- the only viable path for patches with thousands of
     # ops. The legacy per-op lane below stays byte-for-byte identical when
     # batch_options is None/disabled.
-    batch_cfg = _normalize_batch_options(batch_options)
     if batch_cfg["enabled"]:
         _step("batch_mode", "pass", options=batch_cfg,
               op_count=len(applied_records))
@@ -1597,7 +1637,8 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             _original_unchanged=_original_unchanged,
             applied_records=applied_records, deferred_ops=deferred_ops,
             ir_builder=ir_builder, run_job=run_job, batch_cfg=batch_cfg,
-            patch_json_path=patch_json_path, handle_map_doc=handle_map_doc)
+            patch_json_path=patch_json_path, handle_map_doc=handle_map_doc,
+            resumed=finished_batches > 0)
 
     # 5. pre-inspect: native_full IR of the staged copy ------------------------
     pre_dir = os.path.join(out_dir, "pre")
