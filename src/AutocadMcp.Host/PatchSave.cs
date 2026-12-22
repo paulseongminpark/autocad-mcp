@@ -10,6 +10,8 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
 {
     readonly IReadOnlyList<PatchStep> steps = patch.Runnable;
 
+    public Maker? By { get; private set; }
+
     public async Task<(JsonObject? Receipt, PatchEnd? Failure)> Run(IEngine engine, string drawing, string hash, Step[] first, CancellationToken stop)
     {
         WritePatterns();
@@ -19,6 +21,7 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         Answer answer;
         try { answer = await engine.Run(options.Limit is { } limit ? order with { Limit = limit } : order, stop); }
         catch (EngineFailure e) { return Broken(e.Code, e.Message, 0); }
+        By = answer.By;
         var ran = answer.Body?["steps"] as JsonArray ?? [];
         var results = ran.Skip(first.Length).ToArray();
         var done = results.Count(Passed);

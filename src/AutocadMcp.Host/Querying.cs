@@ -53,7 +53,7 @@ public static class Querying
         var (ir, run) = (call.Has("ir") ? call.Text("ir") : null, call.Has("run_dir") ? call.Text("run_dir") : null);
         if (ir is null && run is null) throw new BadCall("provide at least one of: ir, run_dir");
         var home = call.Services.Home;
-        var input = new CheckInput(Path.Combine(home.Config, "operations.v2.json"), Path.Combine(home.Root, "schemas", "cad_diff.v1.schema.json")) { Ir = ir, RunDir = run };
+        var input = new CheckInput(home.Registry, home.DiffSchema) { Ir = ir, RunDir = run };
         return Task.Run(() => Check.Report(input), call.Stop);
     }
 

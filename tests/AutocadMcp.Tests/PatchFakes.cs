@@ -111,7 +111,7 @@ sealed class PatchBench
     public string Output => Path.Combine(Out, "staged_output.dwg");
 
     public PatchParts Parts { get; set; } = new(
-        (graph, _, _, to) =>
+        (graph, _, to) =>
         {
             var drawing = (JsonObject)Json.ReadObject(graph)["result"]!;
             Json.Save(new JsonObject

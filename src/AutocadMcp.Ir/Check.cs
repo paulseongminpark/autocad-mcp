@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Ir;
 
-public sealed record CheckInput(string Registry, string DiffSchema)
+public sealed record CheckInput(string Operations, string DiffSchema)
 {
     public string? Ir { get; init; }
     public string? RunDir { get; init; }
@@ -56,7 +56,7 @@ public static partial class Check
             CountConsistency(ir),
             ArtifactsExist(folder),
             NoOriginalWrite(ir),
-            RegistryStatus(input.Registry),
+            RegistryStatus(input.Operations),
             RunEvidence(folder),
             DiffSchema(diff, input.DiffSchema),
             ExpectedChanges(diff),

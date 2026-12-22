@@ -27,5 +27,5 @@ public sealed class Operations
 
     public Operation? Find(string id) => known.GetValueOrDefault(id);
 
-    public static Operations Load(string config) => new(Json.ReadObject(Path.Combine(config, "operations.json"))["operations"]!.AsArray().Select(o => new Operation(o!.AsObject())));
+    public static Operations Load(string file) => new(Json.ReadObject(file)["operations"]!.AsArray().Select(o => new Operation(o!.AsObject())));
 }
