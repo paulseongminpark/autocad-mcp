@@ -60,6 +60,11 @@ public static class CommandLine
     {
         if (args is ["--help" or "-h" or "help"]) { output.WriteLine(Help()); return 0; }
         if (args is ["call", var name, .. var payload]) return await Print(name, Payload(payload), services, output, stop);
+        if (args is [var first, .., "--help" or "-h"] && Verbs.Where(v => v.Name.Split(' ')[0] == first && (args.Length < 3 || !v.Name.Contains(' ') || v.Name.EndsWith(" " + args[1]))).Select(Describe).ToArray() is { Length: > 0 } described)
+        {
+            output.WriteLine(string.Join("\n\n", described));
+            return 0;
+        }
         var verb = Verbs.Where(v => v.Name.Split(' ') is var words && args.Length >= words.Length && words.SequenceEqual(args[..words.Length])).MaxBy(v => v.Name.Length);
         if (verb is null)
         {
@@ -140,7 +145,9 @@ public static class CommandLine
 
     static string Usage(Verb verb) => $"usage: autocad-mcp {verb.Name} {string.Join(' ', verb.Options.Select(o => o.Required ? Shape(o) : $"[{Shape(o)}]"))}".TrimEnd();
 
-    static string Shape(Option o) => o.Take is Take.Switch or Take.Position ? o.Flag : $"{o.Flag} {(o.OneOf is null ? o.Arg.ToUpperInvariant() : "{" + string.Join(',', o.OneOf) + "}")}";
+    static string Shape(Option o) => o.Take is Take.Switch or Take.Position ? o.Flag : $"{o.Flag} {(o.OneOf is null ? o.Take switch { Take.Json => "JSON", Take.JsonFile => "FILE", _ => o.Arg.ToUpperInvariant() } : "{" + string.Join(',', o.OneOf) + "}")}";
+
+    static string Describe(Verb verb) => $"{Usage(verb)}\n  {verb.Help}{string.Concat(verb.Options.Select(o => $"\n    {o.Flag,-22} {Tools.Find(verb.Tool)!.Args.FirstOrDefault(a => a.Name == o.Arg)?.Help}".TrimEnd()))}";
 
     static string Help() => $"""
         usage: autocad-mcp <command> [options]
@@ -148,6 +155,7 @@ public static class CommandLine
           {"serve",-20} MCP server on standard input and output
           {"call",-20} call any tool: call <tool> <json | @file | ->
           {"",-20} every command below also takes its arguments as one JSON object: <command> <@file | ->
+          {"",-20} and tells its options: <command> --help
         {string.Join('\n', Verbs.Select(v => $"  {v.Name,-20} {v.Help}"))}
         """;
 }

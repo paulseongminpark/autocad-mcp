@@ -36,6 +36,19 @@ public class ToolTests
         Assert.Contains("usage:", errors.ToString());
     }
 
+    [Theory]
+    [InlineData("autocad-mcp run --op OP_ID", 1, "run", "--help")]
+    [InlineData("autocad-mcp run --op OP_ID", 1, "run", "--op", "inspect.layers", "-h")]
+    [InlineData("autocad-mcp patch apply-staged --dwg DWG_PATH --patch FILE", 1, "patch", "apply-staged", "--help")]
+    [InlineData("autocad-mcp registry sync [--check]", 4, "registry", "-h")]
+    public async Task A_command_tells_its_options(string usage, int commands, params string[] args)
+    {
+        using var output = new StringWriter();
+        Assert.Equal(0, await CommandLine.Run(args, None, output, output, Stop));
+        Assert.Contains(usage, output.ToString());
+        Assert.Equal(commands, output.ToString().Split("usage:").Length - 1);
+    }
+
     [Fact]
     public async Task A_list_on_the_command_line_is_split_at_commas()
     {
