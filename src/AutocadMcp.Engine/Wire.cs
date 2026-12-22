@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -39,8 +40,9 @@ public static class Wire
     public static JsonNode Schema(Type type)
     {
         var plain = Nullable.GetUnderlyingType(type) ?? type;
-        if (plain == typeof(Point3d) || plain == typeof(Vector3d) || plain == typeof(Point2d) || plain == typeof(Vector2d) || plain == typeof(Vertex))
-            return new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "number" }, ["minItems"] = 2, ["maxItems"] = 3 };
+        if (plain == typeof(Point3d) || plain == typeof(Vector3d)) return Place("[x, y, z] or {x, y, z}");
+        if (plain == typeof(Point2d) || plain == typeof(Vector2d)) return Place("[x, y] or {x, y}");
+        if (plain == typeof(Vertex)) return Place("[x, y, z] or {x, y, z, bulge, start_width, end_width}");
         if (plain == typeof(double)) return new JsonObject { ["type"] = "number" };
         if (plain == typeof(int) || plain == typeof(short)) return new JsonObject { ["type"] = "integer" };
         if (plain == typeof(bool)) return new JsonObject { ["type"] = "boolean" };
@@ -52,6 +54,16 @@ public static class Wire
             ["type"] = "object",
             ["properties"] = new JsonObject(plain.GetProperties().Select(p => KeyValuePair.Create<string, JsonNode?>(JsonNamingPolicy.SnakeCaseLower.ConvertName(p.Name), Schema(p.PropertyType))))
         };
+    }
+
+    static JsonObject Place(string shape) => new() { ["type"] = new JsonArray("array", "object"), ["description"] = shape };
+
+    static T ReadWhole<T>(ref Utf8JsonReader r) where T : INumberBase<T>
+    {
+        var value = ReadNumber(ref r);
+        if (!double.IsInteger(value)) throw new JsonException("whole number expected", new FormatException("whole number expected"));
+        try { return T.CreateChecked(value); }
+        catch (OverflowException e) { throw new JsonException(e.Message, new FormatException($"{value} is out of range")); }
     }
 
     static double ReadNumber(ref Utf8JsonReader r) => r.TokenType switch
@@ -75,13 +87,13 @@ public static class Wire
 
     sealed class Whole : JsonConverter<int>
     {
-        public override int Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => (int)ReadNumber(ref r);
+        public override int Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => ReadWhole<int>(ref r);
         public override void Write(Utf8JsonWriter w, int v, JsonSerializerOptions o) => w.WriteNumberValue(v);
     }
 
     sealed class Short : JsonConverter<short>
     {
-        public override short Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => (short)ReadNumber(ref r);
+        public override short Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => ReadWhole<short>(ref r);
         public override void Write(Utf8JsonWriter w, short v, JsonSerializerOptions o) => w.WriteNumberValue(v);
     }
 

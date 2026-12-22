@@ -9,7 +9,7 @@ namespace AutocadMcp.Engine;
 
 public static class Commands
 {
-    [CommandMethod("AUTOCAD_MCP_JOB", CommandFlags.Modal)]
+    [CommandMethod("AUTOCAD_MCP_JOB", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
     public static void Single()
     {
         var ok = Session.Single(Setting("AUTOCAD_MCP_JOB_IN"), Setting("AUTOCAD_MCP_JOB_OUT"), HostApplicationServices.WorkingDatabase);
