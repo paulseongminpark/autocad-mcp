@@ -15,7 +15,7 @@ public static class Patching
         "A cad_patch.v1 object. Any argument of an operation may be {\"$handle\": \"<step_id>\"}: the handle of the entity an earlier operation makes.", true);
 
     static readonly Arg Batch = new("batch", Kind.Object,
-        "{enabled, pre_inspect: skip|full, post_inspect: skip|full, resume, batch_timeout_ms, max_ops_per_batch}. With enabled, the drawing is not read back before and after unless asked: "
+        "{enabled, pre_inspect: skip|full, post_inspect: skip|full, resume, batch_timeout_ms, max_ops_per_batch}. With enabled, the drawing is not read back before and after unless asked, and before when the patch has preconditions: "
         + "use it for big drawings. resume false starts over in a folder that already holds a result and sets the old drawing aside. All operations run as one order, so max_ops_per_batch changes nothing.");
 
     public static readonly Tool[] Tools = Make(PatchParts.Real);
@@ -50,7 +50,8 @@ public static class Patching
     static async Task<JsonObject> Apply(Call call, PatchParts parts)
     {
         var (patch, dwg, into) = (call.Raw("patch"), call.Text("dwg_path"), call.Text("out_dir"));
-        return Patch.Read(patch).DryRun ? Plan(patch, dwg, into) : await PatchRun.Apply(call.Services, parts, PatchOptions.Read(call.Object("batch")), patch, dwg, into, call.Stop);
+        var read = Patch.Read(patch);
+        return read.DryRun ? Plan(patch, dwg, into) : await PatchRun.Apply(call.Services, parts, PatchOptions.Read(call.Object("batch"), read), patch, dwg, into, call.Stop);
     }
 
     static async Task<JsonObject> Anchor(Call call, PatchParts parts, string action, Func<JsonObject> make)
@@ -65,7 +66,7 @@ public static class Patching
         }
         var folder = new PatchFolder(Path.GetFullPath(call.Text("out")));
         if (folder.Kept(folder.Patch) is JsonObject earlier && JsonNode.DeepEquals(earlier["idempotency_key"], patch["idempotency_key"])) patch = earlier;
-        var result = await PatchRun.Apply(call.Services, parts, PatchOptions.Read(null), patch, call.Text("dwg"), folder.Root, call.Stop);
+        var result = await PatchRun.Apply(call.Services, parts, PatchOptions.Read(null, Patch.Read(patch)), patch, call.Text("dwg"), folder.Root, call.Stop);
         (answer["status"], answer["patch_result"]) = ((string?)result["status"], result);
         return answer;
     }

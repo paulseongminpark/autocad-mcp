@@ -100,6 +100,7 @@ public static class Session
     {
         var clock = Stopwatch.StartNew();
         var (before, tolerance) = (HostApplicationServices.WorkingDatabase, Tolerance.Global);
+        using var original = Drawing.Hold(order.Drawing ?? before.OriginalFileName);
         using var side = order.Drawing is null ? null : Drawing.Open(order.Drawing);
         var db = side ?? before;
         HostApplicationServices.WorkingDatabase = db;

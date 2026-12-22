@@ -20,6 +20,12 @@ public static class Drawing
         catch { db.Dispose(); throw; }
     }
 
+    public static FileStream? Hold(string? path)
+    {
+        try { return File.Exists(path) ? new(path, FileMode.Open, FileAccess.Read, FileShare.Read) : null; }
+        catch (IOException) { return null; }
+    }
+
     public static void ReadDxf(Database db, string path) => Apart(() => db.DxfIn(path, null));
 
     public static void Apart(Action work)

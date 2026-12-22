@@ -17,15 +17,17 @@ public sealed class Exchange
     {
         if (!message.TryGetProperty("method", out var method)) return;
         lock (open)
-            if (message.TryGetProperty("id", out var id)) open.Add(id.GetRawText());
-            else if (method.ValueEquals("notifications/cancelled") && message.TryGetProperty("params", out var given) && given.TryGetProperty("requestId", out var dropped)) open.Remove(dropped.GetRawText());
+            if (message.TryGetProperty("id", out var id)) open.Add(Key(id));
+            else if (method.ValueEquals("notifications/cancelled") && message.TryGetProperty("params", out var given) && given.TryGetProperty("requestId", out var dropped)) open.Remove(Key(dropped));
     }
 
     void Answered(JsonElement message)
     {
         if (message.TryGetProperty("method", out _) || !message.TryGetProperty("id", out var id)) return;
-        lock (open) if (open.Remove(id.GetRawText()) && ended && open.Count == 0) answered.TrySetResult();
+        lock (open) if (open.Remove(Key(id)) && ended && open.Count == 0) answered.TrySetResult();
     }
+
+    static string Key(JsonElement id) => id.ValueKind is JsonValueKind.String ? $"\"{id.GetString()}" : id.GetRawText();
 
     Task End()
     {

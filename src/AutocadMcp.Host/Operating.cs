@@ -8,7 +8,7 @@ public static class Operating
 {
     const long Inline = 1 << 20;
     static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
-    static readonly string[] Exports = ["transform.database.dxf_out", "transform.database.save_as", "transform.database.save_as_simple"];
+    static readonly string[] Exports = ["transform.database.dxf_out", "transform.database.save_as", "transform.database.save_as_simple"], Copies = ["transform.database.wblock", "transform.database.wblock_clone"];
     static readonly string[] Targets = ["out", "output_path", "output"];
 
     public static readonly Tool[] Tools =
@@ -33,7 +33,7 @@ public static class Operating
         var given = call.Object("args");
         var mode = call.Maybe("write_mode") is { Length: > 0 } asked ? asked : operation?.Mode;
         var drawing = call.Maybe("dwg");
-        var export = Exports.Contains(id) ? Targets.Select(t => (string?)given?[t]).FirstOrDefault(p => !string.IsNullOrEmpty(p)) : null;
+        var export = Exports.Contains(id) || Copies.Contains(id) ? Targets.Select(t => (string?)given?[t]).FirstOrDefault(p => !string.IsNullOrEmpty(p)) : null;
 
         JsonObject Report(string status, string? reason) => new()
         {
@@ -56,27 +56,24 @@ public static class Operating
         if (!operation.Modes.Contains(mode)) return Report("blocked", $"write_mode '{mode}' is not one of {string.Join(", ", operation.Modes)} for '{id}'");
         if (string.IsNullOrEmpty(drawing)) return Report("blocked", "dwg is required");
         if (!File.Exists(drawing)) return Report("blocked", $"input drawing not found: {drawing}");
-        if (Exports.Contains(id) && Refusal(export) is { } refusal) return Report("blocked", refusal);
+        if ((Exports.Contains(id) || export is not null) && Refusal(export) is { } refusal) return Report("blocked", refusal);
 
         var before = Digest.OfFile(drawing);
-        var file = Path.Combine(folder, "native_cad_job_result.json");
-        var saved = mode == "read" || export is not null ? null : Unused(folder, Path.GetFileNameWithoutExtension(drawing));
+        var (file, made) = Unused(folder, Path.GetFileNameWithoutExtension(drawing));
         var report = Report("error", null);
         report["original_sha256_before"] = before;
         try
         {
-            var answer = await call.Services.Engine.Run(new Order(drawing, [new Step(id, given) { Answer = file }], saved) { AsDocument = operation.Needs == "document" }, call.Stop);
+            var answer = await call.Services.Engine.Run(new Order(drawing, [new Step(id, given) { Answer = file }], mode == "read" || export is not null ? null : made) { AsDocument = operation.Needs == "document" }, call.Stop);
             var step = answer.Body["steps"]?[0];
-            report["executed"] = true;
+            report["executed"] = step is not null;
             report["status"] = answer.Ok ? "ok" : "error";
             report["error_code"] = Failure(step, answer.Body, "error_code");
             report["reason"] = Failure(step, answer.Body, "error");
-            report["result"] = new FileInfo(file).Length <= Inline ? Json.ReadObject(file)["result"]?.DeepClone() : null;
-            report["result_ref"] = file;
-            if (answer.Body["saved"] is { } made)
+            if (answer.Body["saved"] is { } kept)
             {
-                report["staged_result"] = (string?)made["path"];
-                report["staged_result_sha256"] = (string?)made["sha256"];
+                report["staged_result"] = (string?)kept["path"];
+                report["staged_result_sha256"] = (string?)kept["sha256"];
             }
             if (export is not null) report["authorized_native_output_path"] = answer.Ok ? Path.GetFullPath(export) : null;
         }
@@ -86,6 +83,10 @@ public static class Operating
             report["reason"] = e.Message;
             if (e.Log is { Length: > 0 }) report["log"] = e.Log;
         }
+        var done = (bool)report["executed"]!;
+        report["result"] = done && new FileInfo(file).Length <= Inline ? Json.ReadObject(file)["result"]?.DeepClone() : null;
+        report["result_ref"] = done ? file : null;
+        if (!done) File.Delete(file);
         report["original_sha256_after"] = Digest.OfFile(drawing);
         report["original_unchanged"] = before == (string?)report["original_sha256_after"];
         if ((bool)report["original_unchanged"]! || (string?)report["status"] != "ok") return report;
@@ -103,11 +104,17 @@ public static class Operating
 
     static string? Failure(JsonNode? step, JsonObject body, string key) => (string?)(step?[key] ?? body[key]);
 
-    static string Unused(string folder, string stem)
+    static (string Answer, string Drawing) Unused(string folder, string stem)
     {
-        var path = Path.Combine(folder, stem + ".dwg");
-        for (var i = 2; File.Exists(path); i++) path = Path.Combine(folder, $"{stem}-{i}.dwg");
-        return path;
+        for (var i = 1; ; i++)
+        {
+            var mark = i == 1 ? "" : $"-{i}";
+            var (answer, drawing) = (Path.Combine(folder, $"native_cad_job_result{mark}.json"), Path.Combine(folder, $"{stem}{mark}.dwg"));
+            if (File.Exists(answer) || File.Exists(drawing)) continue;
+            try { new FileStream(answer, FileMode.CreateNew).Dispose(); }
+            catch (IOException) when (File.Exists(answer)) { continue; }
+            return (answer, drawing);
+        }
     }
 
     static async Task<JsonObject> Live(Call call)

@@ -60,6 +60,34 @@ public sealed class OperatingTests
         Assert.Contains("must not contain 'operation'", (string)answer["reason"]!);
     }
 
+    [Fact]
+    public async Task Every_run_into_a_folder_keeps_its_own_result()
+    {
+        var bench = new RouterBench();
+        var given = new JsonObject { ["op_id"] = "inspect.layers", ["dwg"] = bench.Drawing(), ["out"] = Path.Combine(bench.Folder, "out") };
+        var told = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => bench.Call("cad.run_operation", (JsonObject)given.DeepClone())));
+        Assert.All(told, t => Assert.Equal(("ok", "inspect.layers"), ((string)t["status"]!, (string)t["result"]!["did"]!)));
+        Assert.Equal(8, told.Select(t => (string)t["result_ref"]!).Distinct().Count(File.Exists));
+    }
+
+    [Fact]
+    public async Task A_drawing_that_cannot_be_read_has_no_result()
+    {
+        var bench = new RouterBench { Instead = _ => new(new() { ["status"] = "error", ["error_code"] = "BadDwgHeader", ["error"] = "not a drawing" }, "fake", 1) };
+        var told = await bench.Call("cad.run_operation", new() { ["op_id"] = "inspect.layers", ["dwg"] = bench.Drawing(), ["out"] = Path.Combine(bench.Folder, "out") });
+        Assert.Equal(("error", "BadDwgHeader", false), ((string)told["status"]!, (string)told["error_code"]!, (bool)told["executed"]!));
+        Assert.Equal((null, null), (told["result"], told["result_ref"]));
+        Assert.Empty(Directory.GetFiles(Path.Combine(bench.Folder, "out")));
+    }
+
+    [Fact]
+    public async Task A_copy_made_by_a_read_goes_only_to_a_new_file()
+    {
+        box.Registry("""{"id":"transform.database.wblock","family":"database","status":"implemented","summary":"Copy.","write_mode":"read"}""");
+        var answer = await Run("transform.database.wblock", new() { ["out"] = Path.Combine(box.Root, "blank.dwg"), ["overwrite"] = true });
+        Assert.StartsWith("AUTHORIZED_OUTPUT_ALREADY_EXISTS", (string)answer["reason"]!);
+    }
+
     [Theory]
     [InlineData(null, "AUTHORIZED_OUTPUT_PATH_MISSING")]
     [InlineData("new.dwg", "AUTHORIZED_OUTPUT_PATH_NOT_ABSOLUTE")]

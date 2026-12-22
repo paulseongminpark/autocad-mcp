@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -27,6 +28,8 @@ public sealed record Arg(string Name, Kind Kind, string Help, bool Required = fa
 
 public sealed record Tool(string Name, string Summary, Arg[] Args, Func<Call, Task<JsonObject>> Run, string? Rule = null, bool Listed = true)
 {
+    static readonly ConcurrentDictionary<string, SemaphoreSlim> Turns = new(StringComparer.OrdinalIgnoreCase);
+
     public JsonObject Schema()
     {
         var schema = new JsonObject
@@ -45,7 +48,11 @@ public sealed record Tool(string Name, string Summary, Arg[] Args, Func<Call, Ta
         var call = new Call(this, given, services, stop);
         var missing = Args.Where(a => a.Required && !call.Has(a.Name)).Select(a => a.Name).ToArray();
         if (missing.Length > 0) throw new BadCall($"missing required args: {string.Join(", ", missing)}");
-        return await Run(call);
+        if (Args.FirstOrDefault(a => a.Name is "out" or "out_dir") is not { } folder || !call.Has(folder.Name)) return await Run(call);
+        var turn = Turns.GetOrAdd(Path.GetFullPath(call.Text(folder.Name)), _ => new(1, 1));
+        await turn.WaitAsync(stop);
+        try { return await Run(call); }
+        finally { turn.Release(); }
     }
 }
 

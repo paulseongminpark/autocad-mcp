@@ -27,9 +27,10 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         var items = new List<Item>();
         for (var i = 0; i < list.Length; i++)
         {
-            var (id, args) = list[i] is JsonObject body ? (Name(body["operation"]), body["args"]) : (Name(list[i]), null);
-            if (id.Length > 0) items.Add(new(i + 1, id, args, Path.Combine(results, $"{i + 1:D3}_{string.Concat(id.Select(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.' or '-' ? c : '_'))}.json")));
+            var id = Asked(list[i]);
+            if (id.Length > 0) items.Add(new(i + 1, id, (list[i] as JsonObject)?["args"], Path.Combine(results, $"{i + 1:D3}_{string.Concat(id.Take(80).Select(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.' or '-' ? c : '_'))}.json")));
         }
+        foreach (var item in items) File.Delete(item.File);
         var before = Digest.OfFile(asked.InputPath);
         var limit = Stopwatch.StartNew();
         var parts = await Task.WhenAll(Split(items).Select(part => Run(part.Items, part.AsDocument, limit, stop)));
@@ -188,7 +189,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         try
         {
             JsonNode?[] items = Json.Parse(File.ReadAllText(path)) switch { JsonArray list => [.. list], { } only => [only], null => [] };
-            if (items.Any(i => i is JsonObject || Name(i).Length > 0)) return items;
+            if (items.Any(i => Asked(i).Length > 0)) return items;
             refusal = Refuse($"{kind} list is empty: {path}");
         }
         catch (JsonException) { refusal = Refuse($"{kind} list is not valid JSON: {path}"); }
@@ -204,6 +205,8 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
     bool Writes(Item item) => home.Operations.Find(item.Operation) is { Mode: not "read" };
 
     bool NeedsDocument(Item item) => home.Operations.Find(item.Operation)?.Needs == "document";
+
+    static string Asked(JsonNode? entry) => Name(entry, "operation") is { Length: > 0 } named ? named : entry is JsonValue value && value.TryGetValue(out string? text) ? text.Trim() : entry?.ToJsonString() ?? "";
 
     static string Name(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text.Trim() : "";
 

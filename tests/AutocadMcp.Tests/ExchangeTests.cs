@@ -31,6 +31,13 @@ public sealed class ExchangeTests
         Assert.Equal(Enumerable.Range(1, 21), said.Where(m => m.TryGetProperty("id", out _)).Select(m => m.GetProperty("id").GetInt32()).Order());
     }
 
+    [Theory]
+    [InlineData("\"요청 1\"")]
+    [InlineData("\"a+b&c\"")]
+    [InlineData("12")]
+    public async Task The_server_ends_whatever_a_request_is_called(string id) =>
+        Assert.Single(await Say(Start + Line($"\"id\":{id},\"method\":\"ping\"")), m => m.TryGetProperty("id", out var said) && JsonElement.DeepEquals(said, JsonElement.Parse(id)));
+
     [Fact]
     public async Task A_request_the_client_cancelled_does_not_hold_the_server_open()
     {

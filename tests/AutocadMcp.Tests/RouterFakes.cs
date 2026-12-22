@@ -54,6 +54,8 @@ sealed class RouterBench : IEngine
         return (ran.Code, ran.Output as JsonObject ?? new() { ["text"] = ran.Output?.DeepClone() });
     }
 
+    public Task<JsonObject> Call(string tool, JsonObject given) => Tools.Find(tool)!.Answer(given, new(home, this), Stop);
+
     public Task<JsonObject> Read(params string[] args) => new RouterBatch(new(home, this), new(args)).Read(Stop);
 
     public Task<JsonObject> Commit(params string[] args) => new RouterBatch(new(home, this), new(args)).Write(Stop);

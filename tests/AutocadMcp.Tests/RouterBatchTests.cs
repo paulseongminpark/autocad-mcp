@@ -35,6 +35,22 @@ public sealed class RouterBatchTests
     }
 
     [Fact]
+    public async Task An_entry_that_names_no_operation_gets_a_row_of_its_own()
+    {
+        var told = await Read("""[{"op":"inspect.layers"},"inspect.blocks",5]""");
+        Assert.Equal(["{\"op\":\"inspect.layers\"}", "inspect.blocks", "5"], Column(told, "operation"));
+    }
+
+    [Fact]
+    public async Task A_result_of_an_earlier_run_is_not_counted()
+    {
+        var into = Path.Combine(bench.Folder, "again");
+        Assert.Equal("PASS", (string)(await Read("""["inspect.layers"]""", "-Out", into))["status"]!);
+        bench.Instead = _ => throw new EngineFailure("TIMEOUT", "too long");
+        Assert.Equal(["no_result"], Column(await Read("""["inspect.layers"]""", "-Out", into), "status"));
+    }
+
+    [Fact]
     public async Task Many_reads_are_spread_and_come_back_in_order()
     {
         var told = await Read($"[{string.Join(',', Enumerable.Repeat("\"inspect.layers\"", 40).Append("\"inspect.view\""))}]");

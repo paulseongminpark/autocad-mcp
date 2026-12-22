@@ -112,6 +112,17 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Fact]
+    public async Task No_name_of_the_original_lets_an_operation_write_over_it()
+    {
+        var original = live.New("원본");
+        await live.Did(live.Blank, original, LiveEngine.Line(1));
+        var bytes = File.ReadAllBytes(original);
+        foreach (var name in (string[])[original, @"\\?\" + original])
+            Assert.Equal("error", (string?)(await live.Run(original, null, Make("transform.database.wblock", new JsonObject { ["out"] = name, ["overwrite"] = true }.ToJsonString())))["status"]);
+        Assert.Equal(bytes, File.ReadAllBytes(original));
+    }
+
+    [Fact]
     public async Task A_step_that_fails_saves_nothing()
     {
         var saved = live.New("실패");

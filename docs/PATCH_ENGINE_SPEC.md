@@ -91,7 +91,7 @@ Calling again with the same patch, drawing and folder does not apply it twice: t
 
 ## Large patches
 
-`--batch-json` (MCP: `batch`) takes options. `{"enabled": true}` skips the reading before and after, which is what takes long on a large drawing. Then there is no diff and no validation report, and the conditions are `not_evaluated`.
+`--batch-json` (MCP: `batch`) takes options. `{"enabled": true}` skips the reading before and after, which is what takes long on a large drawing. Then there is no diff and no validation report. A patch with `preconditions` is still read before, because they decide whether it may be applied. The `postconditions` are `not_evaluated`.
 
 | Option | Meaning |
 |---|---|

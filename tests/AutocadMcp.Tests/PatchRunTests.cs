@@ -61,6 +61,16 @@ public class PatchRunTests
     }
 
     [Fact]
+    public async Task Preconditions_are_checked_even_when_reading_is_skipped()
+    {
+        var bench = new PatchBench();
+        var result = await bench.Apply(Make(Line, before: """[{"subject":"entity_count","op":"eq","value":5}]"""), Quick);
+        Assert.Equal("blocked", Status(result));
+        Assert.Equal(["inspect.database.graph"], bench.Engine.Operations);
+        Assert.False(File.Exists(bench.Output));
+    }
+
+    [Fact]
     public async Task The_time_limit_reaches_the_engine()
     {
         var bench = new PatchBench();
