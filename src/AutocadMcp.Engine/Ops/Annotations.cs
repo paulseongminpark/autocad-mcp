@@ -14,8 +14,14 @@ static class Annotations
     public static Dictionary<string, object?> Created(this Job job, Entity entity, string layer, object? more = null)
     {
         var id = job.Add(entity, layer);
+        Measure(entity);
         var report = new Dictionary<string, object?> { ["created"] = true, ["class"] = entity.GetRXClass().Name, ["handle"] = id, ["layer"] = layer, ["modelspace_entities_after"] = job.ModelSpaceCount };
         return more is null ? report : report.With(more);
+    }
+
+    public static void Measure(DBObject text)
+    {
+        if (text is MText mtext) _ = mtext.ActualWidth;
     }
 
     public static void Must(string code, Action step)

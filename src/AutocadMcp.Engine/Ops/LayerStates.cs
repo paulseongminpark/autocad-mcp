@@ -32,20 +32,25 @@ static class LayerStates
         bits | (Array.FindIndex(known, k => k.Name == token) is >= 0 and var i ? known[i].Bit
             : throw new OpError("INVALID_ARGUMENT", $"{argument}: unknown '{token}'; use {string.Join(", ", known.Select(k => k.Name))}")));
 
+    static LayerStateManager Manager(Job job) =>
+        job.Host == "side_database" && job.Open<BlockTable>(job.Db.BlockTableId).Cast<ObjectId>().Any(id => job.Open<BlockTableRecord>(id).IsFromExternalReference)
+            ? throw new OpError("DOCUMENT_REQUIRED", "layer states of a drawing with external references need an open document")
+            : job.Db.LayerStateManager;
+
     static LayerStateManager Saved(Job job, string name)
     {
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
-        var manager = job.Db.LayerStateManager;
+        var manager = Manager(job);
         return manager.HasLayerState(name) ? manager : throw new OpError("LAYERSTATE_NOT_FOUND", $"no saved layer state named '{name}'");
     }
 
     [Op("inspect.layerstates.list", "List the saved layer states")]
     static object List(Job job, bool includeHidden = true, bool includeXref = true)
     {
-        var manager = job.Db.LayerStateManager;
-        System.Collections.ArrayList names = [];
+        var manager = Manager(job);
+        System.Collections.ArrayList? names = null;
         Annotations.Must("LAYERSTATE_LIST_FAILED", () => names = manager.GetLayerStateNames(includeHidden, includeXref));
-        var states = names.Cast<string>().Select(name => new
+        var states = (names ?? throw new OpError("LAYERSTATE_LIST_FAILED", "the layer state dictionary cannot be listed")).Cast<string>().Select(name => new
         {
             name,
             description = manager.GetLayerStateDescription(name),
@@ -63,7 +68,7 @@ static class LayerStates
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
         var bits = Bits(mask ?? [], [.. Masks, ("all", Everything)], "mask");
         if (bits == 0) bits = Everything;
-        var manager = job.Db.LayerStateManager;
+        var manager = Manager(job);
         var existed = manager.HasLayerState(name);
         if (existed && !overwrite) throw new OpError("LAYERSTATE_EXISTS", $"layer state '{name}' already exists and overwrite is off");
         Annotations.Must("LAYERSTATE_SAVE_FAILED", () => manager.SaveLayerState(name, (LayerStateMasks)bits, ObjectId.Null));

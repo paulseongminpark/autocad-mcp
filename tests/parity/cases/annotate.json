@@ -379,7 +379,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -589,7 +595,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -792,7 +804,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -962,7 +980,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -1158,7 +1182,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -1441,7 +1471,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -1859,7 +1895,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -2110,7 +2152,13 @@
     "z": 0
    }
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.1B4\\.dxf\\[\\d+\\]",
+    "why": "Floor Plan 화살표 블록(1B4)의 반응자 순서는 C++끼리 두 번 돌려도 달라진다(집합은 같다)"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -2659,6 +2707,10 @@
    {
     "at": "drawing\\.objects\\..*",
     "why": "C++는 정점의 bulge를 말없이 버려 직선 고리를 만든다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "C++는 정점의 bulge와 z를 버려 도면 범위가 다르다"
    }
   ]
  },
@@ -2689,6 +2741,10 @@
    {
     "at": "drawing\\.objects\\..*",
     "why": "C++는 정점의 z를 버려 높이 0에 만든다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "C++는 정점의 bulge와 z를 버려 도면 범위가 다르다"
    }
   ]
  },
@@ -2831,7 +2887,13 @@
    ],
    "text": "ARIADNE_LEADER_PROBE",
    "height": 2.5
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(1924C|1924D)\\.dxf.*",
+    "why": "C++는 글자를 지시선에 반쪽만 붙인다(주석 종류가 없음(73=3)이고 MTEXT에 반응자가 없다). C#은 서로 연결한다. 정점에 z가 있으면 C++는 높이 0으로 버리고 C#은 지킨다"
+   }
+  ]
  },
  {
   "name": "current_styles",
@@ -2857,7 +2919,17 @@
    "text": "ARIADNE_LEADER_PROBE",
    "height": 2.5
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/Sample Drawings/Floor Plan.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.2301",
+    "why": "C++는 문서에서 그리기 순서 표를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   },
+   {
+    "at": "drawing\\.objects\\.(BBA8|BBA9)\\.dxf.*",
+    "why": "C++는 글자를 지시선에 반쪽만 붙인다(주석 종류가 없음(73=3)이고 MTEXT에 반응자가 없다). C#은 서로 연결한다. 정점에 z가 있으면 C++는 높이 0으로 버리고 C#은 지킨다"
+   }
+  ]
  },
  {
   "name": "existing_layer",
@@ -2884,7 +2956,13 @@
    "text": "ARIADNE_LEADER_PROBE",
    "height": 2.5
   },
-  "dwg": "blank"
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(279|27A)\\.dxf.*",
+    "why": "C++는 글자를 지시선에 반쪽만 붙인다(주석 종류가 없음(73=3)이고 MTEXT에 반응자가 없다). C#은 서로 연결한다. 정점에 z가 있으면 C++는 높이 0으로 버리고 C#은 지킨다"
+   }
+  ]
  },
  {
   "name": "bad_layer",
@@ -2911,7 +2989,13 @@
    "text": "ARIADNE_LEADER_PROBE",
    "height": 2.5
   },
-  "dwg": "blank"
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(27A|27B)\\.dxf.*",
+    "why": "C++는 글자를 지시선에 반쪽만 붙인다(주석 종류가 없음(73=3)이고 MTEXT에 반응자가 없다). C#은 서로 연결한다. 정점에 z가 있으면 C++는 높이 0으로 버리고 C#은 지킨다"
+   }
+  ]
  },
  {
   "name": "no_text",
@@ -2954,7 +3038,17 @@
    "text": "주석 글",
    "height": 7
   },
-  "dwg": "native"
+  "dwg": "native",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(19190|19191)\\.dxf.*",
+    "why": "C++는 글자를 지시선에 반쪽만 붙인다(주석 종류가 없음(73=3)이고 MTEXT에 반응자가 없다). C#은 서로 연결한다. 정점에 z가 있으면 C++는 높이 0으로 버리고 C#은 지킨다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "C++는 정점의 z를 버려 지시선을 높이 0에 만든다"
+   }
+  ]
  },
  {
   "name": "leftward",
@@ -2976,7 +3070,13 @@
    ],
    "text": "left"
   },
-  "dwg": "blank"
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(279|27A)\\.dxf.*",
+    "why": "C++는 글자를 지시선에 반쪽만 붙인다(주석 종류가 없음(73=3)이고 MTEXT에 반응자가 없다). C#은 서로 연결한다. 정점에 z가 있으면 C++는 높이 0으로 버리고 C#은 지킨다"
+   }
+  ]
  },
  {
   "name": "zero_height",
@@ -3003,7 +3103,13 @@
    "text": "ARIADNE_LEADER_PROBE",
    "height": 0
   },
-  "dwg": "blank"
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(27A|27B)\\.dxf.*",
+    "why": "C++는 글자를 지시선에 반쪽만 붙인다(주석 종류가 없음(73=3)이고 MTEXT에 반응자가 없다). C#은 서로 연결한다. 정점에 z가 있으면 C++는 높이 0으로 버리고 C#은 지킨다"
+   }
+  ]
  },
  {
   "name": "negative_height",
@@ -3405,7 +3511,17 @@
     0
    ]
   },
-  "dwg": "blank"
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.[0-9A-F]+\\.dxf\\[(9|11|12|19|20|32)\\]",
+    "why": "C++의 기본 셀 글자 Ariadne가 AutocadMcp로 바뀌어 글자 폭, 행 높이, 위치가 다르다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "기본 셀 글자가 달라 도면 범위가 다르다"
+   }
+  ]
  },
  {
   "name": "one_cell",
@@ -3418,7 +3534,7 @@
    ],
    "rows": 1,
    "columns": 1,
-   "text": "표"
+   "text": "x"
   },
   "dwg": "native"
  },
@@ -3433,7 +3549,17 @@
    "rows": 2.7,
    "columns": 3.2
   },
-  "dwg": "blank"
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.[0-9A-F]+\\.dxf\\[(9|11|12|19|20|32)\\]",
+    "why": "C++의 기본 셀 글자 Ariadne가 AutocadMcp로 바뀌어 글자 폭, 행 높이, 위치가 다르다"
+   },
+   {
+    "at": "drawing\\.header\\.Ext(min|max)",
+    "why": "기본 셀 글자가 달라 도면 범위가 다르다"
+   }
+  ]
  },
  {
   "name": "zero_text_height",
@@ -4081,20 +4207,38 @@
  {
   "name": "no_args",
   "op": "inspect.dynblock.references",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "all_static",
   "op": "inspect.dynblock.references",
   "args": {
    "dynamic_only": 0
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "arch",
   "op": "inspect.dynblock.references",
   "args": {},
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "arch_all",
@@ -4102,19 +4246,37 @@
   "args": {
    "dynamic_only": false
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "mech",
   "op": "inspect.dynblock.references",
   "args": {},
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "anno",
   "op": "inspect.dynblock.references",
   "args": {},
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "civil_all",
@@ -4122,7 +4284,13 @@
   "args": {
    "dynamic_only": 0
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Civil - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Civil - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "model_by_name",
@@ -4130,7 +4298,13 @@
   "args": {
    "block_name": "*Model_Space"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "model_by_handle",
@@ -4138,7 +4312,13 @@
   "args": {
    "block_handle": "1F"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "handle_beats_name",
@@ -4147,7 +4327,13 @@
    "block_handle": "1F",
    "block_name": "no such"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "inside_block",
@@ -4156,7 +4342,13 @@
    "block_name": "출입구 - 미터법",
    "dynamic_only": false
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "bad_name",
@@ -4164,7 +4356,13 @@
   "args": {
    "block_name": "no such"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "bad_handle",
@@ -4172,7 +4370,13 @@
   "args": {
    "block_handle": "FFFFFF"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "handle_not_block",
@@ -4180,13 +4384,25 @@
   "args": {
    "block_handle": "121"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "no_args",
   "op": "inspect.dynblock.properties",
   "args": {},
-  "dwg": "blank"
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "bad_handle",
@@ -4194,7 +4410,13 @@
   "args": {
    "handle": "FFFFFF"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "not_a_reference",
@@ -4202,14 +4424,26 @@
   "args": {
    "handle": "1F"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "static_reference",
   "op": "inspect.dynblock.properties",
   "args": {
    "handle": "1199B"
-  }
+  },
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "door",
@@ -4217,7 +4451,13 @@
   "args": {
    "handle": "121"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "toilet",
@@ -4225,7 +4465,13 @@
   "args": {
    "handle": "292"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "lamp",
@@ -4233,7 +4479,13 @@
   "args": {
    "handle": "343A"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "window",
@@ -4241,7 +4493,13 @@
   "args": {
    "handle": "3245"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Architectural - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "nut",
@@ -4249,7 +4507,13 @@
   "args": {
    "handle": "103"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "screw",
@@ -4257,7 +4521,17 @@
   "args": {
    "handle": "1D5"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   },
+   {
+    "at": "step0",
+    "why": "C++는 이 블록(숄더 스크루)의 속성을 읽다가 콘솔이 죽어 답을 내지 못한다"
+   }
+  ]
  },
  {
   "name": "weld",
@@ -4265,7 +4539,13 @@
   "args": {
    "handle": "25A"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Mechanical - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "tag",
@@ -4273,7 +4553,13 @@
   "args": {
    "handle": "FB"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "callout",
@@ -4281,7 +4567,13 @@
   "args": {
    "handle": "125"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "arrow",
@@ -4289,7 +4581,13 @@
   "args": {
    "handle": "246"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Annotation - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "road",
@@ -4297,7 +4595,13 @@
   "args": {
    "handle": "12B"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Civil - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Civil - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "pipe",
@@ -4305,7 +4609,13 @@
   "args": {
    "handle": "1D0"
   },
-  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Civil - Metric.dwg"
+  "dwg": "C:/Program Files/Autodesk/AutoCAD 2027/Sample/ko-KR/Dynamic Blocks/Civil - Metric.dwg",
+  "differs": [
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
+   }
+  ]
  },
  {
   "name": "no_args",
@@ -4663,6 +4973,10 @@
    {
     "at": "step\\d+\\..*",
     "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 값을 바꿔 놓고도 늘 INVALID_ARGUMENT를 낸다"
+   },
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
    }
   ]
  },
@@ -4695,6 +5009,10 @@
    {
     "at": "step\\d+\\..*",
     "why": "C++는 value를 글자와 숫자 양쪽으로 읽어, 값을 바꿔 놓고도 늘 INVALID_ARGUMENT를 낸다"
+   },
+   {
+    "at": "drawing\\.objects\\.(9E5|156B|56A)",
+    "why": "C++는 문서에서 연관 네트워크를 내용 변화 없이 고침으로 표시한다. 옆 데이터베이스에는 그 표시가 없고 --document에서는 같다"
    }
   ]
  },

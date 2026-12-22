@@ -101,6 +101,8 @@ static class DynamicBlocks
             throw new OpError("MISSING_VALUE", "value is required as a number or a string");
         var reference = Reference(job, handle);
         if (!reference.IsDynamicBlock) throw new OpError("NOT_A_DYNAMIC_BLOCK", $"block reference '{handle}' has no dynamic block properties");
+        if (job.Host == "side_database" && Constrained(job, reference.DynamicBlockTableRecord))
+            throw new OpError("DOCUMENT_REQUIRED", "a block with parametric constraints is re-evaluated only in an open document");
         reference.UpgradeOpen();
         using var properties = reference.DynamicBlockReferencePropertyCollection;
         var target = properties.Cast<DynamicBlockReferenceProperty>().FirstOrDefault(p => p.PropertyName == propertyName)
@@ -133,6 +135,9 @@ static class DynamicBlocks
             errorstatus = 0
         };
     }
+
+    static bool Constrained(Job job, ObjectId definition) =>
+        job.Open<BlockTableRecord>(definition).ExtensionDictionary is { IsNull: false } extension && job.Open<DBDictionary>(extension).Contains("ACAD_ASSOCNETWORK");
 
     static object? Typed(string type, JsonElement given)
     {

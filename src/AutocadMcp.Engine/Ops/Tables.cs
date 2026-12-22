@@ -29,6 +29,9 @@ static class Tables
                 }
             table.GenerateLayout();
         });
-        return job.Created(table, layer, new { rows, columns });
+        var report = job.Created(table, layer, new { rows, columns });
+        table.RecomputeTableBlock(true);
+        foreach (var id in job.Open<BlockTableRecord>(table.BlockTableRecord)) Annotations.Measure(job.Open<DBObject>(id));
+        return report;
     }
 }

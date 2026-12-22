@@ -9,15 +9,24 @@ static class Leaders
     static object Legacy(Job job, [Also("points")] Point3d[] vertices, string text = "", double height = 2.5, string layer = "")
     {
         Require(vertices);
-        var note = text.Length > 0 ? job.Add(Note(job, text, vertices[^1], height), layer, "ANNOTATION_APPEND_FAILED") : ObjectId.Null;
+        var elevation = vertices[0].Z;
+        var points = Array.ConvertAll(vertices, v => new Point3d(v.X, v.Y, elevation));
+        using var note = text.Length > 0 ? Note(job, text, points[^1], height) : null;
+        ObjectId? annotation = note is null ? null : job.Add(note, layer, "ANNOTATION_APPEND_FAILED");
         var leader = new Leader();
         leader.SetDatabaseDefaults(job.Db);
         leader.DimensionStyle = job.Db.Dimstyle;
         leader.IsSplined = false;
         leader.HasArrowHead = true;
-        foreach (var vertex in vertices) leader.AppendVertex(vertex);
-        if (!note.IsNull) leader.Annotation = note;
-        return job.Created(leader, layer, new { annotation_handle = note.IsNull ? null : (object)note, vertex_count = vertices.Length });
+        foreach (var point in points) leader.AppendVertex(point);
+        leader.TransformBy(Matrix3d.Displacement(Vector3d.ZAxis * elevation));
+        var report = job.Created(leader, layer, new { annotation_handle = annotation, vertex_count = vertices.Length });
+        if (annotation is { } attached)
+        {
+            Annotations.Measure(note!);
+            leader.Annotation = attached;
+        }
+        return report;
     }
 
     [Op("write.entity.mleader", "Create a multileader with MTEXT content", Writes = true)]
