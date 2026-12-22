@@ -1,0 +1,76 @@
+using Autodesk.AutoCAD.DatabaseServices;
+
+namespace AutocadMcp.Engine.Ops;
+
+static class Xdata
+{
+    [Op("write.regapp.register", "Register an application name for xdata", Writes = true)]
+    static object RegisterApp(Job job, [Also("regapp")] string app = "AUTOCAD_MCP")
+    {
+        if (app.Length == 0) app = "AUTOCAD_MCP";
+        return Tables.Attempt(() => Register(job, app), status => new { registered = status == 0, errorstatus = status, regapp = app });
+    }
+
+    [Op("write.xdata.set", "Store a text as drawing-level xdata, on the engine's own dictionary", Writes = true)]
+    static object SetDrawing(Job job, string app, string value = "") =>
+        Tables.Attempt(() => Store(job, () => Dictionaries.Named(job, Dictionaries.Own, true)!, app, value), status => new { written = status == 0, errorstatus = status, app, value });
+
+    [Op("write.entity.set_xdata", "Store a text as xdata of one object", Writes = true)]
+    static object SetObject(Job job, [Also("object_handle")] string handle, string app, string value = "")
+    {
+        var target = job.Open<DBObject>(handle, true, "HANDLE_NOT_FOUND");
+        return Tables.Attempt(() => Store(job, () => target, app, value), status => new { handle = target.Handle, app, value, xdata_set = status == 0, staged_rolled_back = false, errorstatus = status });
+    }
+
+    [Op("inspect.xdata.get", "Read the text stored as drawing-level xdata")]
+    static object GetDrawing(Job job, string app)
+    {
+        using var data = Dictionaries.Named(job, Dictionaries.Own)?.GetXDataForApplication(app);
+        var text = data?.Cast<TypedValue>().FirstOrDefault(v => v.TypeCode == (int)DxfCode.ExtendedDataAsciiString).Value as string;
+        return new { found = text is not null, app, value = text ?? "" };
+    }
+
+    [Op("inspect.entity.get_xdata", "Xdata of one object, grouped by application")]
+    static object GetObject(Job job, [Also("object_handle")] string handle = "", string? regapp = null)
+    {
+        var target = job.Open<DBObject>(Objects.Required(job, handle));
+        var filter = regapp is { Length: > 0 } ? regapp : null;
+        using var data = filter is null ? target.XData : target.GetXDataForApplication(filter);
+        var blocks = Values.ByApp(data);
+        return new
+        {
+            handle = target.Handle,
+            @class = target.GetRXClass().Name,
+            regapp_filter = filter,
+            xdata_present = blocks.Count > 0,
+            block_count = blocks.Count,
+            item_count = blocks.Sum(b => b.Rows.Count),
+            xdata = Shape(blocks)
+        };
+    }
+
+    public static object[] Blocks(DBObject target)
+    {
+        using var data = target.XData;
+        return Shape(Values.ByApp(data));
+    }
+
+    static object[] Shape(List<(string App, List<object> Rows)> blocks) => [.. blocks.Select(b => new { app = b.App, rows = b.Rows })];
+
+    static void Register(Job job, string app)
+    {
+        var table = job.Open<RegAppTable>(job.Db.RegAppTableId);
+        if (table.Has(app)) return;
+        var record = new RegAppTableRecord { Name = app };
+        table.UpgradeOpen();
+        table.Add(record);
+        job.Tr.AddNewlyCreatedDBObject(record, true);
+    }
+
+    static void Store(Job job, Func<DBObject> target, string app, string value)
+    {
+        Register(job, app);
+        using var data = new ResultBuffer(new((int)DxfCode.ExtendedDataRegAppName, app), new((int)DxfCode.ExtendedDataAsciiString, value));
+        target().XData = data;
+    }
+}

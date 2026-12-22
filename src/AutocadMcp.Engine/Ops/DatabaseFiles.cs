@@ -1,0 +1,200 @@
+using Autodesk.AutoCAD.ApplicationServices.Core;
+using Autodesk.AutoCAD.DatabaseServices;
+using Exception = Autodesk.AutoCAD.Runtime.Exception;
+
+namespace AutocadMcp.Engine.Ops;
+
+static class DatabaseFiles
+{
+    [Op("inspect.database.read_dwg", "Read another drawing file without opening it, and count its model space entities")]
+    static object ReadDwg(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "")
+    {
+        using var side = Read(path);
+        return new { read = true, path, modelspace_entities = Count(side) };
+    }
+
+    [Op("inspect.database.read_dwg_handle", "Read another drawing file without opening it, and look up one handle in it")]
+    static object ReadDwgHandle(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "", [Also("object_handle")] string handle = "")
+    {
+        using var side = Read(path);
+        if (handle.Length == 0) throw new OpError("MISSING_HANDLE", "handle is required");
+        var found = new Job(side, null!, job.Host).TryId(handle, out var id);
+        return new { read = true, path, modelspace_entities = Count(side), handle, found, resolved_handle = found ? id.Handle.ToString() : "" };
+    }
+
+    [Op("inspect.database.dxf_in", "Read a DXF file into a new in-memory drawing, and count its model space entities")]
+    static object DxfIn(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "")
+    {
+        Needed(path);
+        using var side = new Database(true, true);
+        return Tables.Attempt(() => side.DxfIn(path, null), status => new { dxf_in = status == 0, errorstatus = status, path, modelspace_entities = status == 0 ? Count(side) : 0 });
+    }
+
+    [Op("inspect.database.flush_input", "Load everything still pending from the drawing file, and let go of the file")]
+    static object FlushInput(Job job) => Tables.Attempt(() => job.Db.CloseInput(true), status => new { flushed = status == 0, errorstatus = status, staged_db_only = true });
+
+    [Op("inspect.database.summaryinfo", "Drawing properties: title, author, keywords, custom fields")]
+    static object Summary(Job job)
+    {
+        var info = job.Db.SummaryInfo;
+        var custom = new List<object>();
+        for (var i = info.CustomProperties; i.MoveNext();) custom.Add(new { key = i.Key, value = i.Value });
+        return new
+        {
+            title = info.Title,
+            subject = info.Subject,
+            author = info.Author,
+            keywords = info.Keywords,
+            comments = info.Comments,
+            last_saved_by = info.LastSavedBy,
+            revision_number = info.RevisionNumber,
+            hyperlink_base = info.HyperlinkBase,
+            custom_count = custom.Count,
+            custom
+        };
+    }
+
+    [Op("inspect.database.sysvar", "Drawing units and identity, and optionally the value of one system variable")]
+    static object Sysvar(Job job, string name = "") => new
+    {
+        lunits = job.Db.Lunits,
+        insunits = (int)job.Db.Insunits,
+        measurement = (int)job.Db.Measurement,
+        fingerprint_guid = job.Db.FingerprintGuid,
+        name,
+        value = name.Length > 0 ? Setting(name) : null
+    };
+
+    [Op("transform.database.save_as", "Save a copy of the drawing as DWG", Writes = true)]
+    static object SaveAs(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
+        Save(job, @out, inputPath, overwrite, path => job.Db.SaveAs(path, true, DwgVersion.Current, job.Db.SecurityParameters));
+
+    [Op("transform.database.save_as_simple", "Save a copy of the drawing as DWG", Writes = true)]
+    static object SaveAsSimple(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) => SaveAs(job, @out, inputPath, overwrite);
+
+    [Op("transform.database.dxf_out", "Save a copy of the drawing as DXF", Writes = true)]
+    static object DxfOut(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
+        Save(job, @out, inputPath, overwrite, path => job.Db.DxfOut(path, 16, DwgVersion.Current));
+
+    [Op("transform.database.wblock", "Copy the whole drawing into a new one, and save it when out is given", Writes = true)]
+    static object Wblock(Job job, [Also("output_path", "output")] string @out = "", bool overwrite = false)
+    {
+        using var copy = job.Db.Wblock();
+        if (@out.Length > 0) Save(job, @out, "", overwrite, path => copy.SaveAs(path, DwgVersion.Current));
+        return new { wblock_ok = true, errorstatus = 0, cloned_modelspace_entities = Count(copy), output_saved = @out.Length > 0 };
+    }
+
+    [Op("transform.database.wblock_clone", "Copy objects into the model space of a new drawing, and save it when out is given", Writes = true)]
+    static object WblockClone(Job job, string[]? handles = null, [Also("object_handle")] string handle = "", [Also("output_path", "output")] string @out = "", bool overwrite = false)
+    {
+        var ids = Ids(job, handles, handle);
+        using var copy = new Database(true, true);
+        return Tables.Attempt(() =>
+        {
+            job.Db.WblockCloneObjects(ids, SymbolUtilityServices.GetBlockModelSpaceId(copy), new IdMapping(), DuplicateRecordCloning.Ignore, false);
+            if (@out.Length > 0) Save(job, @out, "", overwrite, path => copy.SaveAs(path, DwgVersion.Current));
+        }, status => new { cloned = status == 0, errorstatus = status, input_count = ids.Count, dest_modelspace_entities = Count(copy), output_saved = status == 0 && @out.Length > 0 });
+    }
+
+    [Op("transform.database.deep_clone", "Copy objects inside the drawing, into its current space", Writes = true)]
+    static object DeepClone(Job job, string[]? handles = null, [Also("object_handle")] string handle = "")
+    {
+        var ids = Ids(job, handles, handle);
+        var map = new IdMapping();
+        return Tables.Attempt(() => job.Db.DeepCloneObjects(ids, job.Db.CurrentSpaceId, map, false), status =>
+        {
+            var clones = ids.Cast<ObjectId>().Select(id => new { source_handle = id, clone_handle = status == 0 ? map[id].Value : ObjectId.Null }).ToArray();
+            return new { clones[0].source_handle, cloned = status == 0, clones[0].clone_handle, clones, staged_rolled_back = false, errorstatus = status };
+        });
+    }
+
+    [Op("transform.database.insert_block", "Bring the model space of another drawing file in as a block definition", Writes = true)]
+    static object InsertBlock(Job job, string name, string path)
+    {
+        using var source = Read(path);
+        var id = ObjectId.Null;
+        return Tables.Attempt(() => id = job.Db.Insert(name, source, true), status => new
+        {
+            block_name = name,
+            created_block_record = status == 0,
+            block_handle = id.IsNull ? null : id.Handle.ToString(),
+            entity_count = id.IsNull ? 0 : job.Open<BlockTableRecord>(id).Cast<ObjectId>().Count(),
+            staged_rolled_back = false,
+            errorstatus = status
+        });
+    }
+
+    [Op("acdb.database.create", "Create a default in-memory drawing and count its table records")]
+    static object Create(Job job)
+    {
+        using var made = new Database(true, true);
+        int Records(ObjectId table) { using var t = (SymbolTable)table.Open(OpenMode.ForRead); return t.Cast<ObjectId>().Count(); }
+        return new { database_created = true, build_default_drawing = true, layer_count = Records(made.LayerTableId), block_count = Records(made.BlockTableId), linetype_count = Records(made.LinetypeTableId), deleted_after_probe = true };
+    }
+
+    [Op("infra.hostapp.get_services", "Name of the running product, and whether it has a working drawing")]
+    static object Services(Job job) => new { services_present = true, product = HostApplicationServices.Current.Product, working_db_present = HostApplicationServices.WorkingDatabase is not null, host_mode = job.Host };
+
+    [Op("infra.hostapp.provide_services", "Name of the running product, and the size of its working drawing")]
+    static object ProvideServices(Job job) => new { services_present = true, working_db_present = HostApplicationServices.WorkingDatabase is not null, product = HostApplicationServices.Current.Product, modelspace_count = job.ModelSpaceCount };
+
+    [Op("infra.hostapp.set_working_db", "Make the drawing the working one, then put the previous one back")]
+    static object SetWorking(Job job)
+    {
+        var previous = HostApplicationServices.WorkingDatabase;
+        HostApplicationServices.WorkingDatabase = job.Db;
+        var switched = HostApplicationServices.WorkingDatabase == job.Db;
+        HostApplicationServices.WorkingDatabase = previous;
+        return new { set_attempted = true, switched, restored = HostApplicationServices.WorkingDatabase == previous, host_mode = job.Host };
+    }
+
+    static object? Setting(string name)
+    {
+        try { return Application.GetSystemVariable(name); }
+        catch (Exception) { return null; }
+    }
+
+    static void Needed(string path)
+    {
+        if (path.Length == 0) throw new OpError("MISSING_PATH", "path is required");
+    }
+
+    static Database Read(string path)
+    {
+        Needed(path);
+        var side = new Database(false, true);
+        try
+        {
+            side.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, "");
+            side.CloseInput(true);
+            return side;
+        }
+        catch (Exception e)
+        {
+            side.Dispose();
+            throw new OpError("READ_DWG_FAILED", $"{path}: {e.Message}");
+        }
+    }
+
+    static object Save(Job job, string output, string input, bool overwrite, Action<string> write)
+    {
+        if (output.Length == 0) throw new OpError("MISSING_OUTPUT_PATH", "out is required");
+        var full = Path.GetFullPath(output);
+        if (new[] { input, job.Db.Filename, job.Db.OriginalFileName }.Any(o => o.Length > 0 && string.Equals(Path.GetFullPath(o), full, StringComparison.OrdinalIgnoreCase)))
+            throw new OpError("ORIGINAL_WRITE_FORBIDDEN", $"{output} is the drawing itself");
+        if (!overwrite && File.Exists(full)) throw new OpError("OUTPUT_EXISTS", $"{output} exists; pass overwrite to replace it");
+        return Tables.Attempt(() => write(full), status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
+    }
+
+    static ObjectIdCollection Ids(Job job, string[]? handles, string handle)
+    {
+        var all = handles is { Length: > 0 } ? handles : [handle];
+        return new([.. all.Select(h => Objects.Required(job, h))]);
+    }
+
+    static int Count(Database db)
+    {
+        using var space = (BlockTableRecord)SymbolUtilityServices.GetBlockModelSpaceId(db).Open(OpenMode.ForRead);
+        return space.Cast<ObjectId>().Count();
+    }
+}
