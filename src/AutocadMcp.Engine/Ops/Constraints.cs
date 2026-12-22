@@ -56,8 +56,7 @@ static class Constraints
     static object Create(Job job)
     {
         var group = New(job, Of(SymbolUtilityServices.GetBlockModelSpaceId(job.Db), true));
-        Keep(job, group);
-        return new { created = true, group_handle = group.Handle, evaluated = false };
+        return new { created = true, group_handle = group.Handle, evaluated = Settle(job, group) };
     }
 
     [Op("define.constraint.addGeometry", "Put the first edge of an entity under a constraint group", Writes = true)]
@@ -68,8 +67,7 @@ static class Constraints
         var path = Edge(target);
         var before = group.ConstrainedGeometries.Length;
         var geometry = Try("ADD_GEOMETRY_FAILED", () => Constrain(group, path));
-        if (group.Constraints.All(c => c.IsInternal || c.IsImplied)) Keep(job, group);
-        return new { added = true, already_in_group = group.ConstrainedGeometries.Length == before, group_handle = group.Handle, target_handle = targetHandle, geometry_class = geometry.GetRXClass().Name, evaluated = false };
+        return new { added = true, already_in_group = group.ConstrainedGeometries.Length == before, group_handle = group.Handle, target_handle = targetHandle, geometry_class = geometry.GetRXClass().Name, evaluated = Settle(job, group) };
     }
 
     [Op("define.constraint.geometric", "Add a geometric constraint to one entity or between two; the entities move to satisfy it", Writes = true)]
@@ -163,7 +161,7 @@ static class Constraints
         var constraint = At(group, constraintIndex);
         var name = constraint.GetRXClass().Name;
         Try("DELETE_CONSTRAINT_FAILED", () => { group.DeleteConstraint(constraint); return constraint; });
-        return new { deleted = true, group_handle = groupHandle, constraint_index = constraintIndex, constraint_class = name };
+        return new { deleted = true, group_handle = groupHandle, constraint_index = constraintIndex, constraint_class = name, evaluated = Evaluate(job) };
     }
 
     [Op("inspect.constraint.enumerate", "List the constraints of a group")]

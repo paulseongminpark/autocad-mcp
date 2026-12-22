@@ -23,14 +23,14 @@ static class AssocDependencies
         return protocol == 0 ? [] : ((AssocPersSubentityIdPE)RXObject.Create(protocol, false)).GetAllSubentities(entity, type);
     }
 
-    static T Post<T>(Job job, string actionHandle, T dependency) where T : AssocDependency
+    static T Post<T>(Job job, string actionHandle, T dependency, out AssocAction action) where T : AssocDependency
     {
-        var action = job.Open<AssocAction>(actionHandle, true, "ACTION_NOT_FOUND");
+        var owner = action = job.Open<AssocAction>(actionHandle, true, "ACTION_NOT_FOUND");
         Try("ADD_DEPENDENCY_FAILED", () =>
         {
             job.Db.AddDBObject(dependency);
             job.Tr.AddNewlyCreatedDBObject(dependency, true);
-            action.AddDependency(dependency.ObjectId, true);
+            owner.AddDependency(dependency.ObjectId, true);
         });
         return dependency;
     }
@@ -49,7 +49,7 @@ static class AssocDependencies
         var dependency = job.Id(dependencyHandle, "DEP_NOT_FOUND");
         var action = job.Open<AssocAction>(actionHandle, true, "ACTION_NOT_FOUND");
         Try("ADD_DEPENDENCY_FAILED", () => action.AddDependency(dependency, true));
-        return new { attached = true, action_handle = actionHandle, dependency_handle = dependencyHandle };
+        return new { attached = true, action_handle = actionHandle, dependency_handle = dependencyHandle, evaluated = Settle(job, action) };
     }
 
     [Op("inspect.assocaction.dependencies", "List the dependencies of an action")]
@@ -64,9 +64,9 @@ static class AssocDependencies
     static object Attach(Job job, string actionHandle, string targetHandle, [Description("the action changes the object; otherwise it only reads it")] bool isWrite = false, int order = 0)
     {
         var target = job.Id(targetHandle, "TARGET_NOT_FOUND");
-        var dependency = Post(job, actionHandle, new AssocDependency { IsReadDependency = !isWrite, IsWriteDependency = isWrite, Order = order });
+        var dependency = Post(job, actionHandle, new AssocDependency { IsReadDependency = !isWrite, IsWriteDependency = isWrite, Order = order }, out var action);
         Attach(job, dependency, target);
-        return new { created = true, attached = true, dependency_handle = dependency.Handle, action_handle = actionHandle, target_handle = targetHandle, is_write = isWrite };
+        return new { created = true, attached = true, dependency_handle = dependency.Handle, action_handle = actionHandle, target_handle = targetHandle, is_write = isWrite, evaluated = Settle(job, action) };
     }
 
     [Op("define.assocgeomdependency.subent", "Make an action depend on one edge, face or vertex of an entity", Writes = true)]
@@ -79,18 +79,18 @@ static class AssocDependencies
     {
         var target = job.Id(targetHandle, "TARGET_NOT_FOUND");
         var subentity = new SubentityId(Kind(subentType), (long)subentIndex);
-        var dependency = Post(job, actionHandle, new AssocGeomDependency { IsReadDependency = true });
+        var dependency = Post(job, actionHandle, new AssocGeomDependency { IsReadDependency = true }, out var action);
         Attach(job, dependency, target);
         Try("SET_SUBENTITY_FAILED", () => dependency.Subentity = subentity);
-        return new { created = true, dependency_handle = dependency.Handle, action_handle = actionHandle, target_handle = targetHandle, subent_type = subentType, subent_index = subentIndex, kind };
+        return new { created = true, dependency_handle = dependency.Handle, action_handle = actionHandle, target_handle = targetHandle, subent_type = subentType, subent_index = subentIndex, kind, evaluated = Settle(job, action) };
     }
 
     [Op("define.assocvaluedependency.value", "Make an action depend on a named value", Writes = true)]
     static object Value(Job job, string actionHandle, string valueName = "")
     {
-        var dependency = Post(job, actionHandle, new AssocValueDependency { IsReadDependency = true });
+        var dependency = Post(job, actionHandle, new AssocValueDependency { IsReadDependency = true }, out var action);
         if (valueName.Length > 0) Try("SET_VALUENAME_FAILED", () => dependency.ValueName = valueName);
-        return new { created = true, dependency_handle = dependency.Handle, action_handle = actionHandle, value_name = valueName };
+        return new { created = true, dependency_handle = dependency.Handle, action_handle = actionHandle, value_name = valueName, evaluated = Settle(job, action) };
     }
 
     [Op("define.perssubentid.resolve", "List the edges, faces or vertices of an entity that dependencies and constraints can refer to")]

@@ -40,11 +40,22 @@ static class AssocNetworks
         return true;
     }
 
-    public static void Keep(Job job, AssocAction action)
+    public static bool Settle(Job job, AssocAction action)
     {
-        foreach (ObjectId id in action.GetDependencies(true, true)) job.Open<AssocDependency>(id, true).SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
-        action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
+        if (HasNothingToCompute(action))
+        {
+            foreach (ObjectId id in action.GetDependencies(true, true)) job.Open<AssocDependency>(id, true).SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
+            action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
+        }
+        return Evaluate(job);
     }
+
+    static bool HasNothingToCompute(AssocAction action) => action switch
+    {
+        Assoc2dConstraintGroup group => group.Constraints.All(c => c.IsInternal || c.IsImplied),
+        AssocNetwork or AssocVariable => false,
+        _ => action.ActionBody.IsNull
+    };
 
     [Op("inspect.assocnetwork.get", "Top-level associative network of the drawing and how many actions it owns")]
     static object Get(Job job) => Find(job) is { IsNull: false } id
@@ -91,8 +102,7 @@ static class AssocNetworks
     {
         var action = new AssocAction();
         var network = Post(job, action, OpenOrCreate(job).ObjectId);
-        Keep(job, action);
-        return new { created = true, action_handle = action.Handle, network_handle = network.Handle, evaluated = false };
+        return new { created = true, action_handle = action.Handle, network_handle = network.Handle, evaluated = Settle(job, action) };
     }
 
     [Op("define.assocaction.valueParam", "Store a named number on an associative action", Writes = true)]
@@ -101,7 +111,7 @@ static class AssocNetworks
         if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
         var action = job.Open<AssocAction>(actionHandle, true, "ACTION_NOT_FOUND");
         Try("SET_VALUEPARAM_FAILED", () => AssocNative.SetValueParam(action, name, value));
-        return new { set = true, action_handle = actionHandle, name, value };
+        return new { set = true, action_handle = actionHandle, name, value, evaluated = Settle(job, action) };
     }
 
     [Op("define.assocnetwork.addAction", "Add an existing action to the top-level network", Writes = true)]
@@ -110,7 +120,7 @@ static class AssocNetworks
         var action = job.Id(actionHandle, "ACTION_NOT_FOUND");
         var network = OpenOrCreate(job);
         Try("ADD_ACTION_FAILED", () => network.AddAction(action, true));
-        return new { added = true, action_handle = actionHandle, network_handle = network.Handle };
+        return new { added = true, action_handle = actionHandle, network_handle = network.Handle, evaluated = Settle(job, job.Open<AssocAction>(action, true)) };
     }
 
     [Op("edit.assocnetwork.removeAction", "Take an action out of the top-level network", Writes = true)]
@@ -121,7 +131,7 @@ static class AssocNetworks
         if (id.IsNull) throw new OpError("NETWORK_UNAVAILABLE", "the drawing has no associative network");
         var network = job.Open<AssocNetwork>(id, true);
         Try("REMOVE_ACTION_FAILED", () => network.RemoveAction(action, erase));
-        return new { removed = true, action_handle = actionHandle, erased = erase, network_handle = network.Handle };
+        return new { removed = true, action_handle = actionHandle, erased = erase, network_handle = network.Handle, evaluated = Evaluate(job) };
     }
 
     [Op("inspect.assocaction.requestToEvaluate", "Mark an action as changed so that the next evaluation recomputes it", Writes = true)]
