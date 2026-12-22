@@ -17,7 +17,7 @@ public static class Status
         ], Read, """{"allOf":[{"if":{"required":["expected_revision"]},"then":{"properties":{"schema_version":{"const":2}},"required":["schema_version"]}}]}""")
     ];
 
-    static Task<JsonObject> Read(Call call)
+    static async Task<JsonObject> Read(Call call)
     {
         var version = call.Whole("schema_version");
         var expected = call.Has("expected_revision") ? call.Text("expected_revision") : null;
@@ -32,7 +32,7 @@ public static class Status
             ["build_commit"] = Built(),
             ["router_home"] = home.Root
         };
-        return Task.FromResult(version == 1 ? Flat(report, home) : Projected(report, home, expected));
+        return version == 1 ? Flat(report, home) : Projected(report, home, Anchor(Checkout.Revision(home.Root), expected, await Checkout.Changed(home.Root, call.Stop)));
     }
 
     static JsonObject Flat(JsonObject report, Home home)
@@ -65,14 +65,14 @@ public static class Status
         return report;
     }
 
-    static JsonObject Projected(JsonObject report, Home home, string? expected)
+    static JsonObject Projected(JsonObject report, Home home, JsonObject anchor)
     {
         var (autocad, engine) = Installed(home);
         var coverage = Registry.Coverage(home);
         string[] listed = [.. AutocadMcp.Host.Tools.All.Where(t => t.Listed).Select(t => t.Name).Order(StringComparer.Ordinal)];
         report["status"] = "PASS";
         report["status_scope"] = "projection_assembly_only";
-        report["anchor"] = Anchor(Checkout.Revision(home.Root), expected);
+        report["anchor"] = anchor;
         report["capability"] = new JsonObject
         {
             ["operation_registry"] = coverage,
@@ -90,7 +90,7 @@ public static class Status
         return report;
     }
 
-    static JsonObject Anchor(string? observed, string? expected)
+    static JsonObject Anchor(string? observed, string? expected, bool? changed)
     {
         var (code, message) =
             expected is null ? ("EXPECTED_REVISION_NOT_BOUND", "no independent expected revision was supplied; the observed HEAD is not accepted as its own anchor")
@@ -104,7 +104,7 @@ public static class Status
             ["reason_code"] = code,
             ["expected_revision"] = expected,
             ["observed_revision"] = observed,
-            ["uncommitted_changes"] = "not_checked",
+            ["uncommitted_changes"] = changed is { } known ? known : "UNKNOWN",
             ["errors"] = code is null ? new JsonArray() : new JsonArray(new JsonObject { ["code"] = code, ["message"] = message })
         };
     }
