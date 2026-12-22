@@ -202,6 +202,7 @@ public static class Session
     static System.Exception Fault(Utf8JsonWriter w, System.Exception e)
     {
         var cause = e is Broken ? e.InnerException! : e;
+        if (cause is TypeInitializationException) cause = cause.GetBaseException();
         w.WriteString("status", "error");
         w.WriteString("error_code", cause switch { OpError o => o.Code, Autodesk.AutoCAD.Runtime.Exception a => a.ErrorStatus.ToString(), _ => cause.GetType().Name });
         w.WriteString("error", cause.Message);
