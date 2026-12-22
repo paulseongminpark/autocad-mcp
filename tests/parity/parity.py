@@ -12,6 +12,7 @@ SIDE = os.path.join(LAB, "measure", "parity", "Dump", "bin-side", "Parity.Dump.d
 CPP = os.path.join(LAB, "wt", "prebuilt", "2027")
 CS = os.path.join(REPO, "src", "AutocadMcp.Engine", "bin", "AutocadMcp.Engine.dll")
 DWG = {"enriched": "enriched_seed_20260716.dwg", "blank": "blank_seed.dwg", "native": "native_sample.dwg", "array": "assoc_array_seed.dwg"}
+INTERNAL = re.compile(r"(live|inspect)\.selection\.monitor\.|\.deep_native\.|^e2\.")
 RENAME = [("ARIADNE", "AUTOCAD_MCP"), ("Ariadne", "AutocadMcp"), ("ariadne", "autocad_mcp")]
 SEATS = 14
 CRASH = re.compile(r"Access Violation|치명적 오류|FATAL ERROR")
@@ -52,9 +53,13 @@ def job(case, folder, i, step):
     return fwd(path)
 
 
+def cpp_command(case):
+    return "ARIADNE_NATIVE_JOB_MAILBOX" if any(INTERNAL.search(step["operation"]) for step in case["steps"]) else "ARIADNE_NATIVE_JOB"
+
+
 def script(engine, case, folder):
     lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(DUMP)}")']
-    prefix, command = ("ARIADNE_CAD", "ARIADNE_NATIVE_JOB") if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
+    prefix, command = ("ARIADNE_CAD", cpp_command(case)) if engine == "cpp" else ("AUTOCAD_MCP", "AUTOCAD_MCP_JOB")
     if engine == "cpp":
         lines += [f'(arxload "{fwd(CPP)}/Ariadne.AcadNativeDbx.dbx")', f'(arxload "{fwd(CPP)}/Ariadne.AcadNative.crx")']
     else:
@@ -153,7 +158,7 @@ def together(todo):
 
 def stamp(case):
     crx = os.path.join(CPP, "Ariadne.AcadNative.crx")
-    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + str(os.path.getsize(crx)) + DUMP).encode()).hexdigest()[:16]
+    return hashlib.sha256((json.dumps({"dwg": case["dwg"], "steps": case["steps"]}, sort_keys=True, ensure_ascii=False) + str(os.path.getsize(crx)) + DUMP + cpp_command(case).removeprefix("ARIADNE_NATIVE_JOB")).encode()).hexdigest()[:16]
 
 
 def sound(answer):
