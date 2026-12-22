@@ -1009,6 +1009,29 @@ def _native_result_success_detail(
     return (str(result_obj.get("status")) != "error"), "result_status_error", result_obj
 
 
+def _native_op_failure(apply_run: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    facts = apply_run.get("execution") or {}
+    mutated = apply_run.get("staged_used")
+    if apply_run.get("error"):
+        return {"error_code": None, "reason": apply_run["error"]}
+    if facts.get("native_status") == "ok" and facts.get("router_status") == "PASS":
+        if mutated and os.path.isfile(mutated):
+            return None
+        return {"error_code": None,
+                "reason": "native write op returned no mutated staged copy "
+                          "(staged_used=%r)" % mutated}
+    code = facts.get("native_error_code")
+    native = apply_run.get("result")
+    message = native.get("error") if isinstance(native, dict) else None
+    reason = ": ".join(str(part) for part in (code, message) if part)
+    if not reason:
+        reason = ("no native success result (router status %s, engine status %s, "
+                  "engine exit code %s, native status %s)"
+                  % (facts.get("router_status"), facts.get("status"),
+                     facts.get("engine_exit_code"), facts.get("native_status")))
+    return {"error_code": code, "reason": reason}
+
+
 def _handle_token(value: Any) -> Optional[str]:
     if value is None:
         return None
@@ -1690,31 +1713,32 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             write_mode="write_copy", job_path=job_path)
         mutated = apply_run.get("staged_used")  # router's mutated copy (post-_QSAVE)
         step_out = os.path.join(apply_dir, "staged_step.dwg")
-        step_ok = False
-        if mutated and os.path.isfile(mutated):
+        failure = _native_op_failure(apply_run)
+        if failure is None:
             try:
                 shutil.copy2(mutated, step_out)
-                step_ok = True
             except OSError as exc:
-                _step("apply[%d]" % n, "partial",
-                      reason="failed to capture step output: %s" % exc,
-                      native_op=op_record["native_op"], staged_used=mutated)
-        if not step_ok:
-            reason = (apply_run.get("error")
-                      or "native write op returned no mutated staged copy "
-                         "(staged_used=%r)" % mutated)
-            _step("apply[%d]" % n, "unavailable" if apply_run.get("error") else "partial",
+                failure = {"error_code": None,
+                           "reason": "failed to capture step output: %s" % exc}
+        if failure is not None:
+            _step("apply[%d]" % n, "unavailable" if apply_run.get("error") else "fail",
                   native_op=op_record["native_op"], staged_used=mutated,
                   exit_code=apply_run.get("exit_code"),
                   stdout=apply_run.get("stdout_path"), stderr=apply_run.get("stderr_path"),
-                  reason=reason)
+                  error_code=failure["error_code"], reason=failure["reason"])
             status = "unavailable" if apply_run.get("error") else "partial"
             return _finish(_result_envelope(
                 status, patch_id=patch_id, out_dir=out_dir,
                 journal_path=journal_path, artifacts=artifacts,
                 original_unchanged=_original_unchanged(),
-                reason="apply[%d] (%s) failed: %s" % (n, op_record["native_op"], reason),
-                deferred_ops=deferred_ops, extra={"applied_ops": applied_ok}))
+                reason="apply[%d] (%s) failed: %s" % (n, op_record["native_op"],
+                                                      failure["reason"]),
+                deferred_ops=deferred_ops,
+                extra={"applied_ops": applied_ok,
+                       "failed_op": dict(failure, index=op_record["index"],
+                                         step_id=op_record.get("step_id"),
+                                         operation=op_record.get("patch_op"),
+                                         native_op=op_record["native_op"])}))
         _step("apply[%d]" % n, "pass", native_op=op_record["native_op"],
               step_output=step_out, staged_used=mutated,
               exit_code=apply_run.get("exit_code"),
