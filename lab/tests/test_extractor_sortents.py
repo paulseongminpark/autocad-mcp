@@ -10,21 +10,7 @@ from places import ROOT
 from ir_builder import build_ir_from_database_graph  # noqa: E402
 
 
-NATIVE_SOURCE = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 SCHEMA = ROOT / "schemas" / "dwg_graph_ir.v1.schema.json"
-
-
-def test_native_btr_emits_acad_sortents_pairs_without_sorting_them():
-    source = NATIVE_SOURCE.read_text(encoding="utf-8")
-    region = source[source.index("static std::string blockTableRecordsJson"):
-                    source.index("static std::string layoutsRichJson")]
-
-    assert "getSortentsTable" in region
-    assert "createIfNecessary=false" in region
-    assert "getFullDrawOrder" in region
-    assert "sortAs" in region
-    assert '\\"sortents\\":' in region
-    assert "std::sort" not in region
 
 
 def test_ir_builder_preserves_sortents_pairs_and_schema_accepts_them():

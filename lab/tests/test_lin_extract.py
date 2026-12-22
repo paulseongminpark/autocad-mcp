@@ -1,9 +1,4 @@
-
-from places import ROOT
 from lin_synthesis import synthesize_lin_file
-
-
-NATIVE = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 
 
 def test_synthesis_accepts_extractor_dash_schema(tmp_path):
@@ -65,34 +60,3 @@ def test_synthesis_defers_extractor_shape_marker(tmp_path):
         ],
     }
     assert out_path.read_text(encoding="utf-8") == ""
-
-
-def test_native_linetype_extractor_emits_p5b_schema():
-    source = NATIVE.read_text(encoding="utf-8")
-
-    for token in (
-        '\\"pattern_length\\"',
-        "patternLength()",
-        '\\"is_scaled_to_fit\\"',
-        "isScaledToFit()",
-        '\\"dashes\\"',
-        '\\"length\\"',
-        "dashLengthAt(di)",
-        "textAt(di, textRaw) == Acad::eOk",
-        '\\"text\\"',
-        "shapeStyleAt(di)",
-        '\\"shape\\"',
-        '\\"shape_number\\"',
-        "shapeNumberAt(di)",
-        '\\"shape_style_handle\\"',
-        "handleOfId(shapeStyleId)",
-        '\\"shape_scale\\"',
-        "shapeScaleAt(di)",
-        '\\"shape_rotation\\"',
-        "shapeRotationAt(di)",
-        '\\"shape_is_ucs_oriented\\"',
-        "shapeIsUcsOrientedAt(di)",
-    ):
-        assert token in source
-
-    assert "if (numDashes > 0)" in source

@@ -52,7 +52,7 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional, Tuple
 
-# patch op id -> native ObjectARX write op (operations.v2.json, status
+# patch op id -> native ObjectARX write op (operations.json, status
 # "implemented"). Only entries with a live native handler belong here.
 WRITE_OP_MAP: Dict[str, str] = {
     "create_block": "write.block.simple_create",
@@ -88,44 +88,6 @@ _STANDARD_HATCH_PATTERNS = frozenset({
     "MUDST", "NET", "NET3", "PLAST", "PLASTI", "SACNCR", "SQUARE", "STARS",
     "STEEL", "SWAMP", "TRANS", "TRIANG", "ZIGZAG",
 })
-
-
-def build_job_args(native_op: str, args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Native job "args" for a block-family write op, or None if native_op
-    isn't ours."""
-    if native_op == "write.block.simple_create":
-        out: Dict[str, Any] = {}
-        if "name" in args:
-            out["name"] = args["name"]
-        # Passthrough only: block_def_ops emits seed_line=0 for SYNTHESIS
-        # create_block ops (suppresses the op's self-test heritage line, the
-        # measured "+1 per def" drift). create_block_simple keeps its legacy
-        # certified behavior by simply not carrying the key. Numeric 0/1 on
-        # purpose: the native handler reads it via jsonFindNumber.
-        if "seed_line" in args:
-            out["seed_line"] = args["seed_line"]
-        return out
-    if native_op == "write.block.append_entity":
-        # Flat passthrough is correct here even though "entity" is itself a
-        # nested {kind,...} object: m08eHandleBlockAppend/m08eBuildEntityForAppend
-        # (m08e_handlers.inc) do their OWN nested jsonFindString/jsonFindObject
-        # parsing of the "entity" sub-object out of the native job JSON, so no
-        # per-field flattening belongs on the Python side.
-        out = {}
-        for k in ("block_name", "entity", "layer"):
-            if k in args:
-                out[k] = args[k]
-        return out
-    if native_op == "write.block.relink_hatch_assoc":
-        # By the time this reaches the job JSON the handles are REBUILT-drawing
-        # handles (patch_engine._translate_relink_records) -- block_name rides
-        # along for diagnostics only; the native handler opens by handle.
-        out = {}
-        for k in ("block_name", "hatch_handle", "loops_source_handles"):
-            if k in args:
-                out[k] = args[k]
-        return out
-    return None
 
 
 def _pt(arr: Any) -> Optional[Dict[str, float]]:
@@ -287,15 +249,6 @@ def _has_hatch_unsupported_edge_type(loops: Any) -> bool:
                     return True
                 continue
     return False
-
-
-def _has_hatch_polyline_loops(loops: Any) -> bool:
-    if not isinstance(loops, list) or not loops:
-        return False
-    for loop in loops:
-        if not _is_hatch_polyline_loop(loop):
-            return False
-    return True
 
 
 def _is_custom_hatch_pattern(g: Dict[str, Any]) -> bool:

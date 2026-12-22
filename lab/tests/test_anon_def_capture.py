@@ -2,52 +2,9 @@
 """Anonymous block-definition capture tests."""
 from __future__ import annotations
 
-import re
 import unittest
-from pathlib import Path
-
-from places import ROOT
-_REPO = str(ROOT)
 
 from ir_builder import build_ir_from_database_graph  # noqa: E402
-
-_NATIVE = Path(_REPO) / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
-
-
-def _native_src() -> str:
-    return _NATIVE.read_text(encoding="utf-8", errors="replace")
-
-
-def _block_table_records_region(src: str) -> str:
-    m = re.search(
-        r"static std::string blockTableRecordsJson\(.*?\)\s*\{(.*?)\n\}",
-        src,
-        re.S,
-    )
-    assert m, "blockTableRecordsJson not found"
-    return m.group(1)
-
-
-class TestNativeAnonymousDefinitionCapture(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.src = _native_src()
-        cls.region = _block_table_records_region(cls.src)
-
-    def test_native_graph_projection_no_longer_filters_out_anonymous_defs(self):
-        self.assertIn(
-            "const bool emitBlockDef = !isLayout && !isXref;",
-            self.region,
-        )
-        self.assertNotIn(
-            "const bool isUserBlock = !isLayout && !isAnon && !isXref;",
-            self.region,
-        )
-
-    def test_native_graph_projection_marks_anonymous_defs_additively(self):
-        self.assertIn('\\"anonymous\\":true', self.region)
-        self.assertIn("if (isAnon)", self.region)
-
 
 class TestIrBuilderAnonymousPassthrough(unittest.TestCase):
     def test_build_ir_preserves_anonymous_flag_and_normalizes_def_entities(self):

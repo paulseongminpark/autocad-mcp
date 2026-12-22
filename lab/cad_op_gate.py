@@ -10,7 +10,7 @@ code. Every function here is pure (dict-in, dict-out) and needs no live CAD
 runtime -- see ``op_roundtrip_probe.py`` for the driver that feeds this module
 real staged-write results.
 
-Two halves (SS2.6 persistence classes; see ``op_dag_generate.py``)
+Two halves (SS2.6 persistence classes)
 -------------------------------------------------------------------
   P (geometry-diff=0)  -- ``gate_roundtrip``: an entity/brep/geometry_kernel
     write op is correct iff the geometry we ASKED to be written (``expected_ir``,

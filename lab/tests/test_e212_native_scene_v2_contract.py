@@ -22,8 +22,6 @@ except Exception:  # pragma: no cover - optional in minimal stdlib environments
 
 from places import ROOT
 _REPO = str(ROOT)
-_CPP = os.path.join(
-    _REPO, "src", "Ariadne.AcadNative", "AriadneNativeJob.cpp")
 _SCHEMA = os.path.join(_REPO, "schemas", "dwg_graph_ir.v1.schema.json")
 _PROFILE = "ariadne.dwg_graph_ir.e212_native_scene_v2"
 _NUMERIC_CONTRACT = "binary64_max_digits10;row_major;column_vector;right_handed"
@@ -246,104 +244,6 @@ def _native_profile_graph():
             "sections_skipped": [],
         },
     }
-
-
-class TestNativeSourceContract(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        with open(_CPP, "r", encoding="utf-8-sig") as stream:
-            cls.source = stream.read()
-        # C++ JSON literals escape their quotes. This view makes assertions read
-        # like the resulting wire keys while retaining all surrounding source.
-        cls.rendered_literals = cls.source.replace(r'\"', '"')
-
-    def test_insert_transform_comes_directly_from_objectarx(self):
-        self.assertIn(
-            "const AcGeMatrix3d definitionToOwner = pRef->blockTransform();",
-            self.source,
-        )
-        self.assertIn("matrix.entry[row][column]", self.source)
-        self.assertIn(_TRANSFORM_CONVENTION, self.source)
-        self.assertIn("jsonNumberWithoutNegativeZero", self.source)
-
-    def test_instance_families_are_explicit(self):
-        for token in (
-            "AcDbMInsertBlock::cast(pRef)",
-            "AcDbDynBlockReference dynamicReference(referenceId)",
-            "anonymousBlockTableRecord()",
-            "ACRX_PE_PTR(pRef, AcDbAnnotativeObjectPE)",
-            'mode = "STATIC_SINGLE"',
-            'mode = "MINSERT"',
-            'mode = "DYNAMIC"',
-            'mode = "ANNOTATIVE"',
-            'mode = "OTHER"',
-            '"xref_source_sha256":null',
-        ):
-            haystack = self.rendered_literals if token.startswith('"') else self.source
-            self.assertIn(token, haystack)
-
-    def test_planar_metadata_uses_owner_basis_and_legacy_wcs_accessor(self):
-        self.assertIn("AcGeMatrix3d::planeToWorld", self.source)
-        self.assertIn('"coordinates_frame":"immediate_owner"', self.rendered_literals)
-        self.assertIn("p2d->vertexPosition(*pV)", self.source)
-        self.assertNotIn("ownerPlaneOrigin(", self.source)
-
-        line_start = self.source.index(
-            "if (AcDbLine* pLine = AcDbLine::cast(pEnt))")
-        line_end = self.source.index(
-            "else if (AcDbArc* pArc = AcDbArc::cast(pEnt))", line_start)
-        self.assertNotIn("ownerPlaneMetadata", self.source[line_start:line_end])
-
-    def test_raw_profile_and_honest_extent_receipt_are_native_output(self):
-        graph_start = self.source.index('else if (op == "inspect.database.graph")')
-        graph_end = self.source.index('else if (op == "write.layer.create")', graph_start)
-        graph = self.source[graph_start:graph_end].replace(r'\"', '"')
-        self.assertIn('"producer_profile":"' + _PROFILE + '"', graph)
-        self.assertIn('"profile_version":"1.0.0"', graph)
-        self.assertNotIn("producer_profile_version", graph)
-        self.assertIn(_NUMERIC_CONTRACT, graph)
-
-        db_start = self.source.index("static std::string databaseMetaJson")
-        db_end = self.source.index("static std::string collectDatabaseGraph", db_start)
-        database = self.source[db_start:db_end].replace(r'\"', '"')
-        for value in (
-            "modelspace_realized_extent_receipt",
-            _BLOCKED_RECEIPT["reason_code"],
-            _BLOCKED_RECEIPT["algorithm_id"],
-            '"block_expanded":false',
-            '"paper_included":false',
-            '"off_frozen_included_without_reading_style":true',
-            '"xref_mode":"none"',
-        ):
-            self.assertIn(value, database)
-        self.assertIn('(populationComplete ? "implemented" : "partial")', self.source)
-        self.assertIn('(graphPopulationComplete ? completeProfile : "")', self.source)
-        self.assertIn('(graphPopulationComplete ? "" : incompleteError)', self.source)
-
-    def test_population_and_xclip_access_fail_closed(self):
-        for token in (
-            "populationComplete = false;",
-            "successfulEntityOpens == total",
-            "pointStatus != Acad::eOk || bulgeStatus != Acad::eOk",
-            "widthsStatus != Acad::eOk",
-            "successfulVertexReads != n",
-            "successfulVertexOpens != vertexMembers",
-            "definitionPopulationComplete = collectEntitiesFromBlock(",
-            "successfulBtrOpens != btrCount",
-            "paperPopulationComplete = false;",
-            'graphPopulationComplete ? "ok" : "error"',
-        ):
-            self.assertIn(token, self.source)
-        self.assertIn("++total;  // count iterator members independently", self.source)
-        self.assertIn("++btrCount;  // count table members independently", self.source)
-
-        xclip_start = self.source.index("static std::string spatialFilterJson")
-        xclip_end = self.source.index("static bool resbufCodeIsString", xclip_start)
-        xclip = self.source[xclip_start:xclip_end]
-        self.assertIn("bool& lookupComplete", xclip)
-        self.assertIn("es == Acad::eKeyNotFound", xclip)
-        self.assertIn("lookupComplete = true;", xclip)
-        self.assertIn("if (!spatialFilterLookupComplete)", self.source)
 
 
 class TestBuilderProfilePropagation(unittest.TestCase):

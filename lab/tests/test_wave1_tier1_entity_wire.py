@@ -1,52 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CADOS WAVE-1 TIER-1 T1 TEST -- 8 new entity write ops wired via F2 promotion.
+"""CADOS WAVE-1 TIER-1 T1 TEST -- 8 entity write ops.
 
-Intent (WHY): tools/promote_op.py's F2 harness promoted 8 more write.entity.*
-ops (create_arc/create_ellipse/create_mpolygon/create_mtext/create_text/
-create_polyline/create_dimension/set_entity_xdata) from not_implemented to a
-live native handler -- Axis A (config/operations.v2.json status_policy flip,
-via the new config/promotion_manifest.json rows) + Axis B
-(lab/patch_ops/entities.py WRITE_OP_MAP entry + build_job_args arg-branch),
-both gated on F1's live RUNNABLE classification (lab/measure/reachable_matrix.jsonl)
--- never wired on RUNNABLE_BUT_DEGENERATE or an unprobed op. Three of the
-eight (create_text/create_polyline/create_dimension) already had a
-forward-declared ir_to_patch case (patch_ops.entities.ir_op_for's pre-T1
-"Tier 2/3" comments); the other three IR-representable kinds
-(arc/ellipse/mtext) get a NEW ir_op_for case as part of this ticket.
-create_mpolygon/set_entity_xdata get no ir_to_patch case: 'mpolygon' is not an
-ir_builder._EXTRACT_KIND_TO_IR_KIND value (no real IR entity ever carries
-geometry.kind=='mpolygon') and xdata is a record-level (non-geometry)
-attachment, not a creatable IR kind -- same honest-deferral pattern as the
-pre-existing set_xdata/set_xrecord manifest rows.
-
-These tests exercise (1) the WRITE_OP_MAP entry, (2) the build_job_args
-arg-branch (RT-FOLD H-R4: a map entry and its arg-branch must cohere), (3) the
-ir_to_patch round-trip where one exists (honest None where it does not), and
-(4) a read-only regression against the REAL repo files proving every
-promotion actually landed and stays idempotent (mirrors test_promote_op.py's
-TestAlreadyPromotedRealControlRows pattern).
+Intent (WHY): the patch ops create_arc/create_ellipse/create_mpolygon/
+create_mtext/create_text/create_polyline/create_dimension/set_entity_xdata name
+a native write op, and ir_to_patch round-trips the IR shape where an IR kind
+exists. create_mpolygon/set_entity_xdata get no ir_to_patch case: 'mpolygon' is
+not an ir_builder._EXTRACT_KIND_TO_IR_KIND value and xdata is a record-level
+(non-geometry) attachment, not a creatable IR kind.
 
 Discoverable by pytest and ``python -m unittest discover -s tests``.
 """
 from __future__ import annotations
 
-import json
-import os
 import unittest
 
-from places import LAB, ROOT
-_REPO = str(ROOT)
-
 import ir_builder  # noqa: E402
-import patch_engine  # noqa: E402
 import patch_ops  # noqa: E402
-import probe_reachability as pr  # noqa: E402
-import promote_op as po  # noqa: E402
 from patch_ops import entities  # noqa: E402
 
-# (patch_op, native_op, arg_keys, ir_kind-or-None) for all 8 T1 promotions --
-# literal mirror of config/promotion_manifest.json's 8 new rows.
+# (patch_op, native_op, arg_keys, ir_kind-or-None)
 _NEW_OPS = [
     ("create_arc", "write.entity.arc",
      ["center", "radius", "start_angle", "end_angle", "layer"], "arc"),
@@ -63,7 +36,7 @@ _NEW_OPS = [
 
 
 class TestWriteOpMapEntries(unittest.TestCase):
-    """Axis B (map half): every new patch_op resolves to its promoted native_op."""
+    """Every new patch_op resolves to its native_op."""
 
     def test_each_new_patch_op_is_mapped_in_entities(self):
         for patch_op, native_op, _keys, _ir in _NEW_OPS:
@@ -71,53 +44,9 @@ class TestWriteOpMapEntries(unittest.TestCase):
                 self.assertEqual(entities.WRITE_OP_MAP.get(patch_op), native_op)
 
     def test_aggregate_exposes_the_same_entries(self):
-        # patch_ops.NATIVE_WRITE_OP_MAP / patch_engine.NATIVE_WRITE_OP_MAP are
-        # the SAME aggregate dict object (test_patch_ops_split.py pins this
-        # identity); prove the new entries survive the family-merge unchanged.
         for patch_op, native_op, _keys, _ir in _NEW_OPS:
             with self.subTest(patch_op=patch_op):
                 self.assertEqual(patch_ops.NATIVE_WRITE_OP_MAP.get(patch_op), native_op)
-                self.assertEqual(patch_engine.NATIVE_WRITE_OP_MAP.get(patch_op), native_op)
-
-
-class TestBuildJobArgsArgBranch(unittest.TestCase):
-    """Axis B (arg-branch half): build_job_args marshals exactly arg_keys[]
-    through and drops anything else -- the shape RT-FOLD H-R4 requires (a map
-    entry whose branch silently over-copies or defaults is as dangerous as a
-    missing branch)."""
-
-    def test_every_arg_key_is_copied_through_and_extras_are_dropped(self):
-        for _patch_op, native_op, arg_keys, _ir in _NEW_OPS:
-            with self.subTest(native_op=native_op):
-                probe_args = {k: ("VALUE:%s" % k) for k in arg_keys}
-                probe_args["definitely_not_an_arg_key"] = "must be dropped"
-                got = entities.build_job_args(native_op, probe_args)
-                self.assertIsNotNone(got, "%s must resolve (H-R4 unknown-op guard)" % native_op)
-                self.assertEqual(set(got), set(arg_keys))
-                for k in arg_keys:
-                    self.assertEqual(got[k], "VALUE:%s" % k)
-
-    def test_missing_keys_are_simply_omitted_not_defaulted(self):
-        for _patch_op, native_op, _keys, _ir in _NEW_OPS:
-            with self.subTest(native_op=native_op):
-                self.assertEqual(entities.build_job_args(native_op, {}), {})
-
-    def test_native_job_doc_end_to_end_via_patch_engine(self):
-        # patch_engine._native_job_doc wraps build_job_args' output in the
-        # real ariadne.autocad_sdk_job.v2 envelope apply_staged hands to
-        # run_job -- prove the whole chain (not just the family module in
-        # isolation) resolves for two representative new ops.
-        job = patch_engine._native_job_doc(
-            "write.entity.arc",
-            {"center": {"x": 1.0, "y": 2.0, "z": 0.0}, "radius": 5.0,
-             "start_angle": 0.0, "end_angle": 3.14, "layer": "0"})
-        self.assertEqual(job["operation"], "write.entity.arc")
-        self.assertEqual(job["args"], {"center": {"x": 1.0, "y": 2.0, "z": 0.0}, "radius": 5.0,
-                                        "start_angle": 0.0, "end_angle": 3.14, "layer": "0"})
-
-        job2 = patch_engine._native_job_doc(
-            "write.entity.set_xdata", {"app": "ARIADNE", "value": "v1", "extra": "drop-me"})
-        self.assertEqual(job2["args"], {"app": "ARIADNE", "value": "v1"})
 
 
 class TestIrToPatchRoundTrip(unittest.TestCase):
@@ -127,13 +56,7 @@ class TestIrToPatchRoundTrip(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # arg_keys sourced from the REAL config/promotion_manifest.json row
-        # (not re-typed as a second literal) so the "which keys must appear"
-        # half of each full-args assertion below can never silently drift
-        # from the manifest that is the actual promotion source of truth.
-        manifest_path = os.path.join(_REPO, "config", "promotion_manifest.json")
-        rows = po.load_manifest(manifest_path)
-        cls.arg_keys_by_patch_op = {r["patch_op"]: set(r["arg_keys"]) for r in rows}
+        cls.arg_keys_by_patch_op = {patch_op: set(keys) for patch_op, _native, keys, _ir in _NEW_OPS}
 
     def test_arc_round_trips(self):
         ent = {"handle": "10", "layer": "0",
@@ -326,138 +249,10 @@ class TestMpolygonNeverProducedByIrBuilder(unittest.TestCase):
         self.assertIsNone(entities.ir_op_for(mpolygon_entity))
 
 
-class TestPromotionStuckAgainstRealRepo(unittest.TestCase):
-    """Read-only regression against the REAL repo files (mirrors
-    test_promote_op.py's TestAlreadyPromotedRealControlRows): proves every T1
-    promotion actually landed and stays idempotent."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.manifest_path = os.path.join(_REPO, "config", "promotion_manifest.json")
-        cls.rows = po.load_manifest(cls.manifest_path)
-        cls.matrix = po.load_f1_matrix()
-        cls.by_patch_op = {r["patch_op"]: r for r in cls.rows}
-
-    def test_every_new_row_is_already_promoted(self):
-        for patch_op, native_op, _keys, _ir in _NEW_OPS:
-            with self.subTest(patch_op=patch_op):
-                row = self.by_patch_op[patch_op]
-                self.assertEqual(row["native_op"], native_op)
-                result = po.compute_promotion(row, matrix=self.matrix)
-                self.assertEqual(result.status, po.ALREADY_PROMOTED)
-                self.assertEqual(result.f1_class, pr.RUNNABLE)
-
-    def test_compute_promotion_never_writes(self):
-        # compute_promotion is pure; run it for every new row and confirm the
-        # real tracked files are untouched (paranoia check -- a promotion tool
-        # that mutates on a read-only call would silently corrupt every future
-        # dry-run gate check).
-        ops_v2 = os.path.join(_REPO, "config", "operations.v2.json")
-        fam = os.path.join(LAB, "patch_ops", "entities.py")
-        with open(ops_v2, "r", encoding="utf-8-sig") as fh:
-            before_ops = fh.read()
-        with open(fam, "r", encoding="utf-8") as fh:
-            before_fam = fh.read()
-
-        for patch_op, _native_op, _keys, _ir in _NEW_OPS:
-            po.compute_promotion(self.by_patch_op[patch_op], matrix=self.matrix)
-
-        with open(ops_v2, "r", encoding="utf-8-sig") as fh:
-            self.assertEqual(fh.read(), before_ops)
-        with open(fam, "r", encoding="utf-8") as fh:
-            self.assertEqual(fh.read(), before_fam)
-
-
-class TestSetEntityXdataIsDatabaseLevelNotEntityLevel(unittest.TestCase):
-    """set_entity_xdata's native handler (m08eHandleEntitySetXdata in
-    src/Ariadne.AcadNative/families/m08e_handlers.inc) calls
-    setDatabaseXdata(ctx.pDb, app, value) -- a DATABASE-level call with no
-    entity handle argument anywhere in its shape. The patch_op name
-    ("set_ENTITY_xdata") overpromises per-entity targeting; renaming it is out
-    of scope (a structural registry/manifest change, not a description-text
-    fix), so this closes the gap with explicit docs instead:
-      (a) set_xdata (native_op write.xdata.set, still F1-pending/REJECTED)
-          and set_entity_xdata (native_op write.entity.set_xdata, promoted)
-          are two genuinely distinct ops that must never collide.
-      (b) config/operations.v2.json's write.entity.set_xdata record now
-          states DATABASE-level scope explicitly in both "summary" and
-          "handler.native_api" (which previously and wrongly claimed
-          AcDbObject::setXData, an entity-level API this handler never
-          calls) -- see the description-text-only diff for this ticket.
-      (c) a tripwire: the moment set_entity_xdata's arg shape grows beyond
-          {app, value} (e.g. an entity "handle"), THIS test fails, forcing
-          whoever makes that change to also revisit the DATABASE-level
-          semantics docs in patch_ops/entities.py and the registry above."""
-
-    @classmethod
-    def setUpClass(cls):
-        manifest_path = os.path.join(_REPO, "config", "promotion_manifest.json")
-        cls.by_patch_op = {r["patch_op"]: r for r in po.load_manifest(manifest_path)}
-        ops_v2_path = os.path.join(_REPO, "config", "operations.v2.json")
-        with open(ops_v2_path, "r", encoding="utf-8-sig") as fh:
-            cls.ops_v2_doc = json.load(fh)
-
-    def _op_record(self, op_id):
-        return next(o for o in self.ops_v2_doc["operations"] if o["id"] == op_id)
-
-    def test_set_xdata_and_set_entity_xdata_are_distinct_manifest_rows(self):
-        # (a) Both exist as real, independent manifest rows with distinct
-        # native_op targets -- never the same op wearing two patch_op names.
-        xdata_row = self.by_patch_op["set_xdata"]
-        entity_xdata_row = self.by_patch_op["set_entity_xdata"]
-        self.assertEqual(xdata_row["native_op"], "write.xdata.set")
-        self.assertEqual(entity_xdata_row["native_op"], "write.entity.set_xdata")
-        self.assertNotEqual(xdata_row["native_op"], entity_xdata_row["native_op"])
-
+class TestSetXdataNames(unittest.TestCase):
     def test_no_key_collision_in_the_aggregate_write_op_map(self):
-        # (a) set_entity_xdata is wired today; set_xdata is honestly not yet
-        # promoted (F1-pending -- see test_promote_op.py::
-        # TestRealManifestPendingRowsAllRejected). If/when set_xdata IS wired,
-        # it must land under its OWN "set_xdata" key with its OWN native_op
-        # (write.xdata.set), never overwrite or alias onto set_entity_xdata's
-        # entry in the merged patch_ops.NATIVE_WRITE_OP_MAP/patch_engine one
-        # (same aggregate dict object -- test_patch_ops_split.py pins that).
-        self.assertEqual(patch_ops.NATIVE_WRITE_OP_MAP.get("set_entity_xdata"),
-                          "write.entity.set_xdata")
-        self.assertNotEqual(patch_ops.NATIVE_WRITE_OP_MAP.get("set_xdata"),
-                             "write.entity.set_xdata")
-        self.assertNotEqual(patch_engine.NATIVE_WRITE_OP_MAP.get("set_xdata"),
-                             "write.entity.set_xdata")
-
-    def test_registry_summary_and_native_api_document_database_level_scope(self):
-        # (b) The registry description text for write.entity.set_xdata must
-        # say DATABASE-level explicitly and must no longer claim the
-        # entity-level AcDbObject::setXData API this handler never calls.
-        rec = self._op_record("write.entity.set_xdata")
-        summary = rec.get("summary", "")
-        native_api = rec.get("handler", {}).get("native_api", "")
-        self.assertIn("DATABASE-level", summary)
-        self.assertIn("setDatabaseXdata", native_api)
-        self.assertIn("DATABASE-level", native_api)
-        self.assertNotIn("AcDbObject::setXData(const resbuf* xdata)", native_api)
-
-    def test_set_entity_xdata_arg_shape_tripwire_no_entity_handle_arg(self):
-        # (c) TRIPWIRE: write.entity.set_xdata accepts EXACTLY {app, value}
-        # today -- no entity handle. If a future change adds a "handle" (or
-        # any entity-targeting) arg key here, THIS ASSERTION MUST FAIL,
-        # forcing the change's author to update the DATABASE-level semantics
-        # docstring in patch_ops/entities.py and the registry summary/
-        # native_api text above BEFORE loosening this assertion.
-        row = self.by_patch_op["set_entity_xdata"]
-        self.assertEqual(
-            set(row["arg_keys"]), {"app", "value"},
-            "write.entity.set_xdata's arg_keys changed beyond {app, value} -- if an "
-            "entity handle was added, this op is no longer purely DATABASE-level; update "
-            "the semantics docstring in patch_ops/entities.py and the registry summary/"
-            "native_api for write.entity.set_xdata in config/operations.v2.json before "
-            "changing this assertion.")
-
-        probe = entities.build_job_args(
-            "write.entity.set_xdata", {"app": "A", "value": "V", "handle": "1A2B"})
-        self.assertEqual(
-            set(probe), {"app", "value"},
-            "build_job_args now passes a key beyond {app, value} through for "
-            "write.entity.set_xdata -- see the assertion message above.")
+        self.assertEqual(patch_ops.NATIVE_WRITE_OP_MAP.get("set_entity_xdata"), "write.entity.set_xdata")
+        self.assertNotEqual(patch_ops.NATIVE_WRITE_OP_MAP.get("set_xdata"), "write.entity.set_xdata")
 
 
 if __name__ == "__main__":

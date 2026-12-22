@@ -10,7 +10,6 @@ from places import ROOT
 from ir_builder import build_ir_from_database_graph  # noqa: E402
 
 
-NATIVE_SOURCE = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 SCHEMA = ROOT / "schemas" / "dwg_graph_ir.v1.schema.json"
 
 HEADER_VARS = {
@@ -37,22 +36,6 @@ DICTIONARY_VARS = {
     "IMAGEFRAME": 1,
     "FRAME": 3,
 }
-
-
-def test_native_database_emits_supported_header_vars_and_names_omissions():
-    source = NATIVE_SOURCE.read_text(encoding="utf-8")
-    region = source[source.index("static std::string databaseMetaJson"):
-                    source.index("static std::string collectDatabaseGraph")]
-
-    assert '\\"header_vars\\":{' in region
-    for name in HEADER_VARS:
-        assert f'\\"{name}\\":' in region
-    # #48: the trio is emitted through the dictionary-variable reader, never a
-    # synthesized default.
-    for name in DICTIONARY_VARS:
-        assert f'dictionaryVarInt(pDb, ACRX_T("{name}"), dv)' in region
-        assert f'\\"{name}\\":' in region
-    assert '"AcDbVariableDictionary"' in source
 
 
 def test_ir_builder_preserves_dictionary_var_trio_and_schema_accepts_them():

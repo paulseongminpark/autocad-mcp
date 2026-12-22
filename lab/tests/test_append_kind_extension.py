@@ -237,10 +237,3 @@ def test_create_block_synthesis_suppresses_seed_line():
     create = ops[0]
     assert create["operation"] == "create_block"
     assert create["args"]["seed_line"] == 0
-    job = patch_ops_blocks.build_job_args("write.block.simple_create", create["args"])
-    assert job["seed_line"] == 0
-
-
-def test_simple_create_without_seed_key_stays_legacy():
-    job = patch_ops_blocks.build_job_args("write.block.simple_create", {"name": "D"})
-    assert "seed_line" not in job

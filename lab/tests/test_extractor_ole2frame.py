@@ -12,25 +12,7 @@ from places import ROOT
 from ir_builder import build_ir_from_database_graph  # noqa: E402
 
 
-NATIVE_SOURCE = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 SCHEMA = ROOT / "schemas" / "dwg_graph_ir.v1.schema.json"
-
-
-def test_native_ole2frame_emits_geometry_metadata_and_honest_data_fallback():
-    source = NATIVE_SOURCE.read_text(encoding="utf-8")
-    assert '#include "dbole.h"' in source
-    assert "AcDbOle2Frame* pOle" in source
-    for field in (
-        "frame_corners",
-        "ole_type",
-        "ole_version",
-        "ole_data_b64",
-        "ole_data_sha256",
-        "ole_data_bytes",
-        "ole_data_unavailable_reason",
-    ):
-        assert f'\\"{field}\\"' in source
-    assert "no public getCompoundDocument accessor" in source
 
 
 def test_ir_builder_decodes_ole2frame_and_preserves_consistent_payload_metadata():

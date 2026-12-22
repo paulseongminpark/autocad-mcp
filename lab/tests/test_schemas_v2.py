@@ -33,7 +33,6 @@ _JSON_ENCODING = "utf-8-sig"  # config/schema JSON on this box carries a UTF-8 B
 _NEW_SCHEMA_FILES = (
     "cad_job.v2.schema.json",
     "cad_result.v2.schema.json",
-    "operation_registry.v2.schema.json",
     "dwg_graph_ir.v1.schema.json",
     "cad_patch.v1.schema.json",
     "cad_diff.v1.schema.json",

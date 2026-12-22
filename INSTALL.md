@@ -57,10 +57,12 @@ python -c "import importlib.metadata as m; assert m.version('mcp') == '1.27.1'; 
 ```
 
 For the isolated compatibility lane, keep the v2 package out of the shared
-interpreter and let the matrix create/use its target:
+interpreter and install it into a folder of its own:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\test_cadagent_mcp_sdk_matrix.ps1 -InstallV2
+python -m pip install --target .\staging\mcp2 -r .\requirements-mcp-sdk-v2.txt
+$env:PYTHONPATH = "$PWD\staging\mcp2"; $env:MCP_SDK_VERSION = '2.0.0'
+python -m pytest tests\integration\test_cadagent_mcp_sdk_stdio.py -q
 ```
 
 ## 3. Register the MCP server in your agent
@@ -144,7 +146,7 @@ binaries** are version-coupled.
 
 - If `prebuilt/<your-version>/` exists → it just works.
 - If not, either ask the maintainer to add a build for your version, or build
-  locally: `tools\build_native_acad.ps1` (needs Visual Studio + the matching
+  locally: `build.ps1` (needs Visual Studio + the matching
   ObjectARX SDK + .NET SDK). Then copy the canonical `.crx` + `.arx` + `.dbx` into
   `prebuilt/<version>/` and commit.
 

@@ -12,7 +12,6 @@ from places import ROOT
 from ir_builder import build_ir_from_database_graph  # noqa: E402
 
 
-NATIVE_SOURCE = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 SCHEMA = ROOT / "schemas" / "dwg_graph_ir.v1.schema.json"
 
 
@@ -145,22 +144,6 @@ def test_negative_extrusion_reflects_ellipse_major_axis_and_parameters():
     assert reflected_major == pytest.approx(150.0, abs=1e-12)
     assert reflected_start == pytest.approx(130.0, abs=1e-12)
     assert reflected_end == pytest.approx(70.0, abs=1e-12)
-
-
-def test_native_hatch_arc_branches_emit_extrusion_and_wcs_degree_angles():
-    source = NATIVE_SOURCE.read_text(encoding="utf-8")
-    start = source.index("static std::string hatchEdgeJson")
-    end = source.index("static std::string hatchLoopsJson", start)
-    helper = source[start:end]
-
-    assert "const AcGeVector3d& extrusion" in helper
-    assert "1.0 / 64.0" in source
-    assert "crossProduct" in source
-    assert '\\"extrusion\\"' in helper
-    assert '\\"start_angle_wcs_deg\\"' in helper
-    assert '\\"end_angle_wcs_deg\\"' in helper
-    assert "e->majorAxis()" in helper
-    assert "e->minorAxis()" in helper
 
 
 def test_hatch_arc_additive_fields_survive_ir_lifting_and_schema_validation():

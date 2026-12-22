@@ -299,41 +299,6 @@ _ORIGINAL_NATIVE_WRITE_OP_MAP = {
 }
 
 
-def _original_native_job_doc(native_op, args):
-    """The pre-split _native_job_doc if/elif chain, reproduced as an oracle."""
-    job = {
-        "schema": "ariadne.autocad_sdk_job.v2",
-        "operation": native_op,
-        "write_mode": "write_copy",
-        "policy": {"write_mode": "write_copy", "require_staged_copy": True,
-                   "save": True, "lock_document": True},
-        "source_agent": "patch_engine",
-        "args": {},
-    }
-    if native_op == "write.entity.line":
-        for k in ("start", "end", "layer"):
-            if k in args:
-                job["args"][k] = args[k]
-    elif native_op == "write.entity.circle":
-        for k in ("center", "radius", "layer"):
-            if k in args:
-                job["args"][k] = args[k]
-    elif native_op == "write.layer.create":
-        name = args.get("name") or args.get("layer")
-        if name is not None:
-            job["args"]["name"] = name
-        if "color_index" in args:
-            job["args"]["color_index"] = args["color_index"]
-    elif native_op == "modify.entity.common":
-        # set_layer's corrected (post-H-5) shape: 'handle' resolves the
-        # target entity, 'layer' becomes the native 'set_layer' field.
-        if "handle" in args:
-            job["args"]["handle"] = args["handle"]
-        if "layer" in args:
-            job["args"]["set_layer"] = args["layer"]
-    return job
-
-
 def _pt(arr):
     if not arr:
         return None
@@ -382,16 +347,11 @@ def _original_op_for(ent):
 
 class TestNativeWriteOpMapAggregate(unittest.TestCase):
     def setUp(self):
-        import patch_engine
         import patch_ops
-        self.pe = patch_engine
         self.ops = patch_ops
 
     def test_aggregate_equals_pre_split_map(self):
-        self.assertEqual(self.pe.NATIVE_WRITE_OP_MAP, _ORIGINAL_NATIVE_WRITE_OP_MAP)
-
-    def test_patch_engine_and_patch_ops_expose_the_same_map(self):
-        self.assertIs(self.pe.NATIVE_WRITE_OP_MAP, self.ops.NATIVE_WRITE_OP_MAP)
+        self.assertEqual(self.ops.NATIVE_WRITE_OP_MAP, _ORIGINAL_NATIVE_WRITE_OP_MAP)
 
     def test_family_write_op_maps_are_disjoint(self):
         # Load-bearing invariant: if two families ever claim the same op_id,
@@ -407,34 +367,7 @@ class TestNativeWriteOpMapAggregate(unittest.TestCase):
                 self.assertNotIn(op_id, seen,
                                  "%s claimed by both %s and %s" % (op_id, seen.get(op_id), fam_name))
                 seen[op_id] = fam_name
-        self.assertEqual(set(seen), set(self.pe.NATIVE_WRITE_OP_MAP))
-
-
-class TestNativeJobDocByteIdentical(unittest.TestCase):
-    """_native_job_doc must still produce exactly what the pre-split if/elif
-    chain produced, for every wired native_op (the roundtrip the packet gates
-    on) plus one unrecognized native_op (falls through to empty args)."""
-
-    def setUp(self):
-        import patch_engine
-        self.pe = patch_engine
-
-    def test_wired_ops_byte_identical_to_pre_split_oracle(self):
-        cases = [
-            ("write.entity.line", {"start": [0, 0, 0], "end": [10, 0, 0], "layer": "0"}),
-            ("write.entity.circle", {"center": [1, 2, 0], "radius": 5, "layer": "DIM"}),
-            ("write.layer.create", {"name": "WALLS", "color_index": 3}),  # create_layer's args shape
-            ("modify.entity.common", {"handle": "2A", "layer": "DOORS"}),  # set_layer's args shape (F8/H-5)
-        ]
-        for native_op, args in cases:
-            with self.subTest(native_op=native_op, args=args):
-                self.assertEqual(self.pe._native_job_doc(native_op, args),
-                                 _original_native_job_doc(native_op, args))
-
-    def test_unrecognized_native_op_falls_through_to_empty_args(self):
-        got = self.pe._native_job_doc("write.entity.unknown", {"whatever": 1})
-        self.assertEqual(got, _original_native_job_doc("write.entity.unknown", {"whatever": 1}))
-        self.assertEqual(got["args"], {})
+        self.assertEqual(set(seen), set(self.ops.NATIVE_WRITE_OP_MAP))
 
 
 class TestIrOpForByteIdentical(unittest.TestCase):

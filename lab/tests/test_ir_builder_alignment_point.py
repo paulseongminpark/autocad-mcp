@@ -1,24 +1,12 @@
 from __future__ import annotations
 
 import io
-import os
 
 import ezdxf
-
-from places import ROOT
-ROOT = str(ROOT)
 
 import cross_oracle  # noqa: E402
 from ir_builder import build_ir_from_database_graph, build_ir_from_extract  # noqa: E402
 from build_from_ir import build_dxf_from_ir  # noqa: E402
-
-
-NATIVE_SOURCE = os.path.join(
-    ROOT, "src", "Ariadne.AcadNative", "AriadneNativeJob.cpp")
-MANAGED_SOURCE = os.path.join(
-    ROOT, "src", "Ariadne.DwgGeometryExtractor", "GeometryExtractor.cs")
-MANAGED_DTOS = os.path.join(
-    ROOT, "src", "Ariadne.DwgGeometryExtractor", "GeometryDtos.cs")
 
 
 def _reload(doc):
@@ -59,36 +47,6 @@ def test_text_alignment_point_survives_native_graph_to_ir():
 
     assert by_handle["10"]["geometry"]["alignment_point"] == [4.0, 5.0, 0.0]
     assert "alignment_point" not in by_handle["11"]["geometry"]
-
-
-def test_native_text_emits_alignment_state_modes_and_nondefault_point():
-    source = open(NATIVE_SOURCE, encoding="utf-8").read()
-    region = source[source.index("else if (AcDbText* pT"):
-                    source.index("else if (AcDbPolyline* pPl")]
-
-    assert "isDefaultAlignment()" in region
-    assert '\\"is_default_alignment\\":' in region
-    assert '\\"horizontal_mode\\":' in region
-    assert '\\"vertical_mode\\":' in region
-    assert "alignmentPoint()" in region
-
-
-def test_managed_text_oracle_declares_and_emits_alignment_state():
-    source = open(MANAGED_SOURCE, encoding="utf-8").read()
-    dtos = open(MANAGED_DTOS, encoding="utf-8").read()
-
-    assert "DBText text => ExtractText(text)" in source
-    assert "text.IsDefaultAlignment" in source
-    assert "text.HorizontalMode" in source
-    assert "text.VerticalMode" in source
-    assert "isDefaultAlignment ? null : ToPoint(text.AlignmentPoint)" in source
-    for json_name in (
-        "alignment_point",
-        "is_default_alignment",
-        "horizontal_mode",
-        "vertical_mode",
-    ):
-        assert f'JsonProperty("{json_name}")' in dtos
 
 
 def test_managed_and_native_text_alignment_state_compare_as_certified_data():
