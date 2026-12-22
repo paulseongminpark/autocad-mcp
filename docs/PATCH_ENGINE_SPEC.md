@@ -85,6 +85,8 @@ journal.json            every step, the conditions, and the SHA-256 of the origi
 result.json             the answer
 ```
 
+`staged_output.dwg` is saved in the AutoCAD 2018 format (`AC1032`), whatever format the original has, because an older format cannot hold everything. To hand it to an older AutoCAD, save it there as the older format.
+
 Calling again with the same patch, drawing and folder does not apply it twice: the answer is the earlier one with `already_applied: true`.
 
 ## Large patches

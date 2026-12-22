@@ -59,6 +59,27 @@ public sealed class PatchCompareAutocadTests
     }
 
     [Fact]
+    public async Task A_drawing_kept_in_an_old_format_loses_nothing_when_it_is_patched()
+    {
+        var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
+        var services = Real(folder);
+        var (drawing, old) = (Path.Combine(folder, "now.dwg"), Path.Combine(folder, "old.dwg"));
+        FileCopy.ByReading(Path.Combine(services.Home.Root, "tests", "fixtures", "graph_kinds.dwg"), drawing);
+        await services.Engine.Play(new Script(drawing, [$"(command \"_.SAVEAS\" \"_2000\" \"{old.Replace('\\', '/')}\")"]) { Writes = true }, Stop);
+        var made = await Apply(services, old, Path.Combine(folder, "o"), 0, new JsonObject { ["step_id"] = "layer", ["operation"] = "create_layer", ["args"] = new JsonObject { ["name"] = "A-NEW" } });
+        Assert.Equal(("AC1015", "AC1032"), (Format(old), Format((string)made["staged_output"]!)));
+        Assert.Equal("A-NEW", (string?)Assert.Single(Json.ReadObject((string)made["diff"]!)["table_changes"]!.AsArray())!["name"]);
+
+        static string Format(string file)
+        {
+            using var from = File.OpenRead(file);
+            var mark = new byte[6];
+            from.ReadExactly(mark);
+            return System.Text.Encoding.ASCII.GetString(mark);
+        }
+    }
+
+    [Fact]
     public async Task A_real_patch_run_reports_the_added_line_and_then_the_xdata_only_change()
     {
         var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;

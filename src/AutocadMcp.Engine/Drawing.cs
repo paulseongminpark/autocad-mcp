@@ -40,8 +40,7 @@ public static class Drawing
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
         var made = Path.Combine(Path.GetDirectoryName(path)!, $"~{Guid.NewGuid():N}.dwg");
-        var version = db.OriginalFileVersion is DwgVersion.Unknown or DwgVersion.MC0To0 ? DwgVersion.Current : db.OriginalFileVersion;
-        Write(db, () => db.SaveAs(made, version));
+        Write(db, () => db.SaveAs(made, DwgVersion.Current));
         using (var again = Open(made))
             if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
         File.Move(made, path);

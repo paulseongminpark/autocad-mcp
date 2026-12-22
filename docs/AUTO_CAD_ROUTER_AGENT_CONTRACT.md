@@ -57,7 +57,7 @@ autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\
 
 `-Intent write_original` and `-Intent active_document` choose `write_original` and `live_edit` by themselves.
 
-**`write_original`** makes the new drawing next to the original, opens it once to see that it is whole, copies the original to `<name>.<time>.bak`, and only then swaps them. If a step fails, the original stays as it was: `ORIGINAL_NOT_WRITABLE` when another program has it open, `ORIGINAL_NOT_REPLACED` with the reason otherwise. The backup is never deleted for you.
+**`write_original`** makes the new drawing next to the original, opens it once to see that it is whole, copies the original to `<name>.<time>.bak`, and only then swaps them. The new drawing has the AutoCAD 2018 format (`AC1032`), whatever format the original had. If a step fails, the original stays as it was: `ORIGINAL_NOT_WRITABLE` when another program has it open, `ORIGINAL_NOT_REPLACED` with the reason otherwise. The backup is never deleted for you.
 
 ## A drawing open in a window
 

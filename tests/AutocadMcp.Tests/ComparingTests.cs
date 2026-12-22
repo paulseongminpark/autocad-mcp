@@ -80,20 +80,21 @@ public class ComparingTests : IDisposable
         string Ir(string name, string tables) => File_(name, $$"""{"entities":[],"layouts":[{"handle":"22","name":"Model"}],{{tables}}}""");
         var before = Ir("a.json", """
             "symbol_tables":{"layers":[{"handle":"10","name":"0","color_index":7},{"handle":"2A","name":"벽","color_index":1}],
-            "viewports":[{"handle":"57","name":"*Active","height":340.3636363636364}],"block_table_records":[{"handle":"1F","name":"*Model_Space","entity_count":0}],"ucs":[]}
+            "viewports":[{"handle":"57","name":"*Active","height":340.3636363636364}],"block_table_records":[{"handle":"1F","name":"*Model_Space","entity_count":0},{"handle":"3C","name":"*D142"},{"handle":"3D","name":"*U3"}],"ucs":[]}
             """);
         var after = Ir("b.json", """
             "symbol_tables":{"layers":[{"handle":"10","name":"0","color_index":3},{"handle":"2B","name":"문","color_index":1}],
-            "viewports":[{"handle":"57","name":"*Active","height":340.36363636363643}],"block_table_records":[{"handle":"1F","name":"*Model_Space","entity_count":4}]}
+            "viewports":[{"handle":"57","name":"*Active","height":340.36363636363643}],"block_table_records":[{"handle":"1F","name":"*Model_Space","entity_count":4},{"handle":"3C","name":"*D63"},{"handle":"3D","name":"SEAL"}]}
             """);
 
         var answer = await Diffed(before, after);
 
-        Assert.Equal(3, (int)answer["summary"]!["table_changes"]!);
+        Assert.Equal(4, (int)answer["summary"]!["table_changes"]!);
         Same(JsonNode.Parse("""
             [{"table":"layers","change":"added","handle":"2B","name":"문"},
              {"table":"layers","change":"modified","handle":"10","name":"0","fields":[{"field":"color_index","before":7,"after":3}]},
-             {"table":"layers","change":"removed","handle":"2A","name":"벽"}]
+             {"table":"layers","change":"removed","handle":"2A","name":"벽"},
+             {"table":"block_table_records","change":"modified","handle":"3D","name":"SEAL","fields":[{"field":"name","before":"*U3","after":"SEAL"}]}]
             """), answer["table_changes"]);
         Assert.Empty((JsonArray)answer["changed_handles"]!);
     }

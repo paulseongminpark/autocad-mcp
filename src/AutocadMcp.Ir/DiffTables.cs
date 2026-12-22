@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace AutocadMcp.Ir;
 
@@ -53,13 +54,18 @@ public static partial class Diff
         foreach (var name in before.EnumerateObject().Concat(after.EnumerateObject()).Select(p => p.Name).Distinct().Where(n => !Counted.Contains(n)))
         {
             var (old, now) = (before.Get(name), after.Get(name));
-            if (DiffValues.Near(old, now)) continue;
+            if (DiffValues.Near(old, now) || name is "name" && AnonymousKind(old) is { } kind && kind == AnonymousKind(now)) continue;
             var field = new JsonObject { ["field"] = name };
             if (Short(old) && Short(now)) (field["before"], field["after"]) = (Node(old), Node(now));
             fields.Add((JsonNode)field);
         }
         return fields;
 
+        static string? AnonymousKind(JsonElement name) => name.Str() is { } text && Anonymous().Match(text) is { Success: true } found ? found.Groups["kind"].Value : null;
+
         static bool Short(JsonElement value) => value.ValueKind is not JsonValueKind.Object && (value.ValueKind is not JsonValueKind.Array || value.GetArrayLength() <= 4);
     }
+
+    [GeneratedRegex(@"^\*(?<kind>[A-Z])\d+$")]
+    private static partial Regex Anonymous();
 }
