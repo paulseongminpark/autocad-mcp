@@ -57,6 +57,7 @@ public sealed class PatchPlan
     {
         if (patch.Errors.Count > 0) yield return $"schema validation failed: {string.Join("; ", patch.Errors)}";
         if (!GuardsOk) yield return $"guards failed: {FailedGuards}";
+        if (patch.DryRun) yield return "policy.dry_run is true: planned only, nothing is applied";
     }
 
     Risk Grade()

@@ -6,6 +6,7 @@ namespace AutocadMcp.Host;
 
 public sealed class PatchRun
 {
+    const int Shown = 10;
     readonly Services services;
     readonly PatchParts parts;
     readonly PatchOptions options;
@@ -143,12 +144,13 @@ public sealed class PatchRun
 
     void Report(JsonObject receipt)
     {
-        var operations = (JsonArray)receipt["operations"]!;
+        var (operations, failed) = ((JsonArray)receipt["operations"]!, Lost(receipt));
         journal.Keep("dwg_staged", folder.Output);
         journal["staged_output"] = folder.Output;
-        journal["batch"] = PatchSave.Batch("ok", operations.Count, operations.Count);
+        journal["batch"] = PatchSave.Batch(failed.Count == 0 ? "ok" : "partial", operations.Count + failed.Count, operations.Count);
         journal["op_count_applied"] = operations.Count;
         if (!options.Batch) journal["applied_ops"] = operations;
+        if (failed.Count > 0) journal["failed_ops"] = failed;
         Json.Save(PatchSave.HandleMap(patch, operations), folder.HandleMap);
     }
 
@@ -161,9 +163,15 @@ public sealed class PatchRun
             : after is not null && PatchCondition.Describe(outcome, "not_evaluated") is { } unknown ? $"postconditions could not be evaluated: {unknown}" : null;
         journal.Step("postconditions", problem is not null ? "fail" : after is null && outcome.Count > 0 ? "skipped_by_option" : "pass", ("reason", problem));
         if (before is not null && after is not null && Prove() is { } unproven) return unproven;
-        var left = patch.Unknown.Count == 0 ? null : $"{patch.Unknown.Count} operation(s) are unknown and were not applied: {string.Join(", ", patch.Unknown.Select(u => $"[{u.Index}] {u.Name}"))}";
-        return problem is null && left is null ? new("ok", null) : new("partial", string.Join("; ", new[] { problem, left }.OfType<string>()));
+        var left = Named("are unknown and were not applied", [.. patch.Unknown.Select(u => $"[{u.Index}] {u.Name}")]);
+        var lost = Named("failed and were left out", [.. Lost(journal.Applied!).Select(f => $"[{f!["index"]}] {f["operation"]}: {f["error_code"]}: {f["reason"]}")]);
+        return new[] { problem, left, lost }.OfType<string>().ToArray() is { Length: > 0 } reasons ? new("partial", string.Join("; ", reasons)) : new("ok", null);
     }
+
+    static JsonArray Lost(JsonObject receipt) => receipt["failed"] as JsonArray ?? [];
+
+    static string? Named(string what, string[] operations) =>
+        operations.Length == 0 ? null : $"{operations.Length} operation(s) {what}: {string.Join(", ", operations.Take(Shown))}{(operations.Length > Shown ? $" and {operations.Length - Shown} more" : "")}";
 
     PatchEnd? Prove()
     {

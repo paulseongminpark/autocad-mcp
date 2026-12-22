@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "autocad_mcp.cad_patch.v1",
   "title": "CAD Patch v1",
-  "description": "A declarative, idempotent batch of CAD mutations applied to a STAGED copy of a drawing. A patch is the unit the router applies transactionally-ish: an ordered list of operations (each an autocad_mcp.autocad_sdk_job.v2-shaped action) with pre/postconditions that gate and verify the change. policy.staged_copy is REQUIRED true: the original-DWG safety invariant forbids patching an original/active drawing in place; patches always target staging/. additionalProperties true so callers may attach metadata.",
+  "description": "An ordered list of changes to one drawing, with conditions checked before and after. The changes go to a new drawing, never to the one that was named. See docs/PATCH_ENGINE_SPEC.md. Callers may add properties of their own.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "patch_id", "target_dwg", "operations", "policy"],
@@ -18,24 +18,24 @@
     "source_agent": { "type": "string", "description": "Agent/runtime that authored the patch (provenance, no secrets)." },
     "target_dwg": {
       "type": "object",
-      "description": "The STAGED drawing the patch mutates. staged_path must be a copy under staging/; original_path records the read-only source for provenance and is never written.",
+      "description": "Which drawing the patch is for. The changed drawing always goes to the output folder; neither path is written.",
       "additionalProperties": true,
       "required": ["staged_path"],
       "properties": {
         "staged_path": {
           "type": "string",
-          "description": "Path to the staged copy that the patch operates on (writable). MUST be distinct from original_path."
+          "description": "Name for the copy the patch works on. Must differ from original_path."
         },
         "original_path": {
           "type": "string",
-          "description": "Path to the read-only original the staged copy was made from. READ-ONLY; never written by a patch."
+          "description": "Path of the drawing the copy is made from. Never written."
         },
         "sha256_before": { "type": "string", "description": "SHA-256 of the staged drawing before the patch (links to cad_diff.before_ref)." }
       }
     },
     "operations": {
       "type": "array",
-      "description": "Ordered list of mutations. Each item is a job-shaped action (operation + args) plus an optional per-op idempotency_key. Applied in array order; BUNDLE order is significant.",
+      "description": "The changes, applied in this order.",
       "minItems": 1,
       "items": { "$ref": "#/$defs/patch_operation" }
     },
@@ -51,28 +51,28 @@
     },
     "policy": {
       "type": "object",
-      "description": "Application policy. staged_copy MUST be true (original-DWG safety). dry_run plans without mutating.",
+      "description": "How the patch is applied. staged_copy must be true.",
       "additionalProperties": true,
       "required": ["staged_copy"],
       "properties": {
         "staged_copy": {
           "type": "boolean",
           "const": true,
-          "description": "Always true: patches apply only to staged copies, never to an original/active drawing in place."
+          "description": "Always true: the change goes to a copy."
         },
         "write_mode": {
           "type": "string",
           "enum": ["write_copy", "write_original", "live_edit"],
           "default": "write_copy",
-          "description": "Effective write level for the staged target. write_copy is the safe default; write_original/live_edit require explicit authorization upstream."
+          "description": "Only write_copy is applied; write_original and live_edit are refused."
         },
-        "dry_run": { "type": "boolean", "default": false },
+        "dry_run": { "type": "boolean", "default": false, "description": "When true, apply-staged answers with the plan and applies nothing." },
         "atomic": {
           "type": "boolean",
           "default": false,
-          "description": "When true and a sub-operation fails, the runner discards the staged result (no partial drawing kept)."
+          "description": "When true, nothing is saved if one operation fails, whatever stop_on_error says, and nothing is applied if one operation name is unknown."
         },
-        "stop_on_error": { "type": "boolean", "default": true }
+        "stop_on_error": { "type": "boolean", "default": true, "description": "When false, the operations after a failed one still run and the ones that worked are saved. When true, one failure means nothing is saved." }
       }
     },
     "idempotency_key": { "type": "string", "description": "Top-level key making re-application of the whole patch safe." }
@@ -87,7 +87,7 @@
         "operation": {
           "type": "string",
           "minLength": 1,
-          "description": "Operation id resolvable in the operation registry (config/operations.v2.json). Same id space as cad_job.v2.operation."
+          "description": "A patch operation such as create_line. Applying an unknown name answers with the list of names."
         },
         "args": { "type": "object", "default": {} },
         "idempotency_key": { "type": "string" }

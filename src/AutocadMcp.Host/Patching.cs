@@ -33,21 +33,25 @@ public static class Patching
             call => Anchor(call, parts, "clear", () => PatchAnchors.Clear(call.Text("handle"), call.Text("author_agent"))))
     ];
 
-    static Task<JsonObject> DryRun(Call call)
+    static Task<JsonObject> DryRun(Call call) => Task.FromResult(Plan(call.Raw("patch"), call.Maybe("dwg"), call.Maybe("out")));
+
+    static JsonObject Plan(JsonNode? patch, string? dwg, string? into)
     {
-        var patch = call.Raw("patch");
         var plan = new PatchPlan(Patch.Read(patch)).Report();
-        if (call.Maybe("out") is not { Length: > 0 } into) return Task.FromResult(plan);
+        if (into is not { Length: > 0 }) return plan;
         var folder = Path.GetFullPath(into);
         var (patchFile, planFile) = (Path.Combine(folder, "patch.json"), Path.Combine(folder, "dry_run_plan.json"));
         if (patch is not null) Json.Save(patch, patchFile);
         Json.Save(plan, planFile);
-        (plan["out_dir"], plan["patch_ref"], plan["plan_ref"], plan["dwg"]) = (folder, patchFile, planFile, call.Maybe("dwg"));
-        return Task.FromResult(plan);
+        (plan["out_dir"], plan["patch_ref"], plan["plan_ref"], plan["dwg"]) = (folder, patchFile, planFile, dwg);
+        return plan;
     }
 
-    static Task<JsonObject> Apply(Call call, PatchParts parts) =>
-        PatchRun.Apply(call.Services, parts, PatchOptions.Read(call.Object("batch")), call.Raw("patch"), call.Text("dwg_path"), call.Text("out_dir"), call.Stop);
+    static async Task<JsonObject> Apply(Call call, PatchParts parts)
+    {
+        var (patch, dwg, into) = (call.Raw("patch"), call.Text("dwg_path"), call.Text("out_dir"));
+        return Patch.Read(patch).DryRun ? Plan(patch, dwg, into) : await PatchRun.Apply(call.Services, parts, PatchOptions.Read(call.Object("batch")), patch, dwg, into, call.Stop);
+    }
 
     static async Task<JsonObject> Anchor(Call call, PatchParts parts, string action, Func<JsonObject> make)
     {

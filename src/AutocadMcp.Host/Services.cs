@@ -10,6 +10,7 @@ public sealed record Step(string Operation, JsonNode? Args = null)
 public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? SaveAs = null)
 {
     public bool AsDocument { get; init; }
+    public bool CarryOn { get; init; }
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(10);
 }
 

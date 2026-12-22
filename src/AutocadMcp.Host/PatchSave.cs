@@ -17,7 +17,7 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         WritePatterns();
         patch.RunAfter(first.Length);
         var file = folder.NewOutput();
-        var order = new Order(drawing, [.. first, .. steps.Select(s => new Step(s.Engine, s.Sent))], file);
+        var order = new Order(drawing, [.. first, .. steps.Select(s => new Step(s.Engine, s.Sent))], file) { CarryOn = patch.CarriesOn };
         Answer answer;
         try { answer = await engine.Run(options.Limit is { } limit ? order with { Limit = limit } : order, stop); }
         catch (EngineFailure e) { return Broken(e.Code, e.Message, 0); }
@@ -26,20 +26,25 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         var results = ran.Skip(first.Length).ToArray();
         var done = results.Count(Passed);
         if (ran.Take(first.Length).FirstOrDefault(r => !Passed(r)) is { } unread) return Broken((string?)unread["error_code"], (string?)unread["error"], 0);
-        if (results.Length > done) return Stopped(steps[done], results[done]!, done);
-        if (!answer.Ok || done < steps.Count || !File.Exists(file)) return Broken((string?)answer.Body?["error_code"], (string?)answer.Body?["error"] ?? "it saved no drawing", done);
+        var failed = steps.Zip(results).Where(p => !Passed(p.Second)).Select(p => Fault(p.First, p.Second!)).ToArray();
+        if (failed.Length > 0 && (done == 0 || !patch.CarriesOn)) return Stopped(failed[0], done);
+        if (failed.Length == 0 && !answer.Ok || results.Length < steps.Count || !File.Exists(file)) return Broken((string?)answer.Body?["error_code"], (string?)answer.Body?["error"] ?? "it saved no drawing", done);
         return (new()
         {
             ["patch_sha256"] = Digest.Of(patch.Given), ["original_sha256"] = hash, ["output_sha256"] = Digest.OfFile(file), ["saved_as"] = file,
-            ["operations"] = new JsonArray([.. steps.Zip(results).Select(p => Applied(p.First, p.Second!["result"]))])
+            ["operations"] = new JsonArray([.. steps.Zip(results).Where(p => Passed(p.Second)).Select(p => Applied(p.First, p.Second!))]), ["failed"] = new JsonArray([.. failed])
         }, null);
     }
 
-    (JsonObject?, PatchEnd?) Stopped(PatchStep step, JsonNode result, int done)
+    static JsonObject Fault(PatchStep step, JsonNode result) => new()
     {
-        var (code, reason) = ((string?)result["error_code"], (string?)result["error"]);
-        journal["failed_op"] = new JsonObject { ["index"] = step.Index, ["step_id"] = step.Id, ["operation"] = step.Name, ["native_op"] = step.Engine, ["error_code"] = code, ["reason"] = reason };
-        return Failed(options.Batch && done == 0 ? "blocked" : "partial", $"operation [{step.Index}] {step.Name} ({step.Engine}) failed, nothing was saved: {code}: {reason}", done);
+        ["index"] = step.Index, ["step_id"] = step.Id, ["operation"] = step.Name, ["native_op"] = step.Engine, ["error_code"] = (string?)result["error_code"], ["reason"] = (string?)result["error"]
+    };
+
+    (JsonObject?, PatchEnd?) Stopped(JsonObject failed, int done)
+    {
+        journal["failed_op"] = failed;
+        return Failed(options.Batch && done == 0 ? "blocked" : "partial", $"operation [{failed["index"]}] {failed["operation"]} ({failed["native_op"]}) failed, nothing was saved: {failed["error_code"]}: {failed["reason"]}", done);
     }
 
     (JsonObject?, PatchEnd?) Broken(string? code, string? reason, int done)
@@ -85,10 +90,11 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
             }
     }
 
-    static JsonObject Applied(PatchStep step, JsonNode? result)
+    static JsonObject Applied(PatchStep step, JsonNode answer)
     {
         var applied = new JsonObject { ["index"] = step.Index, ["native_op"] = step.Engine };
-        if (step.Op!.Made is { } made && At(result, made) is { } handle) applied["handle"] = handle;
+        if (step.Op!.Made is { } made && At(answer["result"], made) is { } handle) applied["handle"] = handle;
+        if (answer["warnings"] is { } warnings) applied["warnings"] = warnings.DeepClone();
         return applied;
     }
 
