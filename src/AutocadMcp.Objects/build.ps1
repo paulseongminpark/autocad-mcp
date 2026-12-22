@@ -5,4 +5,3 @@ if (-not $toolset) { throw "Visual Studio with the v143 C++ toolset is not insta
 $msbuild = $toolset.Substring(0, $toolset.IndexOf("\MSBuild\")) + "\MSBuild\Current\Bin\amd64\MSBuild.exe"
 & $msbuild "$PSScriptRoot\AutocadMcp.Objects.vcxproj" -t:Rebuild -p:Configuration=Release -p:Platform=x64 -v:minimal -nologo
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-Get-FileHash "$PSScriptRoot\bin\AutocadMcp.Objects.dbx"
