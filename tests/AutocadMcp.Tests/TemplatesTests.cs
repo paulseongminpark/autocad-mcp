@@ -1,0 +1,345 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using AutocadMcp.Host;
+using AutocadMcp.Ir;
+
+namespace AutocadMcp.Tests;
+
+public sealed class TemplatesTests
+{
+    const string Audit = "maintenance.drawing.audit", Rect = "define.arrayrect", Probe = "{MARK}:1:279:4:KO:", Clean = "전체 0건의 오류를 찾아서 0건이 수정됨";
+    static CancellationToken Stop => TestContext.Current.CancellationToken;
+    static readonly JsonObject Box = new() { ["rows"] = 3, ["cols"] = 2, ["row_spacing"] = 5, ["col_spacing"] = 5 };
+
+    readonly string root = Directory.CreateTempSubdirectory("autocad-mcp-templates-").FullName;
+    readonly string drawing;
+
+    public TemplatesTests()
+    {
+        CopyDefinitions(root);
+        drawing = Path.Combine(root, "도면 하나.dwg");
+        File.WriteAllText(drawing, "drawing");
+    }
+
+    internal static string Repository([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
+
+    internal static void CopyDefinitions(string root)
+    {
+        var target = Directory.CreateDirectory(Path.Combine(root, "config", "command_templates")).FullName;
+        foreach (var file in Directory.GetFiles(Path.Combine(Repository(), "config", "command_templates"), "*.json"))
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+    }
+
+    static string Data(string name) => File.ReadAllText(Path.Combine(Repository(), "tests", "AutocadMcp.Tests", "data", "templates", name));
+
+    static Template Definition(string id) => Template.Read(Json.ReadObject(Path.Combine(Repository(), "config", "command_templates", id + ".json")));
+
+    async Task<JsonObject> Envelope(JsonObject given, Console console) =>
+        await Server.Envelope("cad.run_command_template", given, new Services(new Home(root, Path.Combine(root, "local")), console), Stop);
+
+    async Task<JsonObject> Run(string id, Console console, JsonObject? slots = null) =>
+        (await Envelope(new() { ["template_id"] = id, ["dwg"] = drawing, ["slots"] = slots?.DeepClone() ?? new JsonObject() }, console))["result"]!.AsObject();
+
+    static string? Code(JsonObject report) => (string?)report["error"]?["code"];
+
+    static JsonNode Check(JsonObject report, int at = 0) => report["result"]!["result"]!["postconditions"]![at]!;
+
+    [Fact]
+    public async Task A_template_that_confirms_is_ok_and_runs_on_a_copy()
+    {
+        var console = new Console(Data("audit_y.console.txt"));
+        var report = await Run(Audit, console, new() { ["fix_answer"] = "N" });
+        Assert.Equal("ok", (string?)report["status"]);
+        Assert.True((bool)report["executed"]!);
+        Assert.True((bool)report["original_unchanged"]!);
+        Assert.Null(report["reason"]);
+        Assert.Equal("write_copy", (string?)report["write_mode"]);
+        var copy = (string)report["staged_copy"]!;
+        Assert.NotEqual(drawing, copy);
+        Assert.Equal("drawing", File.ReadAllText(copy));
+        Assert.Equal(copy, console.Played!.Drawing);
+        Assert.True(console.Played.Writes);
+        Assert.Equal(["CMDECHO", "1"], console.Played.Lines.Take(2));
+        Assert.Equal(["AUDIT", "N"], console.Played.Lines.Skip(3).Take(2));
+        Assert.Equal(["_QSAVE", "QUIT"], console.Played.Lines.TakeLast(2));
+        Assert.Equal(console.Played.Lines, File.ReadAllLines((string)report["result"]!["details"]!["scr_path"]!));
+        Assert.Contains("AUDIT", File.ReadAllText((string)report["stdout"]!));
+        Assert.Equal("0", (string?)Check(report)["values"]!["errors_found"]);
+        Assert.Equal(21747, (long)Check(report, 1)["before"]!);
+        Assert.True((bool)Check(report, 1)["unchanged"]!);
+        Assert.Equal("N", (string?)report["result"]!["result"]!["args"]!["fix_answer"]);
+    }
+
+    [Theory]
+    [InlineData("maintenance.drawing.purge", "purge.console.txt")]
+    [InlineData(Rect, "arrayrect.console.txt")]
+    public async Task Console_text_of_a_real_run_confirms(string id, string log)
+    {
+        var report = await Run(id, new(Data(log)), id == Rect ? Box : null);
+        Assert.Equal("ok", (string?)report["status"]);
+    }
+
+    [Theory]
+    [InlineData("define.arraypolar", "arraypolar_blank.console.txt", "UNKNOWN_COMMAND")]
+    [InlineData("define.arraypath", "arraypath.console.txt", "COMMAND_INCOMPLETE")]
+    public async Task A_real_run_that_did_not_work_is_partial(string id, string log, string code)
+    {
+        var report = await Run(id, new(Data(log)), new() { ["item_count"] = 5 });
+        Assert.Equal("partial", (string?)report["status"]);
+        Assert.Equal(code, Code(report));
+    }
+
+    [Theory]
+    [InlineData(Audit, Clean + "\n" + Probe + "\n{MARK}:2:28C:4:KO:", "POSTCONDITION_FAILED")]
+    [InlineData(Audit, Probe + "\n" + Probe, "POSTCONDITION_FAILED")]
+    [InlineData(Rect, Probe + "\n" + Probe, "POSTCONDITION_FAILED")]
+    [InlineData(Audit, Clean + "\n" + Probe + "\n{MARK}:1:279:5:KO:", "COMMAND_INCOMPLETE")]
+    [InlineData(Audit, Clean + "\n" + Probe, "COMMAND_INCOMPLETE")]
+    [InlineData(Audit, Clean, "COMMAND_INCOMPLETE")]
+    [InlineData(Audit, Clean + "\n" + Probe + "\nUnknown command \"AUDIT\".  Press F1 for help.\n" + Probe, "UNKNOWN_COMMAND")]
+    public async Task What_did_not_confirm_is_never_ok(string id, string log, string code)
+    {
+        var report = await Run(id, new(log), id == Rect ? Box : null);
+        Assert.Equal("partial", (string?)report["status"]);
+        Assert.Equal(code, Code(report));
+        Assert.True((bool)report["executed"]!);
+    }
+
+    [Fact]
+    public async Task Another_language_of_AutoCAD_is_named_in_the_result()
+    {
+        var report = await Run(Audit, new("Total errors found 0 fixed 0.\n{MARK}:1:279:4:EN:\n{MARK}:1:279:4:EN:"));
+        Assert.Equal("partial", (string?)report["status"]);
+        Assert.Equal("KO", (string?)Check(report)["written_for_locale"]);
+        Assert.Equal("EN", (string?)Check(report)["console_locale"]);
+        Assert.Contains("written for a KO AutoCAD and this one is EN", (string?)report["reason"]);
+    }
+
+    [Fact]
+    public async Task A_console_that_exits_badly_is_partial()
+    {
+        var report = await Run(Audit, new(Data("audit_y.console.txt"), exit: -1));
+        Assert.Equal("partial", (string?)report["status"]);
+        Assert.Equal("ROUTE_NONZERO_EXIT", Code(report));
+    }
+
+    [Fact]
+    public async Task A_console_that_does_not_finish_is_an_error()
+    {
+        var report = await Run(Audit, new(exit: null));
+        Assert.Equal("error", (string?)report["status"]);
+        Assert.Equal("ACCORECONSOLE_TIMEOUT", Code(report));
+        Assert.True((bool)report["error"]!["retryable"]!);
+    }
+
+    [Fact]
+    public async Task A_changed_original_is_an_error()
+    {
+        var report = await Run(Audit, new(Data("audit_y.console.txt"), then: () => File.WriteAllText(drawing, "changed")));
+        Assert.Equal("error", (string?)report["status"]);
+        Assert.Equal("ORIGINAL_MUTATED", Code(report));
+        Assert.False((bool)report["original_unchanged"]!);
+    }
+
+    [Theory]
+    [InlineData("AUTOCAD_NOT_FOUND", "unavailable", "HOST_UNAVAILABLE")]
+    [InlineData("CONSOLE_DIED", "error", "CONSOLE_DIED")]
+    public async Task A_console_that_cannot_run_is_said_so(string failure, string status, string code)
+    {
+        var report = await Run(Audit, new(fail: new EngineFailure(failure, "no console")));
+        Assert.Equal(status, (string?)report["status"]);
+        Assert.Equal(code, Code(report));
+        Assert.False((bool)report["executed"]!);
+        Assert.Null(report["staged_copy"]);
+    }
+
+    [Theory]
+    [InlineData("no.such.template", "not_found", null)]
+    [InlineData("define.surfblend", "blocked", "ATTENDED_ONLY_TEMPLATE")]
+    public async Task A_template_that_may_not_run_starts_nothing(string id, string status, string? code)
+    {
+        var console = new Console();
+        var report = await Run(id, console);
+        Assert.Equal(status, (string?)report["status"]);
+        Assert.Equal(code, Code(report));
+        Assert.False((bool)report["executed"]!);
+        Assert.Null(console.Played);
+        Assert.False(Directory.Exists(Path.Combine(root, "runs")));
+    }
+
+    [Fact]
+    public async Task A_missing_drawing_is_blocked()
+    {
+        var report = (await Envelope(new() { ["template_id"] = Audit, ["dwg"] = Path.Combine(root, "none.dwg") }, new()))["result"]!.AsObject();
+        Assert.Equal("blocked", (string?)report["status"]);
+        Assert.Equal("PRECONDITION_FAILED", Code(report));
+    }
+
+    [Theory]
+    [InlineData("""{"fix_answer":"MAYBE"}""", "VALIDATION_ERROR")]
+    [InlineData("""{"fix_answer":"Y; QUIT"}""", "INJECTION_REJECTED")]
+    [InlineData("""{"fix_answer":"Y\nQUIT"}""", "INJECTION_REJECTED")]
+    [InlineData("""{"fix_answer":"Y","save":"1"}""", "UNKNOWN_ARG")]
+    public async Task A_bad_slot_is_blocked_before_anything_runs(string slots, string code)
+    {
+        var console = new Console();
+        var report = await Run(Audit, console, Json.ParseObject(slots));
+        Assert.Equal("blocked", (string?)report["status"]);
+        Assert.Equal(code, Code(report));
+        Assert.Equal(code, (string?)report["result"]!["error"]!["code"]);
+        Assert.Null(console.Played);
+    }
+
+    [Fact]
+    public async Task A_slot_without_default_must_be_given()
+    {
+        var report = await Run(Rect, new(), new() { ["rows"] = 3 });
+        Assert.Equal("MISSING_ARG", Code(report));
+        Assert.Equal("cols", (string?)report["error"]!["details"]!["slot"]);
+    }
+
+    [Theory]
+    [InlineData("""{"dwg":"a.dwg"}""", "missing required args: template_id")]
+    [InlineData("""{"template_id":"maintenance.drawing.audit"}""", "missing required args: dwg")]
+    [InlineData("""{"template_id":"maintenance.drawing.audit","dwg":"a.dwg","slots":"Y"}""", "slots must be an object, got String")]
+    public async Task A_wrong_call_is_refused(string given, string error)
+    {
+        var answer = await Envelope(Json.ParseObject(given), new());
+        Assert.False((bool)answer["ok"]!);
+        Assert.Equal(error, (string?)answer["error"]);
+    }
+
+    [Fact]
+    public async Task The_drawing_may_be_given_as_dwg_path()
+    {
+        var answer = await Envelope(new() { ["template_id"] = Audit, ["dwg_path"] = drawing }, new(Data("audit_y.console.txt")));
+        Assert.Equal("ok", (string?)answer["result"]!["status"]);
+    }
+
+    [Theory]
+    [InlineData("""{"write_mode":{"default":"write_original","allowed":["write_original"]},"command_sequence":[]}""")]
+    [InlineData("""{"write_mode":{"default":"read","allowed":["read"]},"command_sequence":[{"literal":"A\nQUIT"}]}""")]
+    [InlineData("""{"write_mode":{"default":"read","allowed":["read"]},"command_sequence":[{"slot":"ghost"}]}""")]
+    [InlineData("""{"write_mode":{"default":"read","allowed":["read"]},"command_sequence":[],"slots":{"a":{"type":"text"}}}""")]
+    [InlineData("""{"write_mode":{"default":"read","allowed":["read"]},"command_sequence":[],"postconditions":[{"kind":"hope"}]}""")]
+    [InlineData("not json")]
+    public async Task A_bad_definition_stops_every_template(string definition)
+    {
+        var text = definition.StartsWith('{') ? """{"template_id":"evil",""" + definition[1..] : definition;
+        File.WriteAllText(Path.Combine(root, "config", "command_templates", "evil.json"), text);
+        var report = await Run(Audit, new());
+        Assert.Equal("error", (string?)report["status"]);
+        Assert.Equal("INVALID_TEMPLATE_REGISTRY", Code(report));
+    }
+
+    [Fact]
+    public void Every_definition_loads_under_its_own_name()
+    {
+        var files = Directory.GetFiles(Path.Combine(Repository(), "config", "command_templates"), "*.json");
+        Assert.NotEmpty(files);
+        Assert.All(files, f => Assert.Equal(Path.GetFileNameWithoutExtension(f), Definition(Path.GetFileNameWithoutExtension(f)).Id));
+    }
+
+    [Fact]
+    public void Slots_are_answered_as_the_python_engine_answered_them()
+    {
+        foreach (var line in Data("python_slots.jsonl").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var row = Json.ParseObject(line);
+            string? code = null;
+            IReadOnlyList<string> tokens = [];
+            try { tokens = Definition((string)row["template"]!).Render(row["slots"]!.AsObject(), () => "").Tokens; }
+            catch (TemplateRefusal e) { code = e.Code; }
+            if (row["tokens"] is JsonArray expected) Assert.True(code is null && expected.Select(t => (string)t!).SequenceEqual(tokens), $"{line} gave {code} {string.Join('|', tokens)}");
+            else Assert.True(code == (string)row["code"]! || ((string)row["code"]! == "VALIDATION_ERROR" && code == "INJECTION_REJECTED"), $"{line} gave {code ?? string.Join('|', tokens)}");
+        }
+    }
+
+    [Theory]
+    [InlineData("rows", "true")]
+    [InlineData("rows", "2.7")]
+    [InlineData("rows", "\"1_000\"")]
+    [InlineData("rows", "\"５\"")]
+    [InlineData("rows", "\"5\\n\"")]
+    [InlineData("rows", "\"5\\u0000\"")]
+    [InlineData("row_spacing", "false")]
+    public void Values_that_python_quietly_changed_are_refused(string slot, string value)
+    {
+        var slots = Box.DeepClone().AsObject();
+        slots[slot] = Json.Parse(value);
+        Assert.Throws<TemplateRefusal>(() => Definition(Rect).Render(slots, () => ""));
+    }
+
+    [Fact]
+    public void Only_the_engine_names_the_file_RECOVER_opens()
+    {
+        var recover = Definition("maintenance.drawing.recover");
+        Assert.Equal(["RECOVER", "\"C:/runs/a b/c.dwg\""], recover.Render([], () => @"C:\runs\a b\c.dwg").Tokens);
+        Assert.Equal("VALIDATION_ERROR", Assert.Throws<TemplateRefusal>(() => recover.Render(new() { ["recover_target_path"] = "C:/other.dwg" }, () => "")).Code);
+        Assert.Equal("INJECTION_REJECTED", Assert.Throws<TemplateRefusal>(() => recover.Render([], () => "C:/a\"b.dwg")).Code);
+    }
+
+    sealed class Console(string? log = null, int? exit = 0, Action? then = null, Exception? fail = null) : IEngine
+    {
+        public Script? Played { get; private set; }
+
+        public Task<Answer> Run(Order order, CancellationToken stop) => throw new InvalidOperationException("templates play scripts");
+
+        public Task<Played> Play(Script script, CancellationToken stop)
+        {
+            Played = script;
+            if (fail is not null) throw fail;
+            then?.Invoke();
+            var mark = Regex.Match(script.Lines[2], "AMCP[0-9a-f]{8}").Value;
+            return Task.FromResult(new Played(exit, (log ?? "").Replace("{MARK}", mark), 1));
+        }
+    }
+}
+
+[Trait("needs", "autocad")]
+public sealed class TemplatesLiveTests
+{
+    static CancellationToken Stop => TestContext.Current.CancellationToken;
+    readonly string root = Directory.CreateTempSubdirectory("autocad-mcp-templates-live-").FullName;
+
+    Services Live()
+    {
+        TemplatesTests.CopyDefinitions(root);
+        foreach (var year in Directory.GetDirectories(Path.Combine(TemplatesTests.Repository(), "prebuilt")))
+            Directory.CreateDirectory(Path.Combine(root, "prebuilt", Path.GetFileName(year)));
+        var home = new Home(root, Path.Combine(root, "local"));
+        try { _ = home.Autocad; }
+        catch (EngineFailure e) { Assert.Skip(e.Message); }
+        return new(home, new Consoles(home));
+    }
+
+    static async Task<JsonObject> Run(Services services, string id, string dwg, string slots = "{}") =>
+        (await Server.Envelope("cad.run_command_template", new() { ["template_id"] = id, ["dwg"] = dwg, ["slots"] = Json.Parse(slots) }, services, Stop))["result"]!.AsObject();
+
+    static string Fixture(params string[] path) => Path.Combine([TemplatesTests.Repository(), .. path]);
+
+    [Fact]
+    public async Task An_array_made_by_one_template_is_taken_apart_by_another()
+    {
+        var services = Live();
+        var made = await Run(services, "define.arrayrect", Fixture("tests", "fixtures", "native_sample.dwg"), """{"rows":3,"cols":2,"row_spacing":5,"col_spacing":5}""");
+        Assert.True((string?)made["status"] == "ok", made.ToJsonString());
+        var taken = await Run(services, "edit.assocarray.explode", (string)made["staged_copy"]!);
+        Assert.True((string?)taken["status"] == "ok", taken.ToJsonString());
+        var count = taken["result"]!["result"]!["postconditions"]![0]!;
+        Assert.Equal(5, (long)count["after"]! - (long)count["before"]!);
+    }
+
+    [Fact]
+    public async Task An_empty_drawing_is_audited_but_cannot_be_arrayed()
+    {
+        var services = Live();
+        var blank = Fixture("fixtures", "blank_seed.dwg");
+        var audited = await Run(services, "maintenance.drawing.audit", blank);
+        Assert.True((string?)audited["status"] == "ok", audited.ToJsonString());
+        var arrayed = await Run(services, "define.arraypolar", blank, """{"item_count":6}""");
+        Assert.Equal("partial", (string?)arrayed["status"]);
+        Assert.Equal("UNKNOWN_COMMAND", (string?)arrayed["error"]!["code"]);
+    }
+}
