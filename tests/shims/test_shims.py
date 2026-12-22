@@ -162,6 +162,11 @@ class CommandLine(Faked):
                                  self.run_cli("inspect", "--dwg", "평면.dwg", "--out", "o", "--include-rich"))
         self.assertEqual(["inspect", "--dwg", "평면.dwg", "--out", "o", "--include-rich"], self.calls()[-1]["argv"])
 
+    def test_no_command_does_not_start_the_server(self):
+        self.environ({"FAKE_REPLY": "", "FAKE_EXIT": "2"})
+        self.assertEqual(2, self.run_cli()[0])
+        self.assertEqual([""], self.calls()[-1]["argv"])
+
     def test_help_text_passes_through(self):
         self.environ({"FAKE_REPLY": "usage: autocad-mcp"})
         self.assertEqual((0, "usage: autocad-mcp"), self.run_cli("--help")[:2])
