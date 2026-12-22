@@ -4,14 +4,13 @@ using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
-[Trait("needs", "autocad")]
-public sealed class ConsolesTests
+public abstract class ConsoleBench
 {
-    static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
+    protected static readonly CancellationToken Stop = TestContext.Current.CancellationToken;
     static readonly JsonObject Line = new() { ["start"] = new JsonArray(0, 0), ["end"] = new JsonArray(5, 5) };
-    readonly string folder = Scratch.New("consoles");
+    protected readonly string folder = Scratch.New("consoles");
 
-    static Home Repository
+    protected static Home Repository
     {
         get
         {
@@ -22,17 +21,21 @@ public sealed class ConsolesTests
         }
     }
 
-    Home Here(string? root = null) => new(root ?? Repository.Root, folder);
+    protected Home Here(string? root = null) => new(root ?? Repository.Root, folder);
 
-    string Drawing(string name = "도면 하나.dwg")
+    protected string Drawing(string name = "도면 하나.dwg")
     {
         var path = Path.Combine(folder, name);
         FileCopy.ByReading(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"), path);
         return path;
     }
 
-    static Order Draw(string drawing, int times = 1, string? to = null) => new(drawing, [.. Enumerable.Repeat(new Step("write.entity.line", Line), times)], to);
+    protected static Order Draw(string drawing, int times = 1, string? to = null) => new(drawing, [.. Enumerable.Repeat(new Step("write.entity.line", Line), times)], to);
+}
 
+[Trait("needs", "autocad")]
+public sealed class ConsolesTests : ConsoleBench
+{
     [Fact]
     public async Task A_second_order_uses_the_console_of_the_first()
     {
@@ -70,6 +73,32 @@ public sealed class ConsolesTests
     }
 
     [Fact]
+    public async Task An_order_that_needs_a_document_gets_a_console_of_its_own()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1);
+        await consoles.Run(Draw(drawing), Stop);
+        var step = new Step("automate.com.lock_document");
+        var side = await consoles.Run(new Order(drawing, [step]), Stop);
+        Assert.Equal("DOCUMENT_REQUIRED", (string?)side.Body["steps"]![0]!["error_code"]);
+        var open = await consoles.Run(new Order(drawing, [step]) { AsDocument = true }, Stop);
+        Assert.True(open.Ok, open.Body.ToJsonString());
+        Assert.Contains("document", open.Console);
+    }
+
+    [Fact]
+    public async Task A_missing_drawing_starts_nothing()
+    {
+        var failure = await Assert.ThrowsAsync<EngineFailure>(() => new Consoles(Here()).Run(Draw(Path.Combine(folder, "없음.dwg")), Stop));
+        Assert.Equal("DRAWING_NOT_FOUND", failure.Code);
+        Assert.False(Directory.Exists(Path.Combine(folder, "consoles")));
+    }
+}
+
+[Trait("needs", "autocad")]
+public sealed class ConsoleEndsTests : ConsoleBench
+{
+    [Fact]
     public async Task A_console_that_dies_is_replaced_once()
     {
         var drawing = Drawing();
@@ -92,20 +121,6 @@ public sealed class ConsolesTests
         var failure = await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(Draw(drawing, 2_000_000) with { Limit = TimeSpan.FromSeconds(1) }, Stop));
         Assert.Equal("TIMEOUT", failure.Code);
         Assert.True((await consoles.Run(Draw(drawing), Stop)).Ok);
-    }
-
-    [Fact]
-    public async Task An_order_that_needs_a_document_gets_a_console_of_its_own()
-    {
-        var drawing = Drawing();
-        var consoles = new Consoles(Here(), seats: 1);
-        await consoles.Run(Draw(drawing), Stop);
-        var step = new Step("automate.com.lock_document");
-        var side = await consoles.Run(new Order(drawing, [step]), Stop);
-        Assert.Equal("DOCUMENT_REQUIRED", (string?)side.Body["steps"]![0]!["error_code"]);
-        var open = await consoles.Run(new Order(drawing, [step]) { AsDocument = true }, Stop);
-        Assert.True(open.Ok, open.Body.ToJsonString());
-        Assert.Contains("document", open.Console);
     }
 
     [Fact]
@@ -135,15 +150,11 @@ public sealed class ConsolesTests
         Assert.True((await new Consoles(Here(), seats: 1).Run(Draw(drawing), Stop)).Ok);
         Assert.True((await new Consoles(Here(Path.Combine(folder, "other")), seats: 1).Run(Draw(drawing), Stop)).Ok);
     }
+}
 
-    [Fact]
-    public async Task A_missing_drawing_starts_nothing()
-    {
-        var failure = await Assert.ThrowsAsync<EngineFailure>(() => new Consoles(Here()).Run(Draw(Path.Combine(folder, "없음.dwg")), Stop));
-        Assert.Equal("DRAWING_NOT_FOUND", failure.Code);
-        Assert.False(Directory.Exists(Path.Combine(folder, "consoles")));
-    }
-
+[Trait("needs", "autocad")]
+public sealed class ScriptTests : ConsoleBench
+{
     [Fact]
     public async Task A_script_runs_on_the_drawing_and_its_output_comes_back()
     {

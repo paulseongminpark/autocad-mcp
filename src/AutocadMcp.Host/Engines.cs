@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -38,6 +39,7 @@ public sealed class EngineFiles(string folder)
     public bool Present => File.Exists(Path.Combine(folder, Name));
     public string Version => version.Value;
     public string Sha256 => sha256.Value;
+    public string? Build => FileVersionInfo.GetVersionInfo(Path.Combine(folder, Name)).ProductVersion;
 
     public string Unpack(string local)
     {

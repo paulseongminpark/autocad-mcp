@@ -107,8 +107,8 @@ public sealed class WindowTests
     [InlineData("", null)]
     public async Task An_engine_from_before_an_update_is_told(string? build, string? named)
     {
-        Directory.CreateDirectory(Path.Combine(bench.Folder, "home", "prebuilt", "2027"));
-        bench.Write(@"home\prebuilt\2027\AutocadMcp.Engine.dll", "engine");
+        var engine = Path.Combine(Directory.CreateDirectory(Path.Combine(bench.Folder, "home", "prebuilt", "2027")).FullName, EngineFiles.Name);
+        FileCopy.ByReading(typeof(Home).Assembly.Location, engine);
         window.Does = commands => File.WriteAllText(Slot(commands), new JsonObject { ["build"] = build == "" ? Home.Build : build, ["status"] = "ok" }.ToJsonString());
         var (code, told) = await Run("-HostMode", "full_autocad", "-Operation", "write.line", "-WriteMode", "live_edit");
         Assert.True((code, (string)told["status"]!) == (0, "ok"), told.ToJsonString());

@@ -34,7 +34,7 @@ public sealed class WindowJob(Home home, RouterArguments asked, Func<IWindow?> a
                 if (edits) await engine.Edit(request, result, Limit, stop);
                 else NativeResult.Write(result, await engine.Read(new Step(job.Id, job.Request), Limit, stop));
                 var told = Json.ReadObject(result);
-                if ((string?)told["build"] is var build && build != Home.Build) old = $"this window still runs the engine of {build ?? "an earlier version"}; restart AutoCAD to use {Home.Build}";
+                if ((string?)told["build"] is var build && build != engine.Build) old = $"this window still runs the engine of {build ?? "an earlier version"}; restart AutoCAD to use {engine.Build}";
                 if ((string?)told["status"] != "ok") (code, why) = ((string?)told["error_code"] ?? "ERROR", (string?)told["error"]);
             }
             catch (EngineFailure e) when (e.Code == "SENDCOMMAND_FAILED") { return Refuse(e.Code, -14, e.Message, ("active_document", active)); }

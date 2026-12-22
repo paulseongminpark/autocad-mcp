@@ -22,7 +22,7 @@ static class Dimensions
         job.Created(new DiametricDimension(chordPoint, farChordPoint, leaderLength, dimText, job.Db.Dimstyle), layer);
 
     [Op("write.entity.dim.angular2line", "Angular dimension between two lines", Writes = true)]
-    static object Angular2Line(Job job, [Also("xline1_start")] Point3d xline1Start, [Also("xline1_end")] Point3d xline1End, [Also("xline2_start")] Point3d xline2Start, [Also("xline2_end")] Point3d xline2End, Point3d arcPoint, string dimText = "", string layer = "") =>
+    static object Angular2Line(Job job, Point3d xline1Start, Point3d xline1End, Point3d xline2Start, Point3d xline2End, Point3d arcPoint, string dimText = "", string layer = "") =>
         job.Created(new LineAngularDimension2(xline1Start, xline1End, xline2Start, xline2End, arcPoint, dimText, job.Db.Dimstyle), layer);
 
     [Op("write.entity.dim.angular3pt", "Angular dimension through three points", Writes = true)]

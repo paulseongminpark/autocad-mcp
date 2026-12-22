@@ -7,6 +7,9 @@ namespace AutocadMcp.Host;
 public sealed class WindowEngine(Home home, IWindow window)
 {
     static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(60), Pause = TimeSpan.FromMilliseconds(50), Goodbye = TimeSpan.FromSeconds(10);
+    readonly Lazy<EngineFiles> files = new(() => home.Engines.For(window));
+
+    public string? Build => files.Value.Build;
     static string Pipe => Home.Setting("AUTOCAD_MCP_PUMP_PIPE") ?? "autocad_mcp_cad_pump";
 
     public async Task<JsonObject> Read(Step step, TimeSpan limit, CancellationToken stop)
@@ -49,7 +52,7 @@ public sealed class WindowEngine(Home home, IWindow window)
 
     Task Send(params string[] commands)
     {
-        var engine = Slashed(home.Engines.For(window).Unpack(home.Local));
+        var engine = Slashed(files.Value.Unpack(home.Local));
         string[] load =
         [
             "(setq autocad-mcp-picked (cadr (ssgetfirst)) autocad-mcp-trusted (getvar \"TRUSTEDPATHS\") autocad-mcp-loaded (getcname \"CADAGENT_PUMP\"))",
