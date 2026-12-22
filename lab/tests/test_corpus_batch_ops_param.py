@@ -7,8 +7,8 @@ from unittest.mock import patch
 import pytest
 
 
-import corpus_batch  # noqa: E402
-import cadctl  # noqa: E402
+import corpus_batch
+import cadctl
 from envelopes import ran
 
 

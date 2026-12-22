@@ -1,52 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""lab/fixture_foundry.py -- F10: per-kind golden source fixture foundry.
-
-RT-FOLD R3-G9/R1-7 (see D:\\dev\\.build\\cados_plan\\final\\PLAN.md, node F10). The
-WAVE-0 pilot corpus (``tests/fixtures/native_sample.dwg``) exercises 0 of the 13
-new entity kinds and 0 of the ASM-dependent "hard" kinds (G9) -- every read/write
-node for those kinds is currently accept-by-assertion, not accept-by-evidence.
-
-This module closes that gap with one pipeline per kind:
-
-    Lane-A create (``cadctl.Cad.run_operation``, ``write_copy``, on a STAGED copy)
-        -> re-inspect (a FRESH ``cadctl.Cad.inspect(..., include_rich=True)`` that
-           re-opens the SAVED staged file and re-extracts it, then
-           ``cadctl.Cad.get_entity`` looks the created handle back up)
-        -> commit a golden fixture (``fixtures/kinds/<kind>.dwg`` + a sha256
-           sidecar), ONLY if every gate above passed.
-
-"Lane A" / "Lane B" is the router's own vocabulary (PLAN.md PART 1 SS1.2): Lane A
-is the native op surface (``cad_run_operation`` / ``cadctl.Cad.run_operation``);
-this module never touches Lane B (the patch/roundtrip surface).
-
-No-fake-success (Rule 12): the create op's own envelope is NOT trusted --
-``cadctl.Cad.run_operation`` reports envelope ``status=='ok'`` as soon as ANY
-native result JSON parses, even a ``MISSING_ARG``/native error (see
-``cadctl.Cad.run_operation``). The only truthful signal is the native ``result``
-payload itself (``created:true`` + ``errorstatus:0`` + a handle), AND a
-re-inspect that independently re-finds that handle after a fresh reload. A kind
-that fails any gate is UNVERIFIED and gets NO fixture file -- never a fabricated
-one (a kind with no fixture stays UNVERIFIED, is never reported as passed).
-
-Scope boundary (read this before "fixing" a kind): F10 proves PERSISTENCE (the
-entity round-trips through an actual save + independent reload), not deep
-geometric non-degeneracy (volume/topology/watertightness). That deeper assertion
-belongs to T3a.8 / T9, which consume F10's fixture as their known-good input
-(PLAN.md SS "T3a.8 ... solid extracts non-empty topology on F10 fixture").
-
-Live minting needs the CAD runtime (the host). This module
-builds the full harness + the per-kind manifest now, independent of runtime
-availability; ``lab/tests/test_fixture_foundry.py`` proves the core logic with
-``run_job.run_router_cad_job`` monkeypatched (the same technique already used by
-``tests/unit/test_patch_engine_policy.py::TestApplyStagedLifecycleMocked`` --
-never a hand-rolled fake client interface). ``deferred_mint_commands()`` prints
-the exact CLI invocation for each kind for whoever runs this WITH the runtime.
-
-Standard library only (stdlib json/hashlib/pathlib). Config JSON on this box is
-BOM-prefixed elsewhere in this repo; this module reads none, so that gotcha does
-not apply here.
-"""
 from __future__ import annotations
 
 import argparse
@@ -61,8 +13,8 @@ from typing import Any
 from places import ROOT
 _ROOT = ROOT
 
-import cadctl  # noqa: E402
-from operation_provenance import (  # noqa: E402
+import cadctl
+from operation_provenance import (
     ExecutionReceiptError,
     parse_execution_receipt,
 )
@@ -75,16 +27,7 @@ DEFAULT_SEED_DWG = str(_ROOT / "tests" / "fixtures" / "native_sample.dwg")
 DEFAULT_FIXTURES_DIR = _ROOT / "fixtures" / "kinds"
 DEFAULT_RUNS_DIR = _ROOT / "runs" / "fixture_foundry"
 
-# ---------------------------------------------------------------------------
-# KIND_MANIFEST -- the per-kind valid-arg manifest (the F10 deliverable). Every
-# arg key is grounded in the native handler's own arg-parsing, NOT guessed:
-# the C++ engine's m08g_handlers.inc (m08gDispatch, one branch
-# per op_id). Args are deliberately NON-empty/non-default -- the empty-arg
-# RUNNABLE_BUT_DEGENERATE control probe is F1's job, not F10's; F10 fixtures
-# must demonstrate a genuine, deliberately-constructed, non-degenerate entity.
-# ---------------------------------------------------------------------------
 KIND_MANIFEST: dict[str, dict[str, Any]] = {
-    # ---- 13 new entity kinds (T3a.6) -------------------------------------
     "ellipse": {
         "op_id": "write.entity.ellipse",
         "args": {
@@ -245,8 +188,6 @@ KIND_MANIFEST: dict[str, dict[str, Any]] = {
             "layer": "0",
         },
     },
-    # ---- hard kinds: ASM/modeler-dependent (0.1 FAKE-SUCCESS evidence; ------
-    # ---- barriered behind the B6 ASM non-degeneracy gate, C-ASM row) --------
     "solid3d": {
         "op_id": "write.entity.solid3d.primitive",
         "args": {"primitive": "box", "x": 2.0, "y": 2.0, "z": 2.0, "layer": "0"},
@@ -278,10 +219,6 @@ KIND_MANIFEST: dict[str, dict[str, Any]] = {
 HARD_KINDS = tuple(k for k, spec in KIND_MANIFEST.items() if spec.get("hard"))
 NEW_KINDS = tuple(k for k in KIND_MANIFEST if k not in HARD_KINDS)
 
-
-# ---------------------------------------------------------------------------
-# small helpers
-# ---------------------------------------------------------------------------
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -316,11 +253,10 @@ def _retry_transient_windows_io(fn, *, attempts: int = 5, delay_s: float = 0.05)
             if attempt + 1 >= attempts:
                 raise
             time.sleep(delay_s * (attempt + 1))
-    raise last_exc  # pragma: no cover -- unreachable (loop always returns or raises)
+    raise last_exc
 
 
 def _wire_handle(args: dict, prereq_spec: dict, handle: str) -> dict:
-    """Return args with the prereq's handle wired in (list or scalar)."""
     out = dict(args)
     key = prereq_spec.get("wire_into", "handle")
     if prereq_spec.get("wire_as") == "list":
@@ -330,19 +266,7 @@ def _wire_handle(args: dict, prereq_spec: dict, handle: str) -> dict:
     return out
 
 
-# ---------------------------------------------------------------------------
-# Lane-A create (cadctl.Cad.run_operation) -- one honest interpretation point
-# ---------------------------------------------------------------------------
-
 def _lane_a_create(cad, op_id: str, args: dict, dwg_path: str, out_dir: str | Path) -> dict:
-    """Run one Lane-A create on a staged copy; return an honest interpretation.
-
-    Returns {"ok", "reason", "handle", "envelope", "staged_result"}. "ok" is True
-    ONLY when the canonical execution receipt is provenance-bound and successful,
-    and the native result explicitly reports created:true, errorstatus 0 (when
-    present), and a handle. Neither flat compatibility aliases nor the native
-    result object is trusted alone.
-    """
     envelope = cad.run_operation(
         op_id, args=dict(args), write_mode="write_copy",
         dwg_path=dwg_path, out_dir=str(out_dir),
@@ -357,7 +281,7 @@ def _lane_a_create(cad, op_id: str, args: dict, dwg_path: str, out_dir: str | Pa
         return out
     try:
         receipt = parse_execution_receipt(envelope)
-        if receipt is None:  # pragma: no cover -- executed envelopes cannot parse to None
+        if receipt is None:
             raise ExecutionReceiptError(
                 "MISSING_EXECUTION_RECEIPT",
                 "executed operation has no execution receipt",
@@ -383,10 +307,6 @@ def _lane_a_create(cad, op_id: str, args: dict, dwg_path: str, out_dir: str | Pa
         return out
     handle = result.get("handle")
     if not handle:
-        # region's m08gAppendPieces envelope has no singular "handle" -- it
-        # emits {"region_count":N, "handles":[...]} instead (see
-        # write.entity.region in m08g_handlers.inc). Take the first appended
-        # handle as the fixture's representative entity.
         handles = result.get("handles")
         if isinstance(handles, list) and handles:
             handle = handles[0]
@@ -398,19 +318,9 @@ def _lane_a_create(cad, op_id: str, args: dict, dwg_path: str, out_dir: str | Pa
     return out
 
 
-# ---------------------------------------------------------------------------
-# public API
-# ---------------------------------------------------------------------------
-
 def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
                   fixtures_dir: str | Path = DEFAULT_FIXTURES_DIR,
                   run_root: str | Path | None = None, cad=None) -> dict:
-    """Lane-A create -> re-inspect -> commit ONE golden per-kind fixture.
-
-    Never fabricates: ANY failure at any gate returns a record with
-    status='UNVERIFIED' and writes NO fixture/sha for `kind` -- a kind with no
-    fixture stays UNVERIFIED, never reported as passed (F10 hard rule).
-    """
     cad = cad or cadctl.Cad()
     spec = KIND_MANIFEST.get(kind)
     run_root_p = Path(run_root) if run_root else (DEFAULT_RUNS_DIR / _ts() / kind)
@@ -440,7 +350,6 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
     record["hard_kind"] = bool(spec.get("hard"))
     record["role"] = spec.get("role", "fixture")
 
-    # Asset precondition (rasterimage): refuse BEFORE touching the CAD runtime.
     asset_key = spec.get("requires_asset")
     if asset_key:
         asset_path = spec["args"].get(asset_key)
@@ -455,7 +364,6 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
         return record
     args = dict(spec["args"])
 
-    # --- prereq: some kinds (region) reference a handle that must exist first.
     prereq_spec = spec.get("prereq")
     if prereq_spec:
         prereq_dir = run_root_p / "prereq"
@@ -467,13 +375,10 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
             record["reason"] = "prereq %r failed: %s" % (prereq_spec["op_id"], prereq["reason"])
             return record
         record["prereq"]["handle"] = prereq["handle"]
-        # Chain onto the prereq's bound post-operation result so the dependent
-        # create sees the newly persisted curve.
         if prereq["staged_result"]:
             dwg_for_create = prereq["staged_result"]
         args = _wire_handle(args, prereq_spec, prereq["handle"])
 
-    # --- Lane-A create on a staged copy ---
     create_dir = run_root_p / "create"
     create = _retry_transient_windows_io(lambda: _lane_a_create(
         cad, spec["op_id"], args, dwg_for_create, create_dir))
@@ -489,7 +394,6 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
         record["reason"] = "create reported success but no bound result file was produced"
         return record
 
-    # --- re-inspect: a FRESH process re-opens the staged file and re-extracts.
     reinspect_dir = run_root_p / "reinspect"
     insp_env = _retry_transient_windows_io(lambda: cad.inspect(
         staged_with_entity, str(reinspect_dir), mode="rich", include_rich=True))
@@ -507,7 +411,6 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
                              "reload -- not proven persisted" % (handle,))
         return record
 
-    # --- commit the golden fixture (reachable ONLY once every gate passed) ---
     fixtures_dir_p = Path(fixtures_dir)
     fixtures_dir_p.mkdir(parents=True, exist_ok=True)
     fixture_path = fixtures_dir_p / ("%s.dwg" % kind)
@@ -529,7 +432,6 @@ def mint_fixture(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
 def mint_all(kinds: list[str] | None = None, *, seed_dwg: str = DEFAULT_SEED_DWG,
              fixtures_dir: str | Path = DEFAULT_FIXTURES_DIR,
              run_root: str | Path | None = None, cad=None) -> dict:
-    """Mint every requested kind (default: every kind in KIND_MANIFEST)."""
     kinds = list(KIND_MANIFEST) if kinds is None else list(kinds)
     cad = cad or cadctl.Cad()
     run_root_p = Path(run_root) if run_root else (DEFAULT_RUNS_DIR / _ts())
@@ -552,12 +454,6 @@ def mint_all(kinds: list[str] | None = None, *, seed_dwg: str = DEFAULT_SEED_DWG
 
 
 def foundry_status(fixtures_dir: str | Path = DEFAULT_FIXTURES_DIR) -> dict:
-    """Report VERIFIED/UNVERIFIED for every kind in KIND_MANIFEST.
-
-    VERIFIED requires a fixture .dwg file AND a .sha256 sidecar whose recorded
-    hash matches the file's current content -- a kind with no fixture (or a
-    stale/tampered one) is UNVERIFIED, never reported as passed.
-    """
     fixtures_dir_p = Path(fixtures_dir)
     kinds_out = []
     verified = 0
@@ -592,7 +488,6 @@ def foundry_status(fixtures_dir: str | Path = DEFAULT_FIXTURES_DIR) -> dict:
 
 def deferred_mint_command(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
                           fixtures_dir: str | Path = DEFAULT_FIXTURES_DIR) -> str:
-    """The exact CLI invocation to mint ONE kind once the CAD runtime is live."""
     if kind not in KIND_MANIFEST:
         raise KeyError("unknown kind %r -- not in KIND_MANIFEST" % (kind,))
     cmd = (
@@ -606,14 +501,9 @@ def deferred_mint_command(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
 
 def deferred_mint_commands(*, seed_dwg: str = DEFAULT_SEED_DWG,
                            fixtures_dir: str | Path = DEFAULT_FIXTURES_DIR) -> list[str]:
-    """One exact deferred mint command per manifest kind, in manifest order."""
     return [deferred_mint_command(k, seed_dwg=seed_dwg, fixtures_dir=fixtures_dir)
             for k in KIND_MANIFEST]
 
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 def _main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="fixture_foundry.py",
@@ -660,7 +550,7 @@ def _main(argv: list[str] | None = None) -> int:
         return 0
 
     ap.error("no command dispatched")
-    return 2  # unreachable
+    return 2
 
 
 if __name__ == "__main__":

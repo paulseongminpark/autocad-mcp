@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""M04 TEST -- autocad-router explain is registry-derived for operation ids.
-
-This does not touch DWGs or start AutoCAD. It only runs the router's explain
-action against config/operations.json and asserts the returned envelope names
-the registry operation status.
-"""
 from __future__ import annotations
 
 import json

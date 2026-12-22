@@ -1,81 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-visual_report.py -- Lane E visual verification for the CAD OS Layer.
-
-Produces an ``autocad_mcp.visual_artifact.v1`` envelope (conforms
-``schemas/visual_artifact.v1.schema.json``) describing a derived visual/output
-artifact (SVG / PDF / PNG / diff overlay) for a drawing or its extracted IR.
-
-No-fake-success is the governing rule: this module NEVER fabricates a visual
-PASS. A claimed visual ``ok`` REQUIRES a real artifact file on disk.
-
-What this module does (M02, this lane)
---------------------------------------
-The verification problem is: "did the extraction/patch produce what we think?"
-The strongest *host-independent* visual answer is to render the EXTRACTED IR
-geometry itself -- a real, deterministic SVG drawn directly from
-``dwg_graph_ir.v1`` entities. No AutoCAD, no plotter, no host quirks: a pure
-standard-library IR->SVG renderer. This both produces a genuine artifact AND
-verifies the extraction directly (the SVG is a picture of exactly the geometry
-that landed in the IR), so the visual lane is a real PASS, not theater.
-
-  * ``render_ir_to_svg(ir, out_svg_path, highlight_handles=None)``
-      Renders every drawable entity by ``geometry.kind`` to SVG elements
-      (line / arc / circle / lwpolyline+polyline / block_reference marker /
-      text). DWG is Y-up; SVG is Y-down, so the whole drawing is wrapped in a
-      ``transform`` that flips Y. ``viewBox`` is computed from the union of
-      entity bboxes (empty bboxes skipped). Handles in ``highlight_handles`` are
-      stroked red (used by the overlay). Pure stdlib (``xml`` via string build;
-      parsed back with ``xml.etree`` in tests). Deterministic: entities are
-      emitted in input order, numbers rounded with a fixed format, no
-      timestamps in the artifact body.
-
-  * ``build_visual_report(source_ref, post_ir_path=None, diff_path=None,
-                          out_dir=...)``
-      Renders ``before.svg`` from the ``source_ref`` IR. When a ``post_ir_path``
-      and a ``diff_path`` are supplied it also renders ``after.svg`` and
-      ``overlay.svg`` (the after drawing with the diff's created+modified
-      handles stroked red), and writes ``visual_diff.json`` (created / modified /
-      deleted counts + the artifact paths). Returns a ``visual_artifact.v1`` dict
-      with ``status="ok"`` and the real artifact refs (path + byte_size +
-      sha256). DEFAULTS to the ``ir_svg`` route, so it ALWAYS produces a real
-      artifact and the visual lane PASSES honestly.
-
-  * ``available_render_routes()``
-      Adds an ``ir_svg`` route -- always available, IMPLEMENTED (pure stdlib).
-      Still probes ``accoreconsole_plot`` but reports it ``not_implemented``
-      HONESTLY: on this Core Console host a reliable read-only DWG->PDF/PNG
-      render is not achievable (see notes below), so it is never claimed to
-      produce a file.
-
-Empirical finding on THIS machine (accoreconsole 2027, kor locale)
-------------------------------------------------------------------
-Three headless render paths were probed against the golden staged copy:
-  * ``EXPORTPDF`` / ``-EXPORTPDF``  -> Unknown command in Core Console.
-  * ``-PLOT`` prompt-chain          -> command + device + paper accepted, but the
-    post-paper keyword prompts desync under the Korean locale / version-specific
-    prompt order, so no PDF is emitted.
-  * AutoLISP COM ``PlotToFile``     -> ``vlax-get-acad-object`` returns nil
-    (Core Console has no ActiveX automation server), so COM plotting is impossible
-    from accoreconsole.
-=> ``accoreconsole_plot`` is reported ``not_implemented`` (no fake artifact). The
-   real visual artifact on this host is the ``ir_svg`` render, which needs no
-   AutoCAD at all.
-
-Hard rules: standard library ONLY; the original DWG/IR is a READ-ONLY
-``source_ref`` (we only ever read it); unavailable producer => explicit
-not_implemented/blocked, never ``ok``; deterministic artifact bodies.
-
-Public API (names preserved):
-    VISUAL_SCHEMA_ID
-    available_render_routes() -> dict
-    render_ir_to_svg(ir, out_svg_path, highlight_handles=None) -> dict
-    build_visual_report(source_ref, kind="svg", post_ir_path=None,
-                        diff_path=None, artifact_id=None, out_dir=None,
-                        route="ir_svg", *, highlight_handles=None,
-                        timeout=180) -> dict   # visual_artifact.v1
-"""
 
 from __future__ import annotations
 
@@ -98,22 +21,15 @@ _JSON_ENCODING = "utf-8-sig"
 
 VISUAL_SCHEMA_ID = "autocad_mcp.visual_artifact.v1"
 
-# Router routes (live status probe) that can in principle emit a visual/vector
-# artifact and are SAFE (read-only with respect to the source). Reported for
-# completeness; the implemented producer in this lane is ``ir_svg`` below.
 _VISUAL_CANDIDATE_ROUTES = (
-    "pdf_svg_vector_route",   # PDF/SVG vector extraction + overlay
-    "raster_compare_route",   # PNG render comparison (consumes existing renders)
+    "pdf_svg_vector_route",
+    "raster_compare_route",
 )
 _ROUTE_KINDS = {
     "pdf_svg_vector_route": {"svg", "pdf", "diff_overlay"},
     "raster_compare_route": {"png", "jpg", "diff_overlay"},
 }
 
-
-# --------------------------------------------------------------------------- #
-# small stdlib helpers
-# --------------------------------------------------------------------------- #
 
 def _load_json(path: str) -> Optional[Any]:
     if not path or not os.path.isfile(path):
@@ -137,8 +53,6 @@ def _sha256(path: str) -> Optional[str]:
 
 
 def _accoreconsole_engine() -> Optional[str]:
-    """Read the DWG route's engine_path from capabilities (read-only). Returns
-    the accoreconsole exe path if it exists on disk, else None."""
     caps = _load_json(_CAPABILITIES)
     engine = None
     if isinstance(caps, dict):
@@ -151,22 +65,15 @@ def _accoreconsole_engine() -> Optional[str]:
     return None
 
 
-# --------------------------------------------------------------------------- #
-# Geometry / number formatting for deterministic SVG
-# --------------------------------------------------------------------------- #
-
-# Fixed decimal places so output is byte-stable across runs/machines. 4 dp on
-# drawing units (mm-ish) is well under any rendering-meaningful tolerance.
 _NDP = 4
 
 
 def _fmt(n: float) -> str:
-    """Format a float deterministically: fixed dp, no '-0', no exponent."""
     if n is None or not isinstance(n, (int, float)) or math.isnan(n) or math.isinf(n):
         return "0"
     v = round(float(n), _NDP)
     if v == 0:
-        v = 0.0  # collapse -0.0 -> 0.0
+        v = 0.0
     s = ("%.*f" % (_NDP, v)).rstrip("0").rstrip(".")
     return s if s not in ("", "-0") else "0"
 
@@ -181,7 +88,6 @@ def _num(v: Any) -> Optional[float]:
 
 
 def _pt(p: Any) -> Optional[Tuple[float, float]]:
-    """A 2D point (x, y) from an IR point3 list/tuple; None if unusable."""
     if isinstance(p, (list, tuple)) and len(p) >= 2:
         x = _num(p[0])
         y = _num(p[1])
@@ -196,7 +102,6 @@ def _xml_escape(s: str) -> str:
 
 
 def _entity_bbox(ent: Dict[str, Any]) -> Optional[Tuple[float, float, float, float]]:
-    """Return (minx, miny, maxx, maxy) from an entity's IR bbox, or None."""
     b = ent.get("bbox")
     if isinstance(b, (list, tuple)) and len(b) >= 6:
         minx, miny = _num(b[0]), _num(b[1])
@@ -207,7 +112,6 @@ def _entity_bbox(ent: Dict[str, Any]) -> Optional[Tuple[float, float, float, flo
 
 
 def _world_bbox(entities: Iterable[Dict[str, Any]]) -> Optional[Tuple[float, float, float, float]]:
-    """Union of all entity bboxes -> (minx, miny, maxx, maxy). None if no bbox."""
     minx = miny = math.inf
     maxx = maxy = -math.inf
     found = False
@@ -222,12 +126,6 @@ def _world_bbox(entities: Iterable[Dict[str, Any]]) -> Optional[Tuple[float, flo
         return None
     return (minx, miny, maxx, maxy)
 
-
-# --------------------------------------------------------------------------- #
-# Per-kind SVG element emitters. Each returns a list of SVG element strings.
-# Coordinates are emitted in DWG world space; the Y-flip happens once via a
-# group transform in render_ir_to_svg (so the math here stays simple).
-# --------------------------------------------------------------------------- #
 
 def _svg_line(g: Dict[str, Any], attrs: str) -> List[str]:
     a = _pt(g.get("start"))
@@ -252,8 +150,6 @@ def _arc_point(cx: float, cy: float, r: float, ang_rad: float) -> Tuple[float, f
 
 
 def _svg_arc(g: Dict[str, Any], attrs: str) -> List[str]:
-    """Arc as an SVG elliptical-arc path. IR stores angles in RADIANS (verified:
-    range observed 0..2π on the golden drawing). CCW from +X, DWG convention."""
     c = _pt(g.get("center"))
     r = _num(g.get("radius"))
     sa = _num(g.get("start_angle"))
@@ -261,8 +157,6 @@ def _svg_arc(g: Dict[str, Any], attrs: str) -> List[str]:
     if c is None or r is None or r <= 0 or sa is None or ea is None:
         return []
     cx, cy = c
-    # Normalize sweep to (0, 2π]; a full-circle arc (sa==ea) draws nothing useful
-    # as a path, so emit a circle in that degenerate case.
     sweep = ea - sa
     while sweep <= 0:
         sweep += 2.0 * math.pi
@@ -272,8 +166,6 @@ def _svg_arc(g: Dict[str, Any], attrs: str) -> List[str]:
     p0 = _arc_point(cx, cy, r, sa)
     p1 = _arc_point(cx, cy, r, sa + sweep)
     large = 1 if sweep > math.pi else 0
-    # In world space (y-up) the arc goes CCW, which is sweep-flag 1 for SVG's
-    # path semantics. The outer group flip maps it to the correct screen sense.
     d = ("M %s %s A %s %s 0 %d 1 %s %s"
          % (_fmt(p0[0]), _fmt(p0[1]), _fmt(r), _fmt(r), large,
             _fmt(p1[0]), _fmt(p1[1])))
@@ -302,9 +194,6 @@ def _svg_polyline(g: Dict[str, Any], attrs: str, closed_default: bool = False) -
 
 def _svg_block_marker(ent: Dict[str, Any], g: Dict[str, Any], attrs: str,
                       m: float) -> List[str]:
-    """A block_reference (INSERT) renders as a small crosshair marker + label at
-    its insertion point. ``m`` is the marker half-size in world units (scaled to
-    the drawing extents so it is visible but not dominant)."""
     p = _pt(g.get("position"))
     if p is None:
         return []
@@ -317,7 +206,6 @@ def _svg_block_marker(ent: Dict[str, Any], g: Dict[str, Any], attrs: str,
         % (_fmt(x), _fmt(y - m), _fmt(x), _fmt(y + m), attrs),
     ]
     if isinstance(name, str) and name:
-        # Label is drawn in a Y-flipped sub-transform so text is upright.
         out.append(
             '<text x="%s" y="%s" font-size="%s" fill="#555" '
             'transform="translate(%s,%s) scale(1,-1)">%s</text>'
@@ -328,15 +216,13 @@ def _svg_block_marker(ent: Dict[str, Any], g: Dict[str, Any], attrs: str,
 
 def _svg_text(ent: Dict[str, Any], g: Dict[str, Any], attrs: str,
               h_default: float) -> List[str]:
-    """TEXT / MTEXT renders the string at its position. Drawn with a local
-    Y-flip so glyphs are upright despite the outer y-up->y-down flip."""
     p = _pt(g.get("position"))
     if p is None:
         return []
     x, y = p
     s = g.get("text")
     if not isinstance(s, str) or s == "":
-        s = ""  # empty text still localizes a point marker below
+        s = ""
     h = _num(g.get("height")) or h_default
     if s:
         return ['<text x="0" y="0" font-size="%s" fill="#222" '
@@ -347,11 +233,6 @@ def _svg_text(ent: Dict[str, Any], g: Dict[str, Any], attrs: str,
 
 
 def _svg_bbox_rect(ent: Dict[str, Any], attrs: str) -> List[str]:
-    """Fallback: draw the entity's bbox as a rectangle outline. Used for kinds
-    whose native IR carries no coordinate geometry (e.g. hatch / vertex-less
-    polyline in the native_full extraction) but DOES carry a bbox -- so the
-    extracted footprint is still drawn (no-fake: it renders exactly what the IR
-    provides, the bbox)."""
     bb = _entity_bbox(ent)
     if bb is None:
         return []
@@ -359,7 +240,6 @@ def _svg_bbox_rect(ent: Dict[str, Any], attrs: str) -> List[str]:
     w = maxx - minx
     hgt = maxy - miny
     if w <= 0 and hgt <= 0:
-        # zero-extent bbox -> a tiny dot so it is still visible
         return ['<circle cx="%s" cy="%s" r="%s" %s/>'
                 % (_fmt(minx), _fmt(miny), _fmt(1.0), attrs)]
     return ['<rect x="%s" y="%s" width="%s" height="%s" fill="none" %s/>'
@@ -367,45 +247,17 @@ def _svg_bbox_rect(ent: Dict[str, Any], attrs: str) -> List[str]:
                attrs)]
 
 
-# Which kinds have a real coordinate emitter (vs bbox-fallback only).
 _COORD_EMITTERS = {"line", "circle", "arc", "lwpolyline", "polyline",
                    "block_reference", "text", "mtext"}
 
 
 def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
                      highlight_handles: Optional[Set[str]] = None) -> Dict[str, Any]:
-    """
-    Render a ``dwg_graph_ir.v1`` IR to a real SVG file (pure stdlib).
-
-    Entities are drawn by ``geometry.kind``:
-      line -> <line>; arc -> <path> elliptical arc (angles in RADIANS converted);
-      circle -> <circle>; lwpolyline/polyline -> <polyline>/<polygon> when the IR
-      carries vertices, else the entity bbox rectangle; block_reference (INSERT)
-      -> crosshair marker + block-name label at the insertion point;
-      text/mtext -> the string at its position (locally un-flipped so it is
-      upright). Any other kind with a bbox -> bbox rectangle (renders the
-      extracted footprint; never invents geometry).
-
-    DWG is Y-up, SVG is Y-down: the whole drawing is wrapped in a single
-    ``transform="translate(...) scale(1,-1)"`` group so coordinates stay in world
-    units and the picture is right-side-up.
-
-    ``viewBox`` is the union of entity bboxes (entities with an empty bbox are
-    skipped for the extent computation), padded by a small margin.
-
-    ``highlight_handles`` -> those entities are stroked red (used by the overlay
-    to mark created/modified handles).
-
-    Returns ``{"path": out_svg_path, "element_count": int, "viewbox": [x,y,w,h]}``.
-    Deterministic: entities in input order; fixed-precision numbers; no
-    timestamp in the SVG body.
-    """
     highlight = set(highlight_handles or ())
     entities = ir.get("entities") or []
 
     world = _world_bbox(entities)
     if world is None:
-        # No bbox anywhere: emit a valid empty-but-well-formed 1x1 canvas.
         world = (0.0, 0.0, 1.0, 1.0)
     minx, miny, maxx, maxy = world
     w = maxx - minx
@@ -414,15 +266,12 @@ def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
         w = 1.0
     if hgt <= 0:
         hgt = 1.0
-    # margin = 2% of the larger span (so strokes/markers near the edge are visible)
     margin = 0.02 * max(w, hgt)
     vb_x = minx - margin
     vb_y = miny - margin
     vb_w = w + 2 * margin
     vb_h = hgt + 2 * margin
 
-    # Stroke width and marker/text sizes scale to the drawing so they render at
-    # roughly the same on-screen weight regardless of model units.
     span = max(vb_w, vb_h)
     stroke = span / 1500.0 if span > 0 else 1.0
     marker = span / 250.0 if span > 0 else 1.0
@@ -430,7 +279,7 @@ def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
 
     base_attr = 'stroke="#1a1a1a" stroke-width="%s"' % _fmt(stroke)
     hi_attr = 'stroke="#e00000" stroke-width="%s"' % _fmt(stroke * 3.0)
-    base_text_attr = ''  # text fill set inside emitter
+    base_text_attr = ''
     hi_text_attr = 'stroke="#e00000" stroke-width="%s"' % _fmt(stroke * 1.5)
 
     body: List[str] = []
@@ -453,7 +302,7 @@ def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
             elems = _svg_arc(g, attrs)
         elif kind in ("lwpolyline", "polyline"):
             elems = _svg_polyline(g, attrs, closed_default=(kind == "lwpolyline"))
-            if not elems:  # native IR vertex-less polyline -> bbox footprint
+            if not elems:
                 elems = _svg_bbox_rect(ent, attrs)
         elif kind == "block_reference":
             elems = _svg_block_marker(ent, g, attrs, marker)
@@ -461,11 +310,9 @@ def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
             t_attr = hi_text_attr if hot else base_text_attr
             elems = _svg_text(ent, g, t_attr, text_h)
         else:
-            # any other kind: render the extracted bbox footprint if present.
             elems = _svg_bbox_rect(ent, attrs)
 
         if elems:
-            # tag the group so highlighted handles are inspectable in the DOM
             cls = "hl" if hot else "ent"
             body.append('<g class="%s" data-handle="%s" data-kind="%s">'
                         % (cls, _xml_escape(str(handle)), _xml_escape(str(kind))))
@@ -473,11 +320,8 @@ def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
             body.append('</g>')
             element_count += len(elems)
 
-    # The flip group: SVG origin top-left, y-down. We translate so the world
-    # min maps into view, then scale(1,-1) to flip y-up -> y-down.
     flip = ('translate(%s,%s) scale(1,-1)'
             % (_fmt(0.0), _fmt(vb_y + vb_y + vb_h)))
-    # NOTE: with viewBox y starting at vb_y, the flip line is y' = (2*vb_y+vb_h) - y.
 
     svg = []
     svg.append('<?xml version="1.0" encoding="UTF-8"?>')
@@ -492,7 +336,7 @@ def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
     svg.extend(body)
     svg.append('</g>')
     svg.append('</svg>')
-    svg.append('')  # trailing newline
+    svg.append('')
 
     text = "\n".join(svg)
     out_dir = os.path.dirname(os.path.abspath(out_svg_path))
@@ -509,23 +353,11 @@ def render_ir_to_svg(ir: Dict[str, Any], out_svg_path: str,
     }
 
 
-# --------------------------------------------------------------------------- #
-# diff -> highlight handle extraction
-# --------------------------------------------------------------------------- #
-
-# Diff "change" values that mean "this handle should be highlighted on the
-# overlay" (i.e. it is new or altered in the after-state). We treat both the
-# frozen vocab (added/modified) and the M02 alias vocab (created/modified).
 _HIGHLIGHT_CHANGES = {"added", "created", "modified"}
 _DELETED_CHANGES = {"removed", "deleted"}
 
 
 def _diff_handles(diff: Dict[str, Any]) -> Dict[str, Any]:
-    """From a cad_diff.v1 dict, return:
-        {"highlight": set[str],   # created+modified handles (present in after)
-         "created":  int, "modified": int, "deleted": int}
-    Reads changed_handles[] (robust to added/created naming) and falls back to
-    summary counts when present."""
     highlight: Set[str] = set()
     created = modified = deleted = 0
     for rec in diff.get("changed_handles") or []:
@@ -542,7 +374,6 @@ def _diff_handles(diff: Dict[str, Any]) -> Dict[str, Any]:
         elif ch in _DELETED_CHANGES:
             deleted += 1
 
-    # Prefer explicit summary counts when they exist (authoritative).
     summ = diff.get("summary") or {}
     if isinstance(summ, dict):
         c = summ.get("created_count", summ.get("added"))
@@ -559,46 +390,10 @@ def _diff_handles(diff: Dict[str, Any]) -> Dict[str, Any]:
             "modified": modified, "deleted": deleted}
 
 
-# --------------------------------------------------------------------------- #
-# available_render_routes
-# --------------------------------------------------------------------------- #
-
 def available_render_routes() -> Dict[str, Any]:
-    """
-    Read-only probe of which visual/render routes are available.
-
-    Reports:
-      * ``ir_svg`` -- ALWAYS available, IMPLEMENTED. Pure-stdlib IR->SVG render of
-        the extracted geometry. This is the route ``build_visual_report`` uses by
-        default, so a real artifact is always produced.
-      * the two SAFE vector/compare candidate routes from the router status JSON
-        (``pdf_svg_vector_route`` / ``raster_compare_route``);
-      * ``accoreconsole_plot`` -- probed HONESTLY: engine presence is reported,
-        but ``implemented=False`` / ``status="not_implemented"`` because on this
-        Core Console host a reliable read-only DWG->PDF/PNG render is not
-        achievable (EXPORTPDF unknown; -PLOT prompt desync under kor locale; no
-        ActiveX COM in Core Console). It is NEVER claimed to produce a file.
-
-    Returns:
-      {
-        "routes": {
-          "ir_svg": {"available": True, "implemented": True,
-                     "kinds": ["svg","diff_overlay"]},
-          "pdf_svg_vector_route": {...}, "raster_compare_route": {...},
-          "accoreconsole_plot": {"available": <engine present>,
-                                 "implemented": False,
-                                 "status": "not_implemented", ...},
-        },
-        "default_route": "ir_svg",
-        "any_available": True,                  # ir_svg guarantees this
-        "render_layout_status": <registry status or None>,
-        "status_json": <path or None>, "status_readable": bool,
-      }
-    """
     status = _load_json(_STATUS_JSON)
     routes: Dict[str, Any] = {}
 
-    # 1) The implemented, always-available pure-stdlib route.
     routes["ir_svg"] = {
         "available": True,
         "implemented": True,
@@ -608,7 +403,6 @@ def available_render_routes() -> Dict[str, Any]:
                  "extraction directly."),
     }
 
-    # 2) Live router candidate routes (read-only status probe).
     avail_by_route: Dict[str, bool] = {}
     if isinstance(status, dict):
         for r in status.get("routes", []):
@@ -617,12 +411,11 @@ def available_render_routes() -> Dict[str, Any]:
     for route_id in _VISUAL_CANDIDATE_ROUTES:
         routes[route_id] = {
             "available": avail_by_route.get(route_id, False),
-            "implemented": False,  # no producer wired in this lane
+            "implemented": False,
             "kinds": sorted(_ROUTE_KINDS.get(route_id, set())),
             "note": "router vector/compare route; producer not wired in this lane",
         }
 
-    # 3) accoreconsole_plot -- honest not_implemented on this host.
     engine = _accoreconsole_engine()
     routes["accoreconsole_plot"] = {
         "available": engine is not None,
@@ -647,19 +440,14 @@ def available_render_routes() -> Dict[str, Any]:
     return {
         "routes": routes,
         "default_route": "ir_svg",
-        "any_available": True,  # ir_svg is always available
+        "any_available": True,
         "render_layout_status": render_layout_status,
         "status_json": _STATUS_JSON if os.path.isfile(_STATUS_JSON) else None,
         "status_readable": status is not None,
     }
 
 
-# --------------------------------------------------------------------------- #
-# build_visual_report
-# --------------------------------------------------------------------------- #
-
 def _ref(path: str, role: str, media_type: str = "image/svg+xml") -> Dict[str, Any]:
-    """A visual_artifact.v1 ref entry with real size + sha256."""
     entry: Dict[str, Any] = {"ref": path, "role": role, "media_type": media_type}
     try:
         entry["byte_size"] = os.path.getsize(path)
@@ -690,36 +478,6 @@ def build_visual_report(source_ref: str,
                         *,
                         highlight_handles: Optional[Set[str]] = None,
                         timeout: int = 180) -> Dict[str, Any]:
-    """
-    Build a ``visual_artifact.v1`` envelope of REAL rendered artifacts.
-
-    Default route is ``ir_svg`` (pure stdlib), so this ALWAYS produces real
-    artifacts on disk and the visual lane is a genuine PASS (no fake).
-
-    Produced artifacts (under ``out_dir``):
-      * ``before.svg``  -- rendered from the ``source_ref`` IR (always).
-      * When ``post_ir_path`` AND ``diff_path`` are both given:
-          - ``after.svg``     -- rendered from the post IR.
-          - ``overlay.svg``   -- the after drawing with the diff's
-                                  created+modified handles stroked red.
-          - ``visual_diff.json`` -- created/modified/deleted counts + the
-                                  artifact paths (before/after/overlay).
-
-    Args:
-      source_ref: path to the BEFORE IR (``dwg_graph_ir.v1`` JSON). READ-ONLY.
-      kind: artifact kind for the envelope (``svg`` by default; ``diff_overlay``
-            is used in the envelope when a diff overlay is produced).
-      post_ir_path: optional path to the AFTER IR JSON.
-      diff_path: optional path to a ``cad_diff.v1`` JSON (drives the overlay).
-      out_dir: output directory; defaults to a timestamped dir under runs/.
-      route: render route name recorded on the envelope (default ``ir_svg``).
-      highlight_handles: explicit handles to highlight on the overlay; when None
-            and a diff is supplied, the diff's created+modified handles are used.
-
-    Returns a ``visual_artifact.v1`` dict. On success ``status="ok"`` with the
-    real artifact refs (path + byte_size + sha256). If the source IR cannot be
-    loaded -> ``status="error"`` with empty refs (no-fake-success).
-    """
     aid = artifact_id or "vis-%s" % uuid.uuid4().hex[:12]
     run_dir = out_dir or os.path.join(
         _RUNS_DIR, "visual_report_%s" % time.strftime("%Y%m%d_%H%M%S"))
@@ -746,7 +504,6 @@ def build_visual_report(source_ref: str,
     refs: List[Dict[str, Any]] = []
     diagnostics: Dict[str, Any] = {"warnings": []}
 
-    # ---- before.svg (always) ----------------------------------------------
     before_svg = os.path.join(run_dir, "before.svg")
     before_meta = render_ir_to_svg(before_ir, before_svg, highlight_handles=None)
     refs.append(_ref(before_svg, "before"))
@@ -759,7 +516,6 @@ def build_visual_report(source_ref: str,
     out_kind = "svg"
     visual_diff_path: Optional[str] = None
 
-    # ---- after.svg + overlay.svg + visual_diff.json (when post+diff given) -
     post_ir = _load_ir_or_none(post_ir_path)
     diff = _load_json(diff_path) if diff_path else None
     if post_ir is not None and isinstance(diff, dict):
@@ -776,7 +532,6 @@ def build_visual_report(source_ref: str,
         overlay_meta = render_ir_to_svg(post_ir, overlay_svg, highlight_handles=hi)
         refs.append(_ref(overlay_svg, "overlay"))
 
-        # how many of the highlight handles were actually present in the after IR
         post_handles = {e.get("handle") for e in (post_ir.get("entities") or [])
                         if isinstance(e, dict)}
         rendered_hl = sorted(h for h in hi if h in post_handles)
@@ -835,9 +590,6 @@ def build_visual_report(source_ref: str,
             diagnostics["warnings"].append(
                 "highlight handles %s not found in after IR" % sorted(hi))
     elif post_ir_path or diff_path:
-        # caller asked for an overlay but one input is missing -> say so honestly,
-        # still return the real before.svg (status stays ok; the before artifact
-        # genuinely exists).
         if post_ir is None and post_ir_path:
             diagnostics["warnings"].append(
                 "post_ir_path not a readable IR; overlay skipped: %s" % post_ir_path)
@@ -863,25 +615,15 @@ def build_visual_report(source_ref: str,
     }
 
 
-# --------------------------------------------------------------------------- #
-# Self-test (__main__)
-# --------------------------------------------------------------------------- #
-
 def _selftest() -> int:
-    """Fast, deterministic self-test: render the fixture IR + a tiny patch
-    overlay into a temp dir, assert real files + well-formedness.
-
-    A separate ``--render`` flag drives the REAL patch-run render into
-    runs/m02_visual (before/after/overlay + visual_diff.json)."""
     import tempfile
     import xml.etree.ElementTree as ET
 
     probe = available_render_routes()
 
-    # Build a fixture IR + a 1-added-entity post IR for an honest overlay.
-    import ir_builder  # noqa: E402
+    import ir_builder
     pre = ir_builder.make_fixture_ir()
-    post = json.loads(json.dumps(pre))  # deep copy
+    post = json.loads(json.dumps(pre))
     post["entities"].append({
         "handle": "2FF", "class": "AcDbLine", "dxf_name": "LINE",
         "owner_handle": "1F", "space": "model", "layer": "AUTOCAD_MCP_PROBE",
@@ -908,13 +650,12 @@ def _selftest() -> int:
                        "summary": {"created_count": 1, "modified_count": 0,
                                    "deleted_count": 0}}, fh)
 
-        # direct render check
         svg_path = os.path.join(td, "fixture.svg")
         meta = render_ir_to_svg(pre, svg_path)
-        tree = ET.parse(svg_path)  # parses => well-formed XML
+        tree = ET.parse(svg_path)
         root = tree.getroot()
         ok = ok and root.tag.endswith("svg") and os.path.isfile(svg_path)
-        ok = ok and meta["element_count"] >= 3  # LINE + CIRCLE + INSERT(>=1)
+        ok = ok and meta["element_count"] >= 3
 
         rep = build_visual_report(pre_path, post_ir_path=post_path,
                                   diff_path=diff_path, out_dir=td)
@@ -923,7 +664,6 @@ def _selftest() -> int:
         ok = ok and {"before", "after", "overlay", "visual_diff"} <= roles
         for r in rep["refs"]:
             ok = ok and os.path.isfile(r["ref"]) and r.get("byte_size", 0) > 0
-        # overlay highlights the created handle in red
         with open(os.path.join(td, "overlay.svg"), encoding="utf-8") as fh:
             overlay_txt = fh.read()
         ok = ok and 'data-handle="2FF"' in overlay_txt and "#e00000" in overlay_txt
@@ -947,7 +687,6 @@ def _selftest() -> int:
 
 
 def _render_patch_run() -> bool:
-    """REAL render of the live patch run into runs/m02_visual."""
     pre = os.path.join(_RUNS_DIR, "m02_patch_live2", "pre", "dwg_graph_ir.json")
     post = os.path.join(_RUNS_DIR, "m02_patch_live2", "post", "dwg_graph_ir.json")
     diff = os.path.join(_RUNS_DIR, "m02_patch_live2", "cad_diff.json")

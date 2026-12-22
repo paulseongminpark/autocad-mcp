@@ -1,22 +1,4 @@
 #!/usr/bin/env python
-"""command_template_engine.py -- the rules of the governed command templates.
-
-config/command_templates/ holds one file per template, named after its
-template_id. A template fixes the EXACT command-token sequence that will run.
-An agent never supplies a command string: it supplies a template_id (from the
-closed registry) and values for a small number of pre-declared, typed argument
-slots (enum / int_range / float_range / name_token / point2 / handle /
-staged_path).
-Every slot value passes a universal hostile-character gate (control chars,
-quotes, semicolon, LISP parens) BEFORE its type-specific validator runs, and
-`render_script()` builds the .scr line list token-by-token from
-{"literal": ...} / {"slot": ...} steps -- there is no string-interpolation step
-anywhere a slot value could smuggle an extra script line.
-
-The host runs the templates (``cadctl.Cad().run_command_template``); this module
-only loads and renders them for template_live_sweep and certify_headless_safe.
-See docs/GOVERNED_COMMAND_TEMPLATES.md section 1 for the full threat model.
-"""
 from __future__ import annotations
 
 import json
@@ -58,7 +40,6 @@ def _reject_if_hostile(value: str, slot_name: str) -> None:
 
 
 def load_templates(folder: Path | str = TEMPLATES_DIR) -> dict:
-    """Load + validate the governed command-template registry."""
     by_id: dict[str, dict] = {}
     for path in sorted(Path(folder).glob("*.json")):
         template = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -81,12 +62,7 @@ def load_templates(folder: Path | str = TEMPLATES_DIR) -> dict:
     return by_id
 
 
-# --------------------------------------------------------------------------- #
-# Slot validation + rendering
-# --------------------------------------------------------------------------- #
 def _validate_slot_value(slot_def: dict, slot_name: str, value) -> str:
-    """Validate one slot value against its declared type; return the exact
-    token string that will be written into the .scr file."""
     stype = slot_def["type"]
 
     if stype == "enum":
@@ -141,10 +117,6 @@ def _validate_slot_value(slot_def: dict, slot_name: str, value) -> str:
         return f'(handent "{sval}")'
 
     if stype == "point2":
-        # A 2D point answer for a "specify point" prompt, written as ONE .scr
-        # line "x,y" (AutoCAD point prompts consume a single comma-joined line;
-        # feeding coordinates as separate lines mis-lands on later prompts --
-        # measured live on ARRAYPOLAR, headless_safe cert wave 1).
         sval = str(value)
         _reject_if_hostile(sval, slot_name)
         parts = sval.split(",")
@@ -195,13 +167,6 @@ def _validate_slot_value(slot_def: dict, slot_name: str, value) -> str:
 
 
 def render_script(template: dict, args: dict) -> list[str]:
-    """Render the fixed/slot command_sequence into a list of .scr tokens.
-
-    Every token is either a template-fixed literal (author-controlled, never
-    from agent input) or a validated slot value. `args` may only supply
-    values for slots the template already declared in `command_sequence`;
-    an extra key not backed by a declared slot is a hard UNKNOWN_ARG error
-    (no smuggling extra script content through an unused arg)."""
     slots = template.get("slots", {})
     used_slots: set[str] = set()
     tokens: list[str] = []
@@ -244,16 +209,11 @@ def render_script(template: dict, args: dict) -> list[str]:
 
 
 def _read_accoreconsole_stdout(path: Path) -> str:
-    """accoreconsole (UNICODE build) writes its console stream as UTF-16LE
-    with no BOM -- measured live (Lane W5-TMPL): decoding as UTF-8 produces
-    null-byte-interleaved mojibake. Falls back to utf-8 for any other tool's
-    ASCII/UTF-8 captures if the byte stream doesn't look like UTF-16."""
     if not path.exists():
         return ""
     raw = path.read_bytes()
     if not raw:
         return ""
-    # Heuristic: UTF-16LE ASCII-range text has a NUL every other byte.
     sample = raw[:200]
     nul_ratio = sample.count(b"\x00") / max(len(sample), 1)
     if nul_ratio > 0.3:

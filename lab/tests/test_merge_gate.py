@@ -1,25 +1,3 @@
-"""F7 TEST -- fleet merge_gate: single-writer, TOCTOU-safe, disjoint-fileset gate.
-
-Intent (WHY):
-  * check_disjoint() is the thing that decides whether Wave-0's parallel
-    worktrees can be merged back one after another without a silent clobber.
-    It MUST reject on the first shared path, and it MUST catch that path even
-    when two owners spell it differently (relative/absolute, mixed case,
-    forward vs back slash) -- a gate a builder can dodge by respelling a path
-    is not a gate.
-  * MergeGate.claim() is the durable half: two owners racing for the same
-    path from separate calls/processes must not both win, and a rejected
-    claim must not leave a partial lock behind for paths it DID grab earlier
-    in that same call (all-or-nothing). This is what "TOCTOU-safe" means
-    operationally here, not just "resolves paths".
-  * git_changed_paths() is the real (non-mocked) source of a builder's
-    fileset in normal fleet use: a worktree's committed+staged+unstaged diff
-    against its base ref, plus any new untracked files.
-
-No CAD runtime involved anywhere in this file -- git and the filesystem are
-the only externals, and both are exercised for real (a scratch git repo is
-`git init`-ed on disk per test; nothing here is mocked).
-"""
 from __future__ import annotations
 
 import json
@@ -34,10 +12,6 @@ _FLEET_DIR = LAB / "fleet"
 
 from fleet import merge_gate
 
-
-# --------------------------------------------------------------------------- #
-# check_disjoint -- pure, no side effects
-# --------------------------------------------------------------------------- #
 
 def test_check_disjoint_two_disjoint_filesets_ok_serialized(tmp_path):
     f5_file = tmp_path / "f5" / "cad_diff.py"
@@ -74,13 +48,6 @@ def test_check_disjoint_overlapping_filesets_rejected(tmp_path):
 
 
 def test_check_disjoint_normalizes_case_and_slash_spelling(tmp_path):
-    """Same real file, claimed via two different spellings -> still caught.
-
-    This is the property that makes the gate resistant to a builder dodging
-    the check by naming a path slightly differently than its conflicting
-    sibling (mixed case, forward vs back slash) rather than an actual
-    different file.
-    """
     real = tmp_path / "tools" / "shared.py"
     real.parent.mkdir(parents=True)
     real.write_text("shared")
@@ -107,10 +74,6 @@ def test_check_disjoint_same_owner_repeating_own_path_is_not_a_conflict(tmp_path
     assert result["status"] == "ok"
 
 
-# --------------------------------------------------------------------------- #
-# MergeGate -- durable, TOCTOU-safe claim/release
-# --------------------------------------------------------------------------- #
-
 def test_mergegate_claim_atomic_second_claimant_rejected_without_partial_leak(tmp_path):
     x = tmp_path / "x.py"
     y = tmp_path / "y.py"
@@ -121,15 +84,10 @@ def test_mergegate_claim_atomic_second_claimant_rejected_without_partial_leak(tm
     first = gate.claim("f5", [str(x)])
     assert first["status"] == "ok"
 
-    # f9 asks for y (free) AND x (already f5's) in one call, y first so a
-    # non-atomic implementation would grab y before failing on x.
     second = gate.claim("f9", [str(y), str(x)])
     assert second["status"] == "rejected"
     assert "f5" in second["reason"]
 
-    # f9's rejected attempt must not have left y claimed -- a third owner can
-    # still take it. If claim() leaked the partial grab of y, this would
-    # reject too.
     third = gate.claim("modprobe", [str(y)])
     assert third["status"] == "ok"
 
@@ -169,10 +127,10 @@ def test_mergegate_release_by_non_holder_is_skipped_not_faked(tmp_path):
 
     result = gate.release("f9", [str(x)])
 
-    assert result["status"] == "ok"    # the release call itself didn't error...
-    assert result["released"] == []    # ...but it truthfully released nothing
+    assert result["status"] == "ok"
+    assert result["released"] == []
     assert len(result["skipped"]) == 1
-    assert gate.claim("f9", [str(x)])["status"] == "rejected"  # f5 still holds it
+    assert gate.claim("f9", [str(x)])["status"] == "rejected"
 
 
 def test_mergegate_claim_scope_releases_even_when_body_raises(tmp_path):
@@ -184,7 +142,7 @@ def test_mergegate_claim_scope_releases_even_when_body_raises(tmp_path):
         with gate.claim_scope("f5", [str(x)]):
             raise RuntimeError("merge step blew up")
 
-    assert gate.claim("f9", [str(x)])["status"] == "ok"  # released despite the raise
+    assert gate.claim("f9", [str(x)])["status"] == "ok"
 
 
 def test_mergegate_claim_scope_conflict_raises_mergeconflicterror(tmp_path):
@@ -197,10 +155,6 @@ def test_mergegate_claim_scope_conflict_raises_mergeconflicterror(tmp_path):
         with gate.claim_scope("f9", [str(x)]):
             pytest.fail("body must not run when the claim is rejected")
 
-
-# --------------------------------------------------------------------------- #
-# git_changed_paths -- real git, no mocking
-# --------------------------------------------------------------------------- #
 
 def _run_git(*args, cwd):
     subprocess.run(["git", *args], cwd=str(cwd), check=True, capture_output=True, text=True)
@@ -233,9 +187,6 @@ def test_git_changed_paths_reports_modified_and_untracked_files(scratch_git_repo
 
 
 def test_git_changed_paths_two_worktrees_feed_a_real_disjoint_check(scratch_git_repo):
-    """End-to-end: two owners' REAL git filesets, fed straight into
-    check_disjoint(), agree they are disjoint -- exactly like two Wave-0
-    worktrees would if they touched different files."""
     (scratch_git_repo / "base.py").write_text("base\nf5 change\n")
     (scratch_git_repo / "f7_only.py").write_text("f7\n")
 
@@ -250,10 +201,6 @@ def test_git_changed_paths_two_worktrees_feed_a_real_disjoint_check(scratch_git_
     assert result["status"] == "ok"
     assert result["serialized_order"] == ["f5", "f7"]
 
-
-# --------------------------------------------------------------------------- #
-# CLI (subprocess, matches the cadctl_cli.py test convention in this suite)
-# --------------------------------------------------------------------------- #
 
 def _run_cli(*args):
     return subprocess.run(

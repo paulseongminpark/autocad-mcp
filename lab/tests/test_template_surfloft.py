@@ -1,4 +1,3 @@
-"""Governed SURFLOFT template coverage: registry presence + hostile-slot gate."""
 from __future__ import annotations
 
 

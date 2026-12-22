@@ -12,7 +12,7 @@ from places import LAB, ROOT
 _ROOT = ROOT
 _TOOLS = LAB
 
-import corpus_batch  # noqa: E402
+import corpus_batch
 
 
 def test_load_manifest_entries_accepts_list_of_path_records(tmp_path):

@@ -11,7 +11,7 @@ E2 = REPO / "tools" / "e2"
 if str(E2) not in sys.path:
     sys.path.insert(0, str(E2))
 
-import build_display_model_input as builder  # noqa: E402
+import build_display_model_input as builder
 
 
 def _native_graph(drawing_id: str) -> dict:

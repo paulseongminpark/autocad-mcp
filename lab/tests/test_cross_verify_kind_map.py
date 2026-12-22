@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Regression coverage for the LIBREDWG_KIND_MAP dimension entries.
-
-Locks in the fix from commit 3bf9894: an R1a cross-verify run flagged
-DIMENSION_LINEAR/AcDbRotatedDimension as unmapped while the IR side counted
-kind:dimension -- a label-map gap, not a real entity mismatch.
-"""
 from __future__ import annotations
-
 
 
 import cross_verify as cv

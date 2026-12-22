@@ -1,7 +1,7 @@
 import unittest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 
 class TestSurfOffsetTemplate(unittest.TestCase):

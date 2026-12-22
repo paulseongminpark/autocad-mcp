@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""E1.5 collector: validate judge outputs, compute the preregistered metrics.
-
-Reads tools/e2/data/e1/annot_v1/raw/<judge>/shard_NN.json (JSON array per shard,
-schema v1) plus the v0 ornith baseline, joins by unit_id, and emits
-calibration_v1.json beside the raw answers, and calibration_v1.md and
-e15_evidence.xlsx under runs/e1/annot_v1. All metrics here are the ones
-preregistered in tools/e2/data/e1/annot_v1/prereg_e15.json - nothing added post hoc without an
-"exploratory" tag.
-"""
 from __future__ import annotations
 
 import json
@@ -64,7 +55,7 @@ def load_judge(judge: str) -> tuple[dict[str, dict], dict]:
         stats["shards"] += 1
         try:
             arr = json.loads(shard.read_text(encoding="utf-8-sig"))
-        except Exception as exc:  # noqa: BLE001 - report, never crash the collector
+        except Exception as exc:
             stats["errors"].append(f"{shard.name}: parse failure {exc}")
             continue
         if not isinstance(arr, list):
@@ -247,7 +238,7 @@ def main() -> None:
     lines.append("| --- | ---: | ---: | ---: | ---: | ---: |")
     for k in sorted(pairs):
         p = pairs[k]
-        fmt = lambda v: "-" if v is None else f"{v:.4f}"  # noqa: E731
+        fmt = lambda v: "-" if v is None else f"{v:.4f}"
         lines.append(f"| {k} | {p['n_common']} | {fmt(p['role_agreement'])} | "
                      f"{fmt(p['likelihood_pearson'])} | {fmt(p['bucket_agreement'])} | {fmt(p['handle_jaccard_mean'])} |")
     lines += ["", f"Fleiss kappa (live judges, role): {result['fleiss_kappa_role_live']}",
@@ -280,7 +271,7 @@ def main() -> None:
                             len(a.get("wall_line_handles") or []), _rationale_complete(a)])
         wb.save(OUT_DIR / "e15_evidence.xlsx")
         xlsx = "written"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         xlsx = f"SKIPPED: {exc}"
     print(json.dumps({"judges": sorted(all_sets), "validity": {j: v["valid_rate"] for j, v in validity.items()},
                       "verdicts": result["verdicts"], "xlsx": xlsx}, ensure_ascii=False))

@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Build E1.5 (annot v1) oneshot prompts from the frozen E1 shards.
-
-Reads bench/e1_shards/shard_NN.jsonl (the sha-pinned E1 projections, commit 6772935)
-and emits one self-contained oneshot prompt per shard under
-runs/e1/annot_v1/prompts/shard_NN.txt plus
-tools/e2/data/e1/annot_v1/prompts/prompts_manifest.json with
-per-file sha256 + unit ids. The projections are byte-identical to v0 — only the
-instruction block changes (adds the mandatory rationale fields). Judges answer a
-strict JSON array so results parse without repair.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -57,7 +47,6 @@ def build() -> None:
         unit_ids = []
         for i, unit in enumerate(units, 1):
             projection = unit["prompt"].split(_SPLIT)[0]
-            # drop the v0 per-unit header lines; keep from "Definition name:" on
             idx = projection.find("Definition name:")
             projection = projection[idx:] if idx >= 0 else projection
             unit_ids.append(unit["unit_id"])

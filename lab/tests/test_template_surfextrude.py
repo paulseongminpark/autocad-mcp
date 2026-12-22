@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""DISPATCH/templated SURFEXTRUDE test coverage."""
 
 from __future__ import annotations
 
@@ -7,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 TEMPLATE_ID = "define.surfextrude"
 

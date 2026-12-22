@@ -21,8 +21,6 @@ def _workflow() -> dict:
 
 
 def _triggers(workflow: dict) -> dict:
-    # PyYAML implements YAML 1.1 and therefore parses the YAML 1.2 key `on`
-    # as True. GitHub Actions correctly treats the source key as `on`.
     triggers = workflow.get("on", workflow.get(True))
     assert isinstance(triggers, dict)
     return triggers

@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for lab/corpus_write_probe.py (synthetic, no AutoCAD).
-
-WHY: the corpus write prober is a safety gate for production drawings -- these
-tests pin sha-guard refusal, envelope shape, resumability, original-unchanged
-detection, and unsupported-op refusal using a monkeypatched patch_engine so no
-native host is required.
-"""
 from __future__ import annotations
 
 import json
@@ -17,9 +9,9 @@ from unittest import mock
 import pytest
 
 
-import corpus_batch  # noqa: E402
-import corpus_write_probe as probe  # noqa: E402
-import patch_conditions  # noqa: E402
+import corpus_batch
+import corpus_write_probe as probe
+import patch_conditions
 
 
 PATCH_SCHEMA_ID = "autocad_mcp.cad_patch.v1"
@@ -28,7 +20,6 @@ NATIVE_MAP = {"create_layer": "write.layer.create", "create_line": "write.entity
 
 def _fake_patch_engine(*, dry_status="planned", apply_status="ok", original_unchanged=True,
                        staged_bytes=b"STAGED-MUTATED", reason=None):
-    """Minimal patch_engine stand-in for run_probe_file."""
 
     def dry_run_plan(patch):
         guards_ok = patch.get("policy", {}).get("write_mode") != "write_original"

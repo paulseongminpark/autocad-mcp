@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Cluster block-interior residuals from an autocad_mcp.blockdef_diff.v1 report.
-
-Groups per_def rows that still mismatch after diff0 matching into
-mechanical signature buckets (def-name family, dominant missing-side
-entity kind if present, residual-count bucket) and ranks the clusters
-by total residual entity count.
-"""
 
 from __future__ import annotations
 
@@ -74,11 +66,6 @@ def is_residual(row: Dict[str, Any]) -> bool:
 
 
 def dominant_kind(row: Dict[str, Any]) -> Optional[Tuple[str, int]]:
-    """Dominant entity kind among the side that dominates the residual, if the
-    row carries optional a_only_kinds/b_only_kinds breakdown dicts. The
-    current blockdef_diff.py generator does not emit these (per-def rows have
-    no kind breakdown); this supports report variants that do.
-    """
     removed = int(row.get("removed", 0) or 0)
     added = int(row.get("added", 0) or 0)
     a_kinds = row.get("a_only_kinds") or None

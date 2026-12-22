@@ -1,19 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Offline tests for lab/certify_headless_safe.py.
-
-WHY:
-  Live template certification is orchestrator-owned and requires AutoCAD.
-  These tests prove the certification gate, resume/apply behavior, and exact
-  registry serialization strictly offline by stubbing cadctl's live call.
-
-  The AUTHORITATIVE effect signal is the router's handle-based logical IR diff
-  (finding 6): whole-file DWG sha always changes because a template run saves its copy on
-  every save, so a raw-sha delta cannot distinguish a real edit from a no-op.
-  The FakeCad below therefore drives `effect_took` through diff_before_after's
-  summary, NOT through staged bytes -- and one test proves a byte-changed but
-  logically-empty run is NOT certified.
-"""
 from __future__ import annotations
 
 import json
@@ -24,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 
-import certify_headless_safe as chs  # noqa: E402
+import certify_headless_safe as chs
 
 
 def _minimal_template(tid: str, *, headless_safe: bool = False, summary: str = "테스트"):
@@ -78,9 +63,6 @@ def _build_cad_env(
 
     staged = work_root / "staged" / "input.dwg"
     staged.parent.mkdir(parents=True, exist_ok=True)
-    # mutate_staged models QSAVE's unconditional header rewrite -- the staged bytes
-    # change on every save regardless of logical effect. The logical effect is decided
-    # by the IR diff (FakeCad.diff_before_after), never by these bytes.
     staged.write_bytes(original_bytes + (b"_STAGED" if mutate_staged else b""))
 
     if mutate_original:
@@ -133,14 +115,6 @@ def _build_cad_env(
 
 
 class _FakeCadBase:
-    """Offline stand-in for cadctl.Cad.
-
-    `run_command_template` is overridden per test. `inspect`/`diff_before_after`
-    implement the logical-effect probe path: inspect writes a canned IR file and
-    diff returns a summary whose (added, removed, modified) counts the subclass
-    controls -- that, not the staged bytes, decides effect_took.
-    """
-
     diff_added = 1
     diff_removed = 0
     diff_modified = 0
@@ -172,8 +146,6 @@ class _FakeCadBase:
 
 
 class TestCertifyHeadlessSafe(unittest.TestCase):
-    """WHY: prove the bounded certification gate and runtime-only registry flips."""
-
     def _router_and_dwg(self, *, headless_safe: bool = False):
         tmp = tempfile.TemporaryDirectory()
         root = Path(tmp.name)
@@ -187,7 +159,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         return tmp, router, frag_path, dwg, out_dir
 
     def test_certify_happy_path_returns_certified(self):
-        """WHY: a real LOGICAL effect (IR diff non-empty) plus exit=0/status=ok/no-attended is the only pass path."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
         calls: list[dict] = []
@@ -214,14 +185,12 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertTrue(envelope["effect_took"])
         self.assertEqual(envelope["effect_basis"], "logical_ir_diff")
         self.assertEqual(envelope["effect_diff_summary"]["added"], 1)
-        # whole-file staged sha is recorded as evidence only, never as the gate.
         self.assertEqual(envelope["staged_input_sha256"], envelope["original_sha256_before"])
         self.assertNotEqual(envelope["staged_result_sha256"], envelope["staged_input_sha256"])
         self.assertTrue(envelope["staged_whole_file_sha_changed"])
         self.assertTrue(chs.envelope_path(out_dir, "tmpl.audit").is_file())
 
     def test_certify_original_sha_change_raises_safety_error(self):
-        """WHY: any original-byte mutation is a hard-stop safety violation, not an ordinary miss."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -239,15 +208,11 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
 
         self.assertEqual(ctx.exception.envelope["reason"], chs.REASON_ORIGINAL_SHA_CHANGED)
         self.assertFalse(ctx.exception.envelope["original_unchanged"])
-        # the effect probe is skipped once an original mutation is detected (safety stop).
         self.assertFalse(ctx.exception.envelope["effect_took"])
         self.assertIn("safety stop", (ctx.exception.envelope["effect_note"] or ""))
         self.assertTrue(chs.envelope_path(out_dir, "tmpl.audit").is_file())
 
     def test_certify_qsave_byte_change_without_logical_effect_is_not_certified(self):
-        """WHY (finding 6): QSAVE churns the staged bytes on EVERY save; a byte delta is not
-        evidence of effect. A run whose logical IR diff is empty must NOT certify even though
-        staged_whole_file_sha_changed is True."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -257,24 +222,18 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
             diff_modified = 0
 
             def run_command_template(self, template_id, slots, dwg=None, timeout_sec=None):
-                # staged bytes DO change (QSAVE), but the logical diff is empty.
                 return _build_cad_env(self.router_home, Path(dwg), mutate_staged=True)
 
         with mock.patch.object(chs.cadctl, "Cad", FakeCad):
             envelope = chs.certify("tmpl.audit", dwg, out_dir, 30, router_home=router)
 
-        self.assertTrue(envelope["staged_whole_file_sha_changed"])  # bytes moved...
-        self.assertFalse(envelope["effect_took"])                   # ...but no logical effect
+        self.assertTrue(envelope["staged_whole_file_sha_changed"])
+        self.assertFalse(envelope["effect_took"])
         self.assertEqual(envelope["verdict"], chs.NOT_CERTIFIED)
         self.assertEqual(envelope["reason"], chs.REASON_NO_STAGED_EFFECT)
         self.assertEqual(envelope["effect_basis"], "logical_ir_diff")
 
     def test_certify_effect_probe_fails_closed_on_dependency_failures(self):
-        """WHY (safety-critical): the effect probe MUST fail closed. If inspect/diff fails or
-        returns garbage, effect_took must be False (-> NOT_CERTIFIED), never a silent True that
-        would certify a no-op or attended template. Covers every failure branch of
-        _structural_effect: pre/post inspect not-ok, diff error, diff missing summary, and a
-        malformed (non-numeric) summary (finding 3 coercion)."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -285,7 +244,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
             run_command_template = _runner
 
             def inspect(self, dwg_path, out_dir, mode="graph", include_rich=False):
-                return {"status": "partial"}  # no IR file written -> _produce_ir None
+                return {"status": "partial"}
 
         class DiffError(_FakeCadBase):
             run_command_template = _runner
@@ -297,13 +256,12 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
             run_command_template = _runner
 
             def diff_before_after(self, pre_ir, post_ir):
-                return {"schema": "autocad_mcp.cad_diff.v1"}  # summary key absent
+                return {"schema": "autocad_mcp.cad_diff.v1"}
 
         class DiffNonNumeric(_FakeCadBase):
             run_command_template = _runner
 
             def diff_before_after(self, pre_ir, post_ir):
-                # summary present but counts are garbage; must coerce to 0, not crash/pass
                 return {"schema": "autocad_mcp.cad_diff.v1",
                         "summary": {"added": "NaN", "removed": None, "modified": "x"}}
 
@@ -322,10 +280,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
                 self.assertIsNotNone(env["effect_note"], label)
 
     def test_certify_diagnostic_template_judged_by_stdout_not_ir_diff(self):
-        """WHY (cert wave 2 carve-out): a registry-declared diagnostic template (AUDIT/
-        RECOVER class) correctly produces a ZERO entity diff on a healthy drawing, so its
-        effect is proven by the declared completion line in stdout instead. Fail-closed:
-        pattern present -> CERTIFIED even with empty IR diff; pattern absent -> NOT."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -340,14 +294,14 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         out_dir = root / "out"
 
         class DiagCad(_FakeCadBase):
-            diff_added = 0  # IR diff empty -- must NOT matter for a diagnostic template
+            diff_added = 0
             stdout_text = "전체 0건의 오류를 찾아서 0건이 수정됨\n"
 
             def run_command_template(self, template_id, slots, dwg=None, timeout_sec=None):
                 return _build_cad_env(self.router_home, Path(dwg), mutate_staged=True,
                                       stdout_text=type(self).stdout_text)
 
-            def inspect(self, *a, **k):  # diagnostic path must never inspect
+            def inspect(self, *a, **k):
                 raise AssertionError("diagnostic template must not run the IR probe")
 
         with mock.patch.object(chs.cadctl, "Cad", DiagCad):
@@ -365,7 +319,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(env["reason"], chs.REASON_NO_STAGED_EFFECT)
         self.assertFalse(env["effect_took"])
 
-        # declared diagnostic mode WITHOUT a pattern must fail closed, not pass open
         template_nopat = _minimal_template("tmpl.diag2")
         template_nopat["certification"] = {"effect_mode": "diagnostic"}
         tmp2 = tempfile.TemporaryDirectory()
@@ -380,9 +333,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertIn("no diagnostic_stdout_pattern", env["effect_note"])
 
     def test_certify_attended_marker_on_incomplete_run_is_not_certified(self):
-        """WHY: a prompt marker in the tail of a run that FAILED to complete means it died
-        at an interactive prompt -- the attended signal (markers on a COMPLETED run are
-        echo artifacts; see the completed-run tests below)."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -404,9 +354,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertIn("Specify", envelope["attended_markers"])
 
     def test_certify_broadened_attended_markers_catch_prompt_variants(self):
-        """WHY (finding 4): the earlier marker set missed real accoreconsole prompts. Prove the
-        broadened patterns catch a plural 'Select objects to array:' and a default-bracket
-        'Continue? <Y>:' on an INCOMPLETE run -- both must block certification."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -434,8 +381,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
                 self.assertIn(expect_label, envelope["attended_markers"])
 
     def test_certify_stderr_utf16_marker_is_detected(self):
-        """WHY (finding 4b): accoreconsole writes UTF-16LE. A marker that lands on stderr must be
-        decoded with the UTF-16 reader, not plain UTF-8, or it is silently missed."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -446,7 +391,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
                     status="error", exit_code=1,
                     error_code="ROUTE_NONZERO_EXIT", reason="accoreconsole exited 1",
                 )
-                # overwrite stderr with UTF-16LE bytes carrying a prompt marker
                 Path(env["stderr"]).write_bytes("Enter selection:\n".encode("utf-16-le"))
                 return env
 
@@ -458,29 +402,22 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertIn("Enter", envelope["attended_markers"])
 
     def test_certify_completed_run_ignores_echoed_prompt_markers(self):
-        """WHY (cert wave 2, measured): CMDECHO=1 echoes every prompt the script ANSWERED,
-        so a marker in a COMPLETED (exit 0) run's tail is an echo artifact. -OVERKILL
-        completed with a real dedup effect yet its echoed option prompt matched the
-        default-bracket pattern -- that run must CERTIFY (markers stay recorded), and a
-        completed no-effect run must fall to NO_STAGED_EFFECT, not ATTENDED."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
-        # the echoed prompt that was ANSWERED WITH A BLANK line ends in the bare
-        # colon (exactly the live -OVERKILL tail shape that matched the pattern)
         echoed = "변경할 옵션 입력 [종료(D)/공차(O)] <종료>:\ncompleted\n"
 
-        class EchoEffect(_FakeCadBase):  # completed + real effect + echoed prompt
+        class EchoEffect(_FakeCadBase):
             def run_command_template(self, template_id, slots, dwg=None, timeout_sec=None):
                 return _build_cad_env(self.router_home, Path(dwg),
                                       mutate_staged=True, stdout_text=echoed)
 
-        class EchoNoEffect(EchoEffect):  # completed + NO effect + echoed prompt
+        class EchoNoEffect(EchoEffect):
             diff_added = 0
 
         with mock.patch.object(chs.cadctl, "Cad", EchoEffect):
             env = chs.certify("tmpl.audit", dwg, out_dir / "effect", 30, router_home=router)
         self.assertEqual(env["verdict"], chs.CERTIFIED)
-        self.assertIn("default-bracket prompt", env["attended_markers"])  # recorded, not fatal
+        self.assertIn("default-bracket prompt", env["attended_markers"])
 
         with mock.patch.object(chs.cadctl, "Cad", EchoNoEffect):
             env = chs.certify("tmpl.audit", dwg, out_dir / "noeffect", 30, router_home=router)
@@ -488,7 +425,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(env["reason"], chs.REASON_NO_STAGED_EFFECT)
 
     def test_certify_crash_is_not_certified(self):
-        """WHY: non-ok / nonzero execution must stay a failure even if the staged copy changed."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -510,7 +446,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(envelope["reason"], chs.REASON_CRASH)
 
     def test_certify_timeout_is_not_certified(self):
-        """WHY: a timeout is attended-suspect and must be distinguished from an ordinary crash."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -532,8 +467,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(envelope["reason"], chs.REASON_TIMEOUT)
 
     def test_certify_forwards_timeout_to_engine(self):
-        """WHY (finding 5): the wall-clock budget must reach the engine's accoreconsole timeout,
-        not be a dead parameter enforced only at the fixed 120s default."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
         seen: list = []
@@ -549,7 +482,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(seen, [47])
 
     def test_apply_flips_headless_safe_only_for_certified_and_matches_serialization_style(self):
-        """WHY: runtime apply is the only registry-changing path, and it changes nothing but the bit."""
         tmp, router, frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -576,12 +508,11 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(frag_path.read_bytes(), expected_bytes)
 
     def test_apply_refuses_not_certified_and_never_writes_true(self):
-        """WHY: a failed certification must never flip the registry bit or add fake evidence."""
         tmp, router, frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
         class FakeCad(_FakeCadBase):
-            diff_added = 0  # empty logical diff -> NOT_CERTIFIED even with byte churn
+            diff_added = 0
 
             def run_command_template(self, template_id, slots, dwg=None, timeout_sec=None):
                 return _build_cad_env(self.router_home, Path(dwg), mutate_staged=True)
@@ -603,10 +534,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertNotIn("evidence_refs", doc)
 
     def test_apply_preserves_compact_fragment_style(self):
-        """WHY: apply_certification edits a hand-authored compact fragment IN PLACE so a
-        --apply flip is a minimal diff, not a whole-file array reflow. Assert the compact
-        single-line arrays survive byte-for-byte while headless_safe flips and the
-        evidence_ref is appended (regression for the pre-push reformatting finding)."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -641,28 +568,20 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertTrue(changed)
 
         out = frag.read_text(encoding="utf-8")
-        # the two intended changes only
         self.assertIn('"headless_safe": true', out)
         self.assertNotIn('"headless_safe": false', out)
-        # compact hand-authored style preserved byte-for-byte
         self.assertIn('"allowed": ["read", "write_copy"]', out)
         self.assertIn('{ "literal": "ARRAYRECT" }', out)
         self.assertIn('{ "literal": "L" }', out)
-        # command_sequence was NOT reflowed to expanded multi-line objects
         self.assertNotIn('"literal": "ARRAYRECT"\n', out.replace('{ "literal": "ARRAYRECT" }', ''))
-        # structure is valid JSON with the flip + appended ref
         doc = json.loads(out)
         t = doc
         self.assertTrue(t["headless_safe"])
         self.assertEqual(len(t["evidence_refs"]), 2)
         self.assertEqual(t["evidence_refs"][-1], "out/define_arrayrect.certification.json")
-        # apply is idempotent (already-safe + already-ref -> no-op)
         self.assertFalse(chs.apply_certification("define.arrayrect", envelope, router_home=root))
 
     def test_apply_refused_when_resumed_envelope_fixture_sha_mismatches(self):
-        """WHY (safety, no-fake-CERTIFIED): --apply must not flip the registry from a resumed
-        envelope whose recorded fixture sha does not match the current --dwg (stale / other-
-        fixture / hand-tampered verdict). The flip is refused; the bit stays false."""
         tmp, router, frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -671,7 +590,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
             "template_id": "tmpl.audit",
             "verdict": chs.CERTIFIED,
             "reason": chs.REASON_CERTIFIED,
-            "original_sha256_before": "0" * 64,  # does NOT match dwg -> untrusted
+            "original_sha256_before": "0" * 64,
             "evidence_paths": {"envelope": "prebuilt"},
         }
         chs.envelope_path(out_dir, "tmpl.audit").write_text(
@@ -693,8 +612,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertNotIn("evidence_refs", doc)
 
     def test_apply_trust_check_matches_and_rejects(self):
-        """Unit: _apply_trust_check passes only on schema + template_id + fixture-sha match,
-        and -- when the current template is supplied -- on a matching content fingerprint."""
         tmp, router, _frag, dwg, _out = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
         template = chs._load_template_registry(router)["tmpl.audit"]
@@ -709,25 +626,18 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertFalse(chs._apply_trust_check(good, "other.id", dwg)[0])
         self.assertFalse(
             chs._apply_trust_check({**good, "original_sha256_before": "0" * 64}, "tmpl.audit", dwg)[0])
-        # content binding (adversarial-audit class fix): a fingerprint that does not
-        # match the CURRENT registry template refuses the flip...
         ok, reason = chs._apply_trust_check(
             {**good, "template_fingerprint": "f" * 64}, "tmpl.audit", dwg, template=template)
         self.assertFalse(ok)
         self.assertIn("drifted", reason)
-        # ...a fingerprint-less legacy envelope refuses fail-closed...
         legacy = dict(good)
         legacy.pop("template_fingerprint")
         ok, reason = chs._apply_trust_check(legacy, "tmpl.audit", dwg, template=template)
         self.assertFalse(ok)
         self.assertIn("re-certify", reason)
-        # ...and the true current fingerprint passes.
         self.assertTrue(chs._apply_trust_check(good, "tmpl.audit", dwg, template=template)[0])
 
     def test_apply_refused_when_template_edited_after_certification(self):
-        """WHY (adversarial-audit general-class fix): certify, then EDIT the template's
-        command_sequence, then --apply from the stale envelope -- the flip must be refused
-        (the envelope proves the OLD sequence, not the one that would run in production)."""
         tmp, router, frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
 
@@ -740,7 +650,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertEqual(envelope["verdict"], chs.CERTIFIED)
         self.assertTrue(envelope.get("template_fingerprint"))
 
-        # post-certification template edit (append a step to command_sequence)
         doc = json.loads(frag_path.read_text(encoding="utf-8-sig"))
         doc["command_sequence"].append({"literal": "EXTRA"})
         frag_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n",
@@ -749,7 +658,7 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         with mock.patch.object(chs.cadctl, "Cad", FakeCad):
             envelopes, exit_code = chs.run_batch(
                 ["tmpl.audit"], dwg_path=dwg, out_dir=out_dir,
-                timeout_sec=30, apply=True, router_home=router)  # resume: no CAD
+                timeout_sec=30, apply=True, router_home=router)
 
         self.assertGreaterEqual(exit_code, 1)
         self.assertIn("drifted", envelopes[0].get("apply_refused_reason", ""))
@@ -757,7 +666,6 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
         self.assertFalse(doc["headless_safe"])
 
     def test_resume_skip_reuses_existing_envelope_without_invoking_cad(self):
-        """WHY: certification is resumable; an existing envelope is the source of truth unless --force reruns it."""
         tmp, router, _frag_path, dwg, out_dir = self._router_and_dwg()
         self.addCleanup(tmp.cleanup)
         out_dir.mkdir(parents=True, exist_ok=True)

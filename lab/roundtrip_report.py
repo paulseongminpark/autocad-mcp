@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Build ALM-style roundtrip fidelity reports from capstone run artifacts."""
 from __future__ import annotations
 
 import argparse
@@ -41,7 +39,6 @@ def _load_json(path: Path) -> Any:
 
 
 def load_run(run_dir) -> dict:
-    """Load known capstone run artifacts, returning ``None`` for missing files."""
     base = Path(run_dir)
     file_map = {
         "census_report": "census_report.json",
@@ -58,13 +55,6 @@ def load_run(run_dir) -> dict:
 
 
 def naive_count_verdict(verdict) -> dict:
-    """Return the deliberately weak foil verdict.
-
-    This foil is blind to moved/relabeled entities that manifest as one removed
-    plus one added of the same dxf_name, and blind to modifications; it exists
-    so reports can show smart-vs-naive contrast (a gate that cannot fail is not
-    a gate).
-    """
     rows_out = []
     for row in (verdict or {}).get("rows") or []:
         naive_pass = int(row.get("added_count", 0) or 0) == int(row.get("removed_count", 0) or 0)
@@ -135,7 +125,6 @@ def _record_pattern_entry(patterns: dict, signature: tuple[str, str, str], examp
 
 
 def classify_patterns(verdict, deferred, harmless_rules=None) -> list[dict]:
-    """Group verdict examples and deferred entries into reviewable diff patterns."""
     patterns: dict[tuple[str, str, str], dict] = {}
     rules = _normalize_rules(harmless_rules)
 
@@ -271,7 +260,6 @@ def _per_layer_rollup(verdict) -> dict:
 
 
 def kind_buckets(census_report, verdict) -> dict:
-    """Summarize per-kind PASS/FAIL/VACUOUS status from census certification and verdict rows."""
     census_report = census_report or {}
     verdict = verdict or {}
     row_by_name = {row.get("dxf_name"): row for row in verdict.get("rows") or []}
@@ -354,7 +342,6 @@ def _smart_all_diff0(verdict: dict | None) -> bool:
 
 
 def build_report(run_dir, harmless_rules=None) -> dict:
-    """Build the machine-readable roundtrip report for one capstone run directory."""
     run = load_run(run_dir)
     census = run.get("census_report") or {}
     verdict = run.get("verdict") or {}
@@ -423,7 +410,6 @@ def _format_signature(signature: dict) -> str:
 
 
 def render_markdown(report) -> str:
-    """Render the report as a concise human-readable Markdown summary."""
     lines = ["# Roundtrip Fidelity Report", ""]
 
     source = report.get("source") or {}

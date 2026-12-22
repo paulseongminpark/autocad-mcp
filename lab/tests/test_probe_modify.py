@@ -1,28 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Wave-0 tests for lab/probe_modify.py (R1-5 modify-probe).
-
-Source-level / mocked only (no AutoCAD runtime needed): a live accoreconsole run
-cannot be part of this suite's fixed 456-test gate, so these tests exercise the
-two things that actually carry the probe's business logic without a live CAD
-process --
-
-  1. handle-resolve (pick_handle_for_dxf_name / entity_by_handle / discover_
-     candidates) -- given a synthetic entity list, does it find the right
-     handle, and is it honest ("no candidate") when the drawing lacks one?
-  2. target-changed assertion (assert_common_changed / assert_transform_changed
-     / assert_explode_effect / assert_boolean_changed / classify_registry_
-     repin) -- given synthetic before/after snapshots, does it correctly say
-     "changed" only when the entity genuinely changed, and "failed" (not a
-     rubber-stamped "ok") when it didn't?
-
-A _FakeCad test double (real on-disk JSON/text fixtures, no unittest.mock --
-matching this codebase's existing fixture-file convention, e.g.
-ir_builder.make_fixture_ir() / test_cados_m06_runner.py's _fixture_pair())
-drives run_probe_common/run_probe_transform end-to-end through discover_
-candidates, proving the full handle-resolve -> mutate -> re-verify wiring
-without ever touching accoreconsole.
-"""
 from __future__ import annotations
 
 import json
@@ -31,20 +7,11 @@ import unittest
 from pathlib import Path
 
 
-import probe_modify  # noqa: E402
+import probe_modify
 from envelopes import ran, refused
 
 
 class _FakeCad:
-    """Stand-in for cadctl.Cad() that never touches a live CAD runtime.
-
-    Each inspect()/run_operation() call consumes the next canned result from a
-    fixed sequence and writes it to REAL files under a tmp dir (matching this
-    codebase's existing fixture-file convention rather than unittest.mock),
-    since probe_modify's I/O helpers read dwg_graph_ir.json / stdout.txt paths
-    off disk, not in-memory objects.
-    """
-
     def __init__(self, inspect_irs=(), run_results=(), registry=None):
         self._inspect_irs = list(inspect_irs)
         self._run_results = list(run_results)
@@ -102,10 +69,6 @@ def _solid(handle, layer="0"):
            "geometry": {"kind": "solid"}}
 
 
-# --------------------------------------------------------------------------- #
-# Pure handle-resolve tests
-# --------------------------------------------------------------------------- #
-
 class TestHandleResolve(unittest.TestCase):
     def test_pick_handle_for_dxf_name_finds_first_match(self):
         entities = [_line("L1"), _circle("C1"), _circle("C2")]
@@ -136,16 +99,12 @@ class TestHandleResolve(unittest.TestCase):
 
     def test_discover_candidates_fails_honestly_when_a_kind_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            ir = {"entities": [_circle("C1"), _line("L1")]}  # no INSERT
+            ir = {"entities": [_circle("C1"), _line("L1")]}
             cad = _FakeCad(inspect_irs=[ir])
             out = probe_modify.discover_candidates(cad, Path("fixture.dwg"), Path(tmp) / "discover")
         self.assertEqual(out["status"], "failed")
         self.assertIn("INSERT", out["reason"])
 
-
-# --------------------------------------------------------------------------- #
-# Pure target-changed assertion tests (R1/R2/R3/R4/R5)
-# --------------------------------------------------------------------------- #
 
 class TestAssertCommonChanged(unittest.TestCase):
     def test_changed_true_when_layer_actually_moved(self):
@@ -157,7 +116,7 @@ class TestAssertCommonChanged(unittest.TestCase):
 
     def test_changed_false_when_layer_did_not_move(self):
         before = _circle("C1", layer="0")
-        after = _circle("C1", layer="0")  # op claimed success but nothing moved
+        after = _circle("C1", layer="0")
         out = probe_modify.assert_common_changed(before, after, "AUTOCAD_MCP_PROBE_MODIFY_COMMON")
         self.assertFalse(out["changed"])
         self.assertIsNotNone(out["reason"])
@@ -179,14 +138,14 @@ class TestAssertTransformChanged(unittest.TestCase):
     def test_changed_false_when_geometry_did_not_move(self):
         before = _line("L1", start=(0.0, 0.0, 0.0), end=(10.0, 0.0, 0.0))
         translate = {"x": 12.5, "y": -7.25, "z": 0.0}
-        after = _line("L1", start=(0.0, 0.0, 0.0), end=(10.0, 0.0, 0.0))  # unchanged
+        after = _line("L1", start=(0.0, 0.0, 0.0), end=(10.0, 0.0, 0.0))
         out = probe_modify.assert_transform_changed(before, after, translate)
         self.assertFalse(out["changed"])
 
     def test_changed_false_when_moved_by_wrong_delta(self):
         before = _line("L1", start=(0.0, 0.0, 0.0), end=(10.0, 0.0, 0.0))
         translate = {"x": 12.5, "y": -7.25, "z": 0.0}
-        after = _line("L1", start=(1.0, 1.0, 0.0), end=(11.0, 1.0, 0.0))  # wrong delta
+        after = _line("L1", start=(1.0, 1.0, 0.0), end=(11.0, 1.0, 0.0))
         out = probe_modify.assert_transform_changed(before, after, translate)
         self.assertFalse(out["changed"])
 
@@ -198,8 +157,6 @@ class TestAssertTransformChanged(unittest.TestCase):
         self.assertTrue(out["changed"])
 
     def test_no_point_geometry_to_compare_is_honest_not_a_fake_pass(self):
-        # A 3DSOLID's geometry has no 3-tuple point field under the current
-        # native_full extractor -- must not silently claim "changed".
         before = _solid("S1")
         after = _solid("S1")
         out = probe_modify.assert_transform_changed(before, after, {"x": 1.0, "y": 0.0, "z": 0.0})
@@ -215,7 +172,7 @@ class TestAssertExplodeEffect(unittest.TestCase):
 
     def test_changed_false_when_count_did_not_grow_as_expected(self):
         after_entities = [_insert("I1")] + [_line(f"P{i}") for i in range(2)]
-        out = probe_modify.assert_explode_effect(10, 12, 4, "I1", after_entities)  # claims 4 pieces, only 2 landed
+        out = probe_modify.assert_explode_effect(10, 12, 4, "I1", after_entities)
         self.assertFalse(out["changed"])
 
     def test_changed_false_when_piece_count_is_zero(self):
@@ -237,7 +194,7 @@ class TestAssertBooleanChanged(unittest.TestCase):
         op_result = {"modified": True, "errorstatus": 0, "handle": "A1", "other_handle": "B1"}
         out = probe_modify.assert_boolean_changed(op_result, self._entities(), self._entities(), "A1", "B1")
         self.assertTrue(out["changed"])
-        self.assertFalse(out["geometry_diff_available"])  # honestly documented limitation
+        self.assertFalse(out["geometry_diff_available"])
 
     def test_changed_false_when_native_errorstatus_nonzero(self):
         op_result = {"modified": False, "errorstatus": 5107, "handle": "A1", "other_handle": "B1"}
@@ -246,7 +203,7 @@ class TestAssertBooleanChanged(unittest.TestCase):
 
     def test_changed_false_when_other_operand_was_unexpectedly_consumed(self):
         op_result = {"modified": True, "errorstatus": 0}
-        after = [_solid("A1")]  # B1 vanished -- would violate the documented clone-not-consume semantics
+        after = [_solid("A1")]
         out = probe_modify.assert_boolean_changed(op_result, self._entities(), after, "A1", "B1")
         self.assertFalse(out["changed"])
 
@@ -339,12 +296,6 @@ class TestClassifyRunStatus(unittest.TestCase):
         self.assertIn("receipt", (res.get("reason") or "").lower())
 
 
-# --------------------------------------------------------------------------- #
-# Orchestration-level mocked tests: discover_candidates + run_probe_common /
-# run_probe_transform end-to-end through a _FakeCad, never touching a live CAD
-# runtime, proving the handle-resolve -> mutate -> re-verify wiring is correct.
-# --------------------------------------------------------------------------- #
-
 class TestOrchestrationWithFakeCad(unittest.TestCase):
     def test_run_probe_common_end_to_end_reports_ok_on_a_genuine_change(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -363,12 +314,10 @@ class TestOrchestrationWithFakeCad(unittest.TestCase):
             self.assertTrue(result["assertion"]["changed"])
 
     def test_run_probe_common_end_to_end_reports_failed_when_layer_did_not_really_move(self):
-        # The native op claims success, but the independent re-inspect shows no
-        # real change -- run_probe_common must NOT rubber-stamp this as ok.
         with tempfile.TemporaryDirectory() as tmp:
             handle = "C1"
             before_ir = {"entities": [_circle(handle, layer="0"), _line("L1"), _insert("I1")]}
-            after_ir = {"entities": [_circle(handle, layer="0")]}  # unchanged despite "modified": true
+            after_ir = {"entities": [_circle(handle, layer="0")]}
             native_result = {"modified": True, "layer_set": True, "handle": handle}
             cad = _FakeCad(inspect_irs=[before_ir, after_ir], run_results=[native_result])
 
@@ -404,10 +353,6 @@ class TestOrchestrationWithFakeCad(unittest.TestCase):
         self.assertEqual(decoy_check["registry_status"], "not_found")
         self.assertTrue(decoy_check["ok"])
 
-
-# --------------------------------------------------------------------------- #
-# Safety-net + overall-status aggregation
-# --------------------------------------------------------------------------- #
 
 class TestSafeAndOverallStatus(unittest.TestCase):
     def test_safe_converts_exception_to_needs_runtime_not_a_crash(self):

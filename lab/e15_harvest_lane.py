@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Harvest E1.5 lane receipts (octoloop runDir) into raw/<judge>/shard_NN.json.
-
-Oneshot receipts carry the judge's answer in receipt.result_text. Models
-occasionally wrap the array in prose/fences or drop a closing brace, so the
-parser is deliberately tolerant: direct parse -> bracket extraction -> targeted
-missing-'}' repair (insert before a `,{` object boundary and retry). Every
-repair is logged; anything still unparseable is reported for a shard re-run
-(prereg B3 allows exactly one).
-"""
 from __future__ import annotations
 
 import argparse

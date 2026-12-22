@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""lab/tests/test_def_entity_budget.py -- unit coverage for
-tools/full_roundtrip_capstone.apply_def_entity_budget: a pure (no-CAD-engine)
-function that drops oversized block_definitions entries whole and reports
-them, so ir_to_patch can defer create_blockref ops against dropped
-definitions with an honest reason instead of attempting a synthesis whose
-per-op cost is out of wall-clock budget."""
 from __future__ import annotations
 
 import copy
@@ -88,8 +81,6 @@ def test_def_entities_missing_or_none_treated_as_zero_and_kept():
 
 
 def test_multiple_oversized_defs_all_reported():
-    # Shape mirrors the measured real case on 1.dwg: budget 100 dropped
-    # X-FORM_쳍주 (196 def entities) and X-평면도(기본형) (4723 def entities).
     ir = {
         "block_definitions": [
             _bd("X-FORM_쳍주", "hA", 196),

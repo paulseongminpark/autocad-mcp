@@ -5,8 +5,6 @@ from typing import Any, Iterable
 
 
 def _format_lin_number(value: Any) -> str:
-    # Match the .pat synthesis rule: clamp floating-point noise to 0 and never
-    # emit scientific notation, which AutoCAD sidecar parsers do not accept.
     v = float(value)
     if abs(v) < 1e-9:
         return "0"
@@ -36,21 +34,6 @@ def synthesize_lin_file(
     linetype_records: Iterable[dict[str, Any]],
     out_path: str | Path,
 ) -> dict[str, list[Any]]:
-    """Write a batch .lin sidecar from extractor-emitted linetype rows.
-
-    Contract:
-    {
-      "name": str,
-      "description": str,
-      "pattern_length": float,
-      "is_scaled_to_fit": bool,
-      "dashes": [{"length": float, "text"?: Any, "shape"?: Any}],
-    }
-
-    V1 writes only simple numeric segments. Any record containing a text or
-    shape segment is deferred and reported back to the caller instead of being
-    partially emitted.
-    """
 
     written: list[str] = []
     deferred: list[dict[str, str]] = []

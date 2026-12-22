@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Re-key per-definition population diffs onto a stable census namespace."""
 
 from __future__ import annotations
 

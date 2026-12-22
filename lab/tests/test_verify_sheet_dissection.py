@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import json
@@ -10,7 +9,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 
 
-import verify_sheet_dissection as tool  # noqa: E402
+import verify_sheet_dissection as tool
 
 
 def _insert(handle: str, block_name: str, *, space: str = "paper", layout: str = "S1") -> dict:

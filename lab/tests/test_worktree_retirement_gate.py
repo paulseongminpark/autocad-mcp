@@ -1,8 +1,3 @@
-"""Worktree retirement is allowed only after content reconciliation and merge.
-
-The public seam is the read-only CLI in ``lab/fleet/retirement_gate.py``.
-Tests use real Git repositories and linked worktrees; no Git behavior is mocked.
-"""
 from __future__ import annotations
 
 import json

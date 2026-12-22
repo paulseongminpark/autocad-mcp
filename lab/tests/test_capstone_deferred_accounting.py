@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit coverage for deferred accounting in per_kind_verdict."""
 from __future__ import annotations
 
 import importlib

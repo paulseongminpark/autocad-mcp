@@ -1,29 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""residue_classifier: adjudicate a roundtrip's residue-kind SIGNATURE against a
-baseline drawing, to answer the load-bearing generalization question
-(prereg_R5a): does the target's residue composition draw ONLY from residue
-classes already seen/legislated on the baseline (1.dwg), or does a NOVEL
-unexplained residue class appear?
-
-Grounded in the EXISTING pipeline output -- it does NOT re-derive residues:
-  - interior_diff.json.by_kind_gap[kind] = {"a_count": census, "b_count": rebuild}.
-    A kind's residue gap = b_count - a_count; gap == 0 means that kind roundtripped
-    count-clean (every entity of that kind matched after the LEX quotients in
-    tools/blockdef_diff._canonical_entity folded representation differences).
-  - deferred.json = the out-of-class entities honestly deferred (no certified
-    create op yet), keyed by kind. A kind that DROPS on rebuild (a>0, b==0) is
-    legitimate ONLY if those entities appear in deferred.json; a drop with no
-    deferral is a SILENT DROP (FM8 -- counted-as-applied when it was not).
-
-The set of "known" residue classes is DERIVED FROM THE BASELINE, never hardcoded:
-the baseline's own by_kind_gap IS 1.dwg's measured residue signature (on R4l:
-block_reference / line / lwpolyline / solid / wipeout carried gaps; everything
-else was clean). A target kind that carries a gap while the SAME kind was clean
-on the baseline is NOVEL -- precisely "a residue class not already seen on 1.dwg".
-
-Stdlib only. No engine/router/subprocess. Read utf-8-sig, write utf-8.
-"""
 from __future__ import annotations
 
 import argparse
@@ -48,11 +23,6 @@ def write_json(path, obj):
 
 
 def kind_gaps(interior_diff):
-    """{kind: {"a": a_count, "b": b_count, "gap": b - a}} from by_kind_gap.
-
-    Defensive: tolerates missing counts (treated as 0) and a missing by_kind_gap
-    (returns {}). gap>0 = rebuild produced MORE of this kind than census;
-    gap<0 = rebuild dropped some (candidate defer / loss)."""
     out = {}
     by_kind = (interior_diff or {}).get("by_kind_gap") or {}
     if not isinstance(by_kind, dict):
@@ -67,7 +37,6 @@ def kind_gaps(interior_diff):
 
 
 def residue_kinds(interior_diff, *, min_abs_gap=1):
-    """Kinds whose |gap| >= min_abs_gap -- i.e. that carry a count residue."""
     return {
         kind for kind, g in kind_gaps(interior_diff).items()
         if abs(g["gap"]) >= min_abs_gap
@@ -75,7 +44,6 @@ def residue_kinds(interior_diff, *, min_abs_gap=1):
 
 
 def _deferred_kinds(deferred):
-    """Set of entity kinds that appear in a deferred.json (list of records)."""
     kinds = set()
     if isinstance(deferred, list):
         for rec in deferred:
@@ -85,20 +53,6 @@ def _deferred_kinds(deferred):
 
 
 def classify(target_diff, baseline_diff, *, target_deferred=None, min_abs_gap=1):
-    """Compare the target's residue-kind signature to the baseline's.
-
-    Returns the full report dict (see module docstring / SCHEMA). The verdict is
-    honest and terminal:
-      - NOVEL_CLASS : a kind carries a gap on the target that was clean on the
-                      baseline (an unexplained residue class -- prereg fail).
-      - SILENT_DROP : a kind dropped on rebuild (a>0, b==0) without appearing in
-                      deferred.json (FM8 -- a loss masqueraded as applied).
-      - GENERALIZES : neither -- every residue kind is one the baseline already
-                      carried, and every out-of-class drop is honestly deferred.
-    SILENT_DROP takes precedence over NOVEL_CLASS in the single-word verdict
-    because an integrity breach (fake-applied) is more severe than an
-    explainable-but-new class; both are always reported in full regardless.
-    """
     base_kinds = residue_kinds(baseline_diff, min_abs_gap=min_abs_gap)
     tgt = kind_gaps(target_diff)
     deferred_kinds = _deferred_kinds(target_deferred)
@@ -116,8 +70,6 @@ def classify(target_diff, baseline_diff, *, target_deferred=None, min_abs_gap=1)
         if klass == "novel":
             novel.append(kind)
 
-    # deferred integrity: a kind fully dropped on rebuild (had entities in
-    # census, none in rebuild) must be accounted for in deferred.json.
     dropped_kinds = [k for k, g in sorted(tgt.items())
                      if g["a"] > 0 and g["b"] == 0]
     undeferred_drops = [k for k in dropped_kinds if k not in deferred_kinds]
@@ -186,8 +138,6 @@ def main(argv=None):
     if args.out:
         write_json(args.out, report)
     _print_summary(report)
-    # exit 2 on a non-generalizing verdict so a sweep/CI can gate on it (honest,
-    # never renamed): NOVEL_CLASS or SILENT_DROP both fail the generalization.
     return 0 if report["verdict"] == "GENERALIZES" else 2
 
 

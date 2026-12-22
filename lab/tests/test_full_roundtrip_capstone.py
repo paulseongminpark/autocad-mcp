@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""lab/tests/test_full_roundtrip_capstone.py -- unit coverage for the pure
-(no-CAD-engine) logic in lab/full_roundtrip_capstone.py: identity hashing,
-certified-class classification, census rollup, IR filtering, record-diff arg
-building, and the per-kind geometry-diff verdict rollup. Every live-runtime
-function (run_census/run_regen_batch/ensure_blank_seed) needs a real
-AutoCAD/accoreconsole host and is exercised by the LIVE capstone run instead
-(see build_log.md), matching this repo's existing split between pure-logic
-unit tests and DONE_NEEDS_RUNTIME live legs (op_roundtrip_probe's own test
-suite follows the same split)."""
 from __future__ import annotations
 
 import hashlib
@@ -23,10 +13,6 @@ _TOOLS_DIR = os.path.normpath(_TOOLS_DIR)
 
 frc = importlib.import_module("full_roundtrip_capstone")
 
-
-# --------------------------------------------------------------------------- #
-# sha256 / identity
-# --------------------------------------------------------------------------- #
 
 def test_sha256_file_missing_returns_none():
     assert frc.sha256_file(None) is None
@@ -68,10 +54,6 @@ def test_check_identity_missing_path_never_identical(tmp_path):
     assert result["exists_b"] is False
 
 
-# --------------------------------------------------------------------------- #
-# classification
-# --------------------------------------------------------------------------- #
-
 @pytest.mark.parametrize("dxf,kind,expected_label", [
     ("LINE", "line", "line"),
     ("CIRCLE", "circle", "circle"),
@@ -88,9 +70,6 @@ def test_classify_entity_bucket_certified(dxf, kind, expected_label):
 
 
 def test_classify_entity_bucket_leader_vs_mleader_disambiguated_by_dxf_name():
-    # Both share kind=="leader" (ir_builder._NATIVE_CLASS_TO_DXF_KIND) -- dxf_name
-    # is the only field that tells them apart; this is the whole reason
-    # CERTIFIED_BUCKETS is keyed by the (dxf_name, kind) PAIR, not kind alone.
     assert frc.classify_entity_bucket("LEADER", "leader") != frc.classify_entity_bucket("MULTILEADER", "leader")
 
 
@@ -106,10 +85,6 @@ def test_classify_entity_bucket_unmapped_native_class():
 def test_classify_entity_bucket_recognized_not_certified_default():
     assert frc.classify_entity_bucket("TOTALLY_UNKNOWN_TYPE", "totally_unknown_kind") == "recognized_not_certified"
 
-
-# --------------------------------------------------------------------------- #
-# census_report
-# --------------------------------------------------------------------------- #
 
 def _entity(dxf, kind, **geom_extra):
     return {"handle": "1", "dxf_name": dxf, "layer": "0",
@@ -130,8 +105,8 @@ def test_census_report_splits_certified_and_out_of_class():
     }
     report = frc.census_report(ir)
     assert report["modelspace_entity_total"] == 5
-    assert report["certified_total"] == 3   # 2 line + 1 circle
-    assert report["out_of_class_total"] == 2  # hatch + unsupported
+    assert report["certified_total"] == 3
+    assert report["out_of_class_total"] == 2
     labels = {(row["dxf_name"], row["kind"]): row["label"] for row in report["by_bucket"]}
     assert labels[("LINE", "line")] == "line"
     assert labels[("SOMETHING", "unsupported")] == "unmapped_native_class"
@@ -156,10 +131,6 @@ def test_census_report_block_definitions_census_tolerates_either_key_name():
     assert bucket_counts[("ARC", "arc")] == 1
 
 
-# --------------------------------------------------------------------------- #
-# filter_ir_to_certified
-# --------------------------------------------------------------------------- #
-
 def test_filter_ir_to_certified_drops_out_of_class_and_preserves_certified():
     ir = {"entities": [_entity("LINE", "line"), _entity("HATCH", "hatch"), _entity("CIRCLE", "circle")]}
     filtered = frc.filter_ir_to_certified(ir)
@@ -167,7 +138,6 @@ def test_filter_ir_to_certified_drops_out_of_class_and_preserves_certified():
     assert ("HATCH", "hatch") not in kinds
     assert ("LINE", "line") in kinds
     assert ("CIRCLE", "circle") in kinds
-    # never mutates the input
     assert len(ir["entities"]) == 3
 
 
@@ -195,12 +165,6 @@ def test_filter_ir_to_certified_per_kind_limit():
     assert by_kind == {"line": 2, "circle": 2}
 
 
-# --------------------------------------------------------------------------- #
-# layer/dimstyle op-args builders (against the REAL op_roundtrip_probe module
-# -- LAYER_RECORD_FIELDS/DIMSTYLE_RECORD_FIELDS are plain constants, no CAD
-# engine import-time dependency).
-# --------------------------------------------------------------------------- #
-
 def test_layer_op_args_from_record_only_declared_fields():
     orp = importlib.import_module("op_roundtrip_probe")
     record = {"name": "WALLS", "color_index": 3, "linetype": "CONTINUOUS",
@@ -224,15 +188,11 @@ def test_dimstyle_op_args_from_record_uses_fallback_if_constant_absent():
     assert "not_a_field" not in args
 
 
-# --------------------------------------------------------------------------- #
-# record_diff_report
-# --------------------------------------------------------------------------- #
-
 def test_record_diff_report_zero_diff_and_mismatch():
     records = [{"name": "A", "color_index": 1}, {"name": "B", "color_index": 2}]
     actual_ir = {"symbol_tables": {"layers": [
-        {"name": "A", "color_index": 1},   # matches
-        {"name": "B", "color_index": 99},  # mismatch
+        {"name": "A", "color_index": 1},
+        {"name": "B", "color_index": 99},
     ]}}
 
     def _diff_fn(expected, actual):
@@ -262,10 +222,6 @@ def test_record_diff_report_missing_record_reports_all_fields():
     assert report["rows"][0]["record_diff"] == ["color_index"]
 
 
-# --------------------------------------------------------------------------- #
-# per_kind_verdict
-# --------------------------------------------------------------------------- #
-
 def test_per_kind_verdict_derives_diff0_from_pre_count_minus_modified_removed():
     pre_ir = {"entities": [_entity("LINE", "line") for _ in range(5)]}
     diff = {
@@ -282,7 +238,7 @@ def test_per_kind_verdict_derives_diff0_from_pre_count_minus_modified_removed():
     assert row["regen_attempted_count"] == 5
     assert row["modified_count"] == 1
     assert row["removed_count"] == 1
-    assert row["diff0_count"] == 3   # 5 - 1 modified - 1 removed
+    assert row["diff0_count"] == 3
     assert "removed" in row["examples"]
     assert "modified" in row["examples"]
     assert verdict["totals"]["diff0_count"] == 3
@@ -307,13 +263,6 @@ def test_per_kind_verdict_examples_capped_at_three():
     row = next(r for r in verdict["rows"] if r["dxf_name"] == "LINE")
     assert len(row["examples"]["removed"]) == 3
 
-
-# --------------------------------------------------------------------------- #
-# resolvable_ops_report -- exercises the real, discovered gap: blocks.py's
-# ir_op_for emits "insert_block", which NO family's WRITE_OP_MAP maps to a
-# native handler (entities.py's wired path is "create_blockref"), so a
-# block_reference entity's op is built but never resolvable.
-# --------------------------------------------------------------------------- #
 
 def test_resolvable_ops_report_flags_create_line_resolvable():
     patch = {"operations": [{"operation": "create_line", "args": {}}]}
@@ -340,10 +289,6 @@ def test_resolvable_ops_report_mixed_patch():
     assert report["unresolvable_count"] == 1
 
 
-# --------------------------------------------------------------------------- #
-# pre_ir_path / post_ir_path -- declare apply_staged's stable output layout
-# --------------------------------------------------------------------------- #
-
 def test_post_ir_path_matches_apply_staged_layout():
     assert frc.post_ir_path("/some/run/dir") == os.path.join("/some/run/dir", "post", "dwg_graph_ir.json")
 
@@ -351,10 +296,6 @@ def test_post_ir_path_matches_apply_staged_layout():
 def test_pre_ir_path_matches_apply_staged_layout():
     assert frc.pre_ir_path("/some/run/dir") == os.path.join("/some/run/dir", "pre", "dwg_graph_ir.json")
 
-
-# --------------------------------------------------------------------------- #
-# resolve_regen_target -- the blank-seed-optional fallback logic
-# --------------------------------------------------------------------------- #
 
 def test_resolve_regen_target_uses_seed_when_present(tmp_path):
     seed = tmp_path / "blank_seed.dwg"
@@ -390,13 +331,6 @@ def test_build_arg_parser_verification_flags_can_be_disabled():
     assert args.visual_gate is False
 
 
-# --------------------------------------------------------------------------- #
-# isolate_regenerated_entities -- thin wrapper over op_roundtrip_probe.
-# added_entities_ir; verifies the glue (module resolution + kwarg passing),
-# not added_entities_ir's own internals (already covered by op_roundtrip_
-# probe's own test suite).
-# --------------------------------------------------------------------------- #
-
 def test_isolate_regenerated_entities_delegates_to_added_entities_ir():
     calls = {}
 
@@ -417,9 +351,6 @@ def test_isolate_regenerated_entities_delegates_to_added_entities_ir():
 
 
 def test_isolate_regenerated_entities_against_real_op_roundtrip_probe():
-    # Real module, real cad_diff -- a non-blank pre_ir (simulating regen
-    # directly onto the production drawing's own staged copy) with one
-    # extra handle in post_ir must isolate exactly that one new entity.
     pre_ir = {"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": [
         {"handle": "10", "dxf_name": "LINE", "layer": "0", "geometry": {"kind": "line"}},
     ]}

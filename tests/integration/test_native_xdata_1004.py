@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""#50 regression: native rich inspect must preserve code-1004 XDATA bytes.
-
-The committed DWG contains one LINE with one 24-byte code-1004 XDATA row.
-This test exercises the public ``cadctl.Cad.inspect`` boundary, which stages a
-copy and routes ``inspect.database.graph`` through the native AutoCAD lane.
-It is opt-in because a real AutoCAD 2027 host is required; the source-level
-classification tripwire in ``test_xdata_extract.py`` runs on every machine.
-"""
 from __future__ import annotations
 
 import hashlib

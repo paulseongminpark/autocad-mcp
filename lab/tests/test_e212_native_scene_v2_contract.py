@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import copy
@@ -10,7 +9,7 @@ from unittest import mock
 
 try:
     import jsonschema
-except Exception:  # pragma: no cover - optional in minimal stdlib environments
+except Exception:
     jsonschema = None
 
 
@@ -465,8 +464,6 @@ class TestProfileSchema(unittest.TestCase):
             "name": "Model",
             "block_table_record_handle": "2F",
         })
-        # Draft-07 has contains but no maxContains. The schema proves at least
-        # one Model row; the public semantic gate proves exact cardinality.
         self.assertValid(duplicate)
         ok, method, errors = ir_builder.validate_ir(duplicate)
         self.assertFalse(ok)

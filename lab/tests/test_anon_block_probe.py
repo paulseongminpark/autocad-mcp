@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""EXP-C anon_block_probe test -- gap map for block references naming undefined defs.
-
-Intent (WHY):
-  * R3b deferred ~320 nested block references naming anonymous dynamic-block
-    definitions ('*U172' etc.) that are absent from block_definitions[]. Before
-    a fix can be built, anon_block_probe.analyze() must produce an exact,
-    deterministic gap map (referenced vs defined set math) so the fix targets
-    the real gap, not a guess.
-  * Synthetic IRs only (stdlib json/unittest) -- no dependency on a real DWG
-    sample being present on this box.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import json

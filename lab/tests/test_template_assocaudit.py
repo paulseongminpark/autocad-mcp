@@ -1,8 +1,7 @@
-
 import pytest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 
 def test_assocaudit_template_loads_from_dropin():

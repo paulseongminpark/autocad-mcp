@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Nested block-definition synthesis tests for ir_to_patch."""
 from __future__ import annotations
 
 import unittest
 
 
-import ir_to_patch  # noqa: E402
+import ir_to_patch
 
 
 def _insert(block_name: str, x: float = 0.0) -> dict:
@@ -60,8 +59,6 @@ class TestNestedBlockDefinitionSynthesis(unittest.TestCase):
         patch, deferred = self._build_patch(ir)
 
         self.assertEqual(self._create_block_names(patch), ["B", "A"])
-        # append-kind extension (2026-07-09): nested block_reference def-entities
-        # now APPEND (they no longer defer) - A's body carries line + ref-to-B.
         self.assertEqual(
             [op["operation"] for op in patch["operations"]],
             ["create_block", "append_block_entity", "create_block", "append_block_entity",
@@ -83,7 +80,6 @@ class TestNestedBlockDefinitionSynthesis(unittest.TestCase):
         patch, _deferred = self._build_patch(ir)
 
         self.assertEqual(self._create_block_names(patch), ["C", "B", "A"])
-        # nested refs append now: B's body = line + ref-to-C, A's = line + ref-to-B.
         self.assertEqual(
             [op["operation"] for op in patch["operations"]],
             ["create_block", "append_block_entity",
@@ -162,8 +158,6 @@ class TestNestedBlockDefinitionSynthesis(unittest.TestCase):
 
         self.assertEqual(self._create_block_names(patch), ["B", "A", "C"])
         self.assertEqual(self._create_block_names(patch).count("B"), 1)
-        # nested refs append now: A's and C's bodies each carry line + ref-to-B
-        # (B itself still emitted exactly once, before its first referrer).
         self.assertEqual(
             [(op["operation"], op["step_id"]) for op in patch["operations"]],
             [("create_block", "bd0_0"),
@@ -193,8 +187,6 @@ class TestAnonymousDefinitionRemap(unittest.TestCase):
             ],
         }
         patch, deferred = self._build_patch(ir)
-        # anon-remap era (P2): anonymous defs synthesize as deterministic
-        # named clones instead of deferring; guard-era expectations retired.
         self.assertEqual(deferred, [])
         ops = [op["operation"] for op in patch["operations"]]
         self.assertEqual(ops, ["create_block", "append_block_entity", "create_blockref"])
@@ -215,7 +207,6 @@ class TestAnonymousDefinitionRemap(unittest.TestCase):
         patch, deferred = self._build_patch(ir)
         self.assertEqual(deferred, [])
         ops = [op["operation"] for op in patch["operations"]]
-        # *U9 clone synthesized first, then A (line + remapped nested ref).
         self.assertEqual(ops, ["create_block", "append_block_entity",
                                "create_block", "append_block_entity",
                                "append_block_entity", "create_blockref"])

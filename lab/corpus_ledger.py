@@ -1,28 +1,4 @@
 #!/usr/bin/env python
-"""Build a corpus_query-compatible JSONL ledger from a corpus-batch run directory.
-
-WHY: lab/corpus_query.py consumes one JSON object per corpus file --
-source_path/status/error_class/reason plus an entity-count breakdown
-(entity_count, by_layer, by_entity_type) that summarize()/anomalies() fold
-into aggregates and z-score outliers. The entity-type/layer histograms are
-counted from the op_02 "inspect entities" result's ``entities`` list, which
-the router truncates past a size cap (``truncated: true``). Emitting
-by_layer/by_entity_type from a truncated list would silently produce a
-partial histogram that corpus_query would treat as the whole file's
-population -- so this builder omits both fields whenever
-``entities_truncated`` is not exactly ``False``, rather than emit a
-misleading partial count.
-
-Generalizes an ad-hoc one-off script (build_ledger.py, run-specific,
-hardcoded RUN_DIR) into a reusable CLI:
-
-    python lab/corpus_ledger.py --run-dir <dir> [--out <path>]
-
-Each corpus file is expected to live under ``<run-dir>/0*/`` with a
-``result_envelope.json`` (the per-file batch-run envelope) and per-op
-subdirectories named ``op_NN_<name>/stdout.txt`` holding the worker's JSON
-stdout payload.
-"""
 from __future__ import annotations
 
 import argparse
@@ -33,14 +9,6 @@ from typing import Any
 
 
 def _read_text_best_effort(path: Path) -> str:
-    """Read op stdout as utf-8, falling back to cp949, then replace-mode utf-8.
-
-    Worker stdout is produced by native/CLI tooling on a cp949-locale
-    Windows box; some payloads are utf-8, some are cp949-encoded Korean
-    text. Never raise on decode -- a corpus file's row must still be built
-    even if its op stdout is undecodable, so the last resort replaces
-    unmappable bytes instead of failing.
-    """
     for enc in ("utf-8", "cp949"):
         try:
             return path.read_text(encoding=enc)
@@ -50,11 +18,6 @@ def _read_text_best_effort(path: Path) -> str:
 
 
 def _read_json_payload(path: Path) -> dict[str, Any] | None:
-    """Extract the first JSON object embedded in a worker stdout file.
-
-    Worker stdout may carry log lines before the JSON payload; find the
-    first '{' and parse from there.
-    """
     text = _read_text_best_effort(path)
     i = text.find("{")
     if i < 0:
@@ -64,16 +27,6 @@ def _read_json_payload(path: Path) -> dict[str, Any] | None:
 
 def _op_result(env: dict[str, Any], file_dir: Path, op_dirname: str,
                operation_id: str) -> dict[str, Any] | None:
-    """Return one op's native result payload, or None.
-
-    Source preference matters for correctness, not just convenience: the op's
-    ``result_ref`` JSON (written by the native job with utf-8-sig) preserves
-    Korean layer names exactly, while ``stdout.txt`` passes through a
-    cp949-locale console pipeline that can bake U+FFFD replacement characters
-    into non-ASCII text (wave-7 shard audit: every checked result_ref was
-    clean where the matching stdout was corrupted). stdout.txt is only a
-    fallback for runs whose result_ref artifacts were pruned.
-    """
     for op in env.get("ops_run") or []:
         if op.get("operation") != operation_id:
             continue
@@ -108,12 +61,6 @@ def _op_result(env: dict[str, Any], file_dir: Path, op_dirname: str,
 
 
 def build_ledger(run_dir: Path) -> list[dict[str, Any]]:
-    """Build the in-memory ledger rows for every corpus file under run_dir.
-
-    Pure function: no file writes, no printing. Callers (main() here, or
-    tests) own I/O. One row per ``0*/result_envelope.json`` match, sorted
-    by path for deterministic ordering.
-    """
     run_dir = Path(run_dir)
     rows: list[dict[str, Any]] = []
     envelope_paths = sorted(run_dir.glob("0*/result_envelope.json"))

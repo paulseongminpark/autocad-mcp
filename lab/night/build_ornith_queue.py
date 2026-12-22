@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Build an Ornith overnight annotation queue from a DWG graph IR."""
 from __future__ import annotations
 

@@ -1,28 +1,5 @@
 #!/usr/bin/env python
-"""mint_blank_seed.py -- mint fixtures/blank_seed.dwg ONCE [F4, WAVE-0].
-
-Mints the CADOS blank-seed fixture from the Korean AutoCAD template
-(``acad.dwt``, locale ``kor``) via the native ``transform.database.save_as``
-op, then captures the
-template's default symbol-table content (layers/linetypes/text-styles/
-dim-styles/viewports/app-ids/block-table-records/block-definitions/layouts/
-xrefs/dictionaries) via ``inspect.database.graph`` so a later diff stage (F5,
-``lab/config/diff_scope.json`` ``full_database`` scope) can subtract these
-template defaults from a real drawing's symbol tables instead of reporting
-them as "added" content.
-
-This script never parses a DWG itself: it asks the host (``autocad-mcp.exe
-run``), which opens the template read-only and saves a new drawing. It never
-overwrites an existing ``blank_seed.dwg`` unless ``--force`` is passed (the
-fixture is meant to be minted ONCE and then committed frozen).
-
-Exit codes:
-  0  truthful outcome: DONE, DONE_NEEDS_RUNTIME, or ALREADY_MINTED.
-     A missing CAD runtime/template is reported honestly, never faked.
-  1  BLOCKED -- a genuine script-side failure.
-
-Standard library only.
-"""
+"""Make fixtures/blank_seed.dwg once."""
 from __future__ import annotations
 
 import argparse
@@ -44,9 +21,6 @@ import autocad_mcp_exe
 MINT_OPERATION = "transform.database.save_as"
 BASELINE_OPERATION = "inspect.database.graph"
 
-# acad.dwt (kor locale) install layout: <profile-root>/Autodesk/AutoCAD <ver>/R<rel>/kor/Template/acad.dwt.
-# Version-agnostic: glob every installed AutoCAD version/release under the current
-# user's profile and pick the highest, so an AutoCAD upgrade needs no code edit.
 _TEMPLATE_GLOB = "AutoCAD */R*/kor/Template/acad.dwt"
 _TEMPLATE_ENV_VAR = "AUTOCAD_MCP_ACAD_KOR_TEMPLATE_PATH"
 
@@ -62,7 +36,6 @@ def _candidate_template_paths() -> list[Path]:
 
 
 def find_template(explicit: str | None) -> Path | None:
-    """Locate the Korean acad.dwt. Honest None if it cannot be found anywhere."""
     if explicit:
         p = Path(explicit)
         return p if p.is_file() else None
@@ -118,7 +91,6 @@ def _run_native_op(*, drawing: Path, operation: str, run_dir: Path,
 def mint_blank_seed(*, template: str | None, output: Path, run_dir: Path,
                     baseline: Path | None = None, force: bool = False,
                     timeout: int = 180) -> dict:
-    """Mint fixtures/blank_seed.dwg once; return a truthful structured result."""
     schema = "autocad_mcp.mint_blank_seed.v1"
     baseline_target = baseline if baseline is not None else output.parent / f"{output.stem}.symbol_table_baseline.json"
 
@@ -249,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
             template=args.template, output=output, run_dir=run_dir,
             baseline=baseline, force=args.force, timeout=args.timeout,
         )
-    except Exception as exc:  # genuine script-side failure
+    except Exception as exc:
         result = {
             "schema": "autocad_mcp.mint_blank_seed.v1",
             "status": "BLOCKED",

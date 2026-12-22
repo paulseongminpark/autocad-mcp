@@ -1,5 +1,3 @@
-"""Tests for the SURFBLEND command template registry entry."""
-
 from __future__ import annotations
 
 import os
@@ -7,7 +5,7 @@ import os
 import pytest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 
 TEMPLATE_ID = "define.surfblend"

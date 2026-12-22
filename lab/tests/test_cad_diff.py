@@ -1,31 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer M02 TEST -- cad_diff.compute_diff: structural before/after diff.
-
-Intent (WHY):
-  * compute_diff is the engine-neutral judge of "what a patch actually changed".
-    It joins two dwg_graph_ir.v1 IRs on the DWG handle (the cross-engine key) and
-    classifies each handle as added / removed / modified / unchanged. If that
-    classification is wrong, the validator's "the patch produced a real change"
-    gate (diff_expected_changes) is meaningless. We pin it on synthetic IRs whose
-    answer we know exactly.
-  * The diff MUST be deterministic: handles sorted, no timestamps, no randomness,
-    and diff_id a pure function of the two inputs. Re-running on the same pair
-    yields byte-identical output. A non-deterministic diff can't be a stable
-    contract (Rule 9).
-  * No-fake-success: identical IRs produce ZERO changes (no false positives); an
-    entity that cannot be joined (missing handle) is recorded in diagnostics, not
-    silently matched.
-  * The emitted document conforms to cad_diff.v1 (structurally always; against the
-    schema when jsonschema is present).
-
-Built from ir_builder.make_fixture_ir() so the diff is exercised against genuine
-producer output (3 entities: LINE 2A7 / CIRCLE 2A8 / INSERT 2A9), then mutated in
-controlled ways.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only
-(plus optional jsonschema).
-"""
 from __future__ import annotations
 
 import copy
@@ -47,9 +20,9 @@ def _load_json(path):
 
 def _try_import_jsonschema():
     try:
-        import jsonschema  # type: ignore
+        import jsonschema
         return jsonschema
-    except Exception:  # pragma: no cover
+    except Exception:
         return None
 
 
@@ -59,7 +32,6 @@ def _base_ir():
 
 
 def _add_circle(ir, handle="2FF"):
-    """Append a brand-new CIRCLE entity with a fresh handle (an 'added')."""
     ents = ir["entities"]
     ents.append({
         "handle": handle, "class": "AcDbCircle", "dxf_name": "CIRCLE",
@@ -74,21 +46,16 @@ def _add_circle(ir, handle="2FF"):
 
 
 class TestComputeDiffShape(unittest.TestCase):
-    """A created+modified+deleted diff has the right cad_diff.v1 shape + counts."""
-
     def setUp(self):
         import cad_diff
         self.cad_diff = cad_diff
         pre = _base_ir()
         post = copy.deepcopy(pre)
-        # added: new CIRCLE 2FF
         _add_circle(post, "2FF")
-        # modified: LINE 2A7 -> change layer + geometry.end
         for e in post["entities"]:
             if e["handle"] == "2A7":
                 e["layer"] = "MOVED"
                 e["geometry"]["end"] = [99.0, 99.0, 0.0]
-        # removed: drop the INSERT 2A9
         post["entities"] = [e for e in post["entities"] if e["handle"] != "2A9"]
         post["diagnostics"]["entity_count"] = len(post["entities"])
         self.pre, self.post = pre, post
@@ -97,7 +64,6 @@ class TestComputeDiffShape(unittest.TestCase):
     def test_schema_and_basis(self):
         self.assertEqual(self.diff["schema"], "autocad_mcp.cad_diff.v1")
         self.assertEqual(self.diff["diagnostics"]["comparison_basis"], "handle")
-        # diff_id is a content hash (deterministic), present + non-empty.
         self.assertTrue(self.diff.get("diff_id"))
 
     def test_summary_counts(self):
@@ -105,10 +71,7 @@ class TestComputeDiffShape(unittest.TestCase):
         self.assertEqual(summ["added"], 1)
         self.assertEqual(summ["removed"], 1)
         self.assertEqual(summ["modified"], 1)
-        # the two untouched fixture entities... wait: 2A7 modified, 2A9 removed,
-        # 2A8 untouched -> exactly 1 unchanged.
         self.assertEqual(summ["unchanged"], 1)
-        # M02 contract aliases (created/deleted naming) mirror the frozen fields.
         self.assertEqual(summ["created_count"], 1)
         self.assertEqual(summ["deleted_count"], 1)
         self.assertEqual(summ["modified_count"], 1)
@@ -118,7 +81,6 @@ class TestComputeDiffShape(unittest.TestCase):
         self.assertIn(("2FF", "added"), by)
         self.assertIn(("2A9", "removed"), by)
         self.assertIn(("2A7", "modified"), by)
-        # 2A8 (unchanged) must NOT appear in changed_handles.
         self.assertNotIn(("2A8", "modified"), by)
 
     def test_modified_record_carries_field_delta(self):
@@ -127,13 +89,11 @@ class TestComputeDiffShape(unittest.TestCase):
         fields = [f["field"] for f in rec.get("fields", [])]
         self.assertIn("layer", fields)
         self.assertIn("geometry", fields)
-        # before/after carry the actual layer values.
         layer_delta = next(f for f in rec["fields"] if f["field"] == "layer")
         self.assertEqual(layer_delta["before"], "0")
         self.assertEqual(layer_delta["after"], "MOVED")
 
     def test_changed_handles_deterministic_ordering(self):
-        # added, then removed, then modified; handle-sorted within each kind.
         kinds = [r["change"] for r in self.diff["changed_handles"]]
         order = {"added": 0, "removed": 1, "modified": 2}
         self.assertEqual(kinds, sorted(kinds, key=lambda k: order[k]),
@@ -141,8 +101,6 @@ class TestComputeDiffShape(unittest.TestCase):
 
 
 class TestComputeDiffClassify(unittest.TestCase):
-    """classify_change pinpoints exactly the changed fields."""
-
     def setUp(self):
         import cad_diff
         self.cad_diff = cad_diff
@@ -172,7 +130,6 @@ class TestComputeDiffClassify(unittest.TestCase):
 
 
 class TestComputeDiffDeterminismAndNoFalsePositive(unittest.TestCase):
-
     def setUp(self):
         import cad_diff
         self.cad_diff = cad_diff
@@ -196,12 +153,9 @@ class TestComputeDiffDeterminismAndNoFalsePositive(unittest.TestCase):
             json.dumps(d2, sort_keys=True, ensure_ascii=False),
             "compute_diff is not deterministic across runs",
         )
-        # same diff_id (pure function of the inputs).
         self.assertEqual(d1["diff_id"], d2["diff_id"])
 
     def test_unjoinable_entity_is_recorded_not_matched(self):
-        # An entity with no usable handle cannot be joined; it must surface in
-        # diagnostics (counted), never silently matched/dropped.
         pre = _base_ir()
         post = copy.deepcopy(pre)
         post["entities"].append({"handle": "", "dxf_name": "LINE",
@@ -212,7 +166,6 @@ class TestComputeDiffDeterminismAndNoFalsePositive(unittest.TestCase):
 
 
 class TestCadDiffSchemaConforms(unittest.TestCase):
-
     def setUp(self):
         import cad_diff
         pre = _base_ir()
@@ -226,7 +179,6 @@ class TestCadDiffSchemaConforms(unittest.TestCase):
         for k in ("added", "removed", "modified"):
             self.assertIn(k, self.diff["summary"])
         self.assertIn("warnings", self.diff["diagnostics"])
-        # state_refs are kind=ir with required ref.
         for side in ("before_ref", "after_ref"):
             self.assertEqual(self.diff[side]["kind"], "ir")
             self.assertIn("ref", self.diff[side])

@@ -1,14 +1,3 @@
-"""Build a strategy matrix for deferred kind writes in R3b runs.
-
-Strategy rules used by this module:
-- ``native_append_extension`` when the entity geometry includes explicit shape data
-  that is directly reconstructible (``vertices`` or ``paths`` keys).
-- ``decompose_to_certified`` when the geometry looks like a hatch boundary and can be
-  approximated by certified entities (``boundary`` key or hatch-like kind).
-- ``defer_documented`` when only lightweight metadata is present (for example
-  bbox-only payloads), meaning the existing IR payload is insufficient.
-"""
-
 from __future__ import annotations
 
 import argparse

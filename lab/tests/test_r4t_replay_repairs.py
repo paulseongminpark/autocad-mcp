@@ -1,27 +1,8 @@
-# -*- coding: utf-8 -*-
-"""R4t replay-repair contracts (R4s residue dissection, 2026-07-10).
-
-Two REAL replay defects measured on reports-20261222:reports/interior100/
-loops_residue_analysis_R4s.json get their repair contracts pinned here:
-
-  1. orphan-def sweep (ir_to_patch): reference-reachability missed 4 defs /
-     28 entities (DIMDOT + _ArchTick referenced only from excluded *D caches;
-     $0$ins-l + $0$ng unreferenced) -- every non-*D census def must be
-     emitted.
-  2. lwpolyline elevation carry (patch_ops.blocks): census bakes OCS
-     elevation into vertex z; 25 pairs flattened to 0 because nothing
-     carried it.
-"""
-
 from __future__ import annotations
 
 import ir_to_patch
 from patch_ops import blocks as patch_blocks
 
-
-# --------------------------------------------------------------------------- #
-# 1. orphan-def sweep
-# --------------------------------------------------------------------------- #
 
 def _line_ent(handle):
     return {"handle": handle, "layer": "0",
@@ -75,10 +56,6 @@ def test_kind_filtered_runs_stay_partial_no_sweep():
         {"line"})
     assert "ORPHAN" not in _created_block_names(patch)
 
-
-# --------------------------------------------------------------------------- #
-# 2. lwpolyline elevation carry
-# --------------------------------------------------------------------------- #
 
 def _lw_geometry(z_values):
     return {

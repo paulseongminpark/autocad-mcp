@@ -95,7 +95,6 @@ def test_missing_libredwg_bin_returns_not_available(monkeypatch, tmp_path):
     dwg_path = tmp_path / "input.dwg"
     _tmp_dwg(dwg_path)
 
-    # An empty directory without dwgread.exe guarantees a deterministic miss.
     empty_bin = tmp_path / "empty_libredwg"
     empty_bin.mkdir()
 

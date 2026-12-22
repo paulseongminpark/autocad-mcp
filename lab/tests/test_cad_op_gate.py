@@ -1,34 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer F3 TEST -- cad_op_gate.py, the P/D-half roundtrip gate primitive.
-
-Intent (WHY):
-  * The P-gate (``check_roundtrip``) is the north-star acceptance for every
-    entity/brep/geometry_kernel write op: does the geometry we ASKED to be
-    written fingerprint-match what was actually read back, independent of
-    handle (cad_diff.py's ``comparison_basis="geometry"``, F1, already
-    merged)? A create_line/create_circle roundtrip with diff=0 MUST pass
-    (exit 0); a shifted coordinate MUST fail (exit 1) -- both pinned directly
-    against the SAME ``op_roundtrip_probe.expected_ir_for_op`` ground-truth
-    builder the live driver uses, so this test cannot drift from what F3's
-    driver actually asks the gate to judge.
-  * The D-gate (``check_field_mutation`` / ``check_mutation_pair``) is
-    FAIL-CLOSED by construction: it must refuse to fabricate a perturbation
-    against an absent/NULL field (exit 4 HOLLOW), refuse a key-injected
-    "replace" (exit 4 HOLLOW), and refuse to trust an identity it cannot
-    reconstruct (added/removed, >1 modified, or the WRONG entity modified --
-    exit 8 IRRECONSTRUCTIBLE). Rule 9: each of these is pinned against the
-    SPECIFIC business rule it protects, not just "returns non-zero".
-  * Rung-B (non-null population) is checked UPSTREAM of Rung-A so a
-    field that is null-filled across an entire corpus is caught before a
-    mutation test would even be attempted against it.
-  * The exit-code contract itself (0/1/2/3/4/5/6/7/8) is pinned as a constant
-    surface -- a future refactor that silently renumbers one is a real
-    regression for every downstream caller of this module.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib
-only.
-"""
 from __future__ import annotations
 
 import copy
@@ -36,8 +6,8 @@ import os
 import unittest
 
 
-import cad_op_gate  # noqa: E402
-import op_roundtrip_probe  # noqa: E402
+import cad_op_gate
+import op_roundtrip_probe
 
 IR_SCHEMA_ID = cad_op_gate.IR_SCHEMA_ID
 
@@ -59,10 +29,6 @@ def _circle_entity(handle, center, radius, layer="0"):
            "source": {"extractor": "test_cad_op_gate", "decoded": True}}
 
 
-# --------------------------------------------------------------------------- #
-# Exit-code contract surface
-# --------------------------------------------------------------------------- #
-
 class TestExitCodeContract(unittest.TestCase):
     def test_exact_exit_code_values(self):
         self.assertEqual(cad_op_gate.EXIT_OK, 0)
@@ -76,14 +42,7 @@ class TestExitCodeContract(unittest.TestCase):
         self.assertEqual(cad_op_gate.EXIT_IRRECONSTRUCTIBLE, 8)
 
 
-# --------------------------------------------------------------------------- #
-# P-gate: check_roundtrip -- the create_line / create_circle acceptance
-# --------------------------------------------------------------------------- #
-
 class TestCheckRoundtripAcceptance(unittest.TestCase):
-    """Pinned directly against op_roundtrip_probe.expected_ir_for_op -- the
-    SAME ground-truth builder the live driver feeds the gate."""
-
     def test_create_line_roundtrip_diff_zero_is_exit_0(self):
         expected = op_roundtrip_probe.expected_ir_for_op(
             "create_line", {"start": [0, 0, 0], "end": [100, 0, 0], "layer": "DIM"})
@@ -129,10 +88,6 @@ class TestCheckRoundtripAcceptance(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_NOT_IMPLEMENTED)
 
 
-# --------------------------------------------------------------------------- #
-# Fingerprint discriminability ("degenerate dim" precondition)
-# --------------------------------------------------------------------------- #
-
 class TestFingerprintDiscriminability(unittest.TestCase):
     def test_distinct_geometry_is_discriminable(self):
         entities = [
@@ -153,10 +108,6 @@ class TestFingerprintDiscriminability(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_HOLLOW)
         self.assertIn("degenerate dim", result["reason"])
 
-
-# --------------------------------------------------------------------------- #
-# D-gate: replace-not-inject + perturb_field_replace
-# --------------------------------------------------------------------------- #
 
 class TestReplaceNotInject(unittest.TestCase):
     def test_absent_field_raises_field_absent(self):
@@ -187,7 +138,7 @@ class TestReplaceNotInject(unittest.TestCase):
     def test_clean_replace_raises_nothing(self):
         pre = {"handle": "H1", "layer": "0"}
         post = {"handle": "H1", "layer": "MOVED"}
-        cad_op_gate.validate_replace_not_inject(pre, post, "layer")  # must not raise
+        cad_op_gate.validate_replace_not_inject(pre, post, "layer")
 
 
 class TestPerturbFieldReplace(unittest.TestCase):
@@ -212,10 +163,6 @@ class TestPerturbFieldReplace(unittest.TestCase):
         with self.assertRaises(ValueError):
             cad_op_gate.perturb_field_replace(self.pre_ir, "H1", "layer", "WALLS")
 
-
-# --------------------------------------------------------------------------- #
-# D-gate: check_field_mutation / check_mutation_pair (identity + detection)
-# --------------------------------------------------------------------------- #
 
 class TestCheckFieldMutation(unittest.TestCase):
     def setUp(self):
@@ -251,14 +198,7 @@ class TestCheckFieldMutation(unittest.TestCase):
 
 
 class TestCheckMutationPairIdentity(unittest.TestCase):
-    """Direct pair-level identity checks (added/removed masquerade, >1
-    modified, wrong entity) -- constructed by hand since perturb_field_replace
-    itself would refuse to build these shapes."""
-
     def test_added_removed_alongside_a_real_edit_is_irreconstructible(self):
-        # H1 is legitimately perturbed on both sides, but H2 (pre-only) /
-        # H3 (post-only) also differ -- an in-place D-half probe must never
-        # tolerate stray added/removed noise riding along with its own edit.
         pre = {"schema": IR_SCHEMA_ID, "entities": [
             _line_entity("H1", (0, 0, 0), (10, 0, 0), layer="A"),
             _line_entity("H2", (0, 0, 0), (5, 0, 0), layer="A"),
@@ -275,7 +215,7 @@ class TestCheckMutationPairIdentity(unittest.TestCase):
         pre = {"schema": IR_SCHEMA_ID, "entities": [_line_entity("H1", (0, 0, 0), (10, 0, 0))]}
         post = {"schema": IR_SCHEMA_ID, "entities": [_line_entity("H2", (0, 0, 0), (10, 0, 0))]}
         result = cad_op_gate.check_mutation_pair(pre, post, "H1", "layer")
-        self.assertEqual(result["status"], cad_op_gate.STATUS_ERROR)  # H1 absent from post
+        self.assertEqual(result["status"], cad_op_gate.STATUS_ERROR)
 
     def test_more_than_one_modified_is_irreconstructible(self):
         pre = {"schema": IR_SCHEMA_ID, "entities": [
@@ -298,10 +238,6 @@ class TestCheckMutationPairIdentity(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_HOLLOW)
 
 
-# --------------------------------------------------------------------------- #
-# Rung-B: non-null population
-# --------------------------------------------------------------------------- #
-
 class TestRungBPopulation(unittest.TestCase):
     def test_populated_field_passes(self):
         ir = {"schema": IR_SCHEMA_ID, "entities": [_line_entity("H1", (0, 0, 0), (10, 0, 0), layer="A")]}
@@ -312,7 +248,7 @@ class TestRungBPopulation(unittest.TestCase):
     def test_null_filled_corpus_is_hollow(self):
         ir = {"schema": IR_SCHEMA_ID, "entities": [
             {"handle": "H1", "dxf_name": "LINE", "layer": "0", "xdata": None},
-            {"handle": "H2", "dxf_name": "LINE", "layer": "0"},  # absent entirely
+            {"handle": "H2", "dxf_name": "LINE", "layer": "0"},
         ]}
         result = cad_op_gate.rung_b_population(ir, "xdata", kind="LINE")
         self.assertEqual(result["status"], cad_op_gate.STATUS_HOLLOW)
@@ -349,16 +285,12 @@ class TestRungASweep(unittest.TestCase):
         ]}
         specs = [
             {"kind": "LINE", "field": "layer", "new_value": "MOVED"},
-            {"kind": "LINE", "field": "xdata", "new_value": ["x"]},  # absent -> HOLLOW
+            {"kind": "LINE", "field": "xdata", "new_value": ["x"]},
         ]
         result = cad_op_gate.rung_a_sweep(ir, specs)
         self.assertEqual(result["status"], cad_op_gate.STATUS_HOLLOW)
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_HOLLOW)
 
-
-# --------------------------------------------------------------------------- #
-# UTF-8 fidelity
-# --------------------------------------------------------------------------- #
 
 class TestUtf8Fidelity(unittest.TestCase):
     def test_hangul_is_fine(self):
@@ -383,10 +315,6 @@ class TestUtf8Fidelity(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_OK)
 
 
-# --------------------------------------------------------------------------- #
-# Original-file protection: staging-integrity assert + original-unchanged proof
-# --------------------------------------------------------------------------- #
-
 class TestOriginalProtection(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -405,7 +333,7 @@ class TestOriginalProtection(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_ORIGINAL_MUTATED)
 
     def test_distinct_nonexistent_staged_path_is_ok(self):
-        staged = os.path.join(self.tmpdir, "staged.dwg")  # not yet materialized
+        staged = os.path.join(self.tmpdir, "staged.dwg")
         result = cad_op_gate.assert_staging_integrity(self.original, staged)
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_OK)
 
@@ -437,10 +365,6 @@ class TestOriginalProtection(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_ORIGINAL_MUTATED)
 
 
-# --------------------------------------------------------------------------- #
-# Cross-oracle leg (F1.5, lab/cross_oracle.py -- already merged)
-# --------------------------------------------------------------------------- #
-
 class TestCrossOracleLeg(unittest.TestCase):
     def _entity_ir(self, layer="0"):
         return {"schema": IR_SCHEMA_ID, "entities": [_line_entity("2A7", (0, 0, 0), (10, 0, 0), layer=layer)]}
@@ -470,15 +394,10 @@ class TestCrossOracleLeg(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_NOT_IMPLEMENTED)
 
     def test_live_leg_unavailable_engine_is_exit_2(self):
-        # mirrors cross_oracle.py's own EXIT_UNAVAILABLE=2 contract
         result = cad_op_gate.check_cross_oracle_live("staged.dwg", self._entity_ir(), engine="bogus")
         self.assertEqual(result["exit_code"], 2)
 
     def test_live_leg_injected_router_end_to_end(self):
-        """DONE_NEEDS_RUNTIME wiring proof: the LIVE leg's plumbing (injected
-        router_extract -> real ir_builder normalization -> compare_multiset)
-        with the router subprocess itself faked out -- no accoreconsole
-        invoked. Mirrors cross_oracle.py's own established test pattern."""
         import tempfile
         import json as _json
         import ir_builder
@@ -515,10 +434,6 @@ class TestCrossOracleLeg(unittest.TestCase):
                 router_extract=fake_router_extract, ir_from_extract=ir_builder.build_ir_from_extract)
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_OK)
 
-
-# --------------------------------------------------------------------------- #
-# combine_results / _finalize priority ordering
-# --------------------------------------------------------------------------- #
 
 class TestCombineResults(unittest.TestCase):
     def test_empty_is_ok(self):
@@ -558,10 +473,6 @@ class TestCombineResults(unittest.TestCase):
         self.assertEqual(out["exit_code"], cad_op_gate.EXIT_NOT_IMPLEMENTED)
 
 
-# --------------------------------------------------------------------------- #
-# gate_roundtrip / gate_field_mutation orchestrators
-# --------------------------------------------------------------------------- #
-
 class TestGateRoundtripOrchestrator(unittest.TestCase):
     def test_full_pass_pipeline(self):
         expected = op_roundtrip_probe.expected_ir_for_op(
@@ -577,8 +488,6 @@ class TestGateRoundtripOrchestrator(unittest.TestCase):
         result = cad_op_gate.gate_roundtrip(
             expected, actual, original_path="same.dwg", staged_path="same.dwg")
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_ORIGINAL_MUTATED)
-        # only the staging-integrity step ran -- the roundtrip diff must never
-        # have been attempted once the original is already at risk.
         self.assertEqual(len(result["steps"]), 1)
 
 
@@ -590,7 +499,7 @@ class TestGateFieldMutationOrchestrator(unittest.TestCase):
 
     def test_rung_b_failure_stops_before_mutation_attempted(self):
         ir = {"schema": IR_SCHEMA_ID, "entities": [
-            {"handle": "H1", "dxf_name": "LINE", "layer": "0"},  # xdata never populated
+            {"handle": "H1", "dxf_name": "LINE", "layer": "0"},
         ]}
         result = cad_op_gate.gate_field_mutation(ir, "H1", "xdata", ["x"], kind="LINE")
         self.assertEqual(result["status"], cad_op_gate.STATUS_HOLLOW)

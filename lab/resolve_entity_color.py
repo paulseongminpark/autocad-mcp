@@ -1,31 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""resolve_entity_color.py -- ByLayer color post-processor for dwg_graph_ir.v1.
-
-Workaround for the extraction gap tracked in issue #24: the native model-space
-graph extractor (``collectModelSpaceGraph``) emits per-entity geometry + layer +
-handle but NOT per-entity color (``color_index`` / ``true_color``). Only
-layer-level color survives (``symbol_tables.layers[].color_index``). Consumers
-that need a color per entity therefore see nothing on the entity itself.
-
-Until the native emitter is fixed to serialize ``AcDbEntity::colorIndex()``,
-this tool recovers the *ByLayer* color: it joins each entity's ``layer`` to its
-layer record's ``color_index`` and attaches a ``resolved_color`` block. This is
-correct for the common ByLayer case (the vast majority of real drawings) and is
-explicitly marked ``source: "bylayer"`` so callers know explicit per-entity
-overrides / ByBlock colors are NOT reconstructable from the IR (that needs the
-native fix in #24).
-
-Applied to top-level ``entities[]`` and to nested
-``block_definitions[].def_entities``.
-
-RGB is emitted best-effort: if ``ezdxf`` is importable its ACI palette is used;
-otherwise only the authoritative integer ``color_index`` is written (``rgb`` is
-null). No hard dependency is added.
-
-Usage:
-    python lab/resolve_entity_color.py <dwg_graph_ir.json> [-o <out.json>]
-"""
+"""Resolve ByLayer colors in a drawing record."""
 from __future__ import annotations
 
 import argparse
@@ -34,16 +8,15 @@ import os
 import sys
 from typing import Any, Dict, List, Optional
 
-DEFAULT_ACI = 7  # white/black -- AutoCAD's default when a layer color is unknown
+DEFAULT_ACI = 7
 
-try:  # optional: exact AutoCAD ACI -> RGB palette
-    import ezdxf.colors as _ezcolors  # type: ignore
-except Exception:  # pragma: no cover - ezdxf is optional
+try:
+    import ezdxf.colors as _ezcolors
+except Exception:
     _ezcolors = None
 
 
 def _layer_color_map(ir: Dict[str, Any]) -> Dict[str, int]:
-    """Return {layer_name: color_index} from symbol_tables.layers."""
     st = ir.get("symbol_tables") or {}
     layers = st.get("layers")
     if isinstance(layers, dict):
@@ -73,17 +46,12 @@ def _annotate(entity: Dict[str, Any], layer_color: Dict[str, int]) -> None:
     entity["resolved_color"] = {
         "color_index": aci,
         "rgb": _rgb_hex(aci),
-        "source": "bylayer",  # native did not export per-entity color; see issue #24
+        "source": "bylayer",
         "layer": layer,
     }
 
 
 def resolve_bylayer_color(ir: Dict[str, Any]) -> Dict[str, Any]:
-    """Attach ``resolved_color`` (ByLayer) to every entity + block-def entity.
-
-    Mutates and returns ``ir``. Pure aside from the in-place annotation --
-    no I/O, independently unit-testable.
-    """
     layer_color = _layer_color_map(ir)
     n_ent = n_def = 0
     for ent in ir.get("entities", []) or []:

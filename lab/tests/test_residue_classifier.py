@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for residue_classifier (stdlib only, real interior_diff schema)."""
 from __future__ import annotations
 
 import json
 
 
-import residue_classifier as rc  # noqa: E402
+import residue_classifier as rc
 
 
 def _diff(by_kind, fraction=0.95):
-    """Build an interior_diff.json-shaped dict. by_kind maps kind -> (a, b)."""
     return {
         "schema": "autocad_mcp.interior_diff.v1",
         "totals": {"interior_diff0_fraction": fraction},
@@ -18,8 +15,6 @@ def _diff(by_kind, fraction=0.95):
     }
 
 
-# Baseline mirrors 1.dwg (R4l): residue-bearing kinds are block_reference / line /
-# lwpolyline / solid / wipeout; hatch / spline / arc roundtrip clean.
 _BASELINE = _diff({
     "block_reference": (1183, 956),
     "line": (100, 110),
@@ -42,12 +37,11 @@ def test_kind_gaps_and_residue_kinds():
 
 
 def test_generalizes_when_signature_subset_of_baseline():
-    # target residue only in known kinds; wipeout drop is deferred.
     target = _diff({
-        "line": (200, 205),        # known residue kind
-        "wipeout": (10, 0),        # known + dropped
-        "hatch": (300, 300),       # clean
-        "spline": (400, 400),      # clean
+        "line": (200, 205),
+        "wipeout": (10, 0),
+        "hatch": (300, 300),
+        "spline": (400, 400),
     }, fraction=0.97)
     deferred = [{"kind": "wipeout", "handle": "AB"} for _ in range(10)]
     rep = rc.classify(target, _BASELINE, target_deferred=deferred)
@@ -57,10 +51,9 @@ def test_generalizes_when_signature_subset_of_baseline():
 
 
 def test_novel_class_flagged_when_clean_kind_gains_gap():
-    # hatch was CLEAN on baseline; a gap here is a NOVEL residue class.
     target = _diff({
-        "hatch": (20, 22),         # novel: hatch clean on baseline
-        "line": (100, 101),        # known
+        "hatch": (20, 22),
+        "line": (100, 101),
     }, fraction=0.90)
     rep = rc.classify(target, _BASELINE, target_deferred=[])
     assert rep["verdict"] == "NOVEL_CLASS"
@@ -69,7 +62,6 @@ def test_novel_class_flagged_when_clean_kind_gains_gap():
 
 
 def test_silent_drop_flagged_when_drop_not_deferred():
-    # wipeout dropped on rebuild but NOT present in deferred.json -> FM8.
     target = _diff({"wipeout": (5, 0), "line": (10, 12)}, fraction=0.80)
     rep = rc.classify(target, _BASELINE, target_deferred=None)
     assert rep["verdict"] == "SILENT_DROP"
@@ -86,8 +78,6 @@ def test_deferred_drop_is_not_silent():
 
 
 def test_silent_drop_takes_precedence_over_novel():
-    # both a novel hatch gap AND an undeferred wipeout drop -> SILENT_DROP wins
-    # the single verdict, but the novel class is STILL reported in full.
     target = _diff({"hatch": (20, 25), "wipeout": (4, 0)}, fraction=0.70)
     rep = rc.classify(target, _BASELINE, target_deferred=[])
     assert rep["verdict"] == "SILENT_DROP"
@@ -100,13 +90,11 @@ def test_main_cli_writes_report_and_exit_code(tmp_path):
     tgt_p = tmp_path / "target.json"
     out_p = tmp_path / "report.json"
     base_p.write_text(json.dumps(_BASELINE), encoding="utf-8")
-    # a clean target (only known residue kinds) -> GENERALIZES -> exit 0
     tgt_p.write_text(json.dumps(_diff({"line": (10, 12)})), encoding="utf-8")
     rc_code = rc.main(["--target", str(tgt_p), "--baseline", str(base_p),
                        "--out", str(out_p)])
     assert rc_code == 0
     loaded = json.loads(out_p.read_text(encoding="utf-8"))
     assert loaded["verdict"] == "GENERALIZES"
-    # a novel target -> exit 2 (honest gate)
     tgt_p.write_text(json.dumps(_diff({"circle": (5, 9)})), encoding="utf-8")
     assert rc.main(["--target", str(tgt_p), "--baseline", str(base_p)]) == 2

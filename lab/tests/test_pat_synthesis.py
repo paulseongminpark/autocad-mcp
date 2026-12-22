@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import math
 
 
-from patch_ops import blocks as patch_ops_blocks  # noqa: E402
+from patch_ops import blocks as patch_ops_blocks
 
 
 def _pattern_definitions() -> list[dict]:

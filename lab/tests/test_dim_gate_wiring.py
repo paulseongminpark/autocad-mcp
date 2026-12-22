@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import copy
 
 
-import full_roundtrip_capstone as cap  # noqa: E402
+import full_roundtrip_capstone as cap
 
 
 def _dimension_entity(handle: str, measurement: float):

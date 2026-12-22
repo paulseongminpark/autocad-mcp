@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Run an Ornith one-shot queue through the octoloop CLI with resumable receipts."""
 from __future__ import annotations
 

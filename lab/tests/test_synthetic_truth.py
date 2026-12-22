@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for the synthetic dimension/geometry IR truth authoring helper."""
 
 from __future__ import annotations
 
@@ -9,11 +7,11 @@ import copy
 import pytest
 
 
-from semantic_gates.dim_geometry import (  # noqa: E402
+from semantic_gates.dim_geometry import (
     compare_dim_relations,
     extract_dim_relations,
 )
-from semantic_gates.synthetic_truth import (  # noqa: E402
+from semantic_gates.synthetic_truth import (
     MUTATION_KINDS,
     make_dim_ir,
     mutate,

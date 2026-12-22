@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for the centerline-topology semantic gate."""
 
 from __future__ import annotations
 
@@ -8,7 +6,7 @@ import copy
 import json
 
 
-from semantic_gates.centerline_topology import (  # noqa: E402
+from semantic_gates.centerline_topology import (
     CENTERLINE_TOPOLOGY_GATE_SCHEMA_ID,
     centerline_topology_gate_report,
 )
@@ -144,8 +142,6 @@ def test_degenerate_and_malformed_entities_are_ignored():
 
 
 def test_name_map_pairs_renamed_anonymous_blocks():
-    # census keeps AutoCAD's anonymous name; the rebuild renames it (as the
-    # roundtrip pipeline does: *U132 -> AUTOCAD_MCP_ANON_U132). Same geometry.
     lines = [
         _line("A", [0.0, 0.0, 0.0], [1000.0, 0.0, 0.0]),
         _line("B", [0.0, 100.0, 0.0], [1000.0, 100.0, 0.0]),
@@ -153,13 +149,11 @@ def test_name_map_pairs_renamed_anonymous_blocks():
     census = _block_ir(list(lines), name="*U132")
     post = _block_ir(list(lines), name="AUTOCAD_MCP_ANON_U132")
 
-    # Without the map the rename reads as a full block of missing+added.
     unmapped = _report(census, post)
     assert unmapped["verdict"] == "FAIL"
     assert unmapped["totals"]["missing_total"] == 1
     assert unmapped["totals"]["added_total"] == 1
 
-    # With the census->post map the two blocks pair and the verdict is clean.
     mapped = _report(census, post, name_map={"*U132": "AUTOCAD_MCP_ANON_U132"})
     assert mapped["verdict"] == "PASS"
     assert mapped["totals"]["missing_total"] == 0

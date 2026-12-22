@@ -1,56 +1,5 @@
 #!/usr/bin/env python
-"""probe_modify.py -- Wave-0 live modify-probe for the AutoCAD SDK router (R1-5).
-
-Ground truth, not a guess. This probe exercises the WRITE-family "modify" ops on
-a real, staged copy of a real DWG (never the original -- see cadctl.Cad(), which
-already enforces original-DWG-is-READ-ONLY via a sha256 before/after check), and
-independently RE-VERIFIES that the targeted entity actually changed by
-re-inspecting the mutated drawing and diffing it against the pre-op state. It
-never trusts an op's own self-reported "modified"/"transformed": true flag alone
-(Rule 12 -- no fake pass).
-
-Five requirements (R1-5):
-  R1. modify.entity.common      -- set_layer on a real handle; re-inspect and
-                                    assert the entity's OWN layer field changed.
-  R2. modify.entity.transform   -- translate a real handle; re-inspect and
-                                    assert its geometry moved by exactly the
-                                    requested delta (numeric tolerance).
-  R3. modify.entity.explode     -- explode a real handle; re-inspect and assert
-                                    the drawing gained piece_count new entities
-                                    (this native handler is non-destructive: the
-                                    source entity is preserved, never erased).
-  R4. modify.entity.solid3d.boolean -- the fixture DWG has no 3DSOLID entities
-                                    (verified empirically), so this probe first
-                                    CREATES two real overlapping box solids via
-                                    the already-implemented
-                                    write.entity.solid3d.primitive op, moves one,
-                                    then unions them, proving the full
-                                    handle-resolve -> mutate -> re-verify loop on
-                                    genuinely CAD-kernel-created entities.
-  R5. registry re-pin            -- look up all 4 op-ids above (plus the decoy
-                                    "write.entity.solid3d.boolean", which does
-                                    NOT exist) against the LIVE registry
-                                    (config/operations.json via
-                                    cadctl.Cad().registry_explain) instead of
-                                    trusting a remembered/hardcoded id.
-
-KNOWN LIMITATION (R4, honestly documented, out of this probe's fileset to fix):
-  The IR does not
-  decode AcDb3dSolid B-rep geometry -- bbox comes back [] and geometry comes
-  back {"kind": "solid"} with no vertices/volume for dxf_name "3DSOLID". So the
-  R4 "changed" assertion is anchored on the native booleanOper errorstatus (a
-  real ObjectARX return code, not a fabricated flag) plus independently
-  observable structural invariants (handle continuity for both operands --
-  booleanOper clones the operand rather than consuming it -- and entity-count
-  stability across the boolean), not an IR geometry diff. See
-  assert_boolean_changed().
-
-Standard library only. No side effects on the ORIGINAL DWG (cadctl.Cad() stages
-every mutation onto a disposable copy under staging/, verified via sha256).
-
-Usage:
-    python probe_modify.py [--fixture <dwg>] [--run-root <dir>] [--out <path>]
-"""
+"""Run the modify operations on a copy of a real drawing and read back what each one did."""
 from __future__ import annotations
 
 import argparse
@@ -63,8 +12,8 @@ from pathlib import Path
 from places import ROOT
 ROUTER_HOME = ROOT
 
-import cadctl  # noqa: E402  (sibling; registry_explain + run_operation + inspect)
-from operation_provenance import (  # noqa: E402
+import cadctl
+from operation_provenance import (
     ENGINE_UNAVAILABLE,
     ExecutionReceiptError,
     parse_execution_receipt,
@@ -72,9 +21,6 @@ from operation_provenance import (  # noqa: E402
 
 DEFAULT_FIXTURE = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
 
-# The 4 canonical modify op-ids this probe targets, plus the decoy id that must
-# resolve to not_found -- the solid3d boolean modify is filed under
-# modify.entity.*, there is no write.entity.solid3d.boolean.
 MODIFY_OP_IDS = [
     "modify.entity.common",
     "modify.entity.transform",
@@ -83,7 +29,6 @@ MODIFY_OP_IDS = [
 ]
 DECOY_OP_ID = "write.entity.solid3d.boolean"
 
-# dxf_name of the candidate entity this probe picks out of the fixture, per op.
 CANDIDATE_DXF_NAMES = {
     "common": "CIRCLE",
     "transform": "LINE",
@@ -91,15 +36,6 @@ CANDIDATE_DXF_NAMES = {
 }
 
 PROBE_LAYER_NAME = "AUTOCAD_MCP_PROBE_MODIFY_COMMON"
-# Integer-valued on purpose: this fixture's LINE endpoints are whole-number WCS
-# coordinates, and empirically the native_full ("inspect.database.graph") LINE
-# geometry re-read is only reliable to whole-number precision (confirmed live:
-# a fractional translate came back short by exactly its own fractional part on
-# BOTH endpoints, e.g. requested +12.5/-7.25 read back as +12.0/-7.0). Using an
-# integer delta against integer base coordinates keeps the expected result
-# whole too, so this probe verifies a real geometric move without tripping
-# over that read-side precision ceiling (a pre-existing ir_builder/native
-# extractor characteristic, out of this probe's fileset to fix).
 PROBE_TRANSLATE = {"x": 12.0, "y": -7.0, "z": 0.0}
 SOLID_BOX_ARGS = {"primitive": "box", "x": 10.0, "y": 10.0, "z": 10.0}
 SOLID_B_TRANSLATE = {"x": 5.0, "y": 0.0, "z": 0.0}
@@ -117,18 +53,7 @@ def _read_json_bom(path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
-# --------------------------------------------------------------------------- #
-# Pure helpers -- no I/O. These are what the mocked unit test exercises
-# directly, since they carry the actual "did it really change" logic.
-# --------------------------------------------------------------------------- #
-
 def pick_handle_for_dxf_name(entities: list, dxf_name: str) -> "str | None":
-    """Return the handle of the first entity whose dxf_name matches, or None.
-
-    Honest handle-resolve: if the drawing has no entity of that kind, this
-    returns None rather than inventing a handle (callers must treat None as a
-    truthful "no candidate", never silently proceed with a fake target).
-    """
     for ent in entities:
         if isinstance(ent, dict) and ent.get("dxf_name") == dxf_name:
             handle = ent.get("handle")
@@ -147,8 +72,6 @@ def entity_by_handle(entities: list, handle: "str | None"):
 
 
 def assert_common_changed(before: "dict | None", after: "dict | None", expected_layer: str) -> dict:
-    """R1 assertion: modify.entity.common's set_layer actually changed the
-    target entity's OWN 'layer' field (not just the op's self-reported flag)."""
     if before is None or after is None:
         return {"changed": False, "checks": [],
                "reason": "before/after entity snapshot missing (handle did not resolve)"}
@@ -161,10 +84,6 @@ def assert_common_changed(before: "dict | None", after: "dict | None", expected_
 
 def assert_transform_changed(before: "dict | None", after: "dict | None", translate: dict,
                              tolerance: float = 1e-4) -> dict:
-    """R2 assertion: modify.entity.transform moved the target's geometry by
-    exactly `translate` ({"x","y","z"}). Compares every flat XYZ point field in
-    'geometry' (e.g. LINE start/end) -- a real geometric proof, not just
-    trusting the op's own "transformed": true flag."""
     if before is None or after is None:
         return {"changed": False, "checks": [],
                "reason": "before/after entity snapshot missing (handle did not resolve)"}
@@ -199,19 +118,6 @@ def assert_transform_changed(before: "dict | None", after: "dict | None", transl
 
 def assert_explode_effect(count_before: int, count_after: int, piece_count: int,
                           source_handle: "str | None", entities_after: "list | None" = None) -> dict:
-    """R3 assertion: modify.entity.explode had a real, observable effect on the
-    drawing. This native handler is non-destructive (the source is opened
-    kForRead only and never erased -- it appends the exploded pieces alongside
-    it), so "changed" here means the modelspace entity count grew by exactly
-    piece_count, not that the source handle disappeared.
-
-    entities_after is optional: this op's registry write_level is
-    default_write_mode='read' (dwg_persisted=false), so the router does not
-    _QSAVE a file for a post-op re-inspect to see -- count_after is instead the
-    native op's OWN modelspace_entities_after, captured live in the same
-    accoreconsole session that ran the explode. When entities_after IS
-    available (e.g. a mocked test double), the source-preserved invariant is
-    checked too; when it is not, that check is simply omitted (not failed)."""
     expected_after = count_before + piece_count
     count_ok = count_after == expected_after
     checks = [{"field": "modelspace_entity_count", "before": count_before, "after": count_after,
@@ -226,13 +132,6 @@ def assert_explode_effect(count_before: int, count_after: int, piece_count: int,
 
 def assert_boolean_changed(op_result: dict, entities_before: list, entities_after: list,
                            target_handle: "str | None", other_handle: "str | None") -> dict:
-    """R4 assertion -- see module docstring KNOWN LIMITATION. Anchored on the
-    native booleanOper errorstatus (real ObjectARX return code) plus
-    independently observable structural invariants: both handles still resolve
-    to AcDb3dSolid entities afterward (booleanOper clones the operand rather
-    than consuming it -- 'other_handle' must survive untouched), and the total
-    entity count is stable across the boolean (union/subtract/intersect never
-    add or remove DB objects, only reshape the target in place)."""
     op_result = op_result or {}
     checks = []
     native_ok = bool(op_result.get("modified")) and op_result.get("errorstatus") == 0
@@ -263,9 +162,6 @@ def assert_boolean_changed(op_result: dict, entities_before: list, entities_afte
 
 
 def classify_registry_repin(records: dict) -> dict:
-    """R5 assertion, pure: given {op_id: registry_explain()-shaped dict, ...},
-    confirm each real modify op-id re-pins as status=ok/registry_operation_
-    status=implemented, and the decoy id re-pins as status=not_found."""
     checks = []
     ok_all = True
     for op_id in MODIFY_OP_IDS:
@@ -283,25 +179,7 @@ def classify_registry_repin(records: dict) -> dict:
            "reason": None if ok_all else "one or more op-ids did not re-pin as expected against the live registry"}
 
 
-# --------------------------------------------------------------------------- #
-# I/O helpers -- thin wrappers around cadctl.Cad(), isolated so the orchestration
-# below stays readable and the pure assertions above stay unit-testable.
-# --------------------------------------------------------------------------- #
-
 def _classify_run_status(res: dict) -> str:
-    """Classify a cadctl inspect()/run_operation() result into ok / needs_runtime
-    / failed for a check that could not complete as expected.
-
-    - executed is False  -> the registry/write-mode gate refused the op before
-      ever touching the CAD runtime. probe_registry_repin() independently
-      proves these 4 ops ARE 'implemented', so a refusal here means the
-      probe's own call was wrong -- a probe bug, not a missing runtime.
-    - status ok           -> ok.
-    - unavailable/partial/not_implemented -> the router/engine/sibling module
-      was not there to ask -- needs_runtime.
-    - anything else (error/blocked after execution) -> a genuine CAD-level
-      failure (e.g. a real ObjectARX error code), reported as failed.
-    """
     status = res.get("status")
     if status == "ok":
         return "ok"
@@ -326,12 +204,6 @@ def _inspect(cad: "cadctl.Cad", dwg_path, out_dir) -> "tuple[dict, list]":
 
 def _run(cad: "cadctl.Cad", op_id: str, args: dict, dwg_path, out_dir,
         write_mode: "str | None" = None) -> "tuple[dict, str | None]":
-    """write_mode defaults to None so cadctl.run_operation() derives it from
-    THIS op's own registry write_level.default_write_mode -- do not hardcode a
-    single mode here. The 4 modify ops default to write_copy, but
-    modify.entity.explode's registry entry is default_write_mode='read'
-    (dwg_persisted=false); forcing write_copy on it is refused by cadctl's own
-    write-mode governance gate (confirmed live)."""
     res = cad.run_operation(op_id, args=args, dwg_path=str(dwg_path),
                             write_mode=write_mode, out_dir=str(out_dir))
     try:
@@ -352,36 +224,18 @@ def _run(cad: "cadctl.Cad", op_id: str, args: dict, dwg_path, out_dir,
 
 
 def _safe(fn, *args, **kwargs) -> dict:
-    """Top-level probe safety net: never let a stray exception (subprocess
-    error, malformed JSON from a crashed native process, missing file, ...)
-    crash the whole probe. Any such exception, in this probe's context, most
-    plausibly means the live CAD runtime misbehaved -- report it truthfully as
-    needs_runtime rather than swallowing it or letting it propagate.
-    """
     try:
         return fn(*args, **kwargs)
-    except Exception as exc:  # noqa: BLE001 -- deliberate: see docstring
+    except Exception as exc:
         return {"status": "needs_runtime", "reason": f"{type(exc).__name__}: {exc}", "exception": True}
 
 
-# --------------------------------------------------------------------------- #
-# Orchestration -- one function per R-requirement, each doing real staged-copy
-# I/O through cadctl.Cad(), then delegating the actual verdict to the pure
-# assertion functions above.
-# --------------------------------------------------------------------------- #
-
 def run_registry_repin(cad: "cadctl.Cad") -> dict:
-    """R5."""
     records = {op_id: cad.registry_explain(op_id) for op_id in MODIFY_OP_IDS + [DECOY_OP_ID]}
     return classify_registry_repin(records)
 
 
 def discover_candidates(cad: "cadctl.Cad", fixture: Path, run_dir: Path) -> dict:
-    """Inspect the PRISTINE fixture once (read-only -- cad.inspect() always
-    stages its own disposable copy and never mutates the original) and pick one
-    real handle per dxf_name the R1-R3 probes need. The returned entity list is
-    reused as the "before" snapshot by all three, so they cost one live
-    extraction between them, not three."""
     res, entities = _inspect(cad, fixture, run_dir)
     status = _classify_run_status(res)
     if status != "ok":
@@ -400,7 +254,6 @@ def discover_candidates(cad: "cadctl.Cad", fixture: Path, run_dir: Path) -> dict
 
 
 def run_probe_common(cad: "cadctl.Cad", fixture: Path, candidates: dict, run_root: Path) -> dict:
-    """R1."""
     op_id = "modify.entity.common"
     handle = candidates["handles"]["common"]
     before = entity_by_handle(candidates["entities"], handle)
@@ -422,7 +275,6 @@ def run_probe_common(cad: "cadctl.Cad", fixture: Path, candidates: dict, run_roo
 
 
 def run_probe_transform(cad: "cadctl.Cad", fixture: Path, candidates: dict, run_root: Path) -> dict:
-    """R2."""
     op_id = "modify.entity.transform"
     handle = candidates["handles"]["transform"]
     before = entity_by_handle(candidates["entities"], handle)
@@ -444,18 +296,6 @@ def run_probe_transform(cad: "cadctl.Cad", fixture: Path, candidates: dict, run_
 
 
 def run_probe_explode(cad: "cadctl.Cad", fixture: Path, candidates: dict, run_root: Path) -> dict:
-    """R3.
-
-    Unlike the other 3 modify ops, modify.entity.explode's registry write_level
-    is default_write_mode='read' (allowed_write_modes=['read'],
-    dwg_persisted=false) -- confirmed live: forcing write_copy is refused by
-    cadctl's own write-mode governance gate. So this does NOT pass write_mode
-    (None lets cadctl derive 'read' from the registry) and does NOT re-inspect
-    a saved file afterward (nothing is _QSAVE'd in read mode). Instead it uses
-    the native op's own modelspace_entities_after counter, captured live in the
-    SAME accoreconsole session that ran the explode -- a real signal, not a
-    fabricated one, just not one that survives that session's exit.
-    """
     op_id = "modify.entity.explode"
     handle = candidates["handles"]["explode"]
     count_before = candidates["entity_count"]
@@ -476,9 +316,6 @@ def run_probe_explode(cad: "cadctl.Cad", fixture: Path, candidates: dict, run_ro
 
 
 def run_probe_solid3d_boolean(cad: "cadctl.Cad", fixture: Path, run_root: Path) -> dict:
-    """R4. The fixture has no 3DSOLID entities (verified empirically against
-    tests/fixtures/native_sample.dwg: only LINE/ARC/POLYLINE/INSERT/HATCH/
-    MTEXT/CIRCLE), so this creates two real box solids first."""
     op_id = "modify.entity.solid3d.boolean"
 
     res_a, staged_a = _run(cad, "write.entity.solid3d.primitive", SOLID_BOX_ARGS,
@@ -547,12 +384,6 @@ def _overall_status(checks: dict) -> str:
 
 
 def probe(fixture=None, run_root=None) -> dict:
-    """Run all R1-5 checks against a real, staged copy of `fixture` (default
-    tests/fixtures/native_sample.dwg). Each check is wrapped in _safe(), so a
-    CAD-runtime-side failure (subprocess error, missing accoreconsole, crashed
-    native process, ...) is reported per-check as needs_runtime rather than
-    propagating; only a genuine local-environment error (e.g. cannot create
-    run_root_p) would raise out of this function."""
     fixture_p = Path(fixture) if fixture else DEFAULT_FIXTURE
     run_root_p = Path(run_root) if run_root else (ROUTER_HOME / "runs" / "probe_modify" / _ts())
     run_root_p.mkdir(parents=True, exist_ok=True)

@@ -12,8 +12,8 @@ E2 = REPO / "tools" / "e2"
 if str(E2) not in sys.path:
     sys.path.insert(0, str(E2))
 
-import build_l0_detector_population as builder  # noqa: E402
-from instruments import dwg_graph_to_worldir, worldir_oracle  # noqa: E402
+import build_l0_detector_population as builder
+from instruments import dwg_graph_to_worldir, worldir_oracle
 
 
 def _native_graph(drawing_id: str) -> dict:
@@ -475,8 +475,6 @@ def test_build_population_blocks_when_owner_wall_is_outside_consensus(tmp_path: 
 
 
 def test_build_population_blocks_legacy_pass_oracle_bundle(tmp_path: Path):
-    """The v1 authoritative oracle must never be promoted from legacy PASS data."""
-
     source = tmp_path / "source.dwg"
     source.write_bytes(b"immutable-dwg")
     drawing_id = hashlib.sha256(source.read_bytes()).hexdigest()

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Deterministic wall-pair candidate claims over DWG graph IR line entities."""
 
 from __future__ import annotations
@@ -93,7 +92,6 @@ def _gap_and_overlap(a: dict[str, Any], b: dict[str, Any]) -> tuple[float, float
 
 
 def _confidence(overlap_ratio: float, gap: float, gap_min: float, gap_max: float) -> float:
-    """70% clamped overlap plus 30% normalized reciprocal gap within gap_range."""
     overlap_score = min(1.0, max(0.0, overlap_ratio))
     if gap > 0.0 and gap_min > 0.0 and gap_max > gap_min:
         denom = (1.0 / gap_min) - (1.0 / gap_max)
@@ -145,7 +143,6 @@ def propose_wall_pairs(
     min_overlap_ratio: float = 0.5,
     max_pairs_per_line: int = 4,
 ) -> list[dict[str, Any]]:
-    """Return bounded wall-pair candidate claims for near-parallel LINE segments."""
     if angle_tol_rad <= 0.0 or max_pairs_per_line <= 0:
         return []
     gap_min, gap_max = float(gap_range[0]), float(gap_range[1])
@@ -216,7 +213,6 @@ def propose_wall_pairs(
 
 
 def propose_for_ir(ir: dict, *, def_name: str | None = None, **kw: Any) -> dict[str, Any]:
-    """Run wall-pair proposal for block definitions, or modelspace via __modelspace__."""
     per_def: dict[str, list[dict[str, Any]]] = {}
     if not isinstance(ir, dict):
         ir = {}

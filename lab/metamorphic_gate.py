@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Metamorphic equivariance gate for the blockdef_diff measure.
-
-A sound geometry measure must be equivariant under a common rigid translation
-applied to BOTH sides: verdicts (diff0_total and entity totals) must be
-identical across offsets. This module applies a pure IR translation and
-reports whether ``diff_block_definitions`` preserves its verdict.
-"""
 
 from __future__ import annotations
 
@@ -17,8 +9,6 @@ import blockdef_diff
 
 SCHEMA_ID = "autocad_mcp.metamorphic_gate.v1"
 
-# Geometry field -> coordinate shape. Used by translate_ir; unknown fields are
-# left untouched. "base" lives inside pattern_definitions rows (see translator).
 COORD_FIELDS: Dict[str, str] = {
     "start": "xyz_point",
     "end": "xyz_point",
@@ -26,7 +16,6 @@ COORD_FIELDS: Dict[str, str] = {
     "center": "xyz_point",
     "insertion_point": "xyz_point",
     "vertices": "vertex_list",
-    # "base" lives on pattern_definitions rows (world-space when type-1).
     "base": "xy_point",
     "pattern_origin": "xy_point",
     "pattern_definitions": "pattern_rows",
@@ -41,7 +30,6 @@ _DEFAULT_OFFSETS: Tuple[Tuple[float, float], ...] = (
 
 
 def _translate_xy(pt: Any, dx: float, dy: float) -> Any:
-    """Translate x,y of a numeric point list; leave z (and further) intact."""
     if not (isinstance(pt, list) and len(pt) >= 2):
         return pt
     if not all(isinstance(v, (int, float)) for v in pt[:2]):
@@ -96,16 +84,8 @@ def _pattern_type_float(geometry: Dict[str, Any]) -> Optional[float]:
 def _translate_pattern_definitions(
     rows: Any, dx: float, dy: float, *, pattern_type: Optional[float]
 ) -> Any:
-    """2d-translate row ``base`` when it is world-space (type-1 scale-baked).
-
-    Type-2 (custom / unit .pat) bases live in unit pattern space; translating
-    them by a world vector would break the phase-carrier fold in
-    ``blockdef_diff._canonical_hatch_geometry``. Type-2 phase rides on
-    ``pattern_origin`` (translated separately).
-    """
     if not isinstance(rows, list):
         return rows
-    # Unit-space rows (pattern_type == 2.0): leave base alone.
     translate_base = pattern_type != 2.0
     out: List[Any] = []
     for row in rows:
@@ -156,10 +136,6 @@ def _translate_entity_list(entities: Any, dx: float, dy: float) -> Any:
 
 
 def translate_ir(ir: dict, dx: float, dy: float) -> dict:
-    """Pure deepcopy translation of every def_entity geometry (and modelspace).
-
-    Never mutates ``ir``. Unknown geometry fields are left untouched.
-    """
     out = copy.deepcopy(ir if isinstance(ir, dict) else {})
     for block_def in out.get("block_definitions") or []:
         if not isinstance(block_def, dict):
@@ -196,7 +172,6 @@ def measure_equivariance_report(
     *,
     offsets: Sequence[Tuple[float, float]] = _DEFAULT_OFFSETS,
 ) -> dict:
-    """Translate both IRs by each offset and compare blockdef_diff totals."""
     offset_list = [tuple(map(float, pair)) for pair in offsets]
     verdicts: List[Dict[str, Any]] = []
     for dx, dy in offset_list:

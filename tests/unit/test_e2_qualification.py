@@ -20,15 +20,15 @@ E2 = REPO / "tools" / "e2"
 if str(E2) not in sys.path:
     sys.path.insert(0, str(E2))
 
-from tools.e2.qualification.engine import (  # noqa: E402
+from tools.e2.qualification.engine import (
     _build_instrument_snapshot,
     _runtime_wall_guard_qualified,
     build_first_report,
     validate_downstream_qualification_receipt,
 )
-from tools.e2.qualification import cli as qualification_cli  # noqa: E402
-from tools.e2.qualification import engine as qualification_engine  # noqa: E402
-import run_guarded_experiment as guarded_runner  # noqa: E402
+from tools.e2.qualification import cli as qualification_cli
+from tools.e2.qualification import engine as qualification_engine
+import run_guarded_experiment as guarded_runner
 
 
 def _write_json(path: Path, value: object) -> None:

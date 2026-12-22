@@ -1,34 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""asm_probe_driver.py -- WaveS0 ASM/solids headless reachability probe.
-
-PROBE-ONLY. This script drives the 9 native op_ids of the ASM/solids family
-through ``cadctl.Cad`` and judges what they made with ir_builder's IR, cad_diff
-and the AcBr read ops.
-
-For each write op:
-  1. sha256 the tracked fixture (tests/fixtures/native_sample.dwg) -- BEFORE.
-  2. pre-inspect -> IR.
-  3. apply the write op (write_mode=write_copy); the host saves a new drawing.
-  4. sha256 the tracked fixture again -- AFTER (must be unchanged, every time).
-  5. post-inspect the new drawing -> IR.
-  6. cad_diff.compute_diff(pre_ir, post_ir) -> added/removed/modified handles.
-  7. classify: CREATED_REAL / CREATED_DEGENERATE / ENGINE_MISSING / HANDLER_BUG
-     (non-degeneracy confirmed via a THIRD pass: AcBr read ops --
-     inspect.brep.from_entity/validate/bounds, compute.brep.volume/
-     surface_area/massprops -- run against the new entity's handle on
-     the new drawing, write_mode=read).
-
-write.entity.region needs a pre-existing curve: a closed write.entity.polyline
-(already a PROVEN native op, in patch_ops today) is created first on the SAME
-staged file, chained the way patch_engine chains multi-op patches
-(current_input = previous step's staged_output), then region consumes its
-returned handle.
-
-Run: python lab/asm_probe_driver.py [--only op_id[,op_id...]]
-Writes one JSON summary to runs/waveS0_asmprobe/summary.json and prints a
-compact table to stdout.
-"""
 from __future__ import annotations
 
 import argparse
@@ -87,12 +57,6 @@ def run_brep_read(drawing: str, op_id: str, handle: str, run_dir: str) -> Dict[s
 
 def probe_one(op_id: str, tag: str, args: Dict[str, Any],
               precreate_curve: bool = False, resume: bool = True) -> Dict[str, Any]:
-    """Wrapper: resume from run_dir/case_result.json if present (so a killed
-    sweep -- e.g. the 10-minute Bash cap -- doesn't force re-running the
-    (expensive) accoreconsole work for cases that already finished), else run
-    _probe_one_inner and persist the result to disk IMMEDIATELY (disk-first:
-    the in-memory aggregate summary.json is only written at the very end of
-    main(), which is exactly what a kill signal destroys)."""
     run_dir = os.path.join(RUNS_ROOT, tag)
     result_path = os.path.join(run_dir, "case_result.json")
     if resume and os.path.isfile(result_path):
@@ -122,7 +86,6 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
 
     out: Dict[str, Any] = {"op": op_id, "tag": tag, "args": args, "run_dir": run_dir}
 
-    # pre-inspect
     pre_ir = read_ir(FIXTURE, os.path.join(run_dir, "pre"))
     if "error" in pre_ir:
         out["classification"] = "PROBE_ERROR"
@@ -132,9 +95,6 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
     current_input = FIXTURE
     curve_handle = None
     if precreate_curve:
-        # Closed 4-vertex rectangle polyline -- write.entity.polyline is a
-        # PROVEN op (already in patch_ops.entities.WRITE_OP_MAP); we call it
-        # directly here (bypassing patch_ops) purely to stay self-contained.
         poly_dir = os.path.join(run_dir, "precreate_polyline")
         poly_args = {"points": [{"x": 0.0, "y": 0.0, "bulge": 0.0},
                                  {"x": 30.0, "y": 0.0, "bulge": 0.0},
@@ -162,7 +122,6 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
         out["args"] = args
         out["precreated_curve_handle"] = curve_handle
 
-    # apply the target write op
     apply_dir = os.path.join(run_dir, "apply")
     apply_res = run_native_write(current_input, op_id, args, apply_dir)
     out["status"] = apply_res.get("status")
@@ -183,7 +142,6 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
         out["reason"] = apply_res.get("reason") or "no new drawing returned"
         return out
 
-    # post-inspect
     post_ir = read_ir(staged_output, os.path.join(run_dir, "post"))
     if "error" in post_ir:
         out["classification"] = "PROBE_ERROR"
@@ -192,9 +150,6 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
 
     diff = cad_diff.compute_diff(pre_ir, post_ir)
     added = [r for r in diff["changed_handles"] if r["change"] == "added"]
-    # write.entity.region's precreated source curve is ALSO in `added` (the
-    # pre_ir baseline predates the precreate step too) -- exclude it so the
-    # target-op entity (not the curve that fed it) is the one classified.
     if precreate_curve and curve_handle:
         added = [r for r in added if r["handle"] != curve_handle]
     out["diff_summary"] = diff.get("summary")
@@ -210,15 +165,12 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
         out["classification"] = "CREATE_FAILED_OR_NOOP"
         return out
 
-    # resolve the new entity's bare extracted record (handle/dxf_name/layer --
-    # confirms what collectEntitiesFromBlock actually emits for this class)
     new_handle = added[0]["handle"]
     post_entities = {e.get("handle"): e for e in (post_ir.get("entities") or [])}
     new_record = post_entities.get(new_handle) or {}
     out["new_handle"] = new_handle
     out["new_entity_record"] = new_record
 
-    # non-degeneracy pass: AcBr reads against the new handle
     brep_dir = os.path.join(run_dir, "brep")
     brep_results = {}
     for brep_op in BREP_READ_OPS:
@@ -262,7 +214,7 @@ CASES = [
     ("write.entity.solid3d.extrude", "solid3d_extrude",
      {"width": 40.0, "depth": 30.0, "height": 50.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.revolve", "solid3d_revolve",
-     {"width": 8.0, "height": 15.0, "angle": 4.71238898038469, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),  # 270 deg
+     {"width": 8.0, "height": 15.0, "angle": 4.71238898038469, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.sweep", "solid3d_sweep",
      {"width": 5.0, "height": 3.0, "length": 40.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.loft", "solid3d_loft",
@@ -272,25 +224,17 @@ CASES = [
     ("write.entity.surface", "surface_from_profile",
      {"width": 25.0, "height": 18.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.nurbsurface", "nurbsurface_hardcoded",
-     {"layer": "AUTOCAD_MCP_ASM_PROBE"}, False),  # wS-solids/S6: no width/height -> default 1x1 (regression case)
+     {"layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.nurbsurface", "nurbsurface_custom",
-     {"width": 7.0, "height": 4.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),  # wS-solids/S6: caller-controlled patch
+     {"width": 7.0, "height": 4.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.body", "body_box",
      {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
 ]
 
 
-# --------------------------------------------------------------------------- #
-# B6 non-degeneracy gate (WaveS0 build_log.md section 5.2 design, wS-solids
-# implementation). Tiered RELATIVE tolerance for derived mass-property
-# invariants (AcBr's own numerical integration, not an echoed arg) -- a
-# SIBLING constant to cad_op_gate.DEFAULT_GEOMETRY_TOLERANCE (1e-6, an
-# ABSOLUTE tolerance for exact-echo coordinate comparisons; not the right
-# shape for a volume/area invariant).
-# --------------------------------------------------------------------------- #
-TIER1_RELATIVE_TOLERANCE = 1e-6   # closed-form primitives/extrude/revolve/sweep/region/surface/nurbsurface
-TIER2_RELATIVE_TOLERANCE = 1e-4   # loft (ASM ruled-surface numerical integration)
-NONDEGENERATE_ABS_FLOOR = 1e-9    # catches a genuinely-zero-size result
+TIER1_RELATIVE_TOLERANCE = 1e-6
+TIER2_RELATIVE_TOLERANCE = 1e-4
+NONDEGENERATE_ABS_FLOOR = 1e-9
 
 
 def _expected_solid3d_primitive(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -311,7 +255,6 @@ def _expected_solid3d_primitive(args: Dict[str, Any]) -> Dict[str, Any]:
     if primitive == "frustum":
         h, big_r, small_r = args["height"], args["radius"], args["top_radius"]
         return {"volume": (math.pi * h / 3.0) * (big_r ** 2 + big_r * small_r + small_r ** 2)}
-    # box (default)
     x, y, z = args["x"], args["y"], args["z"]
     return {"volume": x * y * z, "surface_area": 2.0 * (x * y + y * z + z * x)}
 
@@ -322,9 +265,6 @@ def _expected_solid3d_extrude(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _expected_solid3d_revolve(args: Dict[str, Any]) -> Dict[str, Any]:
-    # m08gMakeRectProfile(w,h) draws [0,w]x[0,h] in the profile's local XY;
-    # createRevolvedSolid's axis is (point=origin, dir=+Y) -- i.e. the profile's
-    # own w-edge sweeps out a sector-of-cylinder of radius w: V=(theta/2)*w^2*h.
     w, h, angle = args["width"], args["height"], args["angle"]
     return {"volume": (angle / 2.0) * w ** 2 * h}
 
@@ -337,12 +277,6 @@ def _expected_solid3d_sweep(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _expected_solid3d_loft(args: Dict[str, Any]) -> Dict[str, Any]:
-    # General prismatoid formula V=(h/6)(A_bottom+4*A_mid+A_top). The two
-    # profiles share one XY corner (m08gMakeRectProfile always starts at
-    # local origin) rather than a common center axis, so A_mid is the area of
-    # the LINEARLY-INTERPOLATED mid cross-section (avg width * avg depth) --
-    # NEVER a similar-shapes frustum formula (WaveS0 build_log.md section 0
-    # measured that off by ~15 units on this fixture).
     w1, d1 = args["width"], args["depth"]
     w2, d2 = args["top_width"], args["top_depth"]
     h = args["height"]
@@ -353,8 +287,6 @@ def _expected_solid3d_loft(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _expected_region(args: Dict[str, Any]) -> Dict[str, Any]:
-    # Matches this driver's own hardcoded precreate rectangle (see
-    # _probe_one_inner's precreate_curve branch: 30x20, corners at origin).
     return {"surface_area": 30.0 * 20.0}
 
 
@@ -364,9 +296,6 @@ def _expected_surface(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _expected_nurbsurface(args: Dict[str, Any]) -> Dict[str, Any]:
-    # wS-solids/S6 fix: planar bilinear patch, area == width*height exactly.
-    # Missing/non-positive width or height default to 1.0, mirroring the C++
-    # handler's own default (m08g_handlers.inc's write.entity.nurbsurface).
     w = args.get("width") or 1.0
     h = args.get("height") or 1.0
     if w <= 0.0:
@@ -376,8 +305,6 @@ def _expected_nurbsurface(args: Dict[str, Any]) -> Dict[str, Any]:
     return {"surface_area": w * h}
 
 
-# op_id -> (expected-invariant builder, tolerance tier). solid3d.primitive's
-# builder branches internally on args["primitive"] (one op_id, 6 shapes).
 _EXPECTED_BUILDERS = {
     "write.entity.body": (_expected_solid3d_primitive, TIER1_RELATIVE_TOLERANCE),
     "write.entity.solid3d.primitive": (_expected_solid3d_primitive, TIER1_RELATIVE_TOLERANCE),
@@ -400,21 +327,7 @@ def _rel_error(measured: Any, expected: Any) -> Optional[float]:
 
 
 def b6_gate(case: Dict[str, Any]) -> Dict[str, Any]:
-    """B6 non-degeneracy gate (WaveS0 design 5.2): bind_ok AND status_code==0
-    for whichever invariant is asserted AND measured-vs-expected within the
-    op-kind's tolerance tier AND the measured value clears an absolute
-    non-degeneracy floor."""
     op = case.get("op")
-    # wS-solids: probe_one()'s own DRIVER_EXCEPTION fallback (main()'s per-case
-    # try/except, "never let one op's crash kill the sweep") has no "args" or
-    # "brep_bind_ok" keys -- calling build_fn on it would KeyError and defeat
-    # that very same isolation guarantee by crashing the WHOLE sweep from a
-    # single recoverable per-case failure (live-caught this wave: a
-    # self-inflicted concurrent-process race produced a transient
-    # FileNotFoundError on solid3d_loft, main() correctly caught it as
-    # DRIVER_EXCEPTION, then this function crashed on it uncaught with an
-    # unrelated-looking KeyError, losing every case after it). Fail loud but
-    # contained: report this one case's gate as failed, not the whole run.
     if case.get("classification") == "DRIVER_EXCEPTION":
         return {"op": op, "tag": case.get("tag"), "gate": "DRIVER_EXCEPTION", "pass": False,
                 "reason": case.get("reason") or "probe_one raised before producing a result"}
@@ -464,8 +377,6 @@ def b6_gate(case: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def extra_checks(case: Dict[str, Any]) -> Dict[str, Any]:
-    """Non-gate verification for this wave's other fixes (G2 layer, S8 kind/
-    bbox extraction) -- read directly off the new entity's post-IR record."""
     record = case.get("new_entity_record") or {}
     args = case.get("args") or {}
     out: Dict[str, Any] = {}
@@ -504,7 +415,7 @@ def main(argv=None) -> int:
         print("=== %s (%s) ===" % (tag, op_id))
         try:
             res = probe_one(op_id, tag, args, precreate_curve=precreate, resume=not ns.force)
-        except Exception as exc:  # never let one op's crash kill the sweep
+        except Exception as exc:
             res = {"op": op_id, "tag": tag, "classification": "DRIVER_EXCEPTION",
                    "reason": "%s: %s" % (type(exc).__name__, exc)}
         results.append(res)

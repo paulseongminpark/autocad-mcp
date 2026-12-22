@@ -1,21 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""roundtrip_runs_index.py -- discoverability index for roundtrip/capstone runs.
-
-Scans a runs root for directories matching glob patterns that directly contain
-``summary.json``, extracts traceable metadata (source DWG, sha256, status,
-regen batch, verdict totals), and emits a Markdown table plus JSON index so
-every numeric claim can be traced back to its run directory.
-
-Stdlib only. Tolerates missing or corrupt JSON (``parse_error`` row, never
-crashes).
-
-CLI::
-
-    python lab/roundtrip_runs_index.py --runs-root <dir> \\
-        [--pattern e2e_* --pattern capstone_*] \\
-        --out-md <path> --out-json <path>
-"""
 from __future__ import annotations
 
 import argparse
@@ -44,7 +27,6 @@ def _matches_patterns(name: str, patterns: Sequence[str]) -> bool:
 
 
 def discover_run_dirs(runs_root: str, patterns: Sequence[str]) -> List[str]:
-    """Immediate child directories matching ``patterns`` with a direct summary.json."""
     if not os.path.isdir(runs_root):
         return []
     found: List[str] = []
@@ -80,7 +62,6 @@ def _extract_verdict_totals(verdict_data: Any) -> Optional[Dict[str, Any]]:
 
 
 def index_run_dir(run_dir: str, runs_root: str) -> Dict[str, Any]:
-    """Build one index row for a single run directory."""
     record: Dict[str, Any] = {
         "run_dir": _relpath(run_dir, runs_root),
         "source_dwg": None,
@@ -124,13 +105,11 @@ def index_run_dir(run_dir: str, runs_root: str) -> Dict[str, Any]:
 def _sort_key(run: Dict[str, Any]) -> Tuple[int, str]:
     staged_at = run.get("staged_at")
     if not staged_at:
-        # Group 0 sorts after group 1 when reverse=True (missing staged_at last).
         return (0, "")
     return (1, str(staged_at))
 
 
 def build_index(runs_root: str, patterns: Optional[Sequence[str]] = None) -> Dict[str, Any]:
-    """Scan ``runs_root`` and return the machine-readable index payload."""
     runs_root = os.path.abspath(runs_root)
     pattern_list = list(patterns if patterns is not None else DEFAULT_PATTERNS)
     runs = [index_run_dir(run_dir, runs_root) for run_dir in discover_run_dirs(runs_root, pattern_list)]
@@ -180,8 +159,7 @@ def _escape_cell(value: Any) -> str:
 
 
 def render_markdown(index: Dict[str, Any], runs_root: str) -> str:
-    """Render the GFM table for ``index['runs']``."""
-    _ = runs_root  # kept for symmetry with callers; paths are already relative.
+    _ = runs_root
     lines = [
         "| Run | DWG | sha16 | status | ops | diff0/att | timestamp |",
         "| --- | --- | --- | --- | --- | --- | --- |",

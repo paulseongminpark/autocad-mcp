@@ -1,23 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""T1 -- the hard jsonschema CONFORMANCE GATE for dwg_graph_ir.v1 + cad_diff.v1.
-
-Intent (WHY):
-  * F-C1-1 proved that schema files without a runtime call site are culture, not
-    a gate: the IR builder drifted out of conformance for a full wave window and
-    nothing caught it. T1 adds a HARD gate at the write boundary. These tests pin
-    that the gate actually FAILS on a non-conformant, schema-tagged document
-    (write_ir -> IRConformanceError; write_diff -> DiffConformanceError) and
-    PASSES a conformant one -- so the gate can never silently degrade to a no-op.
-  * The kind-coverage guard converts the F-C1-1 defect-B class (native reader
-    emits a geometry.kind the schema enum does not list) from "caught at runtime
-    by luck" into "caught here": every kind _NATIVE_CLASS_TO_DXF_KIND can emit
-    MUST be admitted by the schema enum.
-
-Stdlib + jsonschema (the gate degrades to a structural check when jsonschema is
-absent; on this box it is importable, so the schema branch is the one exercised).
-Discoverable by pytest and ``python -m unittest discover -s tests``.
-"""
 from __future__ import annotations
 
 import builtins
@@ -42,11 +23,6 @@ def _load_json(path):
 
 @contextmanager
 def _no_jsonschema():
-    """Simulate jsonschema being unavailable (ImportError), forcing
-    ir_builder._validate_ir / cad_diff.validate_diff onto their structural
-    fallback -- the same monkeypatch technique an adversarial review used to
-    PROVE that fallback silently accepts document shapes jsonschema rejects
-    (F-C1-1 point-shape defects, a changed_handles record missing "change")."""
     real_import = builtins.__import__
 
     def _fake_import(name, *args, **kwargs):
@@ -59,8 +35,6 @@ def _no_jsonschema():
 
 
 class TestIRWriteGate(unittest.TestCase):
-    """write_ir hard-fails a non-conformant, schema-tagged IR before writing."""
-
     def setUp(self):
         import ir_builder
         self.ir_builder = ir_builder
@@ -75,19 +49,15 @@ class TestIRWriteGate(unittest.TestCase):
             self.assertEqual(reloaded["schema"], "autocad_mcp.dwg_graph_ir.v1")
 
     def test_malformed_schema_tagged_ir_raises_and_writes_nothing(self):
-        # PASS 3.2 deliberately-malformed fixture: a point OBJECT where the
-        # schema requires a point3 ARRAY -- the exact F-C1-1 failure class.
         ir = self.ir_builder.make_fixture_ir()
         ir["entities"][0]["geometry"]["start"] = {"x": 0, "y": 0, "z": 0}
         with tempfile.TemporaryDirectory() as td:
             out = os.path.join(td, "bad", "dwg_graph_ir.json")
             with self.assertRaises(self.ir_builder.IRConformanceError):
                 self.ir_builder.write_ir(ir, out)
-            # gate fires BEFORE any bytes are written.
             self.assertFalse(os.path.exists(out))
 
     def test_enforce_schema_false_bypasses_gate(self):
-        # An explicit opt-out still writes (used for deliberately partial docs).
         ir = self.ir_builder.make_fixture_ir()
         ir["entities"][0]["geometry"]["start"] = {"x": 0, "y": 0, "z": 0}
         with tempfile.TemporaryDirectory() as td:
@@ -96,8 +66,6 @@ class TestIRWriteGate(unittest.TestCase):
             self.assertTrue(os.path.isfile(written))
 
     def test_untagged_dict_is_not_gated(self):
-        # A doc that does NOT claim the schema is not held to it (gate is
-        # schema-scoped, not universal).
         with tempfile.TemporaryDirectory() as td:
             out = os.path.join(td, "untagged.json")
             written = self.ir_builder.write_ir({"schema": "something.else", "x": 1}, out)
@@ -137,8 +105,6 @@ class TestIRWriteGate(unittest.TestCase):
 
 
 class TestDiffWriteGate(unittest.TestCase):
-    """write_diff hard-fails a non-conformant, cad_diff.v1-tagged diff."""
-
     def setUp(self):
         import ir_builder
         import cad_diff
@@ -156,7 +122,7 @@ class TestDiffWriteGate(unittest.TestCase):
 
     def test_malformed_diff_raises_and_writes_nothing(self):
         diff = self.cad_diff.compute_diff(self.pre, self.post)
-        del diff["diagnostics"]  # required by cad_diff.v1
+        del diff["diagnostics"]
         with tempfile.TemporaryDirectory() as td:
             out = os.path.join(td, "baddiff", "cad_diff.json")
             with self.assertRaises(self.cad_diff.DiffConformanceError):
@@ -166,7 +132,7 @@ class TestDiffWriteGate(unittest.TestCase):
     def test_malformed_change_record_raises(self):
         diff = self.cad_diff.compute_diff(self.pre, self.post)
         diff["schema"] = "autocad_mcp.cad_diff.v1"
-        diff["changed_handles"] = [{"handle": "X"}]  # missing required "change"
+        diff["changed_handles"] = [{"handle": "X"}]
         with tempfile.TemporaryDirectory() as td:
             out = os.path.join(td, "badchange", "cad_diff.json")
             with self.assertRaises(self.cad_diff.DiffConformanceError):
@@ -182,11 +148,6 @@ class TestKindCoverageGuard(unittest.TestCase):
 
 
 class TestStructuralFallbackHardening(unittest.TestCase):
-    """Structural fallback (jsonschema unavailable) must reject the two
-    F-C1-1-class defects an adversarial review PROVED it silently accepted
-    (a dict-form geometry/viewport point; a changed_handles record missing
-    "change"), and must not false-reject a well-formed doc."""
-
     def setUp(self):
         import ir_builder
         import cad_diff
@@ -194,8 +155,6 @@ class TestStructuralFallbackHardening(unittest.TestCase):
         self.cad_diff = cad_diff
 
     def test_fallback_rejects_dict_form_geometry_point(self):
-        # PASS 3.2-style defect: a point OBJECT where the schema requires a
-        # point3 ARRAY -- the exact F-C1-1 failure class.
         ir = self.ir_builder.make_fixture_ir()
         ir["entities"][0]["geometry"]["start"] = {"x": 0, "y": 0, "z": 0}
         with _no_jsonschema():
@@ -244,15 +203,13 @@ class TestStructuralFallbackHardening(unittest.TestCase):
         pre = self.ir_builder.make_fixture_ir()
         post = self.ir_builder.make_fixture_ir()
         diff = self.cad_diff.compute_diff(pre, post)
-        diff["changed_handles"] = [{"handle": "X"}]  # missing required "change"
+        diff["changed_handles"] = [{"handle": "X"}]
         with _no_jsonschema():
             ok, method, errors = self.cad_diff.validate_diff(diff)
         self.assertEqual(method, "structural")
         self.assertFalse(ok)
 
     def test_fallback_accepts_well_formed_ir(self):
-        # No false rejection: a genuinely conformant IR must still pass under
-        # the structural fallback, not just under jsonschema.
         ir = self.ir_builder.make_fixture_ir()
         with _no_jsonschema():
             ok, method, errors = self.ir_builder.validate_ir(ir)

@@ -1,114 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-cad_diff.py -- CAD OS Layer structural diff between two DWG-graph IRs.
-
-Computes a deterministic, engine-neutral difference between a ``before`` and an
-``after`` ``autocad_mcp.dwg_graph_ir.v1`` document and emits an
-``autocad_mcp.cad_diff.v1`` report (conforms ``schemas/cad_diff.v1.schema.json``).
-
-Join model
-----------
-Entities are joined on their DWG ``handle`` -- the IR's stable, cross-engine key
-(uppercase hex). A handle present only in ``after`` is ``added``; only in
-``before`` is ``removed``; present in both with any changed field is
-``modified``; present in both with no changed field is unchanged. The comparison
-is therefore exact (``diagnostics.comparison_basis == "handle"``); it does not
-fall back to positional/geometry matching, so a drawing whose engine reissues
-handles would be reported truthfully as wholesale added/removed rather than
-faking a positional match (no-fake-success).
-
-An explicit ``comparison_basis="geometry"`` opts into a handle-INDEPENDENT join
-instead: entities are matched on ``(dxf_name, layer, geometry)`` under a
-per-quantity tolerance profile (the AutoCAD COMPARETOLERANCE analog -- see
-``DEFAULT_GEOMETRY_TOLERANCE``, ``default_tolerance_profile`` and the
-``geometry_tolerance`` / ``tolerance_profile`` kwargs), so a regenerated drawing
-whose engine reissued every handle can still report zero changes when the
-geometry itself is unchanged. Matching is three-tier: entities with a
-BYTE-EXACT fingerprint match on both sides are unchanged (tier 1, no
-tolerance involved at all); whatever is left is matched pairwise -- a direct
-``abs(a - b) <= tol`` compare against a same-``(dxf_name, layer)`` leftover on
-the other side, never a hash/bucket (tier 1.5 -- see ``_geometry_within_tolerance``,
-the v2-A5 tolerance-rigor fix: a bucket/hash scheme either collapses distinct
-large coordinates onto one bucket if the per-scalar tolerance is derived from
-each value independently, or false-fails two within-tolerance values that
-straddle a bucket boundary; a direct pairwise compare has neither failure
-mode); whatever STILL doesn't match is paired by ``(dxf_name, layer)`` alone
-and classified via ``classify_change``, so a genuine geometry edit becomes
-``modified`` rather than a fake added+removed pair (tier 2).
-``"handle"`` remains the default and is completely unaffected by this mode.
-
-Diff scope (``lab/config/diff_scope.json``)
-----------------------------------------
-Which entities are even eligible to be diffed is itself legislated, not
-implicit. ``diff_scope="modelspace_entities_only"`` (the default, and the
-config's ``default_scope``) keeps only entities whose IR ``space`` is
-``"model"`` -- paperspace/layout entities and any future symbol-table-shaped
-record are out of scope. ``diff_scope="full_database"`` (the config's
-``freeze_scope``) keeps every space and additionally subtracts a
-``seed_baseline_mask`` -- entries matching a blank-seed's default
-symbol-table/block-definition records (see node F4) so those never pollute a
-full-database diff (H-R18: default layers/text styles/dimstyles/linetypes/block
-defs). A mask entry without a ``"geometry"`` key is a ``(dxf_name, layer)``
-wildcard (a table-record match); one carrying ``"geometry"`` matches only within
-the active tolerance profile. No mask supplied => no subtraction -- an honest
-degraded mode, since F4's real baseline is a separate, not-yet-minted fixture and
-this module never fabricates an exclusion it cannot justify.
-
-Change taxonomy (``classify_change``)
--------------------------------------
-For a handle in both IRs the following fields are compared, in this order, and
-the sorted list of changed field names is returned:
-
-  * ``layer``          -- entity.layer string changed.
-  * ``dxf_name``       -- entity.dxf_name (DXF type) changed.
-  * ``bbox``           -- entity.bbox (axis-aligned box) changed.
-  * ``geometry``       -- entity.geometry changed (canonicalized compare); the
-                          specific changed leaf is also surfaced as
-                          ``geometry.<key>`` (e.g. ``geometry.start``) when it can
-                          be localized to a single key.
-  * ``xdata``          -- the entity's application data changed. The order of the
-                          applications does not count. The geometry basis leaves
-                          this field out: it answers about geometry only.
-
-Hard rules (CAD OS Layer build invariants)
--------------------------------------------
-  * Standard library ONLY (Python 3.12). No third-party imports.
-  * Deterministic: handles are sorted; there are NO timestamps inside the diff
-    body and NO randomness. ``diff_id`` is a content hash that also signs
-    ``comparison_basis`` and ``diff_scope`` (two bases/scopes over the same IR
-    pair never collide on one id); for ``comparison_basis=="geometry"`` the hash
-    is additionally handle-INDEPENDENT -- it signs the sorted MULTISET of
-    geometry fingerprints, never handles, so two regen runs of the same source
-    (fresh handles each run) yield an IDENTICAL geometry-basis ``diff_id`` while
-    the handle-basis id stays exactly as handle-sensitive as it always was.
-  * No-fake-success: an entity missing a handle cannot be joined and is recorded
-    in ``diagnostics.warnings`` (counted, never silently dropped or matched).
-  * Read-only: this module never writes an IR or a DWG. It returns / prints a
-    diff dict.
-  * Truthful sibling degradation: ``ir_builder`` is imported via
-    ``_import_optional``; if it is absent the public diff API still works and the
-    ``__main__`` self-demo degrades to ``not_implemented`` rather than crashing.
-
-Public API:
-    DIFF_SCHEMA_ID
-    DEFAULT_GEOMETRY_TOLERANCE
-    MODELSPACE_ENTITIES_ONLY, FULL_DATABASE, VALID_DIFF_SCOPES
-    compute_diff(pre_ir: dict, post_ir: dict, comparison_basis: str = "handle",
-                 geometry_tolerance: float = DEFAULT_GEOMETRY_TOLERANCE,
-                 diff_scope: str | None = None,
-                 seed_baseline_mask: list[dict] | None = None,
-                 tolerance_profile: dict | None = None) -> dict
-    classify_change(pre_entity: dict, post_entity: dict) -> list[str]
-    default_tolerance_profile(geometry_tolerance: float = DEFAULT_GEOMETRY_TOLERANCE) -> dict
-    load_diff_scope_config() -> dict                            # BOM-tolerant
-    load_diff(path) -> dict ; write_diff(diff, path) -> str
-    load_ir(path) -> dict                                       # BOM-tolerant
-    index_entities_by_handle(ir: dict) -> (dict, list[str])
-
-Run ``python lab/cad_diff.py`` to diff two synthetic IRs (a fixture IR vs a
-copy with one added + one modified entity) and print PASS/FAIL.
-"""
 
 from __future__ import annotations
 
@@ -118,9 +8,6 @@ import os
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
-# --------------------------------------------------------------------------- #
-# Paths / constants
-# --------------------------------------------------------------------------- #
 
 from places import LAB, ROOT
 _ROUTER_HOME = str(ROOT)
@@ -130,91 +17,51 @@ from xdata_blocks import rows_of
 DIFF_SCHEMA_ID = "autocad_mcp.cad_diff.v1"
 IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 
-# On this box the catalog/config/IR JSON may carry a UTF-8 BOM; json.load on the
-# cp949 locale needs utf-8-sig to decode it. Writes are plain UTF-8.
 _JSON_ENCODING = "utf-8-sig"
 
-# Entity fields compared for the "modified" classification. geometry/bbox are
-# compared structurally (see _geometry_changed / _bbox_changed); layer/dxf_name
-# are scalar string compares.
 _SCALAR_COMPARE_FIELDS = ("layer", "dxf_name")
 
-# Default tolerance for comparison_basis="geometry" (the AutoCAD COMPARETOLERANCE
-# analog): numeric geometry leaves within this distance of each other are treated
-# as equal so floating-point roundtrip noise doesn't register as a change.
 DEFAULT_GEOMETRY_TOLERANCE = 1e-6
 
-# v2-A5: a single tol cannot be right for every quantity a geometry payload
-# mixes -- a coordinate/length, an angle (radians), and a dimensionless ratio
-# (scale/bulge) have different natural magnitudes. These seed
-# default_tolerance_profile(); DEFAULT_GEOMETRY_TOLERANCE remains the "length"
-# default so the existing geometry_tolerance= kwarg keeps its exact meaning.
 DEFAULT_ANGLE_TOLERANCE = 1e-9
 DEFAULT_SCALE_TOLERANCE = 1e-9
-# Beyond this magnitude a "length" leaf's epsilon switches from pure-absolute to
-# a relative (magnitude-proportional) one and WIDENS (never narrows) -- IEEE-754
-# doubles carry ~15-17 significant digits, so a coordinate at large-site scale
-# accrues roundtrip noise that a fixed absolute epsilon would false-fail on.
 LARGE_COORDINATE_THRESHOLD = 1.0e6
 LARGE_COORDINATE_RELATIVE_TOLERANCE = 1e-9
 
-# Diff-scope legislation (lab/config/diff_scope.json). See the module docstring.
 MODELSPACE_ENTITIES_ONLY = "modelspace_entities_only"
 FULL_DATABASE = "full_database"
 VALID_DIFF_SCOPES = (MODELSPACE_ENTITIES_ONLY, FULL_DATABASE)
 _DIFF_SCOPE_CONFIG_PATH = os.path.join(LAB, "config", "diff_scope.json")
 
 
-# --------------------------------------------------------------------------- #
-# Truthful sibling-lane import (keep the _import_optional pattern)
-# --------------------------------------------------------------------------- #
-
 def _import_optional(module_name: str):
-    """Import a sibling-lane module if present, else return None (no crash).
-
-    Mirrors the truthful-degradation pattern used across the CAD OS Layer: a
-    sibling module that is not yet on disk degrades the dependent feature to
-    ``not_implemented`` instead of raising at import time.
-    """
     try:
         return __import__(module_name)
-    except Exception:  # pragma: no cover - defensive; sibling truly absent
+    except Exception:
         return None
 
 
-# --------------------------------------------------------------------------- #
-# IO (BOM-tolerant)
-# --------------------------------------------------------------------------- #
-
 def load_ir(path) -> Dict[str, Any]:
-    """Load an IR JSON document (BOM-tolerant)."""
     with open(path, "r", encoding=_JSON_ENCODING) as fh:
         return json.load(fh)
 
 
 def load_diff(path) -> Dict[str, Any]:
-    """Load a cad_diff JSON document (BOM-tolerant)."""
     with open(path, "r", encoding=_JSON_ENCODING) as fh:
         return json.load(fh)
 
 
 class DiffConformanceError(ValueError):
-    """Raised by the conformance gate when a cad_diff.v1-tagged diff does not
-    satisfy the schema of record."""
+    pass
 
 
 _DIFF_SCHEMA_PATH = os.path.join(_ROUTER_HOME, "schemas", "cad_diff.v1.schema.json")
 
 
 def validate_diff(diff: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
-    """Validate a diff against cad_diff.v1. Returns ``(ok, method, errors)``.
-
-    Uses jsonschema when importable (the machine has 4.26.0), else a structural
-    fallback over cad_diff.v1's required keys. Reusable core of the T1 gate.
-    """
     errors: List[str] = []
     try:
-        import jsonschema  # type: ignore
+        import jsonschema
         with open(_DIFF_SCHEMA_PATH, "r", encoding=_JSON_ENCODING) as fh:
             schema = json.load(fh)
         validator = jsonschema.Draft7Validator(schema)
@@ -230,9 +77,6 @@ def validate_diff(diff: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
                 errors.append("missing required key: %s" % key)
         if diff.get("schema") != DIFF_SCHEMA_ID:
             errors.append("schema const mismatch: %r" % diff.get("schema"))
-        # each changed_handles[] record must carry a usable handle AND a
-        # change kind in the schema's closed enum -- the measured adversarial
-        # defect was `{"handle": "X"}` (no "change") silently passing here.
         for i, rec in enumerate(diff.get("changed_handles") or []):
             if not isinstance(rec, dict):
                 errors.append("changed_handles[%d] is not an object" % i)
@@ -258,8 +102,6 @@ def validate_diff(diff: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
 
 
 def assert_diff_conforms(diff: Dict[str, Any]) -> bool:
-    """Hard conformance gate: raise ``DiffConformanceError`` if ``diff`` does not
-    conform to cad_diff.v1. Returns True on success (it raises otherwise)."""
     ok, method, errors = validate_diff(diff)
     if not ok:
         raise DiffConformanceError(
@@ -269,14 +111,6 @@ def assert_diff_conforms(diff: Dict[str, Any]) -> bool:
 
 
 def write_diff(diff: Dict[str, Any], path, *, enforce_schema: bool = True) -> str:
-    """Write a cad_diff document (UTF-8, pretty). Returns the path written.
-
-    Conformance gate (T1): when ``enforce_schema`` is true and ``diff`` carries
-    the cad_diff.v1 schema tag, the diff is validated against the schema of
-    record and a non-conformant diff raises ``DiffConformanceError`` BEFORE any
-    bytes are written. Pass ``enforce_schema=False`` only for a deliberately
-    partial or non-tagged document.
-    """
     if enforce_schema and isinstance(diff, dict) and diff.get("schema") == DIFF_SCHEMA_ID:
         assert_diff_conforms(diff)
     parent = os.path.dirname(os.path.abspath(path))
@@ -288,20 +122,7 @@ def write_diff(diff: Dict[str, Any], path, *, enforce_schema: bool = True) -> st
     return str(path)
 
 
-# --------------------------------------------------------------------------- #
-# Entity indexing
-# --------------------------------------------------------------------------- #
-
 def index_entities_by_handle(ir: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
-    """Index an IR's entities[] by handle.
-
-    Returns ``(by_handle, problems)`` where ``by_handle`` maps the (string)
-    handle to its entity dict and ``problems`` lists diagnostic strings for
-    entities that could not be joined: a missing/empty handle, or a duplicate
-    handle (later occurrence wins, which is recorded). Handles are NOT
-    case-folded -- IR handles are emitted as uppercase hex and compared verbatim
-    so the join stays exact.
-    """
     by_handle: Dict[str, Dict[str, Any]] = {}
     problems: List[str] = []
     entities = ir.get("entities")
@@ -322,33 +143,18 @@ def index_entities_by_handle(ir: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, An
     return by_handle, problems
 
 
-# --------------------------------------------------------------------------- #
-# Diff scope (lab/config/diff_scope.json) -- see module docstring "Diff scope"
-# --------------------------------------------------------------------------- #
-
 def load_diff_scope_config() -> Dict[str, Any]:
-    """Load ``lab/config/diff_scope.json`` (BOM-tolerant).
-
-    Truthful degradation: a missing/unreadable/malformed config file falls back
-    to the documented in-code default rather than crashing -- the same pattern
-    ``_import_optional`` uses for the sibling-lane import.
-    """
     try:
         with open(_DIFF_SCOPE_CONFIG_PATH, "r", encoding=_JSON_ENCODING) as fh:
             cfg = json.load(fh)
         if isinstance(cfg, dict) and cfg.get("default_scope") in VALID_DIFF_SCOPES:
             return cfg
-    except Exception:  # pragma: no cover - defensive; config truly unreadable
+    except Exception:
         pass
     return {"default_scope": MODELSPACE_ENTITIES_ONLY, "freeze_scope": FULL_DATABASE}
 
 
 def _resolve_diff_scope(diff_scope: Optional[str]) -> str:
-    """Resolve the effective scope: an explicit arg wins, else the config default.
-
-    Fails loud (``ValueError``) on an unrecognized scope rather than silently
-    falling back to a default -- a typo'd scope name is a bug, not a preference.
-    """
     scope = diff_scope or load_diff_scope_config().get("default_scope", MODELSPACE_ENTITIES_ONLY)
     if scope not in VALID_DIFF_SCOPES:
         raise ValueError("diff_scope must be one of %s, got %r" % (VALID_DIFF_SCOPES, scope))
@@ -358,15 +164,6 @@ def _resolve_diff_scope(diff_scope: Optional[str]) -> str:
 def _build_seed_baseline_masks(mask: Optional[List[Dict[str, Any]]],
                                 profile: Dict[str, Any]
                                ) -> Tuple[set, set]:
-    """Split a ``seed_baseline_mask`` into (exact fingerprints, (dxf_name,layer) wildcards).
-
-    A mask entry carrying a ``"geometry"`` key matches only entities whose
-    geometry fingerprint is equal within ``profile`` (an exact graphical-entity
-    match); one without it matches ANY geometry for its ``(dxf_name, layer)``
-    pair (a symbol-table-record-style wildcard -- most seed default records,
-    e.g. a layer or linetype definition, are not shaped like a graphical
-    entity at all). Non-dict entries are ignored, not silently coerced.
-    """
     exact: set = set()
     wildcard: set = set()
     for m in (mask or []):
@@ -383,22 +180,6 @@ def _apply_diff_scope(ir: Dict[str, Any], scope: str,
                        seed_baseline_mask: Optional[List[Dict[str, Any]]],
                        profile: Dict[str, Any]
                       ) -> Tuple[Dict[str, Any], int]:
-    """Return ``(scoped_ir, excluded_count)`` -- ``ir`` filtered per ``scope``.
-
-    ``modelspace_entities_only``: keep entities whose ``space`` is ``"model"``
-    (``ir_builder``'s own default when a producer omits ``space``), dropping
-    any other-space entity so a future layout/paperspace extraction does not
-    silently widen today's diff population.
-
-    ``full_database``: keep every space; additionally, when ``seed_baseline_mask``
-    is supplied, drop entities matching the mask (the blank-seed default records
-    that would otherwise pollute a full-database diff, H-R18). No mask => no
-    subtraction (no-fake-success: F4's real baseline is not yet minted).
-
-    The returned IR is a shallow copy (only ``entities`` is replaced), so
-    ``source`` / ``coverage_level`` / etc. pass through unchanged for
-    ``_state_ref`` and the diagnostics coverage fields.
-    """
     ir = ir or {}
     entities = [e for e in (ir.get("entities") or []) if isinstance(e, dict)]
 
@@ -426,18 +207,7 @@ def _apply_diff_scope(ir: Dict[str, Any], scope: str,
     return scoped, excluded
 
 
-# --------------------------------------------------------------------------- #
-# Field-level comparison
-# --------------------------------------------------------------------------- #
-
 def _canonical(value: Any) -> Any:
-    """Return a canonical, order-stable, JSON-comparable form of a value.
-
-    Dicts are turned into sorted-key tuples and lists are recursed element-wise
-    so two structurally-equal geometries compare equal regardless of key
-    insertion order. Numbers are left as-is (no rounding) to keep the compare
-    exact; callers that need tolerance can pre-round.
-    """
     if isinstance(value, dict):
         return tuple(sorted((k, _canonical(v)) for k, v in value.items()))
     if isinstance(value, (list, tuple)):
@@ -446,21 +216,14 @@ def _canonical(value: Any) -> Any:
 
 
 def _bbox_changed(pre: Any, post: Any) -> bool:
-    """True when two IR bboxes differ. Empty/absent boxes compare as themselves."""
     return _canonical(pre) != _canonical(post)
 
 
 def _geometry_changed(pre: Any, post: Any) -> bool:
-    """True when two IR geometry payloads differ (canonical structural compare)."""
     return _canonical(pre) != _canonical(post)
 
 
 def _changed_geometry_keys(pre_geom: Any, post_geom: Any) -> List[str]:
-    """List the geometry leaf keys that differ, as ``geometry.<key>``.
-
-    When the whole geometry differs but the change cannot be localized to
-    individual keys (e.g. one side is not a dict), returns ``["geometry"]``.
-    """
     if not isinstance(pre_geom, dict) or not isinstance(post_geom, dict):
         return ["geometry"]
     keys = set(pre_geom.keys()) | set(post_geom.keys())
@@ -478,14 +241,6 @@ def _canonical_xdata(entity: Dict[str, Any]) -> List[Any]:
 
 
 def classify_change(pre_entity: Dict[str, Any], post_entity: Dict[str, Any]) -> List[str]:
-    """Return the sorted list of field names that changed between two entities.
-
-    Compared fields: ``layer``, ``dxf_name`` (scalar), ``bbox`` (structural),
-    ``geometry`` and ``xdata`` (structural). When geometry differs, the specific changed
-    leaves are also included as ``geometry.<key>`` so a consumer can see e.g.
-    ``["geometry", "geometry.start"]``. An empty list means the two entities are
-    structurally identical on the compared fields (i.e. unchanged).
-    """
     if not isinstance(pre_entity, dict) or not isinstance(post_entity, dict):
         return []
     changed: List[str] = []
@@ -505,13 +260,6 @@ def classify_change(pre_entity: Dict[str, Any], post_entity: Dict[str, Any]) -> 
 
 def _field_delta(pre_entity: Dict[str, Any], post_entity: Dict[str, Any],
                  changed_fields: List[str]) -> List[Dict[str, Any]]:
-    """Build the schema ``fields[]`` delta list for a modified entity.
-
-    One entry per changed top-level field (the ``geometry.<key>`` sub-entries
-    are not duplicated here; the top-level ``geometry`` entry carries the whole
-    before/after geometry, and the sub-keys are echoed under
-    ``changed_subfields`` for convenience). before/after carry the actual values.
-    """
     top_fields = [f for f in changed_fields if "." not in f]
     sub_by_top: Dict[str, List[str]] = {}
     for f in changed_fields:
@@ -531,17 +279,7 @@ def _field_delta(pre_entity: Dict[str, Any], post_entity: Dict[str, Any],
     return deltas
 
 
-# --------------------------------------------------------------------------- #
-# State-ref construction
-# --------------------------------------------------------------------------- #
-
 def _state_ref(ir: Dict[str, Any], realized_count: int) -> Dict[str, Any]:
-    """Build a cad_diff ``state_ref`` from an IR (kind=ir).
-
-    ``ref`` prefers the IR's staged dwg_path, then dwg_name, else the schema id.
-    sha256 is carried from source when present (integrity passthrough only --
-    this module does not hash DWG bytes itself).
-    """
     src = ir.get("source") or {}
     ref = (src.get("dwg_path") or src.get("dwg_name")
            or src.get("original_path") or IR_SCHEMA_ID)
@@ -552,35 +290,10 @@ def _state_ref(ir: Dict[str, Any], realized_count: int) -> Dict[str, Any]:
     return state
 
 
-# --------------------------------------------------------------------------- #
-# Deterministic diff id
-# --------------------------------------------------------------------------- #
-
 def _deterministic_diff_id(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
                            comparison_basis: str = "handle",
                            diff_scope: Optional[str] = None,
                            tolerance_profile: Optional[Dict[str, Any]] = None) -> str:
-    """Content-hash the two IRs for a stable, basis/scope-aware id.
-
-    The id is a function of the inputs only (no time, no randomness), so
-    re-diffing the same pair of IRs under the same basis/scope yields the same
-    ``diff_id``. ``comparison_basis`` and ``diff_scope`` are hashed in so the
-    SAME IR pair under a different basis or scope never collides on one id
-    (the SEED open caveat / RT-FOLD R4-06 basis-collision symptom).
-
-    For ``comparison_basis == "handle"`` the signature uses each entity's
-    compared fields (handle/dxf_name/layer/bbox/geometry, and xdata when it has
-    any), and is deliberately handle-SENSITIVE: that is the handle-basis join's
-    actual contract, so reissued handles correctly produce a different id.
-
-    For ``comparison_basis == "geometry"`` the signature MUST instead be
-    handle-INDEPENDENT (RT-FOLD R4-06's dual-defect fix): it signs the sorted
-    MULTISET of geometry fingerprints ``(dxf_name, layer, quantize(geometry))``
-    -- see ``_geometry_fingerprint_multiset`` -- never handles, so a
-    regenerated drawing whose engine reissued every handle still reproduces
-    the IDENTICAL id on re-diff (two regen runs of the same source give the
-    same geometry-basis ``diff_id``; the ledger key stays meaningful).
-    """
     scope_key = diff_scope or ""
 
     if comparison_basis == "geometry":
@@ -615,33 +328,12 @@ def _deterministic_diff_id(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
     return "diff-%s" % digest
 
 
-# --------------------------------------------------------------------------- #
-# Geometry-fingerprint join (comparison_basis="geometry")
-# --------------------------------------------------------------------------- #
-
-#: geometry leaf key -> quantity kind, so tolerance lookup is mechanical rather
-#: than guessed at each call site. Anything not listed defaults to "length"
-#: (the common case: most numeric CAD geometry fields are coordinates/lengths).
 _ANGLE_KEYS = frozenset({"start_angle", "end_angle", "rotation"})
-# v2-A5 tolerance rigor fix: minor_ratio (an ELLIPSE's minor/major axis
-# ratio, see dwg_graph_ir.v1.schema.json) is a dimensionless ratio exactly
-# like scale/bulge -- before this fix it fell through to the "length" default
-# and was compared with the (far looser, magnitude-widening) length
-# tolerance, which could false-pass a real ratio edit smaller than the length
-# tolerance but larger than the scale tolerance.
 _SCALE_KEYS = frozenset({"scale", "bulge", "minor_ratio"})
 
 
 def default_tolerance_profile(geometry_tolerance: float = DEFAULT_GEOMETRY_TOLERANCE
                               ) -> Dict[str, Any]:
-    """Build the default v2-A5 per-quantity tolerance profile.
-
-    ``geometry_tolerance`` seeds the "length" base tolerance only, keeping the
-    existing ``compute_diff(..., geometry_tolerance=...)`` kwarg meaningful;
-    angle/scale/large-coordinate stay independent constants so widening the
-    length tolerance for one caller never silently widens angle comparisons
-    (see ``_effective_tolerance``).
-    """
     return {
         "length": geometry_tolerance,
         "angle": DEFAULT_ANGLE_TOLERANCE,
@@ -652,7 +344,6 @@ def default_tolerance_profile(geometry_tolerance: float = DEFAULT_GEOMETRY_TOLER
 
 
 def _quantity_kind(key: Optional[str]) -> str:
-    """Classify a geometry leaf key into a tolerance kind (default: "length")."""
     if key in _ANGLE_KEYS:
         return "angle"
     if key in _SCALE_KEYS:
@@ -661,24 +352,6 @@ def _quantity_kind(key: Optional[str]) -> str:
 
 
 def _effective_tolerance(kind: str, value: float, profile: Dict[str, Any]) -> float:
-    """Resolve the epsilon for one numeric leaf given its quantity ``kind``.
-
-    Only "length" widens (never narrows) for magnitude past
-    ``large_coordinate_threshold`` -- the unit/extent-scaling half of v2-A5. The
-    widening is a function of THIS leaf's own magnitude only, so a huge
-    coordinate on one field never loosens a sibling angle/scale field's
-    tolerance (kinds never share state -- see boundary tests).
-
-    CAUTION for hashing/quantization callers: because the widening scales
-    PROPORTIONALLY to ``value`` (``tol = magnitude * rel_tol``), calling this
-    per-scalar with EACH value's own magnitude to build a ``round(value / tol)``
-    bucket collapses ``value / tol`` to the constant ``1 / rel_tol`` for every
-    magnitude past the threshold -- two genuinely different large coordinates
-    then land on the SAME bucket (large-coordinate false-pass). Hashing/
-    quantization callers must resolve ONE shared tolerance for the whole
-    comparison first via ``_resolve_tolerance_profile`` rather than calling
-    this per-scalar with each leaf's own value.
-    """
     base = profile.get(kind, profile.get("length", DEFAULT_GEOMETRY_TOLERANCE))
     if kind != "length":
         return base
@@ -692,11 +365,6 @@ def _effective_tolerance(kind: str, value: float, profile: Dict[str, Any]) -> fl
 
 
 def _length_leaf_extent(value: Any, kind: str = "length") -> float:
-    """Recursively find the max abs magnitude of any "length"-kind numeric leaf
-    inside a geometry payload (mirrors ``_quantize``'s traversal and per-key
-    kind reclassification, but MEASURES instead of snapping). Used only to
-    seed ``_resolve_tolerance_profile``'s drawing-extent reference magnitude.
-    """
     if isinstance(value, bool):
         return 0.0
     if isinstance(value, (int, float)):
@@ -710,10 +378,6 @@ def _length_leaf_extent(value: Any, kind: str = "length") -> float:
 
 
 def _drawing_length_extent(*irs: Dict[str, Any]) -> float:
-    """Max abs magnitude of any "length"-kind geometry leaf across every
-    entity in ``irs`` (0.0 if none) -- the shared reference magnitude
-    ``_resolve_tolerance_profile`` widens the "length" tolerance from, so both
-    sides of a comparison always resolve to the identical tolerance."""
     extent = 0.0
     for ir in irs:
         for e in ((ir or {}).get("entities") or []):
@@ -723,23 +387,6 @@ def _drawing_length_extent(*irs: Dict[str, Any]) -> float:
 
 
 def _resolve_tolerance_profile(profile: Dict[str, Any], *irs: Dict[str, Any]) -> Dict[str, Any]:
-    """Resolve ``profile``'s "length" tolerance ONCE for this whole comparison
-    (v2-A5 large-coordinate false-pass fix, RT-FOLD F5 tolerance rigor).
-
-    Do NOT re-derive a per-scalar relative tolerance during hashing/matching
-    -- see ``_effective_tolerance``'s caution note. Instead this widens the
-    "length" tolerance exactly ONCE, from the combined drawing extent of
-    ``irs`` (shared by both sides of the comparison, never from an individual
-    scalar's own magnitude), and pins ``large_coordinate_threshold`` to
-    infinity in the returned profile so no downstream per-leaf
-    ``_effective_tolerance("length", ...)`` call can re-derive (and re-break)
-    the widening from its own scalar. This keeps the widening's purpose intact
-    (large-site-scale roundtrip noise still must not false-fail) while
-    restoring the magnitude information that per-scalar widening was
-    destroying (two coordinates that differ by more than the shared tolerance
-    now always land on different buckets/comparisons, regardless of how large
-    both happen to be).
-    """
     resolved = dict(profile)
     extent = _drawing_length_extent(*irs)
     resolved["length"] = _effective_tolerance("length", extent, profile)
@@ -748,20 +395,6 @@ def _resolve_tolerance_profile(profile: Dict[str, Any], *irs: Dict[str, Any]) ->
 
 
 def _quantize(value: Any, profile: Dict[str, Any], kind: str = "length") -> Any:
-    """Recursively snap numeric leaves in ``value`` onto a per-quantity grid.
-
-    AutoCAD COMPARETOLERANCE analog, v2-A5 per-quantity edition: two geometries
-    whose numeric leaves differ by less than that leaf's effective tolerance
-    (``_effective_tolerance``) quantize to the same integer grid point and
-    therefore compare equal once passed through ``_canonical``. ``kind`` seeds
-    the classification for scalar leaves; dict keys reclassify their own values
-    via ``_quantity_kind`` as recursion descends (so a geometry dict's
-    ``rotation`` quantizes as an angle even though its sibling ``center``
-    quantizes as a length), and list elements inherit their parent key's kind
-    (every number inside ``center`` is a length). ``bool`` is excluded from the
-    numeric branch (it is an int subclass but never a coordinate); a
-    non-positive tolerance disables snapping for that leaf (exact compare).
-    """
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
@@ -778,31 +411,11 @@ def _quantize(value: Any, profile: Dict[str, Any], kind: str = "length") -> Any:
 
 def _geometry_fingerprint(entity: Dict[str, Any], profile: Dict[str, Any]
                           ) -> Tuple[Any, Any, Any]:
-    """Build the ``(dxf_name, layer, geometry)`` join key for basis="geometry".
-
-    Two entities with an equal fingerprint are the same physical entity
-    regardless of DWG handle -- this is what lets ``comparison_basis="geometry"``
-    report zero changes against a regenerated drawing whose engine reissued every
-    handle (a handle-basis diff can never do that; see the module docstring).
-    The geometry leg reuses ``_canonical`` (the same structural normalizer
-    ``_geometry_changed`` uses) over the ``profile``-quantized geometry, so two
-    geometries that are structurally equal after quantization hash identically.
-    """
     geom_key = _canonical(_quantize(entity.get("geometry"), profile))
     return (entity.get("dxf_name"), entity.get("layer"), geom_key)
 
 
 def _geometry_fingerprint_multiset(ir: Dict[str, Any], profile: Dict[str, Any]) -> List[Any]:
-    """Return the SORTED multiset of an IR's entities' geometry fingerprints.
-
-    Handle-independent by construction (fingerprints never carry a handle), so
-    two independently-regenerated IRs of the same source -- fresh handles each
-    run -- yield the IDENTICAL multiset. This is what ``_deterministic_diff_id``
-    signs for ``comparison_basis=="geometry"`` (RT-FOLD R4-06). Sort key is
-    ``repr`` (fingerprints nest arbitrary str/float/None/dict-derived values,
-    not always mutually orderable; this is only a canonical iteration order,
-    not user-visible data -- same rationale as ``_compute_diff_geometry_basis``).
-    """
     entities = [e for e in (ir.get("entities") or []) if isinstance(e, dict)]
     fps = [_canonical(_geometry_fingerprint(e, profile)) for e in entities]
     fps.sort(key=repr)
@@ -810,19 +423,11 @@ def _geometry_fingerprint_multiset(ir: Dict[str, Any], profile: Dict[str, Any]) 
 
 
 def _exact_fingerprint(entity: Dict[str, Any]) -> Tuple[Any, Any, Any]:
-    """Byte-exact ``(dxf_name, layer, geometry)`` key -- NO tolerance and NO
-    quantization, unlike ``_geometry_fingerprint``. Two entities sharing this
-    key are unambiguously the same geometry regardless of which tolerance
-    profile is active, so this tier can never itself false-pass (collapse two
-    genuinely different values) or false-fail (straddle a rounding boundary)
-    -- see ``_compute_diff_geometry_basis`` tier 1.
-    """
     return (entity.get("dxf_name"), entity.get("layer"), _canonical(entity.get("geometry")))
 
 
 def _bucket_by_exact_fingerprint(entities: List[Dict[str, Any]]
                                 ) -> Dict[Tuple[Any, Any, Any], List[Dict[str, Any]]]:
-    """Group entities by ``_exact_fingerprint``, preserving each bucket's input order."""
     buckets: Dict[Tuple[Any, Any, Any], List[Dict[str, Any]]] = {}
     for ent in entities:
         if isinstance(ent, dict):
@@ -831,24 +436,11 @@ def _bucket_by_exact_fingerprint(entities: List[Dict[str, Any]]
 
 
 def _by_handle_sort_key(ent: Dict[str, Any]) -> str:
-    """Sort key used to pair up same-bucket entities deterministically."""
     return ent.get("handle") or ""
 
 
 def _geometry_within_tolerance(pre_geom: Any, post_geom: Any, profile: Dict[str, Any],
                                kind: str = "length") -> bool:
-    """True when two geometry payloads are equal within ``profile``'s
-    per-quantity tolerance, leaf-by-leaf, via a DIRECT ``abs(a - b) <= tol``
-    compare -- the pairwise fix for the half-bucket false-fail defect a
-    round()-based hash bucket cannot avoid (two values within tolerance of
-    each other can still straddle a rounding-grid boundary and hash unequal;
-    a direct threshold compare has no grid to straddle in the first place).
-    ``kind`` seeds the classification for scalar leaves; dict keys reclassify
-    their own values via ``_quantity_kind`` as recursion descends and list
-    elements inherit their parent key's kind -- mirrors ``_quantize``'s
-    traversal. A structural mismatch (missing dict key, differing list
-    length, non-numeric type mismatch) is never "within tolerance".
-    """
     if isinstance(pre_geom, bool) or isinstance(post_geom, bool):
         return pre_geom == post_geom
     if isinstance(pre_geom, (int, float)) and isinstance(post_geom, (int, float)):
@@ -873,20 +465,6 @@ def _match_leftovers_within_tolerance(
         leftover_pre: List[Dict[str, Any]], leftover_post: List[Dict[str, Any]],
         profile: Dict[str, Any]
        ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], int]:
-    """Tier 1.5: pairwise-tolerant match among tier-1 byte-exact-match leftovers.
-
-    Grouped by ``(dxf_name, layer)`` (nothing here matched byte-for-byte, so
-    geometry is otherwise unknown-equal), each remaining pre entity is matched,
-    in handle-sorted order, against the first not-yet-matched post entity
-    (also handle-sorted) whose geometry is ``_geometry_within_tolerance`` --
-    deterministic greedy first-fit, mirroring the handle-sort tie-break used
-    throughout this module. This is what lets floating-point roundtrip jitter
-    (a regenerated drawing whose engine reissued handles AND perturbed a
-    coordinate by less than the tolerance) still report ``unchanged`` without
-    the hash-bucket defects a fingerprint-multiset join cannot avoid.
-
-    Returns ``(still_unmatched_pre, still_unmatched_post, matched_count)``.
-    """
     def _type_layer(ent: Dict[str, Any]) -> Tuple[Any, Any]:
         return (ent.get("dxf_name"), ent.get("layer"))
 
@@ -927,60 +505,19 @@ def _match_leftovers_within_tolerance(
 def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
                                  tolerance_profile: Dict[str, Any],
                                  diff_scope: Optional[str] = None) -> Dict[str, Any]:
-    """compute_diff's geometry-fingerprint join (comparison_basis="geometry").
-
-    Matching is three-tier, all deterministic (ties broken by sorted handle):
-
-      1. Entities with a BYTE-EXACT fingerprint match (``dxf_name``, ``layer``,
-         and geometry literally equal -- no tolerance, no quantization) on both
-         sides are ``unchanged``. Duplicate fingerprints are matched as a
-         multiset (pairs up to ``min(count_pre, count_post)`` per bucket).
-      2. Whatever is left is matched PAIRWISE within ``tolerance_profile``
-         (v2-A5 per-quantity), grouped by ``(dxf_name, layer)`` -- a direct
-         ``abs(a - b) <= tol`` compare (``_geometry_within_tolerance``), never a
-         hash/bucket, so this tier is immune to both the large-coordinate
-         false-pass and the half-bucket false-fail a fingerprint HASH cannot
-         avoid (see ``_resolve_tolerance_profile`` / ``_geometry_within_tolerance``).
-         A match here is also ``unchanged`` (floating-point roundtrip jitter,
-         not a real edit).
-      3. Whatever is STILL left is paired up by ``(dxf_name, layer)`` alone --
-         genuinely different geometry, by construction of steps 1-2 -- and
-         classified via ``classify_change``, so a real geometry edit surfaces as
-         ``modified`` instead of a fake added+removed pair.
-      4. Anything still unpaired (a type/layer with more entities on one side
-         than the other) is ``added`` (post-only) / ``removed`` (pre-only).
-
-    ``pre_ir`` / ``post_ir`` are expected already scope-filtered (see
-    ``_apply_diff_scope``); ``diff_scope`` is carried through only for
-    diagnostics + the ``diff_id`` hash, not re-applied here.
-
-    Returns a ``cad_diff.v1`` dict shaped identically to ``compute_diff``'s
-    handle-basis output (same summary/changed_handles/projection keys), with
-    ``diagnostics.comparison_basis == "geometry"``.
-    """
     pre_ir = pre_ir or {}
     post_ir = post_ir or {}
-    # tolerance_profile stays the RAW, caller-requested profile (surfaced
-    # verbatim in diagnostics below); `profile` is the ONE shared tolerance
-    # resolved from the combined drawing extent (v2-A5 large-coordinate
-    # false-pass fix) used for every match decision + the diff_id hash.
     profile = _resolve_tolerance_profile(tolerance_profile, pre_ir, post_ir)
 
     pre_entities = [e for e in (pre_ir.get("entities") or []) if isinstance(e, dict)]
     post_entities = [e for e in (post_ir.get("entities") or []) if isinstance(e, dict)]
 
-    # Tier 1: BYTE-EXACT fingerprint match -> unchanged (multiset: pair
-    # min(count) per bucket). No tolerance/quantization here at all, so this
-    # tier can never itself false-pass or false-fail on a tolerance boundary.
     pre_fp = _bucket_by_exact_fingerprint(pre_entities)
     post_fp = _bucket_by_exact_fingerprint(post_entities)
 
     unchanged_count = 0
     leftover_pre: List[Dict[str, Any]] = []
     leftover_post: List[Dict[str, Any]] = []
-    # key=repr: fingerprints nest arbitrary geometry values (str/float/None mixed),
-    # which is not safely orderable directly -- repr() is always comparable and
-    # deterministic, and this is only an iteration order, not user-visible data.
     for fp in sorted(set(pre_fp) | set(post_fp), key=repr):
         pre_list = sorted(pre_fp.get(fp, []), key=_by_handle_sort_key)
         post_list = sorted(post_fp.get(fp, []), key=_by_handle_sort_key)
@@ -989,13 +526,10 @@ def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any]
         leftover_pre.extend(pre_list[n:])
         leftover_post.extend(post_list[n:])
 
-    # Tier 1.5: pairwise-tolerant match among the byte-exact-match leftovers
-    # (v2-A5 tolerance rigor fix -- see _match_leftovers_within_tolerance).
     leftover_pre, leftover_post, tol_matched = _match_leftovers_within_tolerance(
         leftover_pre, leftover_post, profile)
     unchanged_count += tol_matched
 
-    # Tier 2: pair remaining leftovers by (dxf_name, layer) only -> modified via classify_change.
     def _type_layer(ent: Dict[str, Any]) -> Tuple[Any, Any]:
         return (ent.get("dxf_name"), ent.get("layer"))
 
@@ -1026,10 +560,6 @@ def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any]
         for pre_e, post_e in zip(pre_list[:n], post_list[:n]):
             fields = [f for f in classify_change(pre_e, post_e) if f != "xdata"]
             if not fields:
-                # Defensive: an arbitrary same-bucket pairing landed on two
-                # entities that turn out geometry-identical (possible under
-                # duplicate fingerprints split across tier 1/2 by count
-                # mismatch). Correct outcome is unchanged, not a fake modify.
                 unchanged_count += 1
                 continue
             modified_count += 1
@@ -1120,8 +650,6 @@ def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any]
 
     diagnostics: Dict[str, Any] = {
         "comparison_basis": "geometry",
-        # surfaced verbatim from the caller's request, not the internally
-        # resolved/widened `profile` used for matching -- see the docstring.
         "geometry_tolerance": tolerance_profile.get("length"),
         "tolerance_profile": dict(tolerance_profile),
         "warnings": warnings,
@@ -1145,61 +673,12 @@ def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any]
     }
 
 
-# --------------------------------------------------------------------------- #
-# Public diff
-# --------------------------------------------------------------------------- #
-
 def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
                  comparison_basis: str = "handle",
                  geometry_tolerance: float = DEFAULT_GEOMETRY_TOLERANCE,
                  diff_scope: Optional[str] = None,
                  seed_baseline_mask: Optional[List[Dict[str, Any]]] = None,
                  tolerance_profile: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Compute a deterministic structural diff between two dwg_graph_ir.v1 IRs.
-
-    Args:
-        pre_ir:  the 'before' IR document (autocad_mcp.dwg_graph_ir.v1).
-        post_ir: the 'after' IR document.
-        comparison_basis: ``"handle"`` (default) joins entities on their DWG
-            handle (see module docstring). ``"geometry"`` instead joins on
-            ``(dxf_name, layer, geometry)`` within ``tolerance_profile``,
-            independent of handle -- see ``_compute_diff_geometry_basis``.
-        geometry_tolerance: the "length" base tolerance seeding the default
-            per-quantity tolerance profile (v2-A5); used only when
-            ``comparison_basis="geometry"`` and ``tolerance_profile`` is not
-            given explicitly (the AutoCAD COMPARETOLERANCE analog).
-        diff_scope: ``"modelspace_entities_only"`` (default) or
-            ``"full_database"`` -- see the module docstring "Diff scope" and
-            ``lab/config/diff_scope.json``. ``None`` resolves the config's
-            ``default_scope``.
-        seed_baseline_mask: entity-shaped dicts to subtract under
-            ``diff_scope="full_database"`` (a blank-seed's default
-            symbol-table/block-definition records, node F4). Ignored under
-            ``modelspace_entities_only`` -- see ``_apply_diff_scope``.
-        tolerance_profile: an explicit v2-A5 per-quantity tolerance profile
-            (``default_tolerance_profile()`` shape); overrides
-            ``geometry_tolerance`` entirely when given. Used only when
-            ``comparison_basis="geometry"``.
-
-    Returns:
-        A dict conforming to ``autocad_mcp.cad_diff.v1``. Entities are joined on
-        ``handle``: handles only in ``post`` are ``added``, only in ``pre`` are
-        ``removed``, in both with a changed field are ``modified``. The diff body
-        contains no timestamps and is fully determined by the two inputs (plus
-        the basis/scope/tolerance chosen -- ``diff_id`` hashes all of that in,
-        see ``_deterministic_diff_id``).
-
-        In addition to the frozen schema fields (``changed_handles`` with change
-        in added/removed/modified, ``summary`` with added/removed/modified), the
-        report carries extension fields (allowed by the schema's
-        additionalProperties:true) requested by the CAD OS Layer M02 contract:
-        ``summary.created_count/deleted_count/modified_count/unchanged_count``,
-        ``summary.by_type`` (per-DXF-type added/removed/modified), the
-        ``layer_changes`` / ``geometry_changes`` / ``bbox_changes`` projections,
-        and ``diagnostics.diff_scope`` / ``scope_excluded_before`` /
-        ``scope_excluded_after`` (+ ``seed_baseline_excluded_before`` /
-        ``_after`` aliases under ``full_database``).
-    """
     resolved_scope = _resolve_diff_scope(diff_scope)
     profile = (tolerance_profile if tolerance_profile is not None
               else default_tolerance_profile(geometry_tolerance))
@@ -1231,14 +710,12 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
 
     changed_handles: List[Dict[str, Any]] = []
 
-    # per-type net change accounting, keyed by DXF type.
     by_type: Dict[str, Dict[str, int]] = {}
 
     def _bump(dxf: str, kind: str) -> None:
         slot = by_type.setdefault(dxf or "", {"added": 0, "removed": 0, "modified": 0})
         slot[kind] += 1
 
-    # added (present only in post)
     for h in created:
         ent = post_by_handle[h]
         dxf = ent.get("dxf_name", "") or ""
@@ -1251,7 +728,6 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
         changed_handles.append(rec)
         _bump(dxf, "added")
 
-    # removed (present only in pre)
     for h in deleted:
         ent = pre_by_handle[h]
         dxf = ent.get("dxf_name", "") or ""
@@ -1264,7 +740,6 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
         changed_handles.append(rec)
         _bump(dxf, "removed")
 
-    # modified (present in both, changed) + projections
     modified_handles: List[str] = []
     unchanged_count = 0
     layer_changes: List[Dict[str, Any]] = []
@@ -1287,7 +762,6 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
         }
         if dxf:
             rec["dxf_name"] = dxf
-        # report the post-layer for orientation; the per-field delta carries both.
         post_layer = post_e.get("layer")
         if isinstance(post_layer, str):
             rec["layer"] = post_layer
@@ -1310,9 +784,6 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
                 "before": pre_e.get("bbox"), "after": post_e.get("bbox"),
             })
 
-    # stable ordering of changed_handles: by change kind then handle. The lists
-    # above are already handle-sorted within each kind; concatenation order is
-    # added, removed, modified. Re-sort defensively to guarantee determinism.
     _kind_order = {"added": 0, "removed": 1, "modified": 2}
     changed_handles.sort(key=lambda r: (_kind_order.get(r["change"], 9), r["handle"]))
 
@@ -1323,7 +794,6 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
     entity_count_after = len(post_handles)
 
     summary: Dict[str, Any] = {
-        # frozen schema fields
         "added": added_count,
         "removed": deleted_count,
         "modified": modified_count,
@@ -1331,14 +801,12 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
         "entity_count_before": entity_count_before,
         "entity_count_after": entity_count_after,
         "by_type": by_type,
-        # CAD OS Layer M02 contract aliases (created/deleted naming)
         "created_count": added_count,
         "deleted_count": deleted_count,
         "modified_count": modified_count,
         "unchanged_count": unchanged_count,
     }
 
-    # diagnostics: handle-exact comparison; surface unjoinable entities truthfully.
     warnings: List[str] = []
     errors: List[str] = []
     for label, probs in (("before", pre_problems), ("after", post_problems)):
@@ -1370,7 +838,6 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
         "changed_handles": changed_handles,
         "summary": summary,
         "diagnostics": diagnostics,
-        # top-level projections (extension; additionalProperties:true)
         "layer_changes": layer_changes,
         "geometry_changes": geometry_changes,
         "bbox_changes": bbox_changes,
@@ -1384,22 +851,10 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
     return diff
 
 
-# --------------------------------------------------------------------------- #
-# Self-demo (__main__): diff two synthetic IRs, assert created + modified
-# --------------------------------------------------------------------------- #
-
 def _mutated_fixture(base_ir: Dict[str, Any]) -> Dict[str, Any]:
-    """Return a deep copy of ``base_ir`` with one added and one modified entity.
-
-    Modification: the LINE (handle 2A7) has its layer changed 0 -> DEMO_MOVED and
-    its geometry end point shifted. Addition: a new CIRCLE with a fresh handle.
-    diagnostics.entity_count is kept consistent with the new entities[] length so
-    the post IR is itself internally valid.
-    """
-    post = json.loads(json.dumps(base_ir))  # deep copy (stdlib)
+    post = json.loads(json.dumps(base_ir))
     ents = post.get("entities") or []
 
-    # modify the LINE: layer + geometry.end
     for e in ents:
         if e.get("handle") == "2A7" and e.get("dxf_name") == "LINE":
             e["layer"] = "DEMO_MOVED"
@@ -1408,7 +863,6 @@ def _mutated_fixture(base_ir: Dict[str, Any]) -> Dict[str, Any]:
             e["bbox"] = [0.0, 0.0, 0.0, 20.0, 5.0, 0.0]
             break
 
-    # add a brand-new CIRCLE entity (unique handle)
     new_ent = {
         "handle": "2FF",
         "class": "AcDbCircle",
@@ -1423,7 +877,6 @@ def _mutated_fixture(base_ir: Dict[str, Any]) -> Dict[str, Any]:
     ents.append(new_ent)
     post["entities"] = ents
 
-    # keep the post IR internally consistent (truth gate) for any downstream read.
     diag = post.setdefault("diagnostics", {})
     diag["entity_count"] = len(ents)
     diag["realized_entity_count"] = len(ents)
@@ -1438,7 +891,6 @@ def _mutated_fixture(base_ir: Dict[str, Any]) -> Dict[str, Any]:
 def _selftest() -> int:
     ir_builder = _import_optional("ir_builder")
     if ir_builder is None or not hasattr(ir_builder, "make_fixture_ir"):
-        # Truthful degradation: cannot self-demo without the sibling fixture.
         print("== cad_diff self-demo ==")
         print("ir_builder.make_fixture_ir unavailable -> NOT_IMPLEMENTED (no fake PASS)")
         return 2
@@ -1448,7 +900,6 @@ def _selftest() -> int:
 
     diff = compute_diff(pre, post)
 
-    # locate the records we asserted on
     by_handle_change = {(r["handle"], r["change"]): r for r in diff["changed_handles"]}
     added_rec = by_handle_change.get(("2FF", "added"))
     modified_rec = by_handle_change.get(("2A7", "modified"))
@@ -1478,13 +929,11 @@ def _selftest() -> int:
                                                      ensure_ascii=False))
     print("diagnostics.basis      : %s" % diff["diagnostics"]["comparison_basis"])
 
-    # determinism: recompute and compare byte-for-byte.
     diff2 = compute_diff(pre, post)
     deterministic = (json.dumps(diff, sort_keys=True, ensure_ascii=False)
                      == json.dumps(diff2, sort_keys=True, ensure_ascii=False))
     print("determinism (re-run)   : %s" % deterministic)
 
-    # ---- assertions ----
     added_ok = added_rec is not None and added_rec["change"] == "added"
     modified_fields = ([f["field"] for f in modified_rec["fields"]]
                        if modified_rec else [])
@@ -1497,17 +946,14 @@ def _selftest() -> int:
                  and summary["created_count"] == 1
                  and summary["deleted_count"] == 0
                  and summary["unchanged_count"] == summary["unchanged"])
-    # the two untouched fixture entities (CIRCLE 2A8, INSERT 2A9) stay unchanged
     unchanged_ok = summary["unchanged"] == 2
     schema_ok = diff["schema"] == DIFF_SCHEMA_ID
     basis_ok = diff["diagnostics"]["comparison_basis"] == "handle"
-    # classify_change directly: a pure layer change shows exactly that field set
     line_pre = next(e for e in pre["entities"] if e["handle"] == "2A7")
     line_post = next(e for e in post["entities"] if e["handle"] == "2A7")
     classify_fields = classify_change(line_pre, line_post)
     classify_ok = ("layer" in classify_fields and "geometry" in classify_fields
                    and "geometry.end" in classify_fields)
-    # identical IRs => empty diff (no false positives)
     self_diff = compute_diff(pre, pre)
     self_ok = (self_diff["summary"]["added"] == 0
                and self_diff["summary"]["removed"] == 0

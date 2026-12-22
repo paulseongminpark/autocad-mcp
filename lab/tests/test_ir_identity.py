@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import copy
@@ -12,8 +11,8 @@ from pathlib import Path
 from places import ROOT
 _REPO = str(ROOT)
 
-import ir_builder  # type: ignore
-import ir_identity  # type: ignore
+import ir_builder
+import ir_identity
 
 
 _EXTERNAL_RUNS = Path("D:/00_dev/01_agent-setup/50_tools/02_autocad-mcp/autocad-mcp/runs")

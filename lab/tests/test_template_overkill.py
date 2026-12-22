@@ -1,27 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""lab/tests/test_template_overkill.py -- offline contract test for the
-config/command_templates/maintenance.drawing.overkill.json drop-in template.
-
-Pins three things, fully offline (no accoreconsole, no staging, no network):
-  1. The real repo registry (every file
-     under config/command_templates/) loads this template through
-     command_template_engine.load_templates() -- i.e. the drop-in file is
-     actually wired into the governed registry, not just sitting on disk.
-  2. Its write_mode.allowed never contains "write_original" -- write_original
-     is impossible by construction for every template in this registry (see
-     docs/GOVERNED_COMMAND_TEMPLATES.md section 3); this test pins that
-     invariant for this specific drop-in.
-  3. A hostile value fed into its float_range "tolerance" slot is rejected
-     (raises TemplateError) rather than silently coerced or smuggled into the
-     rendered .scr token list.
-"""
 from __future__ import annotations
 
 import unittest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 TEMPLATE_ID = "maintenance.drawing.overkill"
 
@@ -48,10 +31,6 @@ class TestOverkillTemplate(unittest.TestCase):
         hostile = '1.0"); (command "FORMAT" "C:") ('
         with self.assertRaises(cte.TemplateError) as cm:
             cte.render_script(self.template, {"tolerance": hostile})
-        # Rejected either by the universal hostile-char gate (INJECTION_REJECTED)
-        # or because the float_range numeric parse fails on a non-numeric
-        # hostile payload (VALIDATION_ERROR) -- either way it must never reach
-        # the rendered token list.
         self.assertIn(cm.exception.code, ("INJECTION_REJECTED", "VALIDATION_ERROR"))
 
 

@@ -1,27 +1,4 @@
 #!/usr/bin/env python
-"""
-run_route.py -- Execute a single non-AutoCAD route against an input file.
-
-This is the real per-route work engine. Each route does a genuine read/analyze
-operation with its mandated library and emits a structured JSON result.
-
-The DWG routes (`dwg_truth_autocad`, `dwg_libredwg_sidecar`) are not handled
-here: autocad-mcp.exe runs them itself, because they need a program, not a
-Python library.
-
-Contract:
-  - Input files are treated READ-ONLY. Nothing here writes back to the input.
-  - `parametric_rebuild` is the only generative route; it writes a NEW artifact
-    under an explicit --out path (never near the input).
-  - On a missing required tool, exits 3 with status=unavailable (no fake pass).
-  - On an input that is not given or does not exist, exits 4.
-  - On an input that the library cannot read, exits 5 with status=error.
-
-Usage:
-  python run_route.py --route dxf_fast_secondary --input model.dxf
-  python run_route.py --route parametric_rebuild --out box.step
-  python run_route.py --probe
-"""
 import argparse
 import json
 import os
@@ -64,15 +41,13 @@ def unavailable(route, tool, err):
           "missing_tool": tool, "import_error": err}, 3)
 
 
-# --- per-route implementations -------------------------------------------------
-
 def r_dxf_fast_secondary(args):
     route = "dxf_fast_secondary"
     need_input(args.input, route)
     try:
         import ezdxf
         import logging
-        from shapely.geometry import LineString, Point  # noqa: F401
+        from shapely.geometry import LineString, Point
     except Exception as e:
         unavailable(route, "ezdxf/shapely", type(e).__name__)
     logging.getLogger("ezdxf").setLevel(logging.ERROR)
@@ -185,7 +160,6 @@ def r_parametric_rebuild(args):
         import cadquery as cq
     except Exception as e:
         unavailable(route, "cadquery/OCP", type(e).__name__)
-    # Demonstrator parametric solid (real geometry generation, not a stub).
     L = args.p_len if args.p_len else 20.0
     W = args.p_wid if args.p_wid else 10.0
     H = args.p_hgt if args.p_hgt else 5.0
@@ -263,7 +237,7 @@ def r_geo_vector_route(args):
     route = "geo_vector_route"
     need_input(args.input, route)
     try:
-        import pyproj  # noqa: F401
+        import pyproj
     except Exception as e:
         unavailable(route, "pyproj", type(e).__name__)
     info = {}

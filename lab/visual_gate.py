@@ -224,8 +224,6 @@ def _rewrite_svg_viewbox(svg_path: str, viewbox: Tuple[float, float, float, floa
 
 
 def _apply_common_viewbox(svg_paths: Sequence[str]) -> Tuple[float, float, float, float]:
-    # visual_report does not expose an extents override, so the gate normalizes
-    # the rendered SVG files in place before rasterization.
     common = _union_viewboxes([_read_svg_viewbox(path) for path in svg_paths])
     for path in svg_paths:
         _rewrite_svg_viewbox(path, common)

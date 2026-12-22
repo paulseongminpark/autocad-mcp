@@ -381,7 +381,7 @@ def _load_json(path: Path) -> dict[str, Any]:
 
 
 def _worker_impl(request_path: Path) -> int:
-    import cadctl  # noqa: E402
+    import cadctl
 
     request = _load_json(request_path)
     entry = CorpusEntry.from_json(request["entry"])

@@ -1,27 +1,14 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Offline tests for lab/template_live_sweep.py (governed-template live-proof driver).
-
-WHY:
-  The orchestrator runs accoreconsole live sweeps on a machine with AutoCAD;
-  CI and local dev must prove the driver plan/resume/refusal contracts without
-  touching CAD. These tests use synthetic fragment dirs under tmp_path and
-  monkeypatch cadctl for the --live code path.
-
-Stdlib + pytest only. No accoreconsole, no network.
-"""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
 
-
-import template_live_sweep as tls  # noqa: E402
+import template_live_sweep as tls
 
 
 def _minimal_template(tid: str, *, headless_safe: bool = True, allowed=("read", "write_copy")):
-  """Minimal governed template record accepted by load_templates."""
   return {
       "template_id": tid,
       "summary": f"Test template {tid}",
@@ -96,7 +83,6 @@ def test_every_template_of_the_repository_is_planned_ok():
 
 
 def test_malformed_template_refused_in_plan(tmp_path):
-    """write_original in a template must refuse validation (cadctl contract)."""
     evil = _minimal_template("evil.write_original", allowed=("read", "write_original"))
     router = _synthetic_registry(tmp_path, evil)
     rows = tls.run_plan(router_home=router)
@@ -110,7 +96,6 @@ def test_malformed_template_refused_in_plan(tmp_path):
 
 
 def test_resume_skip_does_not_reinvoke_cadctl(monkeypatch, tmp_path):
-    """--live is resumable: an existing envelope file skips cadctl execution."""
     router = _synthetic_registry(tmp_path, _minimal_template("sweep.one"))
     dwg = tmp_path / "fixture.dwg"
     dwg.write_bytes(b"FAKE_DWG_FOR_RESUME_TEST")
@@ -153,7 +138,6 @@ def test_resume_skip_does_not_reinvoke_cadctl(monkeypatch, tmp_path):
 
 
 def test_live_path_monkeypatch_cadctl(monkeypatch, tmp_path):
-    """--live delegates to cadctl.Cad.run_command_template (same code path)."""
     router = _synthetic_registry(tmp_path, _minimal_template("sweep.live", headless_safe=True))
     dwg = tmp_path / "fixture.dwg"
     dwg.write_bytes(b"FAKE_DWG_FOR_LIVE_MONKEYPATCH")
@@ -203,7 +187,6 @@ def test_live_path_monkeypatch_cadctl(monkeypatch, tmp_path):
 
 
 def test_live_refusal_maps_to_exit_code_2(monkeypatch, tmp_path):
-    """cadctl blocked/not_found statuses are refusals (sweep exit 2)."""
     router = _synthetic_registry(tmp_path, _minimal_template("sweep.blocked"))
     dwg = tmp_path / "fixture.dwg"
     dwg.write_bytes(b"FAKE_DWG")
@@ -231,8 +214,6 @@ def test_live_refusal_maps_to_exit_code_2(monkeypatch, tmp_path):
 
 
 def test_derive_sample_args_staged_path_is_engine_supplied():
-    """staged_path slots are filled by the host with its own copy, so derivation must neither sample them nor block the
-    template with a note -- an all-staged_path template derives to ({}, None)."""
     template = {
         "command_sequence": [{"literal": "RECOVER"}, {"slot": "recover_target_path"}],
         "slots": {

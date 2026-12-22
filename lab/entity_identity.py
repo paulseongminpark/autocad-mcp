@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Entity-identity helpers for IR roundtrip drift analysis.
-
-Why this exists
----------------
-Round-tripped drawings often churn DWG handles and mutate volatile metadata.
-Round-tripping tests therefore need a deterministic, read-only way to reason
-about logical entity continuity using extraction-only IR artifacts.
-"""
 
 from __future__ import annotations
 
@@ -20,7 +12,6 @@ _NO_HANDLE_GEOM_PLACEHOLDER = "<no-handle>"
 
 
 def _coerce_handle(value: Any) -> str:
-    """Return a compact handle string for identity matching."""
     if value is None:
         return ""
     if isinstance(value, str):
@@ -29,7 +20,6 @@ def _coerce_handle(value: Any) -> str:
 
 
 def _coerce_number(value: Any) -> float | None:
-    """Convert a scalar to float when possible, excluding booleans."""
     if isinstance(value, bool) or value is None:
         return None
     if isinstance(value, (int, float)):
@@ -50,7 +40,6 @@ def _round_number(value: Any) -> float | None:
 
 
 def _coerce_point(value: Any) -> Tuple[float, float, float] | None:
-    """Return ``(x, y, z)`` from dict/list-like geometry payloads."""
     if not isinstance(value, (dict, list, tuple)):
         return None
 
@@ -65,7 +54,6 @@ def _coerce_point(value: Any) -> Tuple[float, float, float] | None:
         z = nums[2] if len(nums) > 2 else 0.0
         return (x, y, z)
 
-    # dict form: accepts {"x","y","z"} or lowercase variations.
     x = _coerce_number(value.get("x", value.get("X")))
     y = _coerce_number(value.get("y", value.get("Y")))
     z = _coerce_number(value.get("z", value.get("Z")))
@@ -75,12 +63,6 @@ def _coerce_point(value: Any) -> Tuple[float, float, float] | None:
 
 
 def _coarse_geometry_source(entity: Dict[str, Any]) -> Tuple[float, ...]:
-    """Extract a coarse, deterministic geometry signature from bbox/first-point.
-
-    Geometry fidelity is intentionally coarse:
-      * prefer bbox (when present);
-      * fallback to the first point-like payload from geometry.
-    """
     bbox = entity.get("bbox")
     if isinstance(bbox, (list, tuple)) and len(bbox) >= 6:
         parts = [_round_number(v) for v in bbox[:6]]
@@ -110,7 +92,6 @@ def _coarse_geometry_source(entity: Dict[str, Any]) -> Tuple[float, ...]:
 
 
 def _coarse_geometry_fingerprint(entity: Dict[str, Any]) -> str:
-    """Return a deterministic coarse geometry fingerprint string."""
     values = _coarse_geometry_source(entity)
     if not values:
         return "no-geom"
@@ -119,7 +100,6 @@ def _coarse_geometry_fingerprint(entity: Dict[str, Any]) -> str:
 
 
 def _xdata_anchor(entity: Dict[str, Any]) -> str:
-    """Build a stable anchor token from extension-dict handle + xdata blocks."""
     anchors: List[str] = []
 
     ext_dict = _coerce_handle(entity.get("extension_dictionary_handle"))
@@ -151,14 +131,6 @@ def _xdata_anchor(entity: Dict[str, Any]) -> str:
 
 
 def entity_identity_key(entity: Dict[str, Any]) -> str:
-    """
-    Stable, deterministic key for an extracted entity.
-
-    Precedence:
-      * handle first (portable DWG join key, when present);
-      * xdata/extension-dictionary anchor as secondary signal;
-      * coarse geometric fingerprint as tie-break/fallback when handle is absent.
-    """
     if not isinstance(entity, dict):
         return _NO_HANDLE_GEOM_PLACEHOLDER
 
@@ -189,18 +161,6 @@ def _extract_entities(ir_or_entities: Any) -> List[Dict[str, Any]]:
 
 
 def verify_identity_stability(ir_before: Any, ir_after: Any) -> Dict[str, Any]:
-    """Compare two extracted entity sequences with identity-key pairing.
-
-    Returns:
-        {
-          "ok": bool,
-          "stable": [keys],
-          "drifted": [{"key", "before", "after"}, ...],
-          "added": [keys],
-          "removed": [keys],
-          "summary": {stable_n, drifted_n, added_n, removed_n}
-        }
-    """
     before = _extract_entities(ir_before)
     after = _extract_entities(ir_after)
 

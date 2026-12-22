@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Deterministic L5 semantic gate for dimension-vs-geometry preservation."""
 
 from __future__ import annotations
@@ -21,7 +20,6 @@ _DEFAULT_SNAP_TOLERANCE = 3000.0
 
 
 def load_ir(path: str | Path) -> Dict[str, Any]:
-    """Load a JSON IR document or fixture document."""
     return json.loads(Path(path).read_text(encoding=_JSON_ENCODING))
 
 
@@ -153,7 +151,6 @@ def _canonical_key(row: Dict[str, Any]) -> Tuple[Any, ...]:
 
 
 def extract_dim_relations(ir_doc: Dict[str, Any], *, tolerance: float = 1e-6) -> List[Dict[str, Any]]:
-    """Extract deterministic dimension-relation rows from an IR or fixture document."""
     anchor_points: List[Dict[str, Any]] = []
     for entity in _iter_anchor_entities(ir_doc if isinstance(ir_doc, dict) else {}):
         anchor_points.extend(_anchor_points(entity))
@@ -206,7 +203,6 @@ def compare_dim_relations(
     *,
     tolerance: float = 1e-6,
 ) -> Dict[str, Any]:
-    """Compare two extracted relation tables by canonical geometry identity."""
     index_a: Dict[Tuple[Any, ...], List[Dict[str, Any]]] = defaultdict(list)
     index_b: Dict[Tuple[Any, ...], List[Dict[str, Any]]] = defaultdict(list)
 
@@ -279,7 +275,6 @@ def compare_dim_relations(
 
 
 def self_test_mutations() -> Dict[str, Any]:
-    """Mutate the real fixture three ways and assert the judge convicts them."""
     fixture_path = Path(__file__).with_name("dim_gate_samples.json")
     ir_a = load_ir(fixture_path)
     ir_b = copy.deepcopy(ir_a)

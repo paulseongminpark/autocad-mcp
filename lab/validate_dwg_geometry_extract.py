@@ -50,7 +50,6 @@ def validate(payload: dict) -> dict:
     errors: list[str] = []
     entities = payload.get("entities", [])
     summary = payload.get("summary") or {}
-    # entities.length == summary.modelspace_count
     if len(entities) != summary.get("modelspace_count"):
         errors.append(
             f"entities.length != summary.modelspace_count ({len(entities)} != {summary.get('modelspace_count')})"

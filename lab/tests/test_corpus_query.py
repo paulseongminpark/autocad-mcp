@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-import corpus_query  # noqa: E402
+import corpus_query
 
 
 def _write_ledger(tmp_path: Path, lines: list[str]) -> Path:
@@ -53,8 +53,8 @@ def _all_rows() -> list[dict]:
 def test_load_ledger_skips_malformed_lines(tmp_path, caplog):
     lines = [json.dumps(row) for row in NORMAL_ROWS]
     lines.insert(1, "{not valid json")
-    lines.append("[1, 2, 3]")  # valid JSON, not an object -> also malformed
-    lines.append("")  # blank line is silently ignored, not malformed
+    lines.append("[1, 2, 3]")
+    lines.append("")
     path = _write_ledger(tmp_path, lines)
 
     with caplog.at_level("WARNING"):

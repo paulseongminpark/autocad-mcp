@@ -1,33 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""parallel_roundtrip_sweep: run full_roundtrip_capstone across MANY drawings
-CONCURRENTLY -- one independent capstone process (hence one accoreconsole host)
-per drawing, up to --workers at a time.
-
-WHY across-drawing and not within-drawing: a single drawing's regen is ORDERED
-(tools/patch_batch_planner relink ops are handle-ledger barriers -- an append's
-new_handle must land in a strictly earlier batch -- and each batch mutates the
-chained staged copy), so its batches cannot be parallelized naively. Different
-drawings, however, are FULLY independent: separate staged copies, separate
-handle ledgers, separate accoreconsole hosts. That independence is the parallel
-lever for the generalization arc (test the 11 repairs + 7 LEX laws across a
-corpus at once). This runner exploits exactly that and nothing unsound.
-
-Discipline:
-  - Originals stay READ-ONLY: each capstone stages its own copy (--dwg is
-    "read-only; staged internally"); this runner never writes a source DWG.
-  - Disk-first: parallel_sweep_summary.json is rewritten atomically after every
-    drawing completes, so a killed sweep still shows exactly what finished.
-  - Terminal states (octorun): success | blocked | exhausted(timeout) per
-    drawing; the sweep's overall is the worst-of.
-  - RAM: N concurrent accoreconsole hosts each load the AutoCAD core (heavy).
-    --workers defaults CONSERVATIVELY (4). Raise it only against known free RAM
-    (see memory ram_exhaustion_spawn_storm_fix: 64GB was hit twice).
-
-Stdlib only. Passthrough args after `--` go verbatim to each capstone call, e.g.
-  python lab/parallel_roundtrip_sweep.py --dwg-list corpus.txt \
-      --out-root runs/gen_sweep --workers 4 -- --with-records --skip-identity
-"""
+"""Run full_roundtrip_capstone over many drawings at once, one process for each drawing."""
 import argparse
 import concurrent.futures as cf
 import json
@@ -65,7 +37,6 @@ def _read_json(path):
 
 
 def _blocked_reason(summary):
-    """Pull the most specific honest block reason out of a capstone summary."""
     if not isinstance(summary, dict):
         return ""
     regen = summary.get("regen") or {}
@@ -78,9 +49,6 @@ def _blocked_reason(summary):
 
 
 def _run_one(dwg, out_dir, passthrough, timeout, seed):
-    """Run ONE capstone subprocess for ONE drawing. Returns a result dict.
-    Never raises -- a failure is reported as a terminal state, not an exception
-    (so one bad drawing never aborts the sweep)."""
     os.makedirs(out_dir, exist_ok=True)
     cmd = [PY, CAPSTONE, "--dwg", dwg, "--out-dir", out_dir]
     if seed:
@@ -96,11 +64,6 @@ def _run_one(dwg, out_dir, passthrough, timeout, seed):
             proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT,
                                   cwd=REPO, env=env, timeout=timeout)
         exit_code = proc.returncode
-        # exit 0 or 2 both mean the pipeline RAN, but RAN != SUCCEEDED (FM8).
-        # Success requires a real verdict (roundtrip reached post-inspect and
-        # produced a comparable diff). The capstone's OWN summary["status"] is
-        # the authoritative terminal state: a "blocked" summary (e.g. missing
-        # --batch-size) is NOT success even though summary.json exists.
         verdict = _read_json(os.path.join(out_dir, "verdict.json"))
         summary = _read_json(os.path.join(out_dir, "summary.json"))
         interior = _read_json(os.path.join(out_dir, "interior_diff.json"))
@@ -127,7 +90,7 @@ def _run_one(dwg, out_dir, passthrough, timeout, seed):
         return {"drawing": dwg, "out_dir": out_dir, "status": "exhausted",
                 "exit_code": None, "elapsed_s": round(time.time() - t0, 1),
                 "verdict_present": False, "note": "per-drawing timeout"}
-    except Exception as exc:  # infra, not the drawing's fault
+    except Exception as exc:
         return {"drawing": dwg, "out_dir": out_dir, "status": "blocked",
                 "exit_code": None, "elapsed_s": round(time.time() - t0, 1),
                 "verdict_present": False, "note": "runner exception: %r" % exc}
@@ -156,7 +119,6 @@ def main(argv=None):
     if args.dwg_list:
         with open(args.dwg_list, encoding="utf-8-sig") as fh:
             dwgs += [ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")]
-    # de-dup, preserve order
     seen, ordered = set(), []
     for d in dwgs:
         if d not in seen:
@@ -173,7 +135,6 @@ def main(argv=None):
     os.makedirs(args.out_root, exist_ok=True)
     seed = args.seed if (args.seed and os.path.exists(os.path.join(REPO, args.seed))) else None
     passthrough = list(args.passthrough)
-    # argparse leaves a leading "--" out, but be tolerant if present
     if passthrough and passthrough[0] == "--":
         passthrough = passthrough[1:]
 

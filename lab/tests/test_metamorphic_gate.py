@@ -29,7 +29,6 @@ def _block(name: str, *entities):
 
 
 def _phase_carrier_equal_pair():
-    """Gate-EQUAL hatch pair: phase in row base (a) vs pattern_origin (b)."""
     loops = [
         {
             "index": 0,
@@ -126,7 +125,6 @@ def test_translate_ir_does_not_mutate_input():
 
     assert ir_a == before
     assert translated is not ir_a
-    # Sanity: translation actually moved a world-space coordinate.
     a_base = ir_a["block_definitions"][0]["def_entities"][0]["geometry"][
         "pattern_definitions"
     ][0]["base"]

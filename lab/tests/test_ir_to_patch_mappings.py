@@ -1,47 +1,14 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer cb2-irmap TEST -- IR-to-patch mapping truth (#129b + #119).
-
-Intent (WHY):
-  #129b: kind=="block_reference" had no ir_to_patch op-case of its own --
-  every INSERT fell through to patch_ops.blocks' now-removed "insert_block"
-  stand-in, an op id no registry entry ever declared (regen/journal.json's
-  "insert_block is not declared" warning) -- an active no-op on apply, not
-  the "degrades to deferred" that module's own docstring claimed. Fixed by
-  giving entities.py a real kind=="block_reference" case (create_blockref,
-  write.entity.blockref, wired since w3-insert but never reachable from
-  ir_to_patch) plus a block-def dependency: a fresh regen seed has none of
-  the source DWG's custom blocks, so ir_to_patch.build_patch_from_ir now
-  synthesizes each referenced block's definition from the IR's own
-  block_definitions[] (patch_ops.blocks.block_def_ops) ahead of the first
-  create_blockref naming it, or defers honestly if the IR has no such entry.
-
-  #119: AcDb2dPolyline and AcDb3dPolyline both normalize to IR kind
-  "polyline" (dxf_name POLYLINE), but were folded into the SAME lift as
-  real LWPOLYLINE ("lwpolyline" kind) -- create_polyline, which regenerates
-  an AcDbPolyline/LWPOLYLINE, silently downgrading the legacy entity
-  (capstone evidence: POLYLINE attempted=2 removed=2 + LWPOLYLINE
-  added=2). Fixed by routing on the entity's own "class": AcDb2dPolyline ->
-  create_polyline2d_deep (write.entity.polyline2d.deep), AcDb3dPolyline ->
-  create_polyline3d; a "polyline"-kind entity of any other class defers
-  honestly instead of guessing.
-
-Stdlib only.
-Discoverable by pytest and ``python -m unittest discover -s tests``.
-"""
 from __future__ import annotations
 
 import unittest
 
-import ir_to_patch  # noqa: E402
-import patch_ops  # noqa: E402
-from patch_ops import blocks as patch_ops_blocks  # noqa: E402
+import ir_to_patch
+import patch_ops
+from patch_ops import blocks as patch_ops_blocks
 
 
 class TestBlockReferenceLiftsToCreateBlockref(unittest.TestCase):
-    """#129b: kind=='block_reference' must map to create_blockref, never the
-    undeclared 'insert_block' op id."""
-
     def test_ir_op_for_maps_block_reference_to_create_blockref(self):
         ent = {"handle": "3", "layer": "0", "class": "AcDbBlockReference",
                "geometry": {"kind": "block_reference", "block_name": "DOOR",
@@ -60,10 +27,6 @@ class TestBlockReferenceLiftsToCreateBlockref(unittest.TestCase):
 
 
 class TestPolylineFamilySplit(unittest.TestCase):
-    """#119: real LWPOLYLINE and the two legacy heavy polyline classes must
-    route to their own real write ops, never all collapse into
-    create_polyline."""
-
     def test_lwpolyline_unchanged(self):
         ent = {"handle": "5", "layer": "0", "class": "AcDbPolyline",
                "geometry": {"kind": "lwpolyline", "closed": True,
@@ -105,10 +68,6 @@ class TestPolylineFamilySplit(unittest.TestCase):
 
 
 class TestBuildPatchFromIrBlockDefDependency(unittest.TestCase):
-    """#129b block-def dependency: create_blockref must not be emitted for a
-    block name the fresh regen seed cannot resolve unless this IR also
-    supplies a block_definitions[] entry to synthesize it from."""
-
     def test_insert_with_block_definitions_gets_create_block_preamble(self):
         ir = {
             "entities": [
@@ -146,8 +105,6 @@ class TestBuildPatchFromIrBlockDefDependency(unittest.TestCase):
         op_names = [op["operation"] for op in patch["operations"]]
         self.assertEqual(op_names.count("create_block"), 1)
         self.assertEqual(op_names.count("create_blockref"), 2)
-        # empty def_entities is itself an honest deferral (content may live
-        # via owner_handle instead), not a silently-empty block.
         self.assertEqual(len(deferred), 1)
         self.assertIn("no inlined def_entities", deferred[0]["reason"])
 

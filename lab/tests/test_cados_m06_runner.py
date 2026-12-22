@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CADOS M06 tests -- visual, batch, golden, performance, review reports."""
 from __future__ import annotations
 
 import json
@@ -8,7 +6,6 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-
 
 
 def _write_json(path: str | Path, obj: dict) -> str:

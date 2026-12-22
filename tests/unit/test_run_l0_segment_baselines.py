@@ -13,8 +13,8 @@ E2 = REPO / "tools" / "e2"
 if str(E2) not in sys.path:
     sys.path.insert(0, str(E2))
 
-import run_l0_segment_baselines as runner  # noqa: E402
-from tools.e2.qualification import _phase2_models  # noqa: E402
+import run_l0_segment_baselines as runner
+from tools.e2.qualification import _phase2_models
 
 
 def _sha256(path: Path) -> str:

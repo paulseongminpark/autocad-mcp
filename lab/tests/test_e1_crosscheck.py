@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import json
 
 
-import e1_crosscheck as ec  # noqa: E402
+import e1_crosscheck as ec
 
 
 def _write_jsonl(path, rows):

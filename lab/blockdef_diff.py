@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Per-block-definition geometry diff over DWG graph IRs."""
 
 from __future__ import annotations
 
@@ -20,15 +18,6 @@ SCHEMA_ID = "autocad_mcp.blockdef_diff.v1"
 _TWO_PI = 2.0 * math.pi
 _TWO_PI_6DP = round(_TWO_PI, 6)
 
-# *D<n> anonymous blocks are DIMENSION-DERIVED CACHES: every AcDbDimension
-# mints its own *D block holding that dimension's rendered representation, and
-# a rebuilt drawing's dimensions mint FRESH *D names. Comparing them by name
-# is a category error, measured on R4l: 2,183 of 2,534 residual mismatches
-# (86.1%) were exactly 113 a-side *D orphans + 113 freshly-minted b-side *D
-# defs -- a perfect pairing with the drawing's 113 dimensions, whose semantic
-# content the L5 dim_semantic_gate verifies directly (113/113 = 1.0 on the
-# same run). The caches are excluded from the name-matched comparison and
-# accounted honestly in totals.derived_cache_excluded.
 _DIM_CACHE_NAME = re.compile(r"^\*D\d+$")
 
 
@@ -44,37 +33,6 @@ def _write_json(path: str, payload: Dict[str, Any]) -> None:
 
 
 def _canonical_hatch_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
-    """Unit-normalize hatch pattern definitions before comparison.
-
-    Two legislated notational equivalences, both measured on 1.dwg:
-
-    1. Scale baking (R4l, def X-...$0$111a, pattern H3, scale 300): the
-       ORIGINAL hatch extracts pattern_type=1 (kPreDefined) with
-       getPatternDefinitionAt values scale-BAKED (base [14135, -7335], offset
-       [-300, ~0]); the .pat replay rebuild extracts pattern_type=2
-       (kCustomDefined) with UNIT values (base [47.1167, -24.45], offset
-       [-1, ~0]) -- exactly a = b * scale, the same line families rendered
-       identically. Canonical form: divide type-1 base/offset/dashes by
-       pattern_scale (type-2 rows are already unit) and drop pattern_type
-       (provenance, not geometry).
-
-    2. Phase carrier (R4n census probe, runs/e2e_1dwg_R4n_origin_20260709):
-       the per-hatch pattern phase may live EITHER baked into the row base
-       points (originals: 233/233 residual pairs = one common per-hatch base
-       vector, census pattern_origin [0,0]) OR in the HPORIGIN field with
-       zero-phase rows (the rebased-.pat replay: blocks.py emits
-       pattern_origin = rows[0].base + census origin). Same rendered lattice,
-       different carrier. Canonical form: rows carry INTRA-pattern structure
-       only (base rebased against rows[0].base) and the effective phase is
-       folded into one provenance-free field
-           pattern_phase = rows[0].base/divisor + pattern_origin/scale
-       (both terms in unit pattern space); pattern_origin is then dropped.
-       A REAL phase difference still differs after folding -- only the
-       carrier choice is quotiented out. Substitute verifier for the folded
-       representation: the visual gate lane.
-
-    Same measurement-contract precedent as spline fit_points below.
-    """
     try:
         ptype = float(g.get("pattern_type"))
         scale = float(g.get("pattern_scale"))
@@ -85,14 +43,6 @@ def _canonical_hatch_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
         return g
     canon_g = dict(g)
     canon_g.pop("pattern_type", None)
-    # Baked-vs-unit detection must NOT trust pattern_type: originals store
-    # type-1 rows scale-BAKED, but a type-1 PREDEFINED-name replay (DASH x66,
-    # R4p runs/e2e_1dwg_R4p_phase_20260709) stores UNIT rows -- same type,
-    # different baking. The scale signal lives in the row magnitudes
-    # themselves: baked offsets/dashes are O(scale), unit ones are O(1), so
-    # sqrt(scale) separates the two whenever scale > 1 (measured populations:
-    # 43.75..350 baked vs 0.125..1 unit at scales 300/350). Degenerate
-    # scales (<=1) or all-zero rows keep the legacy type-1 rule.
     row_mag = 0.0
     for _row in rows:
         if not isinstance(_row, dict):
@@ -110,12 +60,6 @@ def _canonical_hatch_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
     divisor = scale if (baked and scale) else 1.0
 
     def _q(v: Any) -> Any:
-        # Quantize AFTER unit-normalization: the .pat replay serializes at
-        # %.10g (measured residue ~3e-11 on base, ~1e-16 on near-zero
-        # offsets) while the census carries full doubles; cad_diff compares
-        # this nested field exactly, so equality needs a shared grid. 1e-6 in
-        # unit pattern space is far coarser than the serialization noise and
-        # far finer than any real pattern difference.
         return round(v / divisor, 6) if isinstance(v, (int, float)) else v
 
     def _num_pair(val: Any) -> Optional[List[float]]:
@@ -142,12 +86,6 @@ def _canonical_hatch_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
             continue
         nrow = dict(row)
         if isinstance(row.get("angle"), (int, float)):
-            # Angle is never scaled; it IS circle-valued (LEX-0009): the
-            # census carries a 2*pi-branch DASH vintage (4/66 hatches at row
-            # angle 6.28318..., R4s dissection reports-20261222:reports/interior100/
-            # loops_residue_analysis_R4s.json) that the predefined-name
-            # replay re-reports at 0.0 -- the same line family. Fold to the
-            # principal branch [0, 2*pi) on the shared 6dp grid.
             ang = round(float(row["angle"]) % _TWO_PI, 6)
             if ang >= _TWO_PI_6DP:
                 ang = 0.0
@@ -169,37 +107,12 @@ def _canonical_hatch_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _canonical_ellipse_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
-    """Principal-branch ellipse arc angles (LEX-0009).
-
-    The census reports start/end params on the [-pi, pi) branch while the
-    rebuild engine re-reports [0, 2*pi) (R4s dissection: all 16 residual
-    ellipse pairs are the SAME arc in two branches, e.g. start -pi/2 -> end
-    ~0 vs start 3*pi/2 -> end 2*pi). Angles on a circle are equivalence
-    classes mod 2*pi; the arc itself is (start, sweep). Canonical form:
-    start folded to [0, 2*pi) on the 6dp grid, end = start + sweep with
-    sweep in (0, 2*pi] so a full ellipse stays full instead of collapsing
-    to empty. A REAL sweep or placement difference still differs after
-    folding. Substitute verifier: dense point sampling of both
-    parameterizations (lab/loops_residue_analysis.py, R4s)."""
     try:
         start = float(g.get("start_angle"))
         end = float(g.get("end_angle"))
     except (TypeError, ValueError):
         return g
     sweep = (end - start) % _TWO_PI
-    # Robust full-ellipse detection (LEX-0009, extended on the GEN2d idempotence
-    # residual hd1050/853). A full ellipse has |end-start| ~ k*2pi, and a
-    # re-extraction lands the %2pi residual on EITHER side of 0/2pi by float
-    # noise: measured gen1 end-start = 2pi + 1.8e-15 -> sweep ~ 0; gen2 =
-    # 2pi - 2e-15 -> sweep ~ 2pi. The old exact `sweep == 0.0` guard folded one
-    # generation to an EMPTY arc (sweep rounds to 0) and the other to FULL -- a
-    # 1-entity gen1->gen2 break (and a latent forward mis-fold: 1.dwg's own
-    # 1CDF full ellipse canonicalized to empty, harmless only because forward
-    # was symmetric). Treat the arc as full when it spans at least ~one turn AND
-    # the residual sits within the shared 6dp grid of a full turn. A genuine
-    # partial arc (sweep not near 0/2pi) and a genuine empty arc
-    # (|end-start| < grid) are untouched; a 1.5-turn arc (sweep ~ pi) is not
-    # folded because its residual is not near 0/2pi.
     if abs(end - start) >= _TWO_PI - 1e-6 and (sweep <= 1e-6 or sweep >= _TWO_PI - 1e-6):
         sweep = _TWO_PI
     start_c = round(start % _TWO_PI, 6)
@@ -212,11 +125,6 @@ def _canonical_ellipse_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _loop_vertex_key(v: Any) -> Optional[Tuple[float, float, float]]:
-    """(x, y, bulge) on the 6dp grid, for LEX-0012 rotation ordering.
-
-    Accepts the IR dict form {"point": [x, y(, z)], "bulge": b} and the bare
-    list form [x, y(, bulge)]. Returns None when unparseable (the loop is
-    then left in its original notation -- never guessed)."""
     if isinstance(v, dict):
         p = v.get("point")
         b = v.get("bulge") or 0.0
@@ -234,24 +142,6 @@ def _loop_vertex_key(v: Any) -> Optional[Tuple[float, float, float]]:
 
 
 def _canonical_poly_loop(loop: Any) -> Any:
-    """Closed polyline-loop cycle quotient (LEX-0012, R4v).
-
-    The id-derived boundary replay (relink + evaluateHatch, R4v) re-serializes
-    a closed vertex loop starting at a DIFFERENT vertex: the same cycle,
-    rotated (5/5 measured pairs at point-cloud distance exactly 0.0,
-    reports-20261222:reports/interior100/loops_residue_analysis_R4v.json). A closed cycle has
-    no distinguished first vertex, so the serialization start is notation.
-    Canonical form, applied ONLY when the loop is closed by its own flag AND
-    carries an exact explicit duplicate closing vertex (trailing bulge 0 --
-    the R4v population is 16/16 loops per side in exactly that shape):
-    drop the duplicate, rotate the cycle to its lexicographically minimal
-    (x, y, bulge)@6dp serialization, and EMIT the vertices on that same 6dp
-    grid (the replayed boundary re-derives coordinates from the relinked
-    sources with sub-grid float noise -- measured 2e-12 on the 2465/6D12
-    pairs -- and the ladder's shared 6dp grid is exactly the instrument
-    resolution, LEX-0009). Direction is NOT quotiented and open paths are
-    NEVER touched (a distinguished start is real there) -- the quotient
-    stays minimal per the LEX-0010 blind-spot rationale."""
     if not isinstance(loop, dict) or not loop.get("closed"):
         return loop
     verts = loop.get("vertices")
@@ -287,13 +177,6 @@ def _canonical_poly_loop(loop: Any) -> Any:
 def _parse_spline_edge(edge: Any) -> Optional[Tuple[int, List[Tuple[float, ...]],
                                                       List[float],
                                                       Optional[List[float]]]]:
-    """Validate one hatch-loop spline edge; None => leave the loop untouched.
-
-    Requires type=='spline', integer degree>=1, control list of >=degree+1
-    numeric [x,y] points, and a non-decreasing knots list of length
-    len(control)+degree+1. Rational edges (rational truthy or non-empty
-    weights) further require len(weights)==len(control) with every weight>0.
-    Same never-guess discipline as _loop_vertex_key."""
     if not isinstance(edge, dict) or edge.get("type") != "spline":
         return None
     degree = edge.get("degree")
@@ -339,7 +222,6 @@ def _parse_spline_edge(edge: Any) -> Optional[Tuple[int, List[Tuple[float, ...]]
 def _boehm_insert_once(controls: List[Tuple[float, ...]], knots: List[float],
                        degree: int, u: float
                        ) -> Tuple[List[Tuple[float, ...]], List[float]]:
-    """Insert knot u once (Boehm / de Boor-style); stdlib only."""
     d = degree
     n = len(controls) - 1
     k: Optional[int] = None
@@ -364,7 +246,7 @@ def _boehm_insert_once(controls: List[Tuple[float, ...]], knots: List[float],
         new_c[i] = controls[i - 1]
     out: List[Tuple[float, ...]] = []
     for c in new_c:
-        if c is None:  # pragma: no cover - Boehm fills every slot
+        if c is None:
             raise RuntimeError("boehm slot left empty")
         out.append(c)
     return out, knots[: k + 1] + [u] + knots[k + 1 :]
@@ -376,11 +258,6 @@ def _spline_edge_to_bezier_segments(
         knots: List[float],
         weights: Optional[List[float]],
 ) -> List[Dict[str, Any]]:
-    """Raise interior knots to multiplicity==degree, emit per-span Beziers.
-
-    Quantization (round(_, 6)) happens ONLY at emission. Zero-width spans are
-    skipped; segments whose d+1 controls are identical @6dp are dropped.
-    Knot values themselves are notation and do not appear in the output."""
     d = degree
     if weights is None:
         pts: List[Tuple[float, ...]] = list(control)
@@ -428,7 +305,6 @@ def _spline_edge_to_bezier_segments(
 
 
 def _bezier_seg_key(seg: Dict[str, Any]) -> Tuple[Any, ...]:
-    """JSON-stable tuple form of one spline_bezier segment (sorted keys)."""
     parts: List[Tuple[str, Any]] = []
     for k in sorted(seg.keys()):
         v = seg[k]
@@ -442,30 +318,6 @@ def _bezier_seg_key(seg: Dict[str, Any]) -> Tuple[Any, ...]:
 
 
 def _canonical_spline_loop(loop: Any) -> Any:
-    """Spline edge-loop re-decomposition quotient (LEX-0013, R4x).
-
-    The two residual 1.dwg hatch pairs in def X-FORM_청주$0$dA로고
-    (reports-20261222:reports/interior100/loops_residue_analysis_R4x.json: resistant 2,
-    pointcloud_max_nn 9.16e-4, spline-control-proxy;
-    fixture lab/tests/fixtures/lex0013_dA_pairs.json pairs[2]=1BDF/762B,
-    pairs[3]=1BE6/7632) store THE SAME boundary curve under two notations:
-    the census side keeps a few MULTI-SPAN cubic B-spline edges (knot counts
-    23/8/14 on the outer loop), while the rebuild re-decomposes into
-    per-knot-span Bezier edges (degree 3, 4 control points, knots like
-    [6,6,6,6,7,7,7,7]). Segmentation and knot parameterization of a spline
-    edge chain are notation; the curve is the geometry.
-
-    Canonical form, applied ONLY when every edge of the loop is a well-formed
-    spline (see _parse_spline_edge -- any violation returns the loop
-    unchanged): Boehm-raise every interior knot to multiplicity == degree,
-    split each edge into per-span Bezier segments, concatenate in edge order,
-    emit on the ladder's shared 6dp grid (LEX-0009) as
-    {type:spline_bezier, degree, control[, weights]}, drop @6dp-degenerate
-    segments, and -- when loop.closed -- rotate the segment list to its
-    lexicographically minimal JSON-stable serialization (same cycle-quotient
-    shape as LEX-0012). Direction is NOT quotiented; open loops are NOT
-    rotated. Knot values and per-edge grouping do not appear in the
-    canonical form."""
     if not isinstance(loop, dict):
         return loop
     edges = loop.get("edges")
@@ -491,17 +343,6 @@ def _canonical_spline_loop(loop: Any) -> Any:
 
 def _canonical_entity(entity: Dict[str, Any],
                       name_map: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-    """Normalize representation-dependent geometry before comparison.
-
-    Splines: the extractor stores the canonical B-spline definition at the
-    def-entity TOP level (spline_control_points / spline_knots) and, only for
-    fit-authored splines, an additional geometry.fit_points list. A rebuild
-    from control points + knots produces the mathematically identical curve
-    but re-extracts WITHOUT fit_points (measured on R4b: 139/139 canonical
-    match while geometry-dict compare called all of them modified). Compare
-    the canonical definition on both sides; fit authoring data is reported
-    separately in totals, not silently dropped.
-    """
     canon = entity
     g = entity.get("geometry") or {}
     if name_map and g.get("kind") == "block_reference":
@@ -516,28 +357,10 @@ def _canonical_entity(entity: Dict[str, Any],
         canon_g = g
         if g.get("pattern_definitions"):
             canon_g = _canonical_hatch_geometry(canon_g)
-        # Orphan-assoc quotient (LEX-0008, R4r runs/e2e_1dwg_R4r_assoc_20260710;
-        # gate widened on R4s; observation corrected on R4u -- the 0/66 probes
-        # had flown a stale binary, lab/docs/ASSOC_ORPHAN_FINDING.md retraction):
-        # is_associative is a DERIVED flag -- it only has semantics when
-        # boundary source refs exist. A sourceless flag cannot survive save
-        # (R4u measured with the LIVE flag replay: job True -> saved False,
-        # 258/258), so when a hatch has no assoc_source_handles the flag drops
-        # from comparison on BOTH sides -- for EVERY hatch. Hatches with real
-        # sources keep the flag AND compare the source payload (below).
         if "is_associative" in canon_g and not canon_g.get("assoc_source_handles"):
             if canon_g is g:
                 canon_g = dict(g)
             canon_g.pop("is_associative")
-        # Assoc payload quotient (LEX-0011, R4u): handle IDENTITY is not
-        # rebuild-stable -- a rebuild mints fresh handles, so raw handle
-        # strings can never match across census and rebuild (same category as
-        # *D cache names, LEX-0001, and anonymous block names). Canonical
-        # form: per-loop source CARDINALITY, order-aligned to loops[]. A
-        # relink to wrong-but-same-count sources still fingerprint-matches --
-        # that residual risk rides the substitute verifier (post-flight assoc
-        # audit: pairing + per-loop source-kind multisets + the
-        # source_handle->new_handle ledger), not the fingerprint.
         srcs = canon_g.get("assoc_source_handles")
         if isinstance(srcs, list) and srcs:
             if canon_g is g:
@@ -546,35 +369,10 @@ def _canonical_entity(entity: Dict[str, Any],
             canon_g["assoc_loop_source_counts"] = [
                 len(loop) if isinstance(loop, list) else -1 for loop in srcs
             ]
-        # Closed polyline-loop cycle quotient (LEX-0012, R4v) then spline
-        # edge-loop re-decomposition quotient (LEX-0013 part 1, R4x): see
-        # _canonical_poly_loop / _canonical_spline_loop.
         loops = canon_g.get("loops")
         if isinstance(loops, list) and loops:
             new_loops = [_canonical_spline_loop(_canonical_poly_loop(lp))
                          for lp in loops]
-            # Derived spline-loop cache fold (LEX-0013 part 2, R4x). The two
-            # residual dA-logo pairs are ASSOCIATIVE hatches (1 source entity
-            # per loop): AcDbHatch::evaluateHatch re-derives the loop payload
-            # from the boundary sources and RE-FITS the spline chain -- the
-            # rebuilt cache differs from the census cache by 10-vs-9 Bezier
-            # spans and up to 9.16e-4 (measured after the part-1 algebraic
-            # quotient, fixture lab/tests/fixtures/lex0013_dA_pairs.json; the same
-            # number the R4x point-cloud proxy reported). Fit noise in a
-            # host-derived cache is notation, same category as the *D
-            # dimension caches (LEX-0001) and assoc handle identity
-            # (LEX-0011): the authored geometry lives in the SOURCE entities,
-            # which this same def diff compares exactly (1.dwg splines:
-            # 3973/3973 diff0). Canonical form: a loop whose edges are ALL
-            # spline-class AND which has a positive assoc source count folds
-            # its edge payload to the structural marker
-            # [{"type": "spline_chain_derived"}] (loop_type/closed/... keys
-            # stay). Blind spot, documented per LEX-0010: a cache that
-            # differs while its sources are identical is host-deterministic
-            # re-derivation -- exactly the quotiented notation; a REAL
-            # boundary change moves the sources and is caught there.
-            # Substitute verifier: source-entity diff0 + the point-cloud gate
-            # (lab/loops_residue_analysis.py, <=1e-3 measured).
             counts = canon_g.get("assoc_loop_source_counts")
             if isinstance(counts, list) and counts:
                 folded: List[Any] = []
@@ -805,13 +603,8 @@ def diff_block_definitions(ir_a: Dict[str, Any], ir_b: Dict[str, Any], *,
             "interior_diff0_fraction": (
                 (float(diff0_total) / float(a_entity_total)) if a_entity_total else None
             ),
-            # Fit-authoring parity (honest annotation): splines compare on the
-            # canonical control/knot definition; a-side fit authoring data that
-            # the rebuild does not restore shows up as fit_authored_a > _b.
             "spline_fit_authored_a": fit_authored_a,
             "spline_fit_authored_b": fit_authored_b,
-            # Honest accounting of what the comparison deliberately skipped
-            # (None when exclude_derived_caches=False).
             "derived_cache_excluded": derived_cache_excluded,
         },
         "by_kind_gap": by_kind_gap,

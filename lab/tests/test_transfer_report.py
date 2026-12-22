@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for transfer_report (no CAD, stdlib only)."""
 from __future__ import annotations
 
 import json
@@ -10,7 +8,7 @@ from pathlib import Path
 import pytest
 
 
-import transfer_report as tr  # noqa: E402
+import transfer_report as tr
 
 
 def _write_json(path: Path, obj: dict) -> None:

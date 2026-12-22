@@ -1,34 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""F10 TEST -- fixture_foundry: KIND_MANIFEST integrity + mocked mint pipeline.
-
-Intent (WHY):
-  * KIND_MANIFEST is the F10 deliverable itself (13 new kinds + 4 hard kinds,
-    per PLAN.md node F10 / G9). Every op_id in it must be a REAL, registered,
-    'implemented', write_copy-eligible operation -- a manifest entry pointing
-    at a made-up or unwired op_id would silently defeat F10's whole purpose.
-  * mint_fixture()'s core contract is "no fake success": (a) an unknown kind
-    or a missing hard precondition (rasterimage's image asset) must refuse
-    BEFORE touching the CAD runtime; (b) a create that reports failure must
-    leave NO fixture on disk; (c) a create that SELF-REPORTS success but whose
-    entity a fresh, independent re-inspect cannot re-find must ALSO leave NO
-    fixture -- this is the one behavior that distinguishes this harness from
-    naively trusting cadctl.Cad.run_operation's envelope status (which reports
-    'ok' as soon as ANY native result parses -- see cadctl.Cad.run_operation).
-    We exercise all of this by MOCKING run_job (no AutoCAD needed), the same
-    technique already used by
-    tests/unit/test_patch_engine_policy.py::_FakeRunJob, so mint_fixture's
-    REAL control flow (staging, sha verification, envelope building, re-open,
-    re-query-by-handle) runs for real.
-  * foundry_status() must detect a tampered/stale fixture (sha mismatch) as
-    UNVERIFIED, never trust a bare "the .dwg file exists".
-  * deferred_mint_commands() is the exact per-kind command the HARD RULES
-    require when the runtime is unavailable -- it must cover every manifest
-    kind and never silently drop one.
-
-We do NOT require AutoCAD. Discoverable by pytest and
-``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -58,8 +28,6 @@ def _sha256(path):
 
 
 class _CanonicalFoundryCad:
-    """Cad seam fake with canonical provenance and no flat path aliases."""
-
     def __init__(self):
         self.run_inputs = []
         self.result_paths = []
@@ -98,8 +66,6 @@ def _make_seed(tmp) -> str:
 
 
 class TestKindManifestIntegrity(unittest.TestCase):
-    """The manifest itself is the F10 deliverable -- it must stay honest."""
-
     @classmethod
     def setUpClass(cls):
         with open(_OPERATIONS, "r", encoding=_JSON_ENCODING) as fh:
@@ -140,8 +106,6 @@ class TestKindManifestIntegrity(unittest.TestCase):
         self.assertEqual(prereq["wire_as"], "list")
 
     def test_no_manifest_entry_has_empty_args(self):
-        # F10 fixtures must be deliberately non-degenerate, non-empty-arg
-        # constructions -- the {} empty-arg control probe is F1's job.
         import fixture_foundry as ff
 
         for kind, spec in ff.KIND_MANIFEST.items():
@@ -150,8 +114,6 @@ class TestKindManifestIntegrity(unittest.TestCase):
 
 
 class TestMintFixtureMocked(unittest.TestCase):
-    """mint_fixture()'s core pipeline, run_job mocked (no AutoCAD)."""
-
     def setUp(self):
         import fixture_foundry as ff
         self.ff = ff
@@ -209,10 +171,8 @@ class TestMintFixtureMocked(unittest.TestCase):
             self.assertTrue(sha_path.is_file())
             self.assertEqual(sha_path.read_text(encoding="utf-8").strip(), _sha256(fixture_path))
             self.assertEqual(rec["sha256"], _sha256(fixture_path))
-            # exactly one create call + one re-inspect call.
             ops_called = [c["operation"] for c in fake.calls]
             self.assertEqual(ops_called, ["write.entity.point", "inspect"])
-            # the seed (the ORIGINAL) must never be mutated.
             self.assertEqual(_sha256(seed), sha_before)
 
     def test_creation_failure_leaves_no_fixture_and_skips_reinspect(self):
@@ -236,9 +196,6 @@ class TestMintFixtureMocked(unittest.TestCase):
                             "a failed create must never proceed to re-inspect")
 
     def test_created_true_but_reinspect_cannot_refind_handle_is_unverified(self):
-        # The self-report says success; an independent re-inspect disagrees.
-        # This is the behavior that distinguishes F10 from trusting the
-        # envelope alone (Rule 12 -- no fake success).
         with tempfile.TemporaryDirectory(prefix="f10_ghost_") as tmp:
             seed = _make_seed(tmp)
             fixtures_dir = os.path.join(tmp, "fixtures")
@@ -246,7 +203,7 @@ class TestMintFixtureMocked(unittest.TestCase):
                 {"write.entity.point": {"created": True, "errorstatus": 0,
                                         "handle": "GHOST1", "layer": "0",
                                         "modelspace_entities_after": 1}},
-                ["SOMETHING_ELSE"])  # GHOST1 never re-found
+                ["SOMETHING_ELSE"])
             rec = self.ff.mint_fixture(
                 "point", seed_dwg=seed, fixtures_dir=fixtures_dir,
                 run_root=os.path.join(tmp, "run"),
@@ -267,10 +224,6 @@ class TestMintFixtureMocked(unittest.TestCase):
                     "write.entity.circle": {"created": True, "errorstatus": 0,
                                             "handle": "CIR1", "layer": "0",
                                             "modelspace_entities_after": 1},
-                    # region's REAL envelope shape (m08gAppendPieces) has no
-                    # singular "handle"/"errorstatus" -- only "region_count"
-                    # + a plural "handles" array. mint_fixture must resolve
-                    # its representative handle from handles[0].
                     "write.entity.region": {"created": True, "region_count": 1,
                                            "handles": ["REG1"], "layer": "0",
                                            "modelspace_entities_after": 2},
@@ -284,8 +237,6 @@ class TestMintFixtureMocked(unittest.TestCase):
             self.assertEqual(rec["status"], "VERIFIED", rec)
             self.assertEqual(rec["prereq"]["handle"], "CIR1")
             self.assertEqual(rec["args"].get("curves"), ["CIR1"])
-            # the representative handle must be resolved from handles[0]
-            # since region's envelope has no singular "handle" key.
             self.assertEqual(rec["handle"], "REG1")
             create_calls = [c for c in fake.calls if c["operation"] == "write.entity.region"]
             self.assertEqual(len(create_calls), 1)
@@ -362,7 +313,7 @@ class TestMintFixtureMocked(unittest.TestCase):
                 {"write.entity.point": {"created": True, "errorstatus": 0,
                                         "handle": "P1", "layer": "0",
                                         "modelspace_entities_after": 1},
-                 "write.entity.trace": None},  # no result at all -> failure
+                 "write.entity.trace": None},
                 ["P1"])
             payload = self.ff.mint_all(
                 ["point", "trace"], seed_dwg=seed, fixtures_dir=fixtures_dir,
@@ -398,7 +349,6 @@ class TestFoundryStatus(unittest.TestCase):
             point_ok = next(k for k in out_ok["kinds"] if k["kind"] == "point")
             self.assertEqual(point_ok["status"], "VERIFIED")
 
-            # tamper the fixture WITHOUT updating the sidecar sha.
             fixture.write_bytes(b"TAMPERED-CONTENT")
             out_bad = self.ff.foundry_status(tmp)
             point_bad = next(k for k in out_bad["kinds"] if k["kind"] == "point")
@@ -430,8 +380,6 @@ class TestDeferredMintCommands(unittest.TestCase):
 
 
 class TestCli(unittest.TestCase):
-    """CLI subprocess parity, mirroring tests/unit/test_cadctl.py's style."""
-
     def test_status_cli_reports_json_and_nonzero_when_unverified(self):
         with tempfile.TemporaryDirectory(prefix="f10_cli_status_") as tmp:
             proc = subprocess.run(
@@ -439,7 +387,7 @@ class TestCli(unittest.TestCase):
                  "status", "--out", tmp],
                 cwd=_REPO, text=True, capture_output=True,
             )
-            self.assertEqual(proc.returncode, 1, proc.stderr)  # nothing verified yet
+            self.assertEqual(proc.returncode, 1, proc.stderr)
             out = json.loads(proc.stdout)
             self.assertEqual(out.get("schema"), "autocad_mcp.cad_os.f10.status.v1")
             self.assertEqual(out.get("total_kinds"), 17)

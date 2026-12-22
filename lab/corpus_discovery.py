@@ -1,8 +1,3 @@
-"""Read-only corpus discovery: filesystem metadata + filename heuristics only.
-
-Never opens, reads, or parses drawing bytes. No CAD engine, router, or census.
-"""
-
 import argparse
 import datetime
 import json

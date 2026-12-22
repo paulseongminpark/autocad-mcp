@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for the N1 IR perturbation suite (lab/semantic_gates/perturbation.py)."""
 
 from __future__ import annotations
 
@@ -9,8 +7,8 @@ import copy
 import pytest
 
 
-from semantic_gates import perturbation  # noqa: E402
-import blockdef_diff  # noqa: E402
+from semantic_gates import perturbation
+import blockdef_diff
 
 
 def _entity(handle, kind, *, layer="0", **geometry):
@@ -89,11 +87,6 @@ def test_blockdef_diff_reacts_to_damage_kinds(kind):
 
 @pytest.mark.parametrize("kind", ["entity_shift", "entity_delete", "layer_swap"])
 def test_blockdef_diff_fraction_drops_when_an_existing_entity_is_damaged(kind):
-    # entity_duplicate reacts via an *added* extra (see test above) without
-    # shrinking interior_diff0_fraction, since that fraction only measures
-    # whether A's population survived in B -- it is not penalized by B
-    # gaining unmatched extras. These three kinds all damage an EXISTING
-    # entity, so A's population provably shrinks.
     ir = _make_ir()
 
     results = {row["kind"]: row for row in perturbation.run_suite(ir)}

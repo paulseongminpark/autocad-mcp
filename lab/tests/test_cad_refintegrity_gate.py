@@ -1,39 +1,9 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer Rung-D TEST -- cad_refintegrity_gate.check_reference_integrity.
-
-Intent (WHY):
-  * The north-star roundtrip metric (cad_diff, comparison_basis="geometry") is
-    deliberately handle-independent -- and therefore structurally blind to
-    whether a regen correctly re-points associative cross-references onto
-    their new handles (OPUS_REVIEW.md finding C2 / PLAN.md v2-A5). Rung-D is
-    the rung that closes that hole. If this gate could not tell a correctly
-    re-pointed reference from a silently mis-rewired one, "geometry-diff == 0"
-    would keep shipping associativity corruption certified as clean -- exactly
-    the failure mode this test suite exists to rule out (Rule 9: a test that
-    can't fail when the business logic changes is worthless).
-  * The REQUIRED acceptance (PLAN.md / progress.md): "a deliberately
-    mis-rewired hatch-boundary ref FAILS; a correct roundtrip passes." Both
-    halves are pinned here, plus the same discrimination for the other three
-    modelled categories (field->object, group->members, dictionary->entry)
-    named alongside hatch->boundary in the same v2-A5 fix.
-  * No-fake-success: a reference this gate cannot resolve to any modelled
-    object is NEVER silently counted as passing (it is "unverifiable" +
-    warned); an IR with no modelled references reports "skipped", never a
-    fake "pass" -- both are pinned directly.
-  * Determinism: the same (pre_ir, post_ir) pair yields byte-identical JSON.
-  * Order-independence: PLAN.md explicitly calls out "a group whose member
-    set is re-ordered" as something that must NOT fail -- pinned directly.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib
-only.
-"""
 from __future__ import annotations
 
 import copy
 import json
 import unittest
-
 
 
 def _gate():
@@ -42,9 +12,6 @@ def _gate():
 
 
 class TestCorrectRoundtripPasses(unittest.TestCase):
-    """A textbook-correct regen (every handle reissued, every reference
-    re-pointed at the geometrically-corresponding target) must PASS."""
-
     def setUp(self):
         self.gate = _gate()
         self.pre = self.gate.make_fixture_pre_ir()
@@ -52,9 +19,6 @@ class TestCorrectRoundtripPasses(unittest.TestCase):
         self.report = self.gate.check_reference_integrity(self.pre, self.post)
 
     def test_handles_were_actually_reissued(self):
-        # Sanity: the premise of every other assertion in this file is that
-        # pre/post do NOT share handles. If this ever failed, the other tests
-        # would be trivially "passing" by accident (Rule 9).
         pre_hatch = next(e for e in self.pre["entities"] if e["dxf_name"] == "HATCH")
         post_hatch = next(e for e in self.post["entities"] if e["dxf_name"] == "HATCH")
         self.assertNotEqual(pre_hatch["handle"], post_hatch["handle"])
@@ -88,8 +52,6 @@ class TestCorrectRoundtripPasses(unittest.TestCase):
         )
 
     def test_group_member_reordering_is_not_a_failure(self):
-        # PLAN.md v2-A5 explicitly: "a group whose member set is re-ordered"
-        # must NOT be reported as a mismatch (order-independent multiset).
         reordered = copy.deepcopy(self.post)
         grp = reordered["groups"][0]
         grp["members"] = list(reversed(grp["members"]))
@@ -99,9 +61,6 @@ class TestCorrectRoundtripPasses(unittest.TestCase):
 
 
 class TestMisRewiredHatchBoundaryFails(unittest.TestCase):
-    """The literal required acceptance: a deliberately mis-rewired
-    hatch-boundary ref FAILS, isolated from the other three categories."""
-
     def setUp(self):
         self.gate = _gate()
         self.pre = self.gate.make_fixture_pre_ir()
@@ -134,10 +93,6 @@ class TestMisRewiredHatchBoundaryFails(unittest.TestCase):
 
 
 class TestMisRewiredOtherCategoriesFail(unittest.TestCase):
-    """The same discrimination for the other three categories named alongside
-    hatch->boundary in PLAN.md v2-A5 / OPUS_REVIEW C2: field->object,
-    group->members, dictionary->entry."""
-
     def setUp(self):
         self.gate = _gate()
         self.pre = self.gate.make_fixture_pre_ir()
@@ -156,7 +111,6 @@ class TestMisRewiredOtherCategoriesFail(unittest.TestCase):
         report = self._check("group_member")
         self.assertEqual(report["status"], "fail")
         self.assertEqual(report["categories"]["group_member"]["failed"], 1)
-        # the group's OTHER member (the LINE) still resolves correctly.
         self.assertEqual(report["categories"]["group_member"]["matched"], 1)
 
     def test_dictionary_entry_mismatch_detected(self):
@@ -170,10 +124,6 @@ class TestMisRewiredOtherCategoriesFail(unittest.TestCase):
 
 
 class TestNoFakeSuccessEdgeCases(unittest.TestCase):
-    """An IR with nothing to check reports 'skipped', never a fake 'pass'; an
-    unresolvable reference is reported as 'unverifiable', never silently
-    matched or silently passed."""
-
     def setUp(self):
         self.gate = _gate()
 
@@ -198,7 +148,6 @@ class TestNoFakeSuccessEdgeCases(unittest.TestCase):
         self.assertEqual(report["status"], "skipped")
         self.assertEqual(report["summary"]["checked"], 0)
         self.assertEqual(report["summary"]["failed"], 0)
-        # skipped is not a violation -- the convenience wrapper agrees.
         self.assertTrue(self.gate.reference_integrity_ok(ir, copy.deepcopy(ir)))
 
     def test_unresolvable_target_is_unverifiable_not_matched(self):
@@ -206,7 +155,7 @@ class TestNoFakeSuccessEdgeCases(unittest.TestCase):
         for ent in pre["entities"]:
             if ent["dxf_name"] == "HATCH":
                 ent["geometry"]["loops"][0]["boundary_handles"] = ["GHOST_HANDLE_404"]
-        post = copy.deepcopy(pre)  # identical, but the dangling ref stays dangling
+        post = copy.deepcopy(pre)
         report = self.gate.check_reference_integrity(pre, post)
         cat = report["categories"]["hatch_boundary"]
         self.assertEqual(cat["checked"], 0, "an unresolvable target must not be counted as checked")
@@ -238,9 +187,6 @@ class TestNoFakeSuccessEdgeCases(unittest.TestCase):
 
 
 class TestSelfDemoAndCLI(unittest.TestCase):
-    """The module's own bare self-demo (``python lab/cad_refintegrity_gate.py``
-    with no args) must prove the same PASS/FAIL discrimination end to end."""
-
     def test_selftest_returns_zero(self):
         gate = _gate()
         self.assertEqual(gate._selftest(), 0)

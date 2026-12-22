@@ -1,28 +1,11 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""N1 perturbation suite -- deterministic IR mutations that PROVE the
-block-definition diff gate (tools/blockdef_diff.diff_block_definitions)
-actually reacts to real damage.
-
-A gate that never fires on a real perturbation is dead weight: this module
-seeds exactly one known, arithmetic (never random) change per call so
-``run_suite`` can measure the gate's conviction rate against a known-good IR
-instead of trusting that the gate "should" work.
-
-``def_rename`` is the deliberate exception: it renames a block definition AND
-rewrites every ``block_reference`` that points at it in the same call, so the
-result stays topologically consistent (nothing actually moved or vanished --
-only a name changed). That is invisible to an anon-remap-aware diff
-(``name_map=`` mapping the rename) by design; a plain diff without the
-name_map still sees it, because names alone are not geometry.
-"""
 
 from __future__ import annotations
 
 import copy
 from typing import Any, Dict, List, Optional, Tuple
 
-import blockdef_diff  # noqa: E402
+import blockdef_diff
 
 PERTURBATION_KINDS = (
     "entity_shift",
@@ -41,7 +24,6 @@ _EntityTarget = Tuple[Dict[str, Any], List[Dict[str, Any]], int]
 
 
 def catalog() -> List[str]:
-    """Return the perturbation kinds this module can apply."""
     return list(PERTURBATION_KINDS)
 
 
@@ -53,11 +35,6 @@ def _def_entities_list(block_def: Dict[str, Any]) -> Optional[List[Dict[str, Any
 
 
 def _entity_targets(doc: Dict[str, Any]) -> List[_EntityTarget]:
-    """Flatten every (block_def, entities_list, entity_index) in the doc.
-
-    Order is block_definitions order then def_entities order -- fixed by the
-    doc's own structure, so picking by ``index`` is deterministic.
-    """
     targets: List[_EntityTarget] = []
     for block_def in doc.get("block_definitions") or []:
         if not isinstance(block_def, dict):
@@ -87,12 +64,6 @@ def _looks_like_point(value: Any) -> bool:
 
 
 def _shift_geometry(geometry: Dict[str, Any], dx: float, dy: float) -> None:
-    """Translate every point-shaped field of a geometry dict by (dx, dy).
-
-    Point-shaped: a 2-3 element numeric list (start/end/center/position/...),
-    or a vertex list of ``{"point": [...]}`` dicts (lwpolyline-style). No
-    kind-specific branching -- whichever fields look like a point move.
-    """
     for key, value in geometry.items():
         if key == "kind":
             continue
@@ -151,7 +122,6 @@ def _rename_one_def(doc: Dict[str, Any], index: int) -> None:
 
 
 def perturb(ir_doc: Dict[str, Any], kind: str, *, index: int = 0) -> Dict[str, Any]:
-    """Return a deep copy of ``ir_doc`` with exactly one seeded perturbation of ``kind``."""
     if kind not in PERTURBATION_KINDS:
         raise ValueError(
             "unknown perturbation kind: %r (expected one of %s)" % (kind, PERTURBATION_KINDS)
@@ -185,13 +155,6 @@ def perturb(ir_doc: Dict[str, Any], kind: str, *, index: int = 0) -> Dict[str, A
 
 
 def run_suite(ir_doc: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Perturb ``ir_doc`` once per catalog kind and report whether the
-    block-definition diff gate reacts.
-
-    ``blockdef_diff_reacts`` is True when ``diff_block_definitions(ir_doc,
-    perturbed)`` shows any non-zero removed/added/modified count anywhere.
-    ``fraction_delta`` is the drop from a perfect (1.0) interior match.
-    """
     results: List[Dict[str, Any]] = []
     for kind in catalog():
         perturbed = perturb(ir_doc, kind)

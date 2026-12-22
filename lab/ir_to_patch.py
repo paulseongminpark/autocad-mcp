@@ -1,16 +1,3 @@
-"""IR -> cad_patch.v1 builder for perfect DWG roundtrip.
-
-Converts a native_full dwg_graph_ir.json into a cad_patch.v1 whose operations
-regenerate each model-space entity through the WIRED native write ops
-(patch_engine.NATIVE_WRITE_OP_MAP). The per-entity-kind op-case logic (where
-the IR's array geometry [x,y,z] is converted to the native job's object form
-{x,y,z}, and the IR 'vertices' key is renamed to the native 'points' key) is
-split by family under lab/patch_ops/ (PLAN F9); this module drives the
-per-entity loop and is the single caller of that dispatch.
-
-no-fake-success: an entity kind without a runnable write op (or, for dimension,
-without extracted geometry) is reported in `deferred`, never silently emitted.
-"""
 from __future__ import annotations
 
 import json
@@ -19,20 +6,13 @@ import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 
-import patch_ops  # per-family op-case dispatch (PLAN F9)
+import patch_ops
 
-# *D<n> anonymous defs are per-dimension rendered caches (LEX-0001): the
-# rebuilt drawing's dimensions mint their own fresh *D records, so census
-# caches are never re-emitted -- including by the orphan-def sweep below.
 _DIM_CACHE_NAME = re.compile(r"^\*D\d+$")
 from patch_ops.xdata import build_xdata_ops
 
 
 def _op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Map one IR entity to a cad_patch operation, or None if not regenerable.
-
-    Dispatches to the entity's family module under lab/patch_ops/ (PLAN F9).
-    """
     return patch_ops.ir_op_for(ent)
 
 
@@ -52,8 +32,6 @@ def _anon_clone_base_name(block_name: str) -> str:
 
 def _build_anon_remap(ir: Dict[str, Any],
                       block_defs_by_name: Dict[str, Dict[str, Any]]) -> Dict[str, str]:
-    # Reserve every known BTR name so clone synthesis never collides with the
-    # source drawing's existing records.
     reserved_names = set(block_defs_by_name)
     for record in (ir.get("block_table_records") or []):
         if not isinstance(record, dict):
@@ -82,19 +60,8 @@ def _build_anon_remap(ir: Dict[str, Any],
 def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id: str,
                         kinds: Optional[set] = None,
                         include_xdata: bool = False) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """Build a (cad_patch.v1, deferred[]) pair from a native_full IR.
-
-    kinds: optional set of geometry.kind to include (e.g. {"line","circle"} for a
-    Tier-1a roundtrip); None = all kinds.
-    """
     ops: List[Dict[str, Any]] = []
     deferred: List[Dict[str, Any]] = []
-    # #129b block-def dependency: a fresh/seed regen target starts with none
-    # of the source DWG's custom blocks, so a create_blockref for a name the
-    # target can't resolve fails (native BLOCK_NOT_FOUND). Synthesize each
-    # referenced block's definition (patch_ops.blocks.block_def_ops), once
-    # per name, from this IR's own block_definitions[] -- ahead of the first
-    # create_blockref that names it.
     block_defs_by_name = {
         bd.get("name"): bd for bd in (ir.get("block_definitions") or []) if bd.get("name")
     }
@@ -189,12 +156,6 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             bd_ops, bd_deferred = patch_ops.blocks.block_def_ops(_block_def_for_emit(block_name))
             next_step = block_def_step_counts.get(root_entity_index, 0)
             for bd_op in bd_ops:
-                # Nested block_reference appends are only sound when their
-                # target definition was actually synthesized (dependency
-                # order guarantees it is already in emitted_block_defs).
-                # Anonymous/missing/cycle targets never got emitted -- the
-                # native append would fail-loud on a missing block table
-                # record and abort the whole batch, so defer honestly here.
                 bd_ent = ((bd_op.get("args") or {}).get("entity") or {})
                 if (bd_op.get("operation") == "append_block_entity"
                         and bd_ent.get("kind") == "block_reference"
@@ -212,10 +173,6 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
                 next_step += 1
             block_def_step_counts[root_entity_index] = next_step
             deferred.extend(bd_deferred)
-            # Assoc relink (P3, lab/docs/ASSOC_RELINK_DESIGN.md): collected here
-            # per emitted def but appended to the op stream LAST (below), so
-            # every boundary source in every def exists before any relink job
-            # runs. Args carry CENSUS handles; patch_engine translates.
             relink_ops.extend(
                 patch_ops.blocks.relink_hatch_assoc_ops(_block_def_for_emit(block_name)))
             emitted_block_defs.add(block_name)
@@ -235,10 +192,6 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             block_name = g.get("block_name")
             block_def = block_defs_by_name.get(block_name)
             if block_def is None:
-                # No block_definitions source for this name -- emitting
-                # create_blockref anyway would target a name the fresh seed
-                # cannot resolve. Honest deferral, never the undeclared
-                # 'insert_block' fallback this replaces.
                 deferred.append({
                     "index": i, "handle": ent.get("handle"), "kind": kind,
                     "reason": "no block_definitions entry for block_name %r" % (block_name,),
@@ -247,9 +200,6 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             if block_name not in emitted_block_defs:
                 _emit_block_def(block_name, i)
             if block_name not in emitted_block_defs:
-                # _emit_block_def declined (cycle): a
-                # create_blockref would target a name the seed cannot
-                # resolve -- defer the INSERT honestly.
                 deferred.append({
                     "index": i, "handle": ent.get("handle"), "kind": kind,
                     "reason": "block definition %r not synthesizable "
@@ -266,15 +216,6 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
         if ent.get("handle"):
             handle_map[ent.get("handle")] = op["step_id"]
     if kinds is None:
-        # Orphan-def sweep (R4s removed-28 finding): reference-reachability
-        # alone misses defs that are authored content but never INSERTed --
-        # measured on 1.dwg: DIMDOT + _ArchTick (referenced only from *D
-        # dimension caches, which the rebuild intentionally never emits,
-        # LEX-0001) and two unreferenced defs (...$0$ins-l, ...$0$ng), 4 defs
-        # / 28 entities scored removed on every R4 run. Emit every remaining
-        # non-*D-cache definition after the entity stream so the rebuilt
-        # drawing carries the full authored block table. Skipped for
-        # kind-filtered (tiered) runs, which are deliberately partial.
         sweep_root = len(ir.get("entities") or [])
         for block_name in sorted(block_defs_by_name):
             if block_name in emitted_block_defs:
@@ -288,9 +229,6 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             xdata_op["step_id"] = "xd%d" % j
             ops.append(xdata_op)
         deferred.extend(xdata_deferred)
-    # Relink jobs are the absolute tail of the stream: every append (entity,
-    # def, sweep, xdata) precedes them, so the engine's handle ledger is
-    # complete for every source they will translate.
     for j, relink_op in enumerate(relink_ops):
         relink_op["step_id"] = "rl%d" % j
         ops.append(relink_op)

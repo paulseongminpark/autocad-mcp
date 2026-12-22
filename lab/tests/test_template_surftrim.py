@@ -1,12 +1,10 @@
-"""Offline coverage for the SURFTRIM governed template."""
-
 from __future__ import annotations
 
 import os
 import unittest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 
 class TestSurftrimTemplate(unittest.TestCase):

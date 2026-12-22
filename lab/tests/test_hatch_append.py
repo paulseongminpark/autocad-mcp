@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import copy
@@ -7,7 +6,7 @@ import json
 
 from places import LAB
 
-from patch_ops import blocks as patch_ops_blocks  # noqa: E402
+from patch_ops import blocks as patch_ops_blocks
 
 _FIXTURE = LAB / "tests" / "fixtures" / "unsupported_kind_samples.json"
 _UNSUPPORTED = "def_entity kind unsupported by write.block.append_entity"
@@ -29,9 +28,6 @@ def _sample(kind: str, *, require_vertices: bool | None = None) -> dict:
 
 def test_hatch_serializer_emits_real_pattern_fields_and_loops_verbatim():
     ent = _sample("hatch", require_vertices=True)
-    # The real 1.dwg sample carries a DRAWING-CUSTOM pattern name (H1) which
-    # now defers until .pat synthesis lands - assert that first, then run the
-    # verbatim-emission check on a standard-pattern variant of the same data.
     assert patch_ops_blocks._def_entity_append_op("BLK", ent) is None
     ent["geometry"]["pattern_name"] = "DASH"
     geom = ent["geometry"]
@@ -60,8 +56,6 @@ def test_hatch_serializer_emits_real_pattern_fields_and_loops_verbatim():
                 "loops": geom["loops"],
             },
         },
-        # census identity ledger (P3 assoc-relink arc): pairs with the
-        # result's new_handle in handle_map.json.
         "source": {"handle": ent["handle"]},
     }
 
@@ -122,8 +116,6 @@ def test_non_gradient_hatch_without_polyline_vertices_keeps_generic_reason():
 
 
 def test_custom_pattern_hatch_defers_until_pat_synthesis():
-    # H3 x181 on 1.dwg: not in headless acad.pat -> setPattern errorstatus 3
-    # aborted batch b157 on R4f. Custom names defer; standard names emit.
     base = {
         "kind": "hatch", "normal": [0.0, 0.0, 1.0], "elevation": 0.0,
         "pattern_angle": 0.0, "pattern_scale": 1.0, "pattern_type": 1.0,
@@ -144,18 +136,12 @@ def test_custom_pattern_hatch_defers_until_pat_synthesis():
 
 
 def test_hatch_pattern_origin_passes_through_when_present():
-    # Live cert 2026-07-09 (runs/hatch_origin_cert3_20260709): originPoint()
-    # round-trips setOriginPoint exactly, and the original 1.dwg census reads
-    # 27/265 hatches with nonzero per-hatch origins (HPORIGIN). The serializer
-    # replays whatever the census recorded.
     ent = _sample("hatch", require_vertices=True)
     ent["geometry"]["pattern_origin"] = [-356718.6693916272, 148665.00000000006]
 
     op = patch_ops_blocks._def_entity_append_op("BLK", ent)
 
     if op is None:
-        # Drawing-custom pattern without definitions defers -- make the
-        # sample emittable the same way the custom-pat tests do.
         ent["geometry"]["pattern_definitions"] = [
             {"angle": 1.5707963267948966, "base": [0.0, 0.0],
              "offset": [-1.0, 0.0], "dashes": []}]
@@ -165,12 +151,6 @@ def test_hatch_pattern_origin_passes_through_when_present():
 
 
 def test_hatch_with_pattern_definitions_derives_origin_from_row_base():
-    # R4n census (runs/e2e_1dwg_R4n_origin_20260709): custom-pattern hatches
-    # carry their per-hatch phase BAKED into the row base points while the
-    # census pattern_origin field is [0,0] (233/233 residual pairs, one
-    # common per-hatch base vector). The name-shared .pat is rebased to zero
-    # phase, so the serializer must put the phase on HPORIGIN:
-    # effective origin = rows[0].base + census origin.
     ent = _sample("hatch", require_vertices=True)
     ent["geometry"].pop("pattern_origin", None)
     ent["geometry"]["pattern_definitions"] = [
@@ -184,8 +164,6 @@ def test_hatch_with_pattern_definitions_derives_origin_from_row_base():
 
 
 def test_hatch_pattern_definitions_origin_adds_census_origin():
-    # Additivity of baked base + HPORIGIN: evidenced by the 27 nonzero-origin
-    # census hatches that were already diff0 under the shared-base replay.
     ent = _sample("hatch", require_vertices=True)
     ent["geometry"]["pattern_origin"] = [123.5, -77.25]
     ent["geometry"]["pattern_definitions"] = [
@@ -206,8 +184,6 @@ def test_hatch_without_origin_and_without_defs_emits_no_origin_key():
     op = patch_ops_blocks._def_entity_append_op("BLK", ent)
 
     if op is None:
-        # Drawing-custom pattern without definitions defers by design; the
-        # no-key contract is only observable on an emittable hatch.
         ent["geometry"]["pattern_name"] = "DASH"
         op = patch_ops_blocks._def_entity_append_op("BLK", ent)
     assert op is not None
@@ -215,11 +191,6 @@ def test_hatch_without_origin_and_without_defs_emits_no_origin_key():
 
 
 def test_predefined_hatch_with_census_defs_carries_origin_without_defs():
-    # R4p (runs/e2e_1dwg_R4p_phase_20260709): all 66 predefined-name (DASH)
-    # hatches lost their phase -- the origin fold read rows from the
-    # serialized entity, and predefined hatches never ride
-    # pattern_definitions in the job (the drawing resolves the name). The
-    # fold must read the CENSUS rows instead.
     ent = _sample("hatch", require_vertices=True)
     ent["geometry"]["pattern_name"] = "DASH"
     ent["geometry"].pop("pattern_origin", None)

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for lab/residue_cluster.py residue clustering."""
 
 from __future__ import annotations
 
@@ -59,8 +57,6 @@ SYNTHETIC_REPORT = {
 }
 
 
-# -- classify_family ---------------------------------------------------
-
 def test_classify_family_anon_dimension_star_prefix():
     assert rc.classify_family("*D287") == "anon_dimension"
 
@@ -81,8 +77,6 @@ def test_classify_family_named():
     assert rc.classify_family("DIMDOT") == "named"
 
 
-# -- count_bucket -------------------------------------------------------
-
 def test_count_bucket_boundaries():
     assert rc.count_bucket(0) == "0"
     assert rc.count_bucket(1) == "1-9"
@@ -92,8 +86,6 @@ def test_count_bucket_boundaries():
     assert rc.count_bucket(100) == "100-999"
     assert rc.count_bucket(1000) == "1000+"
 
-
-# -- residual_total / is_residual ---------------------------------------
 
 def test_residual_total_sums_removed_added_modified():
     row = _row("x", removed=3, added=1, modified=2)
@@ -108,8 +100,6 @@ def test_is_residual_false_for_pure_match_row():
 def test_is_residual_true_when_any_component_nonzero():
     assert rc.is_residual(_row("x", modified=1)) is True
 
-
-# -- dominant_kind --------------------------------------------------------
 
 def test_dominant_kind_prefers_larger_removed_side():
     row = _row("x", removed=5, added=1, a_only_kinds={"spline": 4, "line": 1},
@@ -127,8 +117,6 @@ def test_dominant_kind_none_when_no_kind_data():
     assert rc.dominant_kind(row) is None
 
 
-# -- shape_of --------------------------------------------------------------
-
 def test_shape_of_pure_a_only():
     assert rc.shape_of(9, 0, 0) == "a_only"
 
@@ -145,8 +133,6 @@ def test_shape_of_mixed_when_multiple_nonzero():
     assert rc.shape_of(5, 0, 28) == "mixed"
 
 
-# -- cluster_residuals ------------------------------------------------------
-
 def test_cluster_residuals_excludes_non_residual_rows():
     clusters = rc.cluster_residuals(SYNTHETIC_ROWS)
     all_rows = [row for rows in clusters.values() for row in rows]
@@ -162,14 +148,11 @@ def test_cluster_residuals_groups_same_signature_together():
 
 def test_cluster_residuals_separates_different_buckets():
     clusters = rc.cluster_residuals(SYNTHETIC_ROWS)
-    # *D601 (added=10, bucket 10-99) must NOT share a cluster with *D501/*D502 (bucket 1-9)
     for rows in clusters.values():
         names = {row["name"] for row in rows}
         if "*D601" in names:
             assert "*D501" not in names
 
-
-# -- build_report_table (ranking + hypothesis content) -----------------------
 
 def test_build_report_table_ranked_by_entities_desc():
     table = rc.build_report_table(SYNTHETIC_REPORT)
@@ -199,10 +182,8 @@ def test_build_report_table_anon_dimension_cluster_mentions_kind_and_shape():
 def test_build_report_table_omits_non_residual_defs_entirely():
     table = rc.build_report_table(SYNTHETIC_REPORT)
     total_defs = sum(row["defs"] for row in table)
-    assert total_defs == 7  # 8 rows minus the 1 pure-match PLAINDEF row
+    assert total_defs == 7
 
-
-# -- CLI main() -----------------------------------------------------------
 
 def test_main_writes_markdown_report(tmp_path):
     report_path = tmp_path / "blockdef_diff_mini.json"
@@ -216,7 +197,7 @@ def test_main_writes_markdown_report(tmp_path):
     content = out_path.read_text(encoding="utf-8")
     assert "cluster" in content.lower()
     assert "hypothesis" in content.lower()
-    assert "*D501" not in content  # table is cluster-level, not per-def
+    assert "*D501" not in content
 
 
 def test_main_returns_nonzero_on_missing_file(tmp_path):

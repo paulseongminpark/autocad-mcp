@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Match DWG graph IR entity lineage by additive stable identity."""
 from __future__ import annotations
 
 import argparse
@@ -14,12 +12,10 @@ REPORT_SCHEMA = "autocad_mcp.ir_identity_report.v1"
 
 
 def load_ir(path) -> dict:
-    """Load an IR JSON document (BOM-tolerant)."""
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def _prepare_ir(ir: dict) -> dict:
-    """Clone an IR doc and ensure stable identity fields exist."""
     prepared = copy.deepcopy(ir or {})
     ir_builder.apply_stable_entity_identity(prepared)
     return prepared
@@ -37,7 +33,6 @@ def _index_entities(ir: dict) -> dict:
 
 
 def match_ir_documents(pre_ir: dict, post_ir: dict) -> dict:
-    """Match two IR docs by stable_id + stable_id_ordinal and return a lineage report."""
     pre = _prepare_ir(pre_ir)
     post = _prepare_ir(post_ir)
     pre_by_key = _index_entities(pre)
@@ -98,7 +93,6 @@ def match_ir_documents(pre_ir: dict, post_ir: dict) -> dict:
 
 
 def match_ir_paths(pre_path: str, post_path: str) -> dict:
-    """Load two IR paths and return a stable-identity lineage report."""
     report = match_ir_documents(load_ir(pre_path), load_ir(post_path))
     report["pre_ref"] = str(Path(pre_path))
     report["post_ref"] = str(Path(post_path))

@@ -1,20 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Evidence workbook (xlsx) generator for a full-roundtrip capstone run.
-
-Paul reviews each rebuilt drawing against the original BY EYE, with the
-question "what evidence did the agent rebuild this from?" open next to it.
-This tool folds one run directory (census IR + regen patch + deferred +
-interior diff + dim semantic gate) into the 7-sheet workbook shape first
-hand-built for R4h/R4l (reports-20261222:reports/interior100/*_rebuild_evidence.xlsx) so
-every future run regenerates the workbook identically instead of ad-hoc.
-
-Usage:
-    python lab/rebuild_evidence_workbook.py \
-        --run-dir runs/e2e_1dwg_R4m_wipeout_20260709 \
-        --out runs/e2e_1dwg_R4m_wipeout_20260709/R4m_rebuild_evidence.xlsx \
-        --title R4m
-"""
+"""Write an Excel workbook that shows for a rebuilt drawing what each part was rebuilt from."""
 from __future__ import annotations
 
 import argparse
@@ -54,11 +39,6 @@ def build_workbook(run_dir: str, out_path: str, title: str,
     census = _load(os.path.join(run_dir, "census", "dwg_graph_ir.json")) or {}
     summary = _load(os.path.join(run_dir, "summary.json")) or {}
     deferred_doc = _load(os.path.join(run_dir, "deferred.json"))
-    # Measurement-legislation generations (R4s LEX-0009, R4r LEX-0008) adjudicate
-    # on a REMEASURE report over the same flight artifacts -- the workbook must
-    # show the adjudicated numbers, not the flight-time snapshot, so the
-    # interior source is overridable (remeasure reports share the same
-    # totals/per_def shape as interior_diff.json).
     interior = (_load(interior_diff_path) if interior_diff_path
                 else _load(os.path.join(run_dir, "interior_diff.json"))) or {}
     dim_gate = _load(os.path.join(run_dir, "dim_semantic_gate.json")) or {}
@@ -73,7 +53,6 @@ def build_workbook(run_dir: str, out_path: str, title: str,
     wb = openpyxl.Workbook()
     wb.remove(wb.active)
 
-    # 1. 개요
     ws = _sheet(wb, "개요", ["항목", "값"])
     staged = summary.get("staged") or {}
     regen = summary.get("regen") or {}
@@ -102,13 +81,11 @@ def build_workbook(run_dir: str, out_path: str, title: str,
     for row in rows:
         ws.append(list(row))
 
-    # 2. 모델스페이스
     ws = _sheet(wb, f"모델스페이스_{len(entities)}", ["handle", "class", "layer", "kind"])
     for e in entities:
         ws.append([e.get("handle"), e.get("class"), e.get("layer"),
                    (e.get("geometry") or {}).get("kind")])
 
-    # 3. 블록정의
     ws = _sheet(wb, "블록정의", ["블록명", "내부 엔티티", "kind 분포", "익명"])
     for b in block_defs:
         des = [e for e in (b.get("def_entities") or []) if isinstance(e, dict)]
@@ -116,7 +93,6 @@ def build_workbook(run_dir: str, out_path: str, title: str,
         ws.append([name, len(des), _kind_histogram(des),
                    "Y" if name.startswith("*") else ""])
 
-    # 4. 재생 op
     ws = _sheet(wb, f"재생op_{len(operations)}", ["#", "operation", "block", "kind", "layer"])
     for i, op in enumerate(operations):
         args = op.get("args") or {}
@@ -126,13 +102,11 @@ def build_workbook(run_dir: str, out_path: str, title: str,
                    ent.get("kind") if isinstance(ent, dict) else None,
                    args.get("layer")])
 
-    # 5. 유예
     ws = _sheet(wb, f"유예_{len(deferred)}", ["블록명", "idx", "handle", "kind", "사유"])
     for d in deferred:
         ws.append([d.get("block_name"), d.get("def_entity_index"), d.get("handle"),
                    d.get("kind"), d.get("reason")])
 
-    # 6. 잔여분석 (diff0 미만 def만)
     ws = _sheet(wb, "잔여분석",
                 ["def", "a_total", "diff0", "removed", "added", "modified", "가족"])
     for row in sorted((interior.get("per_def") or []),
@@ -145,7 +119,6 @@ def build_workbook(run_dir: str, out_path: str, title: str,
         ws.append([name, row.get("a_total"), row.get("diff0"), row.get("removed"),
                    row.get("added"), row.get("modified"), family])
 
-    # 7. 치수 의미게이트
     dims = [e for e in entities if (e.get("geometry") or {}).get("kind") == "dimension"]
     ws = _sheet(wb, f"치수_{len(dims)}_의미게이트",
                 ["handle", "layer", "측정값", "회전(rad)", "L5 판정"])

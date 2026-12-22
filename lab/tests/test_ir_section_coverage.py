@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import json
@@ -7,7 +6,7 @@ import os
 import tempfile
 
 
-import ir_section_coverage as isc  # noqa: E402
+import ir_section_coverage as isc
 
 
 def _entity(handle: str, *, xdata=None):

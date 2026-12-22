@@ -44,15 +44,6 @@ def _directed_nn_distances(source, target):
 
 
 def point_cloud_residual(cloud_a, cloud_b):
-    """Measure directed and symmetric residuals between two point clouds.
-
-    The nearest-neighbour search is intentionally brute-force
-    O(len(cloud_a) * len(cloud_b)) and deterministic.
-
-    If either cloud is empty, this returns the normal residual keys with all
-    distance values set to ``float("inf")`` plus ``{"degenerate": True}``.
-    """
-
     n_a = len(cloud_a)
     n_b = len(cloud_b)
     if n_a == 0 or n_b == 0:

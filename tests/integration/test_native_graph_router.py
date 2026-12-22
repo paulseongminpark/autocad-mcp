@@ -1,25 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer M02 INTEGRATION -- live native graph + staged write via the router.
-
-Intent (WHY):
-  * The only fully honest proof of the M02 write path is to drive a REAL native
-    staged mutation end-to-end: patch_engine.apply_staged copies the golden DWG,
-    runs the native inspect.database.graph (pre), applies a native write op
-    (write.entity.line, write_copy), inspects again (post), diffs, validates, and
-    journals -- all on staged copies. This test does exactly that when a live host
-    is available, and asserts the result is truthful AND the original is untouched.
-  * It is doubly ENV-GATED: it runs ONLY when CADOS_LIVE=1 (explicit opt-in) AND
-    accoreconsole + the golden DWG are present. Otherwise it SKIPS with an explicit
-    reason. It must NEVER hard-fail the headless suite because the box lacks
-    AutoCAD -- a skip is the truthful answer, never a failure.
-  * No-fake-success / no-bypass: every CAD byte comes from the router (via
-    patch_engine -> run_job -> autocad-router.ps1). The original DWG's sha256 is
-    asserted unchanged regardless of the apply outcome; a proven original change
-    is the only thing that fails this test.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -103,8 +82,6 @@ class TestNativeGraphStagedWriteLive(unittest.TestCase):
         finally:
             pass
 
-        # Whatever happened (the host may be busy), the status must be truthful
-        # and the ORIGINAL must be byte-identical.
         self.assertIn(res.get("status"), _TRUTHFUL,
                       "apply_staged returned a non-truthful status: %r"
                       % res.get("status"))
@@ -112,20 +89,17 @@ class TestNativeGraphStagedWriteLive(unittest.TestCase):
                          "ORIGINAL golden DWG MODIFIED during staged write")
         self.assertEqual(os.path.getsize(_GOLDEN_DWG), size_before)
 
-        # original_unchanged proof must never assert the original changed.
         proof = res.get("original_unchanged")
         if isinstance(proof, dict):
             self.assertNotEqual(proof.get("unchanged"), False,
                                 "original_unchanged proof says the original changed")
 
-        # On a fully successful apply the diff must show the +1 line we added.
         if res.get("status") == "ok":
             summ = res.get("diff_summary") or {}
             added = summ.get("added", summ.get("created_count"))
             self.assertIsNotNone(added, "ok apply but no diff summary added count")
             self.assertGreaterEqual(added, 1,
                                     "ok apply but the diff shows no added entity")
-            # a journal must record the run.
             journal = res.get("journal")
             self.assertTrue(journal and os.path.isfile(journal),
                             "ok apply but no journal.json")

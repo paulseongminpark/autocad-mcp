@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools.e2.corpus_qualification import BLOCKED, PARTIAL, build_qualification  # noqa: E402
+from tools.e2.corpus_qualification import BLOCKED, PARTIAL, build_qualification
 
 
 def _hash(path: Path) -> str:

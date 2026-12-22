@@ -1,33 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""WAVE-0 F6 TEST -- extraction_coverage.build_report: per-kind FULL/PARTIAL/EMPTY meter.
-
-Intent (WHY):
-  * extraction_coverage.py buckets entities by geometry.kind and classifies each
-    bucket FULL / PARTIAL / EMPTY. This is the meter that drives T3a's extraction
-    punch-list and seeds the per-kind FULL/empty gate T17 freezes against -- if
-    its classification logic is wrong, the punch-list is wrong and T3a triages
-    the wrong kinds first.
-  * The single hard fact this tool must never get wrong: on the real M4 sample
-    IR, the ``dimension`` bucket (113 AcDbRotatedDimension entities, each with
-    bare ``geometry: {"kind": "dimension"}`` and no coordinate payload) MUST
-    report status "empty" -- this is a KNOWN, EXPECTED extraction gap (plan
-    risk H-R2 "Dimension double-gap"), not a bug to be smoothed over. A build
-    that reports dimension as anything but empty would fake T3a's punch-list
-    (Rule 12: no fake success).
-  * Per-entity classification must genuinely distinguish full / partial / empty
-    (Rule 9: a test that can't fail when the classification logic changes is
-    worthless) -- covered with synthetic entities whose answer is known exactly,
-    independent of any external fixture.
-  * Two layers of evidence (mirrors test_ir_builder.py's synthetic+live split):
-    a synthetic in-memory IR (deterministic, always runs) proving the
-    classification + aggregation logic; the REAL M4 sample IR (present on this
-    box) exercising the literal accept criterion. If the sample is ever absent
-    (fresh clone without the shared .build scratch dir) that piece SKIPS with an
-    explicit reason -- it never silently passes.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import json
@@ -39,17 +10,12 @@ _REPO = str(ROOT)
 
 import extraction_coverage as ec
 
-# The M4 measure-phase sample IR the F6 packet names explicitly. Computed as
-# two levels above the repo root (D:\dev\99_tools\<worktree>\..\..) so the path
-# resolves the same from any worktree checkout, exactly as the packet phrased
-# it (``autocad-sdk-router\..\..\.build\...``).
 _DEV_ROOT = os.path.dirname(os.path.dirname(_REPO))
 _M4_SAMPLE_IR = os.path.join(_DEV_ROOT, ".build", "cados_plan", "measure",
                               "m4_inspect", "dwg_graph_ir.json")
 
 
 def _entity(handle, kind, **geom_fields):
-    """A minimal synthetic IR entity with just enough shape to classify."""
     geom = {"kind": kind}
     geom.update(geom_fields)
     return {"handle": handle, "class": "AcDbEntity", "dxf_name": kind.upper(),
@@ -66,8 +32,6 @@ def _synthetic_ir(entities):
 
 
 class TestClassifyEntity(unittest.TestCase):
-    """Per-entity full/partial/empty classification (the core logic)."""
-
     def test_line_with_start_and_end_is_full(self):
         e = _entity("1", "line", start=[0.0, 0.0, 0.0], end=[1.0, 0.0, 0.0])
         self.assertEqual(ec.classify_entity(e), ec.STATUS_FULL)
@@ -93,17 +57,12 @@ class TestClassifyEntity(unittest.TestCase):
         self.assertEqual(ec.classify_entity(e), ec.STATUS_FULL)
 
     def test_circle_center_present_radius_irrelevant_to_status(self):
-        # center is circle's wired anchor (matches validate_dwg_geometry_extract.py);
-        # radius is real extractor output but not part of the anchor contract.
         with_radius = _entity("8", "circle", center=[0.0, 0.0, 0.0], radius=2.5)
         without_radius = _entity("9", "circle", center=[0.0, 0.0, 0.0])
         self.assertEqual(ec.classify_entity(with_radius), ec.STATUS_FULL)
         self.assertEqual(ec.classify_entity(without_radius), ec.STATUS_FULL)
 
     def test_dimension_is_always_empty_even_with_stray_fields(self):
-        """dimension has zero wired anchor fields (H-R2); a bare {"kind":...} or
-        one carrying an incidental stray field (e.g. a future 'measurement' the
-        plan explicitly forbids as the discriminator, G13) must both read empty."""
         bare = _entity("10", "dimension")
         with_measurement = _entity("11", "dimension", measurement=42.0)
         self.assertEqual(ec.classify_entity(bare), ec.STATUS_EMPTY)
@@ -127,13 +86,11 @@ class TestClassifyEntity(unittest.TestCase):
 
 
 class TestBuildReport(unittest.TestCase):
-    """Bucketing + aggregation over a small synthetic multi-kind IR."""
-
     def setUp(self):
         self.entities = [
             _entity("A1", "line", start=[0.0, 0.0, 0.0], end=[1.0, 0.0, 0.0]),
             _entity("A2", "line", start=[0.0, 0.0, 0.0], end=[2.0, 0.0, 0.0]),
-            _entity("A3", "line", start=[0.0, 0.0, 0.0]),  # partial (no end)
+            _entity("A3", "line", start=[0.0, 0.0, 0.0]),
             _entity("B1", "block_reference", position=[1.0, 2.0, 0.0]),
             _entity("D1", "dimension"),
             _entity("D2", "dimension"),
@@ -168,8 +125,6 @@ class TestBuildReport(unittest.TestCase):
         self.assertEqual(unsupported["status"], ec.STATUS_EMPTY)
 
     def test_unrecognized_kind_is_flagged_distinctly_from_wired_gaps(self):
-        """A kind outside the IR schema's own enum (a catalog gap, H-R32) must be
-        surfaced separately from a recognized-but-unwired kind like dimension."""
         ir = _synthetic_ir(self.entities + [_entity("X1", "brand_new_kind")])
         report = ec.build_report(ir)
         self.assertEqual(report["unrecognized_kinds"], ["brand_new_kind"])
@@ -178,9 +133,9 @@ class TestBuildReport(unittest.TestCase):
     def test_totals_rollup(self):
         report = ec.build_report(self.ir)
         totals = report["totals"]
-        self.assertEqual(totals["full"], 3)   # A1, A2, B1
-        self.assertEqual(totals["partial"], 1)  # A3
-        self.assertEqual(totals["empty"], 3)   # D1, D2, U1
+        self.assertEqual(totals["full"], 3)
+        self.assertEqual(totals["partial"], 1)
+        self.assertEqual(totals["empty"], 3)
         self.assertEqual(totals["kinds_empty"], ["dimension", "unsupported"])
         self.assertEqual(totals["kinds_partial"], ["line"])
         self.assertEqual(totals["kinds_full"], ["block_reference"])
@@ -214,8 +169,6 @@ class TestBuildReport(unittest.TestCase):
 
 
 class TestMainCli(unittest.TestCase):
-    """The CLI entrypoint: load -> build_report -> print (+ optional --out)."""
-
     def test_main_writes_report_to_out_path(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -237,13 +190,6 @@ class TestMainCli(unittest.TestCase):
 
 
 class TestM4SampleAcceptance(unittest.TestCase):
-    """The F6 packet's literal accept criterion, against the real M4 sample IR.
-
-    "on run_01 IR reports the known-empty buckets (dimension=empty [V])"
-    (D:\\dev\\.build\\cados_plan\\final\\PLAN.md, node F6). Skips (never fails)
-    if the shared .build scratch artifact is absent from this checkout.
-    """
-
     @classmethod
     def setUpClass(cls):
         if not os.path.isfile(_M4_SAMPLE_IR):
@@ -262,8 +208,6 @@ class TestM4SampleAcceptance(unittest.TestCase):
         self.assertEqual(dimension["empty"], 113)
 
     def test_known_wired_kinds_report_full(self):
-        # Proves the meter isn't just reporting everything empty -- these 5
-        # kinds' anchors ARE wired on this sample and must read full.
         for kind in ("line", "circle", "text", "lwpolyline", "block_reference"):
             with self.subTest(kind=kind):
                 self.assertEqual(self.report["buckets"][kind]["status"], ec.STATUS_FULL)

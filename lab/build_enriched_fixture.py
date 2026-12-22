@@ -1,39 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""build_enriched_fixture.py -- P3b tail: build the enriched probe fixture DWG.
-
-WHY (SDK certification ledger P3b tail / RESULTS 20260714 §5):
-  140 REACHABLE ops are "dispatch + arg-validation proven, needs-state
-  documented" -- the state they need (3DSOLIDs, xdata, an extension dict, a
-  saved layerstate, an assoc action, known-geometry curves) does NOT exist in
-  tests/fixtures/native_sample.dwg. RESULTS §2 named the unlock: "Promotion
-  requires a purpose-built solid fixture DWG." This tool BUILDS that fixture
-  headless, using only ops already probed RUNNABLE (plus one intentionally-
-  degenerate empty-container create), chained through the sanctioned probe
-  path -- so the fixture itself is evidence, reproducible from native_sample
-  with one command.
-
-MECHANISM (original READ-ONLY, staged copies all the way down):
-  each step runs `lab/probe_reachability.py --probe-one <op> --fixture-json
-  <args> --dwg <previous canonical result>`; cadctl stages a copy, the native
-  layer _QSAVEs the ROUTER's staged copy, and the canonical execution receipt
-  binds the post-operation path and SHA-256. Step N+1 stages from that bound
-  result, so the source fixture is never touched (probe_reachability
-  additionally sha-verifies the original every step and hard-fails on
-  mutation). Steps run SEQUENTIALLY --
-  concurrent probes are a proven false-CRASH source (ledger P3b, offset case).
-
-OUTPUT:
-  tests/fixtures/enriched_seed_20260716.dwg   (+ .sha256)
-  lab/measure/reachable_fixtures/enriched_manifest.json  -- per-step op, args,
-      created handle, staged sha; THE handle source for enriched fixtures
-      (fixture args must cite this manifest, never guess handles).
-
-Usage:
-    python lab/build_enriched_fixture.py [--source tests/fixtures/native_sample.dwg]
-Exit 0 = fixture built + manifest written; 1 = a chain step failed (fail-loud,
-no partial fixture is published).
-"""
 from __future__ import annotations
 
 import argparse
@@ -56,13 +21,6 @@ _RUN_DIR = os.path.join(_REPO, "runs", "p3b_tail", "enrich_chain")
 
 _LAYER = "ARIADNE_P3B_TAIL"
 
-# The chain. Every op here is probed RUNNABLE in reachable_matrix_20260714
-# (define.assocaction.create is RUNNABLE_BUT_DEGENERATE = ZERO_ARG_BY_CONTRACT:
-# creating the EMPTY action container is exactly its documented contract, and
-# exactly the prerequisite state the assoc tail ops need). Args reuse the
-# proven curated fixtures (probe_reachability inline FIXTURES / fragments) --
-# never invented.
-#   ref: name under which the created handle lands in the manifest.
 _CHAIN = [
     {"ref": "solid_a", "op": "write.entity.solid3d.primitive",
      "args": {"layer": _LAYER, "primitive": "wedge", "x_len": 2.0, "y_len": 1.5, "z_len": 3.5}},
@@ -76,9 +34,6 @@ _CHAIN = [
               "end": {"x": 10.0, "y": 0.0, "z": 0.0}}},
     {"ref": "circle_1", "op": "write.entity.circle",
      "args": {"layer": _LAYER, "center": {"x": 12.0, "y": 14.0, "z": 0.0}, "radius": 3.5}},
-    # state baked ONTO solid_a -- the solid create (m08gEmitCreate) returns its
-    # handle in-envelope; line/circle creates use the older no-handle emit, so
-    # their handles are harvested post-chain from the graph IR instead:
     {"ref": "ext_dict_on_solid_a", "op": "write.object.create_ext_dict",
      "args": {"handle": "@solid_a"}},
     {"ref": "xdata_on_solid_a", "op": "modify.entity.xdata",
@@ -167,9 +122,6 @@ def run_chain(source: str) -> int:
         print(f"[e{i:02d}] ok handle={handle or '-'}")
         cur = staged
 
-    # ---- post-chain harvest: graph IR of the final staged DWG -> handles the
-    # older create emits did not return (lines/circle) + pre-existing state
-    # (an INSERT, an MTEXT, an insertable block name) fixture authoring needs.
     harvest_dir = os.path.join(_RUN_DIR, "harvest_graph")
     cmd = [sys.executable, _PROBE, "--probe-one", "inspect.database.graph",
            "--dwg", cur, "--out-dir", harvest_dir, "--fixture-json", "{}"]

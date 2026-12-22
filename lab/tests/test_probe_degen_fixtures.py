@@ -1,32 +1,3 @@
-"""WHY: the 2026-07-07 live sweep exposed no-CAD regressions that should stay
-pinned in unit tests.
-
-First, 24 RUNNABLE_BUT_DEGENERATE rows were pure fixture-authoring misses: the
-native handler already reads real caller args, but FIXTURES had no entry, so
-the empty-arg control call's created:true fake success stood as the final
-class. 23 of those 24 were legitimately promoted with an authored valid-arg
-fixture. The 24th, write.entity.solid3d.loft, was promoted in the first pass
-too but reverted by a 2026-07-08 adversarial review (reports-20261222:reports/
-crash_triage_20260707.md): its only candidate fixture (width/depth/top_width/
-top_depth/height) just rescales the SAME synthetic same-profile rectangle the
-{} empty-arg call's own defaults already produce via createLoftedSolid() -- it
-does not demonstrate a materially different code path, so promoting it would
-be gaming the RUNNABLE classifier rather than proving non-degeneracy. Its
-solid3d siblings, revolve (a 270 deg OPEN solid vs. the handler's 360 deg
-CLOSED default) and sweep (a distinct swept path vs. the handler's default
-straight extrusion), DO exercise materially different topology/code paths and
-stay promoted. These tests assert the 23 promotable ops now have fixtures,
-that write.entity.solid3d.loft plus six architecturally-blocked ops stay
-fixtureless (7 total excluded), and that each fixture names only arguments the
-operation registry gives that very op.
-
-Second, the isolated harness used to share one timeout budget across both probe
-legs. The fix is per-leg budgeting. A stubbed leg runner here proves both legs
-receive the full timeout and that a second-leg timeout reports which leg
-exceeded budget and how long the completed first leg took.
-
-This file is stdlib-only, pytest-discoverable, and never touches AutoCAD.
-"""
 from __future__ import annotations
 
 import unittest
@@ -35,7 +6,7 @@ from unittest import mock
 
 from places import ROOT
 _ROOT = ROOT
-import probe_reachability as pr  # noqa: E402
+import probe_reachability as pr
 from envelopes import ran
 
 
@@ -97,10 +68,6 @@ class ProbeDegenerateFixtureTests(unittest.TestCase):
                 self.assertLessEqual(set(args), set(operations[op_id]["args"]["properties"]))
 
     def test_promotable_and_excluded_op_counts(self) -> None:
-        """Net promoted rows from the 2026-07-07 sweep: 23 (was 24 before the
-        2026-07-08 adversarial review reverted write.entity.solid3d.loft --
-        gaming the classifier, see reports-20261222:reports/crash_triage_20260707.md). The
-        deferred/no-fixture set is 7."""
         self.assertEqual(len(PROMOTABLE_OPS), 23)
         self.assertEqual(len(NON_PROMOTABLE_OPS), 7)
         self.assertIn("write.entity.solid3d.loft", NON_PROMOTABLE_OPS)

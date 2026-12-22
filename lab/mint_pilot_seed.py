@@ -1,43 +1,5 @@
 #!/usr/bin/env python
-"""mint_pilot_seed.py -- mint fixtures/pilot_cleared_seed.dwg [F4b, WAVE-0].
-
-F4b is the "cleared-copy pilot seed": all pilot gates (M-B/M-C/M-D) must read
-this ONE fixture, never an ad-hoc clear (RT-FOLD R2-A6, D:\\dev\\.build\\cados_plan\\
-final\\PLAN.md:610). It is minted ONCE from a real production drawing
-(``test.dws``, 375 modelspace entities / 140 block definitions -- measured
-live, see PRE_CLEAR_REFERENCE below) via a PINNED clear procedure: delete every
-modelspace entity, retain the symbol tables and all 140 block definitions.
-
-Pinned procedure (PINNED_CLEAR_PROCEDURE below is the executable form of this):
-  1. stage_copy               -- copy the source, original stays read-only.
-  2. capture_pre_baseline     -- inspect.database.graph (rich) on the staged
-                                 copy BEFORE clearing.
-  3. erase_modelspace_entities-- delete every entity whose IR record has
-                                 space=="model" (this is ALL entities in this
-                                 source; see PRE_CLEAR_REFERENCE.entities_by_type).
-  4. save_cleared_copy        -- write the cleared db to
-                                 fixtures/pilot_cleared_seed.dwg.
-  5. capture_post_baseline    -- inspect.database.graph (rich) on the written
-                                 fixture; verify_cleared() checks retained vs
-                                 cleared counts.
-  6. compute_sha256           -- fixtures/pilot_cleared_seed.dwg.sha256.
-  7. write_baseline_json      -- fixtures/pilot_cleared_seed.baseline.json,
-                                 schema lab/schemas/pilot_cleared_seed_baseline.v1.schema.json.
-
-Capability gap: step 3 needs an operation that clears the whole model space.
-The registry (config/operations.json) has ``modify.entity.erase``, which takes
-ONE entity handle per call, so the call of step 3 is refused and mint() stops
-truthfully there (never a fake pass).
-
-mint() therefore runs everything real today (stage -> pre-baseline, both
-read-only against a staged copy) and stops at step 3 with a truthful
-status='blocked' -- never fabricates the fixture. Re-run
-render_deferred_command() once an operation clears a space.
-
-Standard library only (matches tools/cadctl.py's own constraint). This module
-never parses a DWG itself -- all CAD access goes through cadctl.Cad(), the
-same surface the cadagent-mcp cad.* tools delegate to.
-"""
+"""Make fixtures/pilot_cleared_seed.dwg once."""
 from __future__ import annotations
 
 import argparse
@@ -63,9 +25,6 @@ from operation_provenance import ExecutionReceiptError, parse_execution_receipt
 SCHEMA_ID = "autocad_mcp.mint_pilot_seed.v1"
 BASELINE_SCHEMA_ID = "autocad_mcp.pilot_cleared_seed_baseline.v1"
 
-# The literal F4b source, located under D:\dev\.build per the task ("locate one
-# under the repo/build"): a real production drawing, NOT a repo-committed
-# fixture. Override with --source for a different box/location.
 DEFAULT_SOURCE_DWG = r"D:\dev\.build\test.dws"
 
 FIXTURE_NAME = "pilot_cleared_seed.dwg"
@@ -76,8 +35,6 @@ BASELINE_PATH = FIXTURES_DIR / "pilot_cleared_seed.baseline.json"
 
 @contextmanager
 def _fixture_publication_lock():
-    """Serialize mint-once decision and publication for one canonical fixture."""
-
     lock_key = hashlib.sha256(
         os.path.normcase(str(FIXTURE_PATH.resolve())).encode("utf-8")
     ).hexdigest()
@@ -100,7 +57,7 @@ def _fixture_publication_lock():
                     acquired = True
                 except OSError:
                     time.sleep(0.05)
-        else:  # pragma: no cover - CI and production are Windows
+        else:
             import fcntl
 
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
@@ -113,20 +70,12 @@ def _fixture_publication_lock():
                 import msvcrt
 
                 msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-            else:  # pragma: no cover - CI and production are Windows
+            else:
                 import fcntl
 
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
         handle.close()
 
-# Ground truth measured LIVE against D:\dev\.build\test.dws on 2026-07-01 (this
-# session, via cadctl.Cad().inspect(include_rich=True) during research for this
-# node -- see D:\dev\.build\cados_plan\measure\m4_inspect\dwg_graph_ir.json and
-# D:\dev\.build\cados_plan\measure\M4_roundtrip_diff.md). NOT used to fabricate
-# a baseline: mint() always re-derives counts from a fresh inspect at mint time.
-# Kept here only as the pinned expectation the F4b acceptance criterion names
-# ("retain symbol tables + 140 block defs") and as realistic fixture data for
-# the unit tests in lab/tests/test_mint_pilot_seed.py.
 PRE_CLEAR_REFERENCE = {
     "source_sha256": "1d6f35f03eff9c692ef9d59a5e2e494ce96fc549edefe5c175b796e10b79f344",
     "source_byte_size": 2337597,
@@ -145,7 +94,6 @@ PRE_CLEAR_REFERENCE = {
     "xrecords": 2, "layouts": 3,
 }
 
-# symbol-table + database-level state: MUST be retained unchanged across the clear.
 RETAINED_SYMBOL_TABLE_KEYS = (
     "layers", "linetypes", "text_styles", "dim_styles", "viewports",
     "app_ids", "block_table_records",
@@ -154,10 +102,8 @@ RETAINED_TOP_LEVEL_KEYS = (
     "block_definitions", "xrefs", "dictionaries", "extension_dictionaries",
     "xrecords", "layouts",
 )
-# modelspace graphical entities: MUST go to zero across the clear.
 CLEARED_COUNT_KEYS = ("modelspace_entity_count", "block_references")
 
-# Takes one entity handle per call; it refuses to clear a space (see module docstring).
 ERASE_MODELSPACE_OP_ID = "modify.entity.erase"
 
 PINNED_CLEAR_PROCEDURE = [
@@ -235,7 +181,6 @@ def _ts() -> str:
 
 
 def _sha256_file(path: "Path | str") -> str:
-    """Full lowercase SHA-256 of a file's bytes."""
     h = hashlib.sha256()
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
@@ -244,12 +189,6 @@ def _sha256_file(path: "Path | str") -> str:
 
 
 def already_minted(fixture_path: "Path | None" = None, sha_path: "Path | None" = None) -> bool:
-    """Mint-ONCE guard: true once both the fixture and its sha sidecar exist.
-
-    Defaults resolve FIXTURE_PATH/SHA_PATH at CALL time (not def time) so
-    tests can monkeypatch the module-level paths and have mint() -- which
-    calls this with no args -- see the patched location.
-    """
     fixture_path = fixture_path if fixture_path is not None else FIXTURE_PATH
     sha_path = sha_path if sha_path is not None else SHA_PATH
     return Path(fixture_path).is_file() and Path(sha_path).is_file()
@@ -261,7 +200,6 @@ def extract_symbol_table_counts(ir: dict) -> dict:
 
 
 def extract_baseline_counts(ir: dict) -> dict:
-    """Pull the F4b-pinned counts out of an autocad_mcp.dwg_graph_ir.v1 (rich) document."""
     entities = ir.get("entities") or []
     by_type: dict = {}
     for ent in entities:
@@ -282,10 +220,6 @@ def extract_baseline_counts(ir: dict) -> dict:
 
 
 def verify_cleared(pre: dict, post: dict) -> dict:
-    """Assert the clear did exactly what F4b pins: cleared counts -> 0, every
-    retained (symbol-table + database-level) count unchanged. Returns
-    {ok, errors}; never raises -- a bad clear is a reported error, not a crash.
-    """
     errors: list[str] = []
 
     for key in CLEARED_COUNT_KEYS:
@@ -329,9 +263,6 @@ def build_baseline_document(
     verification: dict,
     minted_at: str | None = None,
 ) -> dict:
-    """The F4b baseline document Rung-A/Rung-C compare against (RT-FOLD R2-A6).
-    Shape: lab/schemas/pilot_cleared_seed_baseline.v1.schema.json.
-    """
     return {
         "schema": BASELINE_SCHEMA_ID,
         "fixture": "fixtures/" + FIXTURE_NAME,
@@ -351,8 +282,6 @@ def build_baseline_document(
 
 
 def render_deferred_command(source: str = DEFAULT_SOURCE_DWG) -> str:
-    """The exact command to run once the erase op (step 3) exists and is
-    promoted to status='implemented'."""
     return (
         '$env:PYTHONUTF8=1; python lab/mint_pilot_seed.py '
         f'--source "{source}"'
@@ -374,15 +303,6 @@ def mint(
     out_dir: "str | None" = None,
     cad: Any = None,
 ) -> dict:
-    """Run the F4b pinned clear procedure end to end.
-
-    Mint-ONCE: refuses (status='already_minted') if the fixture + sha already
-    exist, unless force=True. Never fabricates the fixture: if a step cannot
-    truthfully complete (missing source, missing runtime, missing op, a failed
-    write, or a post-clear verification mismatch) mint() returns a truthful
-    non-'ok' status and stops -- it does not write fixtures/pilot_cleared_seed.dwg
-    unless every step (including verify_cleared) actually passed.
-    """
     with _fixture_publication_lock():
         return _mint_locked(
             source_path,
@@ -426,7 +346,7 @@ def _mint_locked(
     if cad is None:
         try:
             import cadctl
-        except Exception as exc:  # pragma: no cover - environment-dependent
+        except Exception as exc:
             result["status"] = "unavailable"
             result["reason"] = f"cadctl unavailable: {type(exc).__name__}: {exc}"
             return result
@@ -435,7 +355,6 @@ def _mint_locked(
     out_root = Path(out_dir) if out_dir else (ROUTER_HOME / "runs" / "mint_pilot_seed" / _ts())
     out_root.mkdir(parents=True, exist_ok=True)
 
-    # --- step 1+2: stage + pre-clear baseline (read-only rich inspect) ---
     pre_env = cad.inspect(str(src), str(out_root / "pre"), mode="rich", include_rich=True)
     result["pre_inspect"] = pre_env
     if pre_env.get("status") != "ok":
@@ -450,7 +369,6 @@ def _mint_locked(
     pre = extract_baseline_counts(pre_ir)
     result["pre_clear"] = pre
 
-    # --- step 3: erase (expect a truthful refusal, see module docstring) ---
     erase_env = cad.run_operation(
         ERASE_MODELSPACE_OP_ID, args={"space": "model"},
         write_mode="write_copy", dwg_path=str(src), out_dir=str(out_root / "erase"),
@@ -465,7 +383,7 @@ def _mint_locked(
         return result
     try:
         erase_receipt = parse_execution_receipt(erase_env)
-        if erase_receipt is None:  # pragma: no cover - refusal handled above
+        if erase_receipt is None:
             raise ExecutionReceiptError(
                 "MISSING_EXECUTION_RECEIPT",
                 "executed erase operation has no execution receipt",
@@ -478,7 +396,6 @@ def _mint_locked(
         )
         return result
 
-    # --- step 4: save only inside this run; publish after verification ---
     save_out_dir = out_root / "save_as"
     save_out_dir.mkdir(parents=True, exist_ok=True)
     staged_fixture_path = save_out_dir / FIXTURE_NAME
@@ -496,7 +413,7 @@ def _mint_locked(
         return result
     try:
         save_receipt = parse_execution_receipt(save_env)
-        if save_receipt is None:  # pragma: no cover - refusal handled above
+        if save_receipt is None:
             raise ExecutionReceiptError(
                 "MISSING_EXECUTION_RECEIPT",
                 "executed save_as operation has no execution receipt",
@@ -526,7 +443,6 @@ def _mint_locked(
         )
         return result
 
-    # --- step 5: post-clear baseline + verification ---
     post_env = cad.inspect(
         str(saved_fixture_path), str(out_root / "post"),
         mode="rich", include_rich=True,
@@ -551,9 +467,6 @@ def _mint_locked(
         result["reason"] = f"post-clear verification failed: {verification['errors']}"
         return result
 
-    # Publish only the already verified run-local result. CAD never receives a
-    # durable repository path, so it cannot overwrite an existing fixture or
-    # any unrelated drawing directly.
     FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
     publication_id = uuid.uuid4().hex
     fixture_temp = FIXTURE_PATH.with_name(
@@ -563,7 +476,6 @@ def _mint_locked(
     baseline_temp = BASELINE_PATH.with_name(
         f".{BASELINE_PATH.name}.{publication_id}.tmp"
     )
-    # --- step 6+7: assemble one complete generation before publication ---
     shutil.copyfile(saved_fixture_path, fixture_temp)
     fixture_sha256 = _sha256_file(fixture_temp)
     source_ir_source = pre_ir.get("source") or {}

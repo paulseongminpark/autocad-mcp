@@ -1,27 +1,14 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""F3-self TEST -- the 5 hand-built adversarial gate fixtures (adversarial_fixtures.py)
-return the CORRECT exit code on every one (Rule 9: a test that cannot fail
-when the gate logic changes is worthless).
-
-Dual-runnable: discoverable by both pytest and
-``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import unittest
 
 
 from gate_selftest import adversarial_fixtures as af
-import cad_op_gate  # noqa: E402
+import cad_op_gate
 
 
 class TestF3SelfAdversarialFixtures(unittest.TestCase):
-    """Every one of the 5 hand-built adversarial (pre_ir, post_ir) pairs must
-    make the gate return its pinned exit code -- mostly exit 4 HOLLOW, except
-    the wrong-entity-modified identity failure, which is exit 8
-    IRRECONSTRUCTIBLE (see adversarial_fixtures.CASES)."""
-
     def test_manifest_is_exactly_five_cases(self):
         self.assertEqual(len(af.CASES), 5)
 
@@ -52,8 +39,6 @@ class TestF3SelfAdversarialFixtures(unittest.TestCase):
         self.assertEqual(result["exit_code"], cad_op_gate.EXIT_IRRECONSTRUCTIBLE)
 
     def test_four_of_five_are_exit_4_one_is_exit_8(self):
-        """Pin the "(mostly exit 4)" shape of the manifest itself -- a future
-        edit that quietly changes a case's expectation must fail loudly here."""
         counts = {}
         for _name, runner, _exit, _status in af.CASES:
             result = runner()

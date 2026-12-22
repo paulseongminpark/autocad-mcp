@@ -1,29 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Offline tests for the maintenance.drawing.recover governed command template
-(config/command_templates/maintenance.drawing.recover.json).
-
-Pins the same 3 guarantees every drop-in command template must satisfy (see
-lab/tests/test_command_templates_dropin.py for the drop-in loader's own
-generic contract, and lab/tests/test_command_template_engine.py for the
-generic injection-guard tests this mirrors for THIS template specifically):
-
-  1. The real registry load (config/command_templates/
-     config/command_templates/*.json fragments) includes this template.
-  2. Its write_mode.allowed never contains "write_original" -- the same
-     write_original-impossible invariant every template must hold.
-  3. A hostile value in its one real slot (recover_target_path) is rejected
-     by the universal injection guard / staged_path escape check before it
-     could ever reach a rendered .scr line.
-
-No accoreconsole, no network -- pure registry load + render_script().
-"""
 from __future__ import annotations
 
 import unittest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 TEMPLATE_ID = "maintenance.drawing.recover"
 
@@ -49,9 +30,6 @@ class TestRecoverWriteModeExcludesWriteOriginal(unittest.TestCase):
 
 
 class TestRecoverHostileSlotRejected(unittest.TestCase):
-    """The recover_target_path slot is a staged_path -- both the universal
-    hostile-character gate AND the staging/-root escape check must hold."""
-
     HOSTILE_VALUES = [
         "input.dwg; QUIT",
         'input.dwg"',

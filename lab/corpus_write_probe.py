@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Staged-write corpus prober -- prove original untouched + staged write on a sample.
-
-WHY: single-fixture write proofs do not scale to production drawings. This CLI
-samples rows from a corpus manifest (same {path, sha256} shape as
-lab/corpus_batch.py), drives patch_engine.dry_run_plan then apply_staged per
-file, and emits per-file envelopes the orchestrator can aggregate. Sampling is
-deterministic: the first N manifest rows in file order (not random, not sorted
-by path) so reruns are comparable.
-
-Hard rules: write_original is NEVER permitted; only patch ops with a live entry
-in patch_ops.NATIVE_WRITE_OP_MAP are accepted; the source DWG byte-sha must
-match the manifest when sha256 is present and must remain unchanged after apply.
-"""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +15,7 @@ os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 
 import places
 
-import corpus_batch  # noqa: E402
+import corpus_batch
 from patch_ops import NATIVE_WRITE_OP_MAP
 
 ENVELOPE_FILE = "write_probe_envelope.json"
@@ -75,12 +61,10 @@ def _safe_name(value: str) -> str:
 
 
 def probe_layer_name(ordinal: int) -> str:
-    """Probe-unique layer name for create_layer writes (safe on any drawing)."""
     return "%s%04d" % (PROBE_LAYER_PREFIX, ordinal)
 
 
 def load_sample_entries(manifest_path: str | Path, sample: int) -> List[corpus_batch.CorpusEntry]:
-    """Return the first ``sample`` manifest rows in deterministic file order."""
     if sample < 1:
         raise ValueError("--sample must be >= 1")
     entries = corpus_batch.load_manifest_entries(manifest_path)
@@ -90,7 +74,6 @@ def load_sample_entries(manifest_path: str | Path, sample: int) -> List[corpus_b
 
 
 def resolve_patch_op(op: str, native_map: Dict[str, str]) -> str:
-    """Resolve ``op`` to a patch-op id; refuse write_original and unknown ops."""
     raw = (op or "").strip()
     if not raw:
         raise ValueError("op must be a non-empty patch operation id")
@@ -109,7 +92,6 @@ def resolve_patch_op(op: str, native_map: Dict[str, str]) -> str:
 
 
 def build_probe_args(patch_op: str, ordinal: int) -> Dict[str, Any]:
-    """Minimal safe args for the default probe op (create_layer) and close cousins."""
     if patch_op == "create_layer":
         return {"name": probe_layer_name(ordinal)}
     if patch_op == "create_line":
@@ -118,7 +100,6 @@ def build_probe_args(patch_op: str, ordinal: int) -> Dict[str, Any]:
             "end": [1.0, 0.0, 0.0],
             "layer": "0",
         }
-    # trivially small geometry on layer 0 for other entity create_* ops
     if patch_op.startswith("create_"):
         name = probe_layer_name(ordinal)
         if patch_op in ("create_dimstyle", "create_linetype", "create_textstyle",
@@ -135,7 +116,6 @@ def build_probe_patch(
     *,
     patch_schema_id: str,
 ) -> Dict[str, Any]:
-    """Build a cad_patch.v1 document that always targets a staged copy."""
     args = build_probe_args(patch_op, ordinal)
     postconditions: List[Dict[str, Any]]
     if "name" in args:
@@ -159,7 +139,6 @@ def build_probe_patch(
 
 
 def should_resume_skip(envelope_path: str | Path) -> bool:
-    """Skip when a prior envelope exists (resumable runs)."""
     envelope_path = Path(envelope_path)
     if not envelope_path.is_file():
         return False
@@ -228,7 +207,6 @@ def _probe_effect_ok(
     staged_result_sha256: Optional[str],
     apply_result: Dict[str, Any],
 ) -> bool:
-    """True when the staged artifact differs from the source and/or reports a diff."""
     if source_sha256 and staged_result_sha256 and staged_result_sha256 != source_sha256:
         return True
     diff_summary = apply_result.get("diff_summary")
@@ -240,8 +218,6 @@ def _probe_effect_ok(
         if any(diff_summary.get(k) for k in ("layer_added", "layers_added", "records_added")):
             return True
     if apply_result.get("status") == "ok":
-        # apply_staged only reaches ok after a real mutation path; byte change is
-        # the primary signal when diff_summary is absent (sibling unavailable).
         return bool(
             source_sha256
             and staged_result_sha256
@@ -257,7 +233,6 @@ def run_probe_file(
     *,
     patch_engine: Any,
 ) -> Dict[str, Any]:
-    """Probe one manifest row; returns the per-file envelope dict."""
     source_path = entry.source_path
     source_sha = _sha256_file(source_path)
     expected = entry.expected_sha256
@@ -422,7 +397,6 @@ def run_probe_file(
 
 
 def aggregate_exit_code(envelopes: Sequence[Dict[str, Any]]) -> int:
-    """0 clean, 2 if any sha/safety refusal, else 1 on any other failure."""
     if not envelopes:
         return EXIT_FAILURE
     any_safety = False
@@ -501,7 +475,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = _build_arg_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
-    import patch_engine  # local import for CLI and test injection symmetry
+    import patch_engine
 
     try:
         resolve_patch_op(args.op, NATIVE_WRITE_OP_MAP)

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""ir_section_coverage.py -- compare two dwg_graph_ir.v1 documents by section."""
 from __future__ import annotations
 
 import argparse

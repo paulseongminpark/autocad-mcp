@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""R4 corpus sweep: run capstone census-only across many DWGs and aggregate.
-
-Stdlib only. See lab/docs/E2E_ROUNDTRIP_TEST_PLAN.md (R4 stage).
-"""
 from __future__ import annotations
 
 import argparse
@@ -25,7 +20,6 @@ CENSUS_SUMMARY_MD = "corpus_census_summary.md"
 
 
 def load_dwg_list(path: str | Path) -> list[str]:
-    """Load absolute DWG paths from a text file (blank lines and # comments skipped)."""
     paths: list[str] = []
     with open(path, encoding="utf-8") as fh:
         for line in fh:
@@ -122,7 +116,6 @@ def _load_plan_entries(out_root: str) -> list[dict[str, Any]]:
 
 
 def aggregate_census(out_root: str) -> dict[str, Any]:
-    """Aggregate per-drawing census_report.json files under *out_root*."""
     out_root_abs = os.path.abspath(out_root)
     plan_entries = _load_plan_entries(out_root_abs)
 

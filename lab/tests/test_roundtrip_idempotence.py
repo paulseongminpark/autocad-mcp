@@ -96,9 +96,6 @@ def test_build_idempotence_report_detects_fixed_point(tmp_path: Path):
         "modified": 0,
         "total": 0,
     }
-    # blockdef_diff is an optional sibling: absent -> 'unavailable'; present (it
-    # is now a repo tool) -> a real autocad_mcp.blockdef_diff.v1 result. Both are
-    # fixed-point-compatible here (no block definitions in either IR).
     interiors = report["interiors"]
     if interiors != "unavailable":
         assert interiors["schema"] == "autocad_mcp.blockdef_diff.v1"

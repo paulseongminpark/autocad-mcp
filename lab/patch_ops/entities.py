@@ -1,36 +1,8 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""patch_ops.entities -- entity write ops (CAD OS Layer, Lane E family split).
-
-Owns the entity family's slice of patch_engine.NATIVE_WRITE_OP_MAP /
-_native_job_doc and ir_to_patch's entity IR-op-cases (line/circle/arc/text/
-polyline/dimension/...). create_line, create_circle, set_layer, and (WAVE-1
-TIER-1 T1, via tools/promote_op.py F2 promotion) create_arc/create_ellipse/
-create_mpolygon/create_mtext/create_text/create_polyline/create_dimension/
-set_entity_xdata have a live native handler today; the rest degrade to
-not_implemented / deferred (no-fake-success) until a family ticket wires them.
-P10 adds set_entity_xdata_by_handle (modify.entity.xdata) -- a genuinely NEW,
-entity-HANDLE-targeted xdata write, distinct from set_entity_xdata above
-(write.entity.set_xdata aliases to the DATABASE-level write.xdata.set, no
-'handle' arg at all). See families/m08g_handlers.inc's "modify.entity.xdata"
-branch for the ground truth.
-
-CADOS F8 / H-5: set_layer is wired here (not patch_ops.tables) because its
-real native handler is modify.entity.common -- an ENTITY mutation
-(AcDbEntity::setLayer on a resolved 'handle'), not a symbol-table op. The
-former mapping (write.layer.create) only ensured a layer existed and silently
-ignored 'handle', so it never actually reassigned anything -- an active
-fake-success. See the C++ engine's m08g_handlers.inc's
-"modify.entity.common" branch and the live Lane-A probe
-lab/probe_modify.py::run_probe_common (R1) for the ground truth this
-mapping is repointed at.
-"""
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-# patch op id -> native ObjectARX write op (operations.json, status
-# "implemented"). Only these have a live native handler today.
 WRITE_OP_MAP: Dict[str, str] = {
     "create_line": "write.entity.line",
     "create_circle": "write.entity.circle",
@@ -64,21 +36,11 @@ WRITE_OP_MAP: Dict[str, str] = {
     "create_face3d": "write.entity.face",
     "create_solid2d": "write.entity.solid2d",
     "create_trace": "write.entity.trace",
-    # P10: entity-HANDLE-targeted xdata write (modify.entity.xdata) -- a
-    # distinct op/handler from the pre-existing set_entity_xdata above
-    # (write.entity.set_xdata, which aliases to the DATABASE-level
-    # write.xdata.set and takes no 'handle'). See m08g_handlers.inc's
-    # "modify.entity.xdata" branch for the ground truth.
     "set_entity_xdata_by_handle": "modify.entity.xdata",
     "create_point": "write.entity.point",
     "create_ray": "write.entity.ray",
     "create_xline": "write.entity.xline",
     "create_attribdef": "write.entity.attribdef",
-    # wS-solids: ASM/solids family (m08g_handlers.inc) -- live-verified headless
-    # (accoreconsole) via WaveS0's probe + this wave's B6 non-degeneracy gate
-    # (lab/asm_probe_driver.py). registry policy.status_policy reconciled
-    # from the stale M04 catalogued_not_runnable to implemented in the same
-    # wave (config/operations.json).
     "create_solid3d_primitive": "write.entity.solid3d.primitive",
     "create_solid3d_extrude": "write.entity.solid3d.extrude",
     "create_solid3d_revolve": "write.entity.solid3d.revolve",
@@ -92,15 +54,12 @@ WRITE_OP_MAP: Dict[str, str] = {
 
 
 def _pt(arr: Any) -> Optional[Dict[str, float]]:
-    """IR coordinate array [x,y,z] -> native job object {x,y,z}."""
     if not arr:
         return None
     return {"x": arr[0], "y": arr[1], "z": arr[2] if len(arr) > 2 else 0.0}
 
 
 def ir_op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Map one IR entity to a cad_patch operation, or None if not an entity
-    kind this family regenerates."""
     g = ent.get("geometry") or {}
     kind = g.get("kind")
     layer = ent.get("layer")
@@ -123,20 +82,9 @@ def ir_op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                          "start_angle": g.get("start_angle"), "end_angle": g.get("end_angle"),
                          "layer": layer}}
     if kind == "block_reference":
-        # cb2-irmap/#129b: INSERT's real op is create_blockref (write.entity.
-        # blockref, wired since w3-insert -- WRITE_OP_MAP/build_job_args
-        # above already handle it) but this IR-kind case was never added, so
-        # every INSERT fell through to patch_ops.blocks' now-removed
-        # "insert_block" stand-in, an op id no registry entry declares
-        # (regen/journal.json's "insert_block is not declared" warning).
-        # block_name -> "name" is build_job_args' job, not this one's -- see
-        # its write.entity.blockref branch above.
         return {"operation": "create_blockref",
                 "args": {"block_name": g.get("block_name"), "position": _pt(g.get("position")),
                          "scale": _pt(g.get("scale")), "rotation": g.get("rotation"), "layer": layer}}
-    # --- Tier 2 (WAVE-1 TIER-1 T1 promoted create_text/create_polyline to a
-    # live native handler; the gate below is now just "is this IR kind ever
-    # produced", not "is the op runnable") ---
     if kind == "text":
         return {"operation": "create_text",
                 "args": {"position": _pt(g.get("position")), "text": g.get("text"),
@@ -156,14 +104,6 @@ def ir_op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         return {"operation": "create_polyline",
                 "args": {"points": points, "closed": int(bool(g.get("closed"))), "layer": layer}}
     if kind == "polyline":
-        # #119: AcDb2dPolyline (true legacy 2D) and AcDb3dPolyline both
-        # normalize to IR kind "polyline"/dxf_name POLYLINE (ir_builder.py's
-        # _NATIVE_CLASS_TO_DXF_KIND) -- lifting either one through the
-        # "lwpolyline" branch above regenerates a real LWPOLYLINE instead,
-        # a silent legacy-type downgrade (capstone evidence: POLYLINE
-        # attempted=2 removed=2 + LWPOLYLINE added=2). The two are
-        # distinguished only by the entity's own "class"; each gets its own
-        # real write op instead of being folded into create_polyline.
         native_class = ent.get("class")
         if native_class == "AcDb2dPolyline":
             deep_points: List[Dict[str, float]] = []
@@ -191,8 +131,7 @@ def ir_op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                     poly3d_points.append(pt)
             return {"operation": "create_polyline3d",
                     "args": {"points": poly3d_points, "layer": layer}}
-        return None  # unrecognized class for a "polyline"-kind entity -> honest deferral
-    # --- Tier 3 (requires dimension extraction to populate geometry) ---
+        return None
     if kind == "dimension":
         need = ("xline1_point", "xline2_point", "dim_line_point")
         if all(g.get(x) for x in need):
@@ -201,7 +140,7 @@ def ir_op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                              "rotation": g.get("rotation", 0.0),
                              "xline1": _pt(g["xline1_point"]), "xline2": _pt(g["xline2_point"]),
                              "dim_line": _pt(g["dim_line_point"])}}
-        return None  # extraction not landed yet -> deferred
+        return None
     if kind == "point":
         return {"operation": "create_point",
                 "args": {"position": _pt(g.get("position")), "layer": layer}}

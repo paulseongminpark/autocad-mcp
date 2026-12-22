@@ -29,8 +29,6 @@ OBSERVATION_COMMAND = [
 
 
 def _minimal_dwg_bytes(payload: bytes = b"test fixture") -> bytes:
-    """A header-only DWG fixture; the guard intentionally does not parse DWGs."""
-
     return b"AC1027" + payload
 
 
@@ -1373,8 +1371,6 @@ def test_guarded_runner_never_executes_known_build_gap():
 
 
 def _make_directory_alias(alias: Path, target: Path) -> bool:
-    """Create a retargetable directory alias on Windows without requiring CAD."""
-
     try:
         os.symlink(target, alias, target_is_directory=True)
         return True

@@ -1,11 +1,10 @@
-"""Offline regression coverage for the governed ARRAYPOLAR template."""
 from __future__ import annotations
 
 import os
 import unittest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 
 class TestArrayPolarTemplate(unittest.TestCase):
@@ -21,8 +20,6 @@ class TestArrayPolarTemplate(unittest.TestCase):
         self.assertNotIn("write_original", allowed)
 
     def test_hostile_slot_value_is_rejected_before_execution(self):
-        # cert wave 2 rebuilt the sequence: center_point (point2) is now the
-        # string-typed slot -- hostile injection must still be rejected there.
         template = cte.load_templates()["define.arraypolar"]
         slot_def = template["slots"]["center_point"]
         with self.assertRaises(cte.TemplateError) as cm:

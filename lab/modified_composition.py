@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Measure residual block-definition composition from canonical cad_diff matches."""
 
 from __future__ import annotations

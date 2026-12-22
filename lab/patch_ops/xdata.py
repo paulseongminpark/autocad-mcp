@@ -1,4 +1,3 @@
-"""XDATA replay op synthesis for IR -> patch Pass B."""
 from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
@@ -64,11 +63,6 @@ def _defer_row(entity_index: int, old_handle: Any, group_index: int,
 def build_xdata_ops(ir_doc: Dict[str, Any],
                     handle_map: Dict[Any, Any]) -> Tuple[List[Dict[str, Any]],
                                                          List[Dict[str, Any]]]:
-    """Build Pass B RegApp/XDATA ops from extracted per-entity xdata.
-
-    ``handle_map`` is the only source of target handles. Source handles are
-    never emitted verbatim for either the xdata target or 1005 soft pointers.
-    """
     ops: List[Dict[str, Any]] = []
     deferred: List[Dict[str, Any]] = []
     app_names: List[str] = []

@@ -1,21 +1,4 @@
 #!/usr/bin/env python3
-"""cross_engine_verify.py -- cross-check AutoCAD truth vs LibreDWG census.
-
-Intent (WHY):
-  * This op persists the ad-hoc LibreDWG cross-engine comparison done during
-    1004 investigation into a governed, deterministic verification entry point.
-  * It intentionally computes a read-only census and compares only
-    the stable, high-signal invariants we care about cross-engine: entity_count
-    and layer-name set.
-
-No-LLM, no network, no fake success:
-  * No third-party imports.
-  * LibreDWG is invoked as a separate subprocess (sidecar only).
-  * If LibreDWG is unavailable, the result is truthful truthfulness status:
-    not_available.
-  * Original DWG bytes are hashed before staging/cross-check and verified
-    unchanged after.
-"""
 
 from __future__ import annotations
 
@@ -121,17 +104,13 @@ def _parse_layer_from_entity_value(layer_ref: Any, by_handle: Dict[Tuple[int, ..
             return None
         if key in by_handle:
             return by_handle[key]
-        # DWG layer handles sometimes appear with one extra trailing marker.
         if len(key) > 1 and (key[:-1] in by_handle):
             return by_handle[key[:-1]]
-        # As a last resort, if layer handle list resolves to something numeric,
-        # keep it as a stable textual token instead of dropping the signal.
         return str(key[-1])
     return None
 
 
 def _libredwg_summary(libredwg_json: Dict[str, Any]) -> Dict[str, Any]:
-    # Primary path: dwgread JSON object list.
     objects = libredwg_json.get("OBJECTS")
     if isinstance(objects, list):
         by_handle: Dict[Tuple[int, ...], str] = {}
@@ -149,7 +128,6 @@ def _libredwg_summary(libredwg_json: Dict[str, Any]) -> Dict[str, Any]:
                 if isinstance(name, str) and name:
                     layers[name] = name
 
-        # Restrict to modelspace entities if this shape is available.
         model = None
         for obj in objects:
             if isinstance(obj, dict) and obj.get("object") == "BLOCK_HEADER" and obj.get("name") == "*Model_Space":
@@ -166,7 +144,6 @@ def _libredwg_summary(libredwg_json: Dict[str, Any]) -> Dict[str, Any]:
                         entity_records.append(ent)
                         continue
         if not entity_records:
-            # Fallback: every non-LAYER object with a stable object/class key.
             for obj in objects:
                 if not isinstance(obj, dict):
                     continue
@@ -195,7 +172,6 @@ def _libredwg_summary(libredwg_json: Dict[str, Any]) -> Dict[str, Any]:
             "layers": sorted(layer_set),
         }
 
-    # Thin JSON-summary fallback (already-canned test payloads usually hit this).
     if isinstance(libredwg_json.get("entities"), list):
         return {
             "entities": len(libredwg_json["entities"]),
@@ -208,8 +184,6 @@ def _libredwg_summary(libredwg_json: Dict[str, Any]) -> Dict[str, Any]:
             "layers": sorted(_to_set(libredwg_json.get("layers") or [])),
         }
 
-    # If callers return a pre-canned object containing the final summary,
-    # accept it too.
     summary = libredwg_json.get("summary")
     if isinstance(summary, dict) and isinstance(summary.get("entity_total"), int):
         return {
@@ -245,17 +219,6 @@ def verify_cross_engine(
     autocad_ir_path: Optional[str] = None,
     libredwg_bin_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Run a read-only cross-check between AutoCAD IR truth and LibreDWG.
-
-    Return keys:
-      - ok
-      - status
-      - concordant
-      - autocad (when autocad_ir_path is supplied)
-      - libredwg
-      - deltas (when both sides are available)
-      - original_unchanged
-    """
 
     src = Path(dwg_path)
     if not src.exists():
@@ -313,7 +276,7 @@ def verify_cross_engine(
     try:
         parsed = json.loads(raw_output)
         libredwg = _libredwg_summary(parsed)
-    except Exception as exc:  # pragma: no cover - structural fallback
+    except Exception as exc:
         return {
             "ok": False,
             "status": "blocked",

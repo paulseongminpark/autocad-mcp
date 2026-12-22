@@ -1,53 +1,4 @@
 #!/usr/bin/env python
-"""merge_gate.py -- CADOS fleet single-writer merge gate [F7].
-
-Wave-0 spawns N parallel builders, each in its OWN git worktree (see
-spawn_worktree.ps1 in this same directory). Before any two of those worktrees'
-branches are merged back, this module answers exactly one question,
-truthfully: "did any two builders write to the same file?" If yes, reject --
-merging is NOT single-writer safe (see also the WorkerUnit/Agent-Teams
-discipline in 99_tools/CLAUDE.md: "WRITE must not overlap"). If no, every
-builder's fileset can be merged one after another (serialized) with zero risk
-of one clobbering another, because no file is shared.
-
-Two layers:
-  1. ``check_disjoint(claims)`` -- a PURE function. ``claims`` is
-     {owner: [absolute paths, ...]}. Every path is canonicalized (symlinks +
-     ``..`` resolved, case-normalized) before comparison, so two different
-     spellings of the same file (relative vs absolute, mixed case, a
-     differently-cased drive letter) always collide in the check. No side
-     effects; safe to call speculatively/in a dry run.
-  2. ``MergeGate`` -- a DURABLE, cross-process claim registry backed by lock
-     files under a state directory. ``claim()`` is TOCTOU-safe: it does not
-     "check, then write" (a window a second process could slip into between
-     the check and the write); it ATOMICALLY creates one lock file per path
-     via ``os.O_CREAT | os.O_EXCL``, which the OS guarantees only one caller
-     can win. A conflicting claim rolls back everything it grabbed in that
-     same call -- claiming is all-or-nothing per owner, never a partial grab.
-
-Hard rules (no-fake-success):
-  * ``check`` / ``claim`` / ``release`` never report ``status: ok`` unless
-    every path was genuinely verified/locked. A conflict is always
-    ``status: rejected`` -- never silently dropped, merged anyway, or
-    downgraded to a warning.
-  * Standard library only.
-  * Read-only with respect to the worktrees themselves: ``git_changed_paths``
-    only runs ``git diff`` / ``git ls-files`` (no checkout, no merge, no
-    commit). This module never performs the merge; it only gates whether one
-    may proceed.
-
-CLI:
-    python lab/fleet/merge_gate.py check   --manifest claims.json [--from-git]
-    python lab/fleet/merge_gate.py claim   --manifest claims.json --owner f7 --state-dir <dir>
-    python lab/fleet/merge_gate.py release --manifest claims.json --owner f7 --state-dir <dir>
-
-``claims.json`` (default form): ``{"f5": ["D:\\...\\cad_diff.py", ...], "f7": [...]}``.
-With ``--from-git`` on ``check``, instead: ``{"f5": {"worktree": "D:\\...\\autocad-sdk-router__w0_f5", "base_ref": "HEAD"}, ...}``
--- each owner's fileset is discovered from its own worktree via real git calls.
-
-Exit codes: 0 = ok (disjoint / claimed / released). 1 = rejected (conflict) or
-a manifest/usage error.
-"""
 from __future__ import annotations
 
 import argparse
@@ -64,25 +15,14 @@ SCHEMA = "autocad_mcp.cados.merge_gate.v1"
 
 
 class MergeConflictError(Exception):
-    """Raised internally when a claim would touch an already-claimed path."""
+    pass
 
 
 def normalize_path(path) -> str:
-    """Resolve ``path`` to an absolute, case-normalized string.
-
-    ``Path.resolve()`` follows symlinks and collapses ``..`` segments (it does
-    NOT require the path to exist); ``os.path.normcase`` then lower-cases and
-    forward-slash-normalizes on Windows. Two owners naming the "same" file via
-    different spellings (relative vs absolute, mixed case, ``/`` vs ``\\``)
-    always land on the same normalized string here -- this is what makes the
-    disjointness check (and the claim below) TOCTOU-safe against spelling
-    tricks, not just a raw string-equality check.
-    """
     return os.path.normcase(str(Path(path).resolve()))
 
 
 def find_overlaps(claims: Mapping[str, Sequence[str]]) -> Dict[str, List[str]]:
-    """Return {normalized_path: [owners, ...]} for every path >1 owner claims."""
     owners_by_path: Dict[str, List[str]] = {}
     for owner, paths in claims.items():
         for raw in paths:
@@ -96,14 +36,6 @@ def find_overlaps(claims: Mapping[str, Sequence[str]]) -> Dict[str, List[str]]:
 
 
 def check_disjoint(claims: Mapping[str, Sequence[str]]) -> dict:
-    """Pure, side-effect-free disjointness check over {owner: [paths, ...]}.
-
-    status "ok"       -> every owner's fileset is pairwise disjoint; since no
-                          file is shared, all owners can be merged ONE AFTER
-                          ANOTHER (serialized_order) with no clobber risk.
-    status "rejected"  -> at least one path is claimed by >1 owner; `overlaps`
-                          names every conflicting path and its owners.
-    """
     overlaps = find_overlaps(claims)
     if overlaps:
         return {
@@ -121,13 +53,6 @@ def check_disjoint(claims: Mapping[str, Sequence[str]]) -> dict:
 
 
 def git_changed_paths(worktree, base_ref: str = "HEAD") -> List[str]:
-    """Absolute, normalized paths changed in ``worktree`` vs ``base_ref``.
-
-    Real git (no mocking): the union of ``git diff --name-only base_ref``
-    (committed + staged + unstaged changes against the base) and
-    ``git ls-files --others --exclude-standard`` (new untracked files).
-    Read-only -- neither command mutates the worktree.
-    """
     worktree_path = Path(worktree)
     diffed = subprocess.run(
         ["git", "-C", str(worktree_path), "diff", "--name-only", base_ref],
@@ -142,16 +67,6 @@ def git_changed_paths(worktree, base_ref: str = "HEAD") -> List[str]:
 
 
 class MergeGate:
-    """Durable, cross-process single-writer gate over a claims directory.
-
-    Two owners racing to claim the SAME resolved path cannot both succeed:
-    the underlying primitive is ``os.open(path, O_CREAT | O_EXCL)``, which the
-    OS guarantees is atomic -- there is no window between "check nobody holds
-    this" and "take it" that a second process can land in. That window is
-    exactly what makes naive check-then-write code TOCTOU-unsafe, so it is
-    the one thing this class refuses to have.
-    """
-
     def __init__(self, state_dir) -> None:
         self.state_dir = Path(state_dir)
         self.state_dir.mkdir(parents=True, exist_ok=True)
@@ -168,12 +83,6 @@ class MergeGate:
             return None
 
     def claim(self, owner: str, paths: Iterable[str]) -> dict:
-        """Claim every path in ``paths`` for ``owner``, or claim NONE of them.
-
-        Re-claiming a path the SAME owner already holds is a no-op (safe to
-        retry). Claiming a path another owner holds rolls back every lock
-        this call itself just created and reports the first conflict.
-        """
         claimed: List[str] = []
         try:
             for raw in paths:
@@ -184,7 +93,7 @@ class MergeGate:
                 except FileExistsError:
                     holder = self._lock_owner(lock_file) or "unknown"
                     if holder == owner:
-                        continue  # idempotent re-claim by the same owner
+                        continue
                     raise MergeConflictError(
                         f"'{raw}' already claimed by '{holder}'") from None
                 else:
@@ -204,12 +113,6 @@ class MergeGate:
         }
 
     def release(self, owner: str, paths: Iterable[str]) -> dict:
-        """Release every path in ``paths`` that ``owner`` currently holds.
-
-        A path held by someone else, or not held at all, is reported in
-        ``skipped`` rather than silently ignored -- releasing what you never
-        held is never a truthful "ok".
-        """
         released: List[str] = []
         skipped: List[str] = []
         for raw in paths:
@@ -228,8 +131,6 @@ class MergeGate:
 
     @contextmanager
     def claim_scope(self, owner: str, paths: Sequence[str]) -> Iterator[dict]:
-        """Claim on enter; ALWAYS release (best-effort) on exit, even if the
-        merge body raises -- so a failed merge never leaves a stale lock."""
         result = self.claim(owner, paths)
         if result["status"] != "ok":
             raise MergeConflictError(result["reason"])

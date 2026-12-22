@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import argparse
@@ -12,8 +11,8 @@ from typing import Any
 
 try:
     import winreg
-except ImportError:  # pragma: no cover - non-Windows fallback
-    winreg = None  # type: ignore[assignment]
+except ImportError:
+    winreg = None
 
 
 SCHEMA = "autocad_mcp.sheetset.read.v1"
@@ -52,8 +51,8 @@ def build_envelope(
 
 def load_win32com_state() -> dict[str, Any]:
     try:
-        import win32com.client  # type: ignore
-        import pythoncom  # type: ignore
+        import win32com.client
+        import pythoncom
         return {
             "available": True,
             "detail": "win32com.client + pythoncom importable",

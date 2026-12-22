@@ -1,18 +1,4 @@
 #!/usr/bin/env python
-"""Read-only gate for retiring a linked Git worktree.
-
-The gate never removes a worktree or deletes a branch.  It answers one
-question: has this secondary worktree reached the mechanically safe end of
-its lifecycle?  PASS requires the worktree to be registered, unlocked,
-clean, stable for the duration of the observation, and for its HEAD content
-to be integrated into main (ancestry or patch equivalence) or verified on an
-explicit remote archive ref.
-
-Semantic reconciliation happens before this gate: stale material is removed,
-while material worth keeping is merged to main or represented by a durable
-preservation receipt that is itself merged to main.  A local branch alone is
-not preservation and a clean worktree alone is not proof of merge.
-"""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +15,7 @@ _GIT_TIMEOUT_SECONDS = 15
 
 
 class GitObservationError(RuntimeError):
-    """A required read-only Git observation could not be completed."""
+    pass
 
 
 def _git_env() -> dict[str, str]:
@@ -231,7 +217,6 @@ def check_retirement(
     main_ref: str = "origin/main",
     preservation_ref: Optional[str] = None,
 ) -> dict:
-    """Return a fail-closed retirement receipt without mutating Git state."""
     requested = Path(worktree)
     try:
         resolved = requested.resolve(strict=True)

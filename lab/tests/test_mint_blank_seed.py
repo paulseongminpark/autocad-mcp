@@ -1,30 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer WAVE-0 F4 TEST -- lab/mint_blank_seed.py.
-
-Intent (WHY):
-  F4 mints fixtures/blank_seed.dwg ONCE from the Korean acad.dwt via the native
-  transform.database.save_as op, then captures the template's default symbol
-  tables via inspect.database.graph so F5 can subtract them from a real
-  drawing's full_database diff. Getting any of the following wrong silently
-  corrupts that downstream contract:
-    1. "Mint ONCE" -- an existing fixtures/blank_seed.dwg must short-circuit
-       (ALREADY_MINTED) and never re-run the router, so a stray re-mint can't
-       silently invalidate a frozen fixture F5 already built a mask from.
-    2. No-fake-success -- a missing template or a failed/unavailable router
-       run must report DONE_NEEDS_RUNTIME with the exact deferred command, and
-       must NEVER leave a half-written .dwg claimed as done.
-    3. modelspace_entities must be checked, not just copied through -- a
-       non-zero count on what is supposed to be a blank seed is a concern,
-       not a silent pass.
-
-This does NOT require AutoCAD: autocad_mcp_exe.call is replaced with a fake
-that answers like the host's ``run`` and writes the file save_as would write, so
-mint_blank_seed's real control flow (mint -> sha256 -> baseline) is genuinely
-exercised end to end.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import json
@@ -37,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import autocad_mcp_exe
-import mint_blank_seed  # noqa: E402  (module under test)
+import mint_blank_seed
 
 
 _GRAPH_RESULT_ZERO_ENTITIES = {
@@ -108,9 +82,6 @@ class TestFindTemplate(MintBlankSeedTestCase):
         self.assertIsNone(mint_blank_seed.find_template(str(missing)))
 
     def test_auto_discovers_via_home_glob_when_no_explicit_path(self):
-        # Build a fake %LOCALAPPDATA%\Autodesk\AutoCAD 2027\R26.0\kor\Template\acad.dwt
-        # under a synthetic home, and prove find_template's glob-based discovery
-        # (not just a hardcoded path) locates it.
         fake_home = self.tmp_path / "home"
         template_dir = fake_home / "AppData" / "Local" / "Autodesk" / "AutoCAD 2027" / "R26.0" / "kor" / "Template"
         template_dir.mkdir(parents=True)
@@ -147,7 +118,7 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
     def test_already_minted_short_circuits_without_touching_router(self):
         output = self.tmp_path / "blank_seed.dwg"
         output.write_bytes(b"ALREADY-HERE")
-        fake = self._install_fake(_FakeHost())  # would record a call if (wrongly) invoked
+        fake = self._install_fake(_FakeHost())
 
         result = mint_blank_seed.mint_blank_seed(
             template=str(self._make_template_file()), output=output,
@@ -199,26 +170,21 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
         self.assertIsNone(result["concern"])
         self.assertEqual(result["modelspace_entities"], 0)
 
-        # dwg on disk, byte-for-byte what the (fake) native op wrote.
         self.assertEqual(output.read_bytes(), payload)
 
-        # sha256 sidecar matches a fresh recompute -- not just copied from the result dict.
         sidecar = Path(result["sha256_path"])
         self.assertTrue(sidecar.exists())
         import hashlib
         self.assertEqual(sidecar.read_text(encoding="ascii").split()[0], hashlib.sha256(payload).hexdigest())
         self.assertEqual(result["sha256"], hashlib.sha256(payload).hexdigest())
 
-        # baseline JSON carries the exact native symbol-table payload F5 subtracts.
         baseline_doc = json.loads(Path(result["baseline_path"]).read_text(encoding="utf-8"))
         self.assertEqual(baseline_doc["schema"], "autocad_mcp.blank_seed_symbol_table_baseline.v1")
         self.assertEqual(baseline_doc["baseline"], _GRAPH_RESULT_ZERO_ENTITIES)
         self.assertEqual(baseline_doc["minted_from_template"], str(template))
 
-        # exactly two router round trips: mint, then baseline capture.
         ops = [c["op_id"] for c in fake.calls]
         self.assertEqual(ops, [mint_blank_seed.MINT_OPERATION, mint_blank_seed.BASELINE_OPERATION])
-        # the second (read) call must target the MINTED file, never the template.
         self.assertEqual(fake.calls[1]["dwg"], str(output))
         self.assertEqual(fake.calls[1]["write_mode"], "read")
 
@@ -245,8 +211,6 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
             template=str(template), output=output, run_dir=self.tmp_path / "runs",
         )
 
-        # the .dwg itself is still a truthful DONE (it really was minted);
-        # the missing baseline must be visible, never silently absent.
         self.assertEqual(result["status"], "DONE")
         self.assertTrue(output.exists())
         self.assertIsNone(result["baseline_path"])

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Roundtrip fault-injection tests for geometry-basis CAD diff verdicts."""
 from __future__ import annotations
 
 import copy
@@ -201,7 +199,6 @@ def test_within_tolerance_passes():
 
 
 def test_naive_count_foil_is_blind():
-    """ALM naive-foil discipline: a gate that cannot fail is not a gate."""
     scenarios = []
 
     pre = _base_ir()

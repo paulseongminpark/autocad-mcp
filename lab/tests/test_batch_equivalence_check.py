@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for lab/batch_equivalence_check.py."""
 from __future__ import annotations
 
 import importlib

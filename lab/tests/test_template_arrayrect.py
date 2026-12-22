@@ -1,12 +1,10 @@
-"""Offline coverage for the governed ARRAYRECT drop-in template."""
-
 from __future__ import annotations
 
 import os
 import unittest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 
 class TestArrayRectTemplate(unittest.TestCase):

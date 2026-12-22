@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Fail-closed vacuous-census guard (measured: R3 blank-document race, 2026-07-08)."""
 from __future__ import annotations
 
 import json
@@ -23,7 +21,6 @@ def test_vacuous_false_with_entities_or_defs():
 
 
 def _fake_census_fn(sequence):
-    """Each call writes the next IR from `sequence` into its census dir."""
     calls = {"n": 0, "dirs": []}
 
     def fake(dwg_path, census_dir):

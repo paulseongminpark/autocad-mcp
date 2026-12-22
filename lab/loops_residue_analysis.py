@@ -1,41 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Dissect the HATCH ``loops`` residue: notation-vs-geometry classification.
-
-After LEX-0008 (R4r remeasure, lab/data/R4r_remeasure_lex0008.json)
-the interior diff sits at 26,893/27,130 with 237 residual entities. Recon on
-def X-...$0$111a showed the nearest residual pairs differ in exactly ONE
-canonical geometry key: ``loops`` -- the hatch boundary. A boundary loop is a
-closed CYCLE of edges, and the same geometric cycle admits many notations:
-
-  * rotation  -- which edge the serialization starts at
-  * direction -- traversal order (line start/end swapped, arc angles swapped
-                 + ccw flipped, spline control/knots reversed)
-  * loop order -- the loops[] list order inside one hatch (plus the per-loop
-                 ``index`` field, which is pure ordering provenance)
-
-This tool measures, pair by pair, whether the residue is notation (same point
-set, different cycle notation) or geometry (different point set):
-
-  1. reproduce the R4r pairing EXACTLY (monkey-patch cad_diff.classify_change
-     to capture tier-2 modified pairs while blockdef_diff runs unchanged) and
-     assert per-def counts match the R4r report -- population control
-     (LEX-0006);
-  2. classify each modified pair by its changed canonical fields
-     (loops-only / loops+other / non-loops);
-  3. for loops-only pairs, measure point-cloud equivalence (dense edge
-     sampling, symmetric max nearest-neighbour distance) -- the substitute
-     verifier that separates notation from geometry;
-  4. apply the CANDIDATE canonical form (rotation x direction minimal
-     serialization per loop, loops sorted, index dropped) and count which
-     pairs fold;
-  5. collision test: canonicalize EVERY census-side hatch loop and verify no
-     two point-cloud-distinct loops share a canonical form (the quotient must
-     not make the measurer blind);
-  6. optional --dryrun: run the FULL blockdef_diff with the candidate
-     canonicalization patched in -- the exact preregistration number for the
-     legislated remeasure (same code path, deterministic).
-"""
+"""Sort the remaining differences of hatch loops into notation and geometry."""
 
 from __future__ import annotations
 
@@ -62,22 +26,11 @@ DEFAULT_INTERIOR_DIFF = os.path.join(LAB, "data", "R4r_remeasure_lex0008.json")
 DEFAULT_OUT_JSON = r"D:\90_tmp\autocad-mcp\interior100\loops_residue_analysis_R4s.json"
 DEFAULT_OUT_MD = r"D:\90_tmp\autocad-mcp\interior100\loops_residue_analysis_R4s.md"
 
-_ROUND = 6   # value grid of the emitted canonical form (house convention:
-             # same 6dp as _canonical_hatch_geometry's _q / pattern_phase)
-_COARSE = 3  # rotation/direction/order SELECTION grid: the representative
-             # choice must be stable under sub-tolerance (1e-6) jitter, so it
-             # is made on a 1e-3 grid first (1e-6 straddle needs a value
-             # within 1e-6 of a 1e-3 boundary at the decisive position) and
-             # only tie-broken on the fine grid.
-_GEOM_EQ_TOL = 1e-3   # mm; point-cloud equality threshold (far above the
-                      # measured serialization noise ~1e-9, far below any
-                      # real boundary difference)
+_ROUND = 6
+_COARSE = 3
+_GEOM_EQ_TOL = 1e-3
 _SAMPLES_PER_EDGE = 24
 
-
-# --------------------------------------------------------------------------- #
-# small utils
-# --------------------------------------------------------------------------- #
 
 def _load_json(path: str) -> Dict[str, Any]:
     with open(path, "r", encoding=_INPUT_ENCODING) as fh:
@@ -112,10 +65,6 @@ def _ser(value: Any, nd: int) -> str:
     return json.dumps(_round_tree(value, nd), sort_keys=True,
                       separators=(",", ":"), ensure_ascii=False)
 
-
-# --------------------------------------------------------------------------- #
-# candidate canonical form (rotation x direction x order quotient)
-# --------------------------------------------------------------------------- #
 
 def _seg_from_edge(edge: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     t = str(edge.get("type") or "?")
@@ -154,17 +103,10 @@ def _rev_seg(seg: Tuple[str, Dict[str, Any]]) -> Optional[Tuple[str, Dict[str, A
             lo, hi = float(knots[0]), float(knots[-1])
             e["knots"] = [lo + hi - float(k) for k in reversed(knots)]
         return ("spline", e)
-    return None  # unknown edge type: not reversible
+    return None
 
 
 def _poly_reversed(verts: List[Any]) -> List[Any]:
-    """Reverse a polyline vertex loop, keeping bulges on their segments.
-
-    Vertices are [x, y] or [x, y, bulge]; bulge at index i belongs to the
-    segment v[i] -> v[(i+1) % n]. In the reversed traversal that segment is
-    walked backwards, so its bulge lands negated on the reversed segment's
-    start vertex: bulge'[k] = -bulge[(n-2-k) % n].
-    """
     n = len(verts)
     rev = [list(v) if isinstance(v, list) else v for v in reversed(verts)]
     if n and all(isinstance(v, list) and len(v) >= 3 for v in verts):
@@ -186,13 +128,6 @@ def _min_by_ser(cands: List[Any]) -> Any:
 
 
 def canonical_loop(loop: Dict[str, Any]) -> Dict[str, Any]:
-    """Rotation/direction/order-invariant representative of one loop.
-
-    Emits the loop with ``edges``/``vertices`` replaced by the minimal
-    (coarse-grid-first) serialization among all valid rotations x directions,
-    values rounded to the 6dp house grid, and drops ``index`` (list-order
-    provenance, meaningless once loops[] is sorted).
-    """
     keep = {k: loop[k] for k in loop if k not in ("edges", "vertices", "index")}
     closed = bool(loop.get("closed"))
     edges = loop.get("edges")
@@ -226,12 +161,7 @@ def apply_loop_canon_to_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
     return g2
 
 
-# --------------------------------------------------------------------------- #
-# point-cloud equivalence (substitute verifier)
-# --------------------------------------------------------------------------- #
-
 def _sample_edge(edge: Dict[str, Any], out: List[Tuple[float, float]]) -> Optional[str]:
-    """Append dense samples of one edge; returns a note for unsampleable ones."""
     t = edge.get("type")
     if t == "line":
         s, e = edge.get("start"), edge.get("end")
@@ -262,10 +192,6 @@ def _sample_edge(edge: Dict[str, Any], out: List[Tuple[float, float]]) -> Option
             out.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
         return None
     if t == "spline":
-        # control polygon as identity proxy: same degree/knots/weights and
-        # same (or reversed) control net define the same curve; the canonical
-        # fold compares those exactly, so sampling the control net is enough
-        # to catch a REAL geometry difference here.
         for p in edge.get("control") or []:
             if isinstance(p, list) and len(p) >= 2:
                 out.append((float(p[0]), float(p[1])))
@@ -284,7 +210,7 @@ def _bulge_arc_points(p0: List[float], p1: List[float], bulge: float,
         return
     mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
     h = (chord / 2.0) / math.tan(theta / 2.0)
-    nx, ny = -dy / chord, dx / chord  # left normal
+    nx, ny = -dy / chord, dx / chord
     cx, cy = mx + nx * h, my + ny * h
     a0 = math.atan2(p0[1] - cy, p0[0] - cx)
     for i in range(_SAMPLES_PER_EDGE + 1):
@@ -294,11 +220,6 @@ def _bulge_arc_points(p0: List[float], p1: List[float], bulge: float,
 
 
 def _poly_vertex(v: Any) -> Optional[Tuple[float, float, float]]:
-    """Normalize one polyline-loop vertex to (x, y, bulge).
-
-    The census/post IR stores dict form {"point": [x, y(, z)], "bulge": b};
-    list form is [x, y(, bulge)] (a bare point carries bulge in slot 2, not z).
-    """
     if isinstance(v, dict):
         p = v.get("point")
         if isinstance(p, list) and len(p) >= 2:
@@ -382,18 +303,7 @@ def hatch_pointcloud_distance(g_a: Dict[str, Any], g_b: Dict[str, Any]
     return d, sorted(set(notes))
 
 
-# --------------------------------------------------------------------------- #
-# pairing reproduction (capture tier-2 modified pairs from cad_diff itself)
-# --------------------------------------------------------------------------- #
-
 class _PairCapture:
-    """Monkey-patch cad_diff.classify_change to record tier-2 pairs.
-
-    classify_change is called exactly once per tier-2 (dxf_name, layer) zip
-    pair inside _compute_diff_geometry_basis; wrapping it captures the very
-    pairs the measurement classifies, with zero pairing re-implementation.
-    """
-
     def __init__(self) -> None:
         self.pairs: List[Tuple[Dict[str, Any], Dict[str, Any], List[str]]] = []
         self._orig = None
@@ -436,10 +346,6 @@ def _dirty_rows(report: Dict[str, Any]) -> List[Dict[str, Any]]:
     return rows
 
 
-# --------------------------------------------------------------------------- #
-# analysis
-# --------------------------------------------------------------------------- #
-
 def _geometry_key_delta(g_a: Dict[str, Any], g_b: Dict[str, Any]) -> List[str]:
     profile = {"length": 1e-6}
     keys = sorted(set(g_a) | set(g_b))
@@ -481,7 +387,6 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
     defs_b = blockdef_diff._definitions_by_name(post_ir)
     baseline_totals = dict(interior.get("totals") or {})
 
-    # ---- part 1+2: reproduce pairing on dirty defs, capture modified pairs
     pair_rows: List[Dict[str, Any]] = []
     reproduce_errors: List[str] = []
     arc_angle_min = math.inf
@@ -493,7 +398,7 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
         def_b = defs_b.get(b_name)
         if def_a is None or def_b is None:
             if row.get("missing_side"):
-                continue  # e.g. DIMDOT removed-side rows: nothing to pair
+                continue
             reproduce_errors.append("def not found: %r" % def_name)
             continue
         ents_a = blockdef_diff._definition_entities(def_a, name_map=name_map)
@@ -539,7 +444,6 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
                 "_g_b": g_b,
             })
 
-    # ---- part 3+4: classify; loops-only pairs get verifier + fold test
     loops_only: List[Dict[str, Any]] = []
     loops_plus: List[Dict[str, Any]] = []
     other: List[Dict[str, Any]] = []
@@ -579,7 +483,7 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
             dist_max_folded = max(dist_max_folded,
                                   d if not math.isinf(d) else 0.0)
             if not equal_geom:
-                folded_geomdiff.append(pr)  # MUST stay empty: fold w/o geometry
+                folded_geomdiff.append(pr)
         else:
             fold_no += 1
             pr["a_loop_shape"] = _loop_shape(g_a)
@@ -589,7 +493,6 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
         pr.pop("_g_a", None)
         pr.pop("_g_b", None)
 
-    # ---- part 5: collision test over ALL census-side hatch loops
     canon_buckets: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {}
     n_loops_total = 0
     for def_name, block_def in defs_a.items():
@@ -628,7 +531,6 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
                     "pointcloud_max_nn": round(d, 9),
                 })
 
-    # ---- part 6 (optional): full dry-run with candidate canon patched in
     dryrun_result: Optional[Dict[str, Any]] = None
     if dryrun:
         orig_canon_entity = blockdef_diff._canonical_entity
@@ -679,7 +581,7 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
     return {
         "schema": SCHEMA_ID,
         "inputs": {
-            "census_ir": None,   # filled by main()
+            "census_ir": None,
             "post_ir": None,
             "interior_diff": None,
         },
@@ -700,7 +602,7 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
             "canon_folds": fold_yes,
             "canon_resistant": fold_no,
             "max_pointcloud_dist_among_folded": round(dist_max_folded, 9),
-            "folded_but_geometry_diff": folded_geomdiff,  # MUST be []
+            "folded_but_geometry_diff": folded_geomdiff,
         },
         "arc_angle_range_seen": (
             None if math.isinf(arc_angle_min)
@@ -709,7 +611,7 @@ def analyze(census_ir: Dict[str, Any], post_ir: Dict[str, Any],
             "census_hatch_loops": n_loops_total,
             "distinct_canonical_forms": len(canon_buckets),
             "notation_variants_merged": merged_notation,
-            "geometry_collisions": collisions,  # MUST be []
+            "geometry_collisions": collisions,
         },
         "pairs_loops_only": [
             {k: v for k, v in pr.items() if not k.startswith("_")}

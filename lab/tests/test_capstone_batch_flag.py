@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import importlib
@@ -57,8 +56,6 @@ def test_run_regen_batch_threads_batch_size_as_batch_options(tmp_path):
 
     assert calls["dwg_path"] == "seed.dwg"
     assert calls["out_dir"] == str(tmp_path)
-    # #47: --batch-size rides the canonical batched lane, with the inspects
-    # this driver's verdict depends on forced back to full.
     assert calls["batch_options"] == {
         "enabled": True, "max_ops_per_batch": 4,
         "pre_inspect": "full", "post_inspect": "full",
@@ -107,7 +104,6 @@ def test_build_regen_summary_reads_batch_fields_from_executor_plan():
     assert summary["batch_size"] == 4
     assert summary["batch_count"] == 2
 
-    # per-op runs carry no batch block -> both fields stay None
     summary = frc.build_regen_summary(
         {**batch, "apply_result": {"status": "ok", "reason": None}}, gate)
     assert summary["batch_size"] is None

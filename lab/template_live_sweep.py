@@ -1,25 +1,5 @@
 #!/usr/bin/env python
-"""template_live_sweep.py -- governed-template live-proof driver (Lane W5-TMPL).
-
-WHY this exists:
-  config/command_templates/ holds the governed command templates, one JSON file
-  each. Most are catalogued but not yet live-measured. An orchestrator
-  runs the live sweep on a machine with accoreconsole; this module is the
-  offline-safe driver + plan emitter that mirrors cadctl.Cad.run_command_template
-  validation exactly (closed registry, hostile-slot refusal, write_original
-  impossible) without inventing a parallel schema.
-
-Two modes:
-  plan (default): enumerate the governed template folder and validate each
-      template against the same contract cadctl uses. Zero AutoCAD interaction.
-  --live --dwg <path> --out-dir <dir>: execute each template through
-      cadctl.Cad().run_command_template (never shell out to accoreconsole
-      directly) against a STAGED COPY of the supplied DWG; per-template envelope
-      on disk; resumable (skip when envelope already exists); fail-loud summary
-      exit 0=all ok / 1=any error / 2=any refusal.
-
-Stdlib only (+ sibling cadctl / command_template_engine imports).
-"""
+"""Check every command template, and with --live run each one on a copy of a drawing."""
 from __future__ import annotations
 
 import argparse
@@ -34,8 +14,8 @@ ROUTER_HOME = ROOT
 TEMPLATES = Path("config") / "command_templates"
 
 
-import command_template_engine as cte  # noqa: E402
-import cadctl  # noqa: E402
+import command_template_engine as cte
+import cadctl
 
 PLAN_SCHEMA = "autocad_mcp.template_live_sweep.plan.v1"
 ENVELOPE_SCHEMA = "autocad_mcp.template_live_sweep.envelope.v1"
@@ -46,11 +26,10 @@ _REFUSAL_STATUSES = frozenset({"blocked", "not_found", "not_implemented"})
 
 
 class SweepError(Exception):
-    """Driver-level abort (e.g. original DWG mutated)."""
+    pass
 
 
 def sha256_file(path: Path | str) -> str:
-    """Return hex sha256 of a file (byte-exact original-unchanged assert)."""
     h = hashlib.sha256()
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
@@ -63,7 +42,6 @@ def _safe_name(template_id: str) -> str:
 
 
 def derive_required_args(template: dict) -> list[str]:
-    """Slots referenced by command_sequence that have no registry default."""
     slots = template.get("slots") or {}
     required: list[str] = []
     for step in template.get("command_sequence") or []:
@@ -77,11 +55,6 @@ def derive_required_args(template: dict) -> list[str]:
 
 
 def derive_sample_args(template: dict) -> tuple[dict | None, str | None]:
-    """Build honest sample slot values from registry defaults/examples only.
-
-    Returns (sample_args, note). note is set when some slots cannot be derived
-    offline (staged_path) or when nothing is derivable for a slotted template.
-    """
     slots = template.get("slots") or {}
     used: list[str] = []
     for step in template.get("command_sequence") or []:
@@ -113,9 +86,6 @@ def derive_sample_args(template: dict) -> tuple[dict | None, str | None]:
         elif stype == "point2":
             sample[slot_name] = "0,0"
         elif stype == "staged_path":
-            # Host-supplied: the host fills staged_path slots with its own copy;
-            # nothing to derive here and its absence from the sample must NOT
-            # block the template.
             continue
         else:
             notes.append(f"{slot_name}: no default/example derivable in registry")
@@ -132,7 +102,6 @@ def _host_supplied(template: dict) -> dict:
 
 
 def commands_or_action_summary(template: dict) -> str:
-    """Human-readable action summary for plan rows."""
     summary = template.get("summary")
     if summary:
         return str(summary)
@@ -151,7 +120,6 @@ def commands_or_action_summary(template: dict) -> str:
 
 
 def expected_assertions(template: dict) -> list[dict]:
-    """Declared postconditions as plan-time expected assertions (no execution)."""
     out: list[dict] = []
     for pc in template.get("postconditions") or []:
         entry = {"kind": pc.get("kind")}
@@ -174,7 +142,6 @@ def expected_assertions(template: dict) -> list[dict]:
 
 
 def _validate_write_mode(template: dict) -> str | None:
-    """Mirror command_template_engine.load_templates write_mode guard."""
     tid = template.get("template_id", "<unknown>")
     allowed = (template.get("write_mode") or {}).get("allowed") or []
     bad = [m for m in allowed if m not in _ALLOWED_WRITE_MODES]
@@ -190,7 +157,6 @@ def _validate_write_mode(template: dict) -> str | None:
 
 
 def _validate_command_sequence(template: dict) -> str | None:
-    """Structural checks before render_script (registry shape)."""
     tid = template.get("template_id", "<unknown>")
     seq = template.get("command_sequence")
     if not seq:
@@ -216,12 +182,6 @@ def validate_template_contract(
     *,
     require_merged: bool = True,
 ) -> tuple[str, str | None]:
-    """Validate one template against the cadctl / command_template_engine contract.
-
-    Returns (validation_status, validation_reason) where validation_status is
-    'ok' or 'refused'. Mirrors the refusal surfaces cadctl.run_command_template
-    depends on: closed registry membership, write_mode safety, slot rendering.
-    """
     tid = template.get("template_id")
     if not tid:
         return "refused", "missing template_id"
@@ -250,7 +210,6 @@ def validate_template_contract(
 
 
 def build_plan_row(template: dict, source_path: Path, registry: dict[str, dict]) -> dict:
-    """One JSONL plan row for a single governed template."""
     validation_status, validation_reason = validate_template_contract(
         template, registry, require_merged=bool(registry))
     sample_args, sample_args_note = derive_sample_args(template)
@@ -269,7 +228,6 @@ def build_plan_row(template: dict, source_path: Path, registry: dict[str, dict])
 
 
 def run_plan(*, router_home: Path | str = ROUTER_HOME) -> list[dict]:
-    """Enumerate the governed template folder and emit plan rows."""
     folder = Path(router_home) / TEMPLATES
     registry_error: str | None = None
     try:
@@ -293,7 +251,6 @@ def run_plan(*, router_home: Path | str = ROUTER_HOME) -> list[dict]:
 
 
 def write_jsonl(rows: list[dict], out_path: Path | str) -> None:
-    """Atomic UTF-8 JSONL write (flush+fsync, crash-safe)."""
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(out_path.name + ".tmp")
@@ -307,7 +264,6 @@ def write_jsonl(rows: list[dict], out_path: Path | str) -> None:
 
 
 def emit_jsonl(rows: list[dict], out_stream) -> None:
-    """Write plan rows to a text stream (stdout default)."""
     for row in rows:
         out_stream.write(json.dumps(row, ensure_ascii=False))
         out_stream.write("\n")
@@ -318,7 +274,6 @@ def envelope_path(out_dir: Path | str, template_id: str) -> Path:
 
 
 def status_to_exit_code(status: str, *, original_unchanged: bool = True) -> int:
-    """Map cadctl status to per-template exit_code (0 ok / 1 error / 2 refusal)."""
     if not original_unchanged:
         return 1
     if status == "ok":
@@ -329,7 +284,6 @@ def status_to_exit_code(status: str, *, original_unchanged: bool = True) -> int:
 
 
 def summarize_exit_codes(envelopes: list[dict]) -> int:
-    """Fail-loud sweep exit: 2 if any refusal, elif 1 if any error, else 0."""
     codes = [int(e.get("exit_code", 1)) for e in envelopes]
     if any(c == 2 for c in codes):
         return 2
@@ -339,7 +293,6 @@ def summarize_exit_codes(envelopes: list[dict]) -> int:
 
 
 def _collect_live_templates(registry: dict[str, dict]) -> list[tuple[str, dict | None, str | None]]:
-    """(template_id, sample_args, sample_args_note) in deterministic order."""
     return [(tid, *derive_sample_args(template)) for tid, template in sorted(registry.items())
             if validate_template_contract(template, registry)[0] == "ok"]
 
@@ -361,7 +314,6 @@ def run_live(
     router_home: Path | str = ROUTER_HOME,
     cad_factory=None,
 ) -> tuple[list[dict], int]:
-    """Execute templates via cadctl; resumable per-template envelopes on disk."""
     router_home = Path(router_home)
     dwg_path = Path(dwg_path)
     out_dir = Path(out_dir)

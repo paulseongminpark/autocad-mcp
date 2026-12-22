@@ -1,16 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""P3 assoc-relink arc (R4v) contract tests.
-
-Covers op emission (patch_ops.blocks) and stream placement (ir_to_patch) of
-write.block.relink_hatch_assoc.
-"""
 
 from __future__ import annotations
 
 
 import ir_to_patch
-from patch_ops import blocks as patch_blocks  # noqa: E402
+from patch_ops import blocks as patch_blocks
 
 
 def _assoc_hatch(handle, srcs):
@@ -65,9 +59,6 @@ def _ir_with_assoc_def():
     }
 
 
-# ---- patch_ops.blocks: op emission ------------------------------------------
-
-
 def test_relink_ops_emitted_for_assoc_hatch_with_sources():
     block_def = {"name": "DEF_A", "def_entities": [
         _boundary_lw("1BD9"), _assoc_hatch("1BD8", [["1BD9"]])]}
@@ -99,9 +90,6 @@ def test_append_op_carries_census_source_handle():
     assert op["source"] == {"handle": "1BD9"}
 
 
-# ---- ir_to_patch: stream placement -------------------------------------------
-
-
 def test_relink_ops_are_stream_tail():
     patch, deferred = ir_to_patch.build_patch_from_ir(
         _ir_with_assoc_def(), {"path": "x.dwg"}, "p-test")
@@ -111,18 +99,9 @@ def test_relink_ops_are_stream_tail():
     assert len(relinks) == 1
     assert ops[-1]["operation"] == "relink_hatch_assoc"
     assert relinks[0]["args"]["hatch_handle"] == "1BD8"
-    # every append precedes every relink
     last_append = max(i for i, op in enumerate(ops)
                       if op["operation"] != "relink_hatch_assoc")
     first_relink = min(i for i, op in enumerate(ops)
                        if op["operation"] == "relink_hatch_assoc")
     assert last_append < first_relink
 
-
-# ---- patch_engine: resolver passthrough + translation ------------------------
-
-
-# ---- patch_batch_planner: relink barrier --------------------------------------
-
-
-# ---- registry lockstep ---------------------------------------------------------

@@ -80,9 +80,6 @@ def _interiors_diff0(result: Any) -> bool:
     if result == "unavailable":
         return True
     if isinstance(result, dict):
-        # autocad_mcp.blockdef_diff.v1: fixed point iff both sides carry the same
-        # definitions and every def-entity matched (0 defs on both sides is a
-        # vacuously-true fixed point: nothing to drift).
         if result.get("schema") == "autocad_mcp.blockdef_diff.v1":
             totals = result.get("totals") or {}
             same_defs = totals.get("a_def_count") == totals.get("b_def_count")

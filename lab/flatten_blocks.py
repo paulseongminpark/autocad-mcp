@@ -1,26 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""flatten_blocks.py -- resolve INSERTs to world-space entities for dwg_graph_ir.v1.
-
-Companion to issue #25's usability note: block-definition geometry IS captured
-(``block_definitions[].def_entities``), but a consumer iterating only the
-top-level ``entities[]`` never sees it -- e.g. a drawing border / title block
-(도각) that is placed via an INSERT whose geometry lives one level down in the
-block definition. This tool resolves every ``block_reference`` recursively and
-applies its insert transform (translation, scale, rotation) to each nested
-entity, emitting a flat, world-coordinate ``entities[]`` list so the block
-content (border, symbols, etc.) appears directly.
-
-Pure geometry, standard library only. Nested INSERTs compose transforms; a
-cycle guard and depth cap prevent runaway self-referencing blocks. Entity kinds
-whose points are recoverable (line, lwpolyline, polyline, circle, arc, ellipse,
-text, mtext, point, solid, leader) are transformed exactly; unknown kinds get a
-best-effort deep point transform and are flagged ``_transform_approx``.
-
-Usage:
-    python lab/flatten_blocks.py <dwg_graph_ir.json> [-o <out.json>]
-                                   [--max-depth N] [--max-entities N]
-"""
+"""Resolve block inserts to entities in world space."""
 from __future__ import annotations
 
 import argparse
@@ -33,8 +12,6 @@ from typing import Any, Dict, List, Optional, Tuple
 DEFAULT_MAX_DEPTH = 24
 DEFAULT_MAX_ENTITIES = 3_000_000
 
-# 2D affine (a, b, c, d, e, f) : x' = a*x + c*y + e ; y' = b*x + d*y + f
-# plus an independent z scale/offset (zs, zt) : z' = zs*z + zt
 Matrix = Tuple[float, float, float, float, float, float, float, float]
 IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0)
 
@@ -133,7 +110,6 @@ def _xform_geometry(g: Dict[str, Any], m: Matrix) -> Dict[str, Any]:
 
 def flatten(ir: Dict[str, Any], *, max_depth: int = DEFAULT_MAX_DEPTH,
             max_entities: int = DEFAULT_MAX_ENTITIES) -> Dict[str, Any]:
-    """Return a flat world-space entity document from a dwg_graph_ir.v1 IR."""
     bd: Dict[str, List[Dict[str, Any]]] = {}
     for b in ir.get("block_definitions", []) or []:
         if isinstance(b, dict) and b.get("name") is not None:

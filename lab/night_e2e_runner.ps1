@@ -1,15 +1,3 @@
-# night_e2e_runner.ps1 -- detached overnight E2E roundtrip chain (2026-07-08).
-# Registered loop: see D:\dev\_autocad_mcp\docs\v3\v3-build\loop-fragments\claude_code_e2e-roundtrip-night.yaml
-#
-# Discipline (octorun skill):
-#  - disk-first reporting: every stage transition lands in night_state.json (atomic
-#    temp+move) and night_log.jsonl BEFORE the next action runs.
-#  - payload-truth liveness: night_state.json carries a strictly monotonic `seq`
-#    plus per-stage artifact paths+bytes -- consumers assert content, not mtime.
-#  - terminal-state vocabulary (never lie): success | clean_no_op | blocked |
-#    approval_required | exhausted | no_progress.
-#  - NO git writes. NO original-CAD writes (capstone stages copies; original 1.dwg
-#    sha is re-verified at the end and a mismatch forces overall=blocked).
 param(
   [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
   [string]$NightId = 'night_20260708'
@@ -71,7 +59,6 @@ function Invoke-Py([string[]]$PyArgs, [string]$StdoutLog) {
 
 Write-State; Add-Log 'night_start' @{ repo = $RepoRoot }
 
-# ---------- S0: watch R2 to completion; relaunch fresh if it dies ----------
 $s0 = Start-Stage 'S0_r2_watch'
 $r2Dir = Join-Path $RepoRoot 'runs\e2e_1dwg_R2_20260708'
 $r2Verdict = Join-Path $r2Dir 'verdict.json'
@@ -85,7 +72,7 @@ while ($true) {
   if (Test-Path -LiteralPath $applyDir) { $count = (Get-ChildItem -LiteralPath $applyDir -Directory | Measure-Object).Count }
   if ($count -ne $lastCount) { $lastCount = $count; $lastGrowth = Get-Date }
   elseif (-not $relaunched -and ((Get-Date) - $lastGrowth).TotalMinutes -gt 20) {
-    # R2 (session-bound) died mid-run: relaunch the SAME experiment into a fresh dir.
+
     Add-Log 'r2_declared_dead' @{ ops_applied = $count }
     $relaunched = $true
     $r2Dir = Join-Path $RepoRoot 'runs\e2e_1dwg_R2b_20260708'
@@ -104,7 +91,6 @@ if (Test-Path -LiteralPath $r2Verdict) {
   End-Stage $s0 'blocked' 'no verdict.json within 5h watch window' @()
 }
 
-# ---------- S1: fidelity report on the completed R2 run ----------
 $s1 = Start-Stage 'S1_r2_report'
 if ($s0.status -eq 'success') {
   $r2Json = Join-Path $ReportDir 'R2_fidelity_report.json'
@@ -115,14 +101,12 @@ if ($s0.status -eq 'success') {
   else { End-Stage $s1 'blocked' ("report tool exit=" + $code + ", outputs missing") @() }
 } else { End-Stage $s1 'no_progress' 'upstream S0 not successful' @() }
 
-# ---------- S2: batching support probe ----------
 $s2 = Start-Stage 'S2_batch_probe'
 $helpOut = Join-Path $NightDir 's2_help.log'
 [void](Invoke-Py @('lab\full_roundtrip_capstone.py', '--help') $helpOut)
 $batchSupported = (Test-Path $helpOut) -and ((Get-Content -LiteralPath $helpOut -Raw) -match '--batch-size')
 End-Stage $s2 ($(if ($batchSupported) { 'success' } else { 'blocked' })) ("batch-size supported=" + $batchSupported) @($helpOut)
 
-# ---------- S3: live batched-vs-perop equivalence gate ----------
 $s3 = Start-Stage 'S3_batch_equivalence'
 $equivOk = $false
 if ($batchSupported) {
@@ -137,7 +121,6 @@ if ($batchSupported) {
   End-Stage $s3 ($(if ($equivOk) { 'success' } else { 'blocked' })) ("perop_exit=" + $codeA + " batched_exit=" + $codeB + " equiv_exit=" + $codeE) @($equivJson)
 } else { End-Stage $s3 'no_progress' 'batching unsupported (S2)' @() }
 
-# ---------- S4: batched FULL regen incl. the giant block (the 74h -> hours bet) ----------
 $s4 = Start-Stage 'S4_full_regen'
 $r3Dir = Join-Path $RepoRoot 'runs\e2e_1dwg_R3_full_20260708'
 if ($equivOk) {
@@ -159,7 +142,6 @@ if ($equivOk) {
   }
 } else { End-Stage $s4 'no_progress' 'equivalence gate did not pass (S3)' @() }
 
-# ---------- S5: fidelity report on R3 ----------
 $s5 = Start-Stage 'S5_r3_report'
 if ($s4.status -eq 'success') {
   $r3Json = Join-Path $ReportDir 'R3_fidelity_report.json'
@@ -170,7 +152,6 @@ if ($s4.status -eq 'success') {
   else { End-Stage $s5 'blocked' ("report tool exit=" + $code) @() }
 } else { End-Stage $s5 'no_progress' 'no successful R3 run' @() }
 
-# ---------- S6: corpus census sweep (R4 anti-overfitting stage, read-only lane) ----------
 $s6 = Start-Stage 'S6_corpus_census'
 $dwgList = Join-Path $NightDir 'corpus_dwgs.txt'
 $corpus = @(Get-ChildItem 'D:\dev\.build\*.dwg', 'D:\dev\_autocad_mcp\alm\build\*.dwg' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName -Unique)
@@ -183,7 +164,6 @@ if ($corpus.Count -gt 0) {
   else { End-Stage $s6 'blocked' ("sweep exit=" + $code + ", no summary") @($dwgList) }
 } else { End-Stage $s6 'clean_no_op' 'no corpus dwgs found' @() }
 
-# ---------- S7: runs evidence index ----------
 $s7 = Start-Stage 'S7_runs_index'
 $idxMd = Join-Path $ReportDir 'RUNS_INDEX.md'
 $idxJson = Join-Path $ReportDir 'RUNS_INDEX.json'
@@ -191,7 +171,6 @@ $code = Invoke-Py @('lab\roundtrip_runs_index.py', '--runs-root', 'runs', '--out
 if ((Test-Path $idxMd) -and (Test-Path $idxJson)) { End-Stage $s7 'success' ("index written (exit=" + $code + ")") @($idxMd, $idxJson) }
 else { End-Stage $s7 'blocked' ("index tool exit=" + $code) @() }
 
-# ---------- Final: original-immutability audit + overall fold (worst-of) ----------
 $shaNow = (Get-FileHash -LiteralPath $Dwg -Algorithm SHA256).Hash
 $originalIntact = ($shaNow -eq $DwgSha)
 Add-Log 'original_audit' @{ intact = $originalIntact; sha = $shaNow }

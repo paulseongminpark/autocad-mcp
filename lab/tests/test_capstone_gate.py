@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""lab/tests/test_capstone_gate.py -- unit coverage for the Closeout
-#129a/#130 fail-loud gate + real records regen/diff, and the new
-lab/cert_artifact_index.py (codex-5.5-xhigh audit finding 6).
-
-No accoreconsole/AutoCAD engine anywhere in this file: regen_gate_report/
-combine_gate_statuses/build_records_patch/table_record_diff_reports are
-exercised against SYNTHESIZED apply_result/census_ir fixtures (mirroring
-the real reference-run defect: 14 requested, 12 applied, 2 silently
-dropped -- runs/capstone_final_20260706_062040), and cert_artifact_index
-is exercised against a tmp_path fixture tree, never the real runs/ dir.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -24,10 +12,6 @@ frc = importlib.import_module("full_roundtrip_capstone")
 cai = importlib.import_module("cert_artifact_index")
 
 
-# --------------------------------------------------------------------------- #
-# regen_gate_report (#129a) -- the requested-vs-applied arithmetic
-# --------------------------------------------------------------------------- #
-
 def test_regen_gate_report_all_applied_is_ok():
     apply_result = {"status": "ok", "op_count_applied": 5, "applied_ops": list(range(5))}
     gate = frc.regen_gate_report(5, apply_result)
@@ -38,9 +22,6 @@ def test_regen_gate_report_all_applied_is_ok():
 
 
 def test_regen_gate_report_reference_run_defect_14_requested_12_applied():
-    # Mirrors the real reference run (runs/capstone_final_20260706_062040):
-    # 14 ops requested, 12 applied, apply_result status=="ok" -- the exact
-    # case that used to silently report top-level status="ok".
     apply_result = {
         "status": "ok",
         "op_count_applied": 12,
@@ -63,7 +44,6 @@ def test_regen_gate_report_falls_back_to_applied_ops_length_when_op_count_applie
     gate = frc.regen_gate_report(5, apply_result)
     assert gate["applied_count"] == 3
     assert gate["gate_status"] == "ok_with_drops"
-    # 2 unaccounted for by applied_count + deferred_ops (empty) -> one synthetic entry
     assert gate["dropped_count"] == 1
     assert "unaccounted" in gate["dropped_ops"][0]["reason"]
 
@@ -74,7 +54,7 @@ def test_regen_gate_report_non_ok_status_passes_through_unchanged():
     assert gate["gate_status"] == "blocked"
     assert gate["ok"] is False
     assert gate["applied_count"] == 0
-    assert gate["dropped_count"] == 1  # all 3 unaccounted for
+    assert gate["dropped_count"] == 1
 
 
 def test_regen_gate_report_tells_drops_from_a_failed_condition():
@@ -96,10 +76,6 @@ def test_regen_gate_report_none_apply_result_and_zero_ops_is_unknown_not_ok():
     assert gate["gate_status"] == "unknown"
 
 
-# --------------------------------------------------------------------------- #
-# combine_gate_statuses
-# --------------------------------------------------------------------------- #
-
 def test_combine_gate_statuses_empty_is_ok():
     assert frc.combine_gate_statuses([]) == "ok"
 
@@ -119,12 +95,6 @@ def test_combine_gate_statuses_worse_status_outranks_ok_with_drops():
 def test_combine_gate_statuses_first_non_ok_family_status_wins():
     assert frc.combine_gate_statuses(["partial", "blocked"]) == "partial"
 
-
-# --------------------------------------------------------------------------- #
-# build_records_patch / table_record_diff_reports (#130) -- against a FAKE,
-# reduced op_roundtrip_probe module (2 fake table classes) so this test does
-# not depend on the real 7-table RECORD_TABLE_CLASSES field lists.
-# --------------------------------------------------------------------------- #
 
 class _FakeOrp:
     WIDGET_FIELDS = ("color", "size")
@@ -175,10 +145,6 @@ def test_build_records_patch_builds_one_op_per_named_record_and_counts_unnamed()
 
 
 def test_build_records_patch_declares_one_postcondition_per_op_not_empty():
-    # Regression: patch_engine.require_validation blocks any patch whose
-    # operations[] is non-empty but postconditions[] is empty (a SEPARATE
-    # guard from classify_patch_risk's missing-postconditions risk bump --
-    # caught live by a bounded --with-records E2E run, see build_log.md).
     census_ir = {"symbol_tables": {"widgets": [{"name": "W1", "color": "red"}], "gadgets": []}}
     patch, _meta = frc.build_records_patch(
         census_ir, {"original_path": "a.dwg", "staged_path": "b.dwg"}, "pid",
@@ -249,12 +215,6 @@ def test_table_record_diff_reports_zero_named_records_is_flagged_vacuous():
     assert "vacuously" in reports["widget"]["structural_note"]
 
 
-# --------------------------------------------------------------------------- #
-# vport "*Active" managed-field policy (closeout follow-up F-a) -- exercised
-# against a FAKE vport-labeled table class (own small field set), so this
-# does not depend on the real op_roundtrip_probe.VPORT_RECORD_FIELDS list.
-# --------------------------------------------------------------------------- #
-
 class _FakeOrpVport:
     VPORT_FIELDS = ("center", "height", "width", "circle_sides")
 
@@ -288,13 +248,11 @@ def test_classify_vport_managed_drift_non_active_record_untouched():
     row = {"name": "Viewport2", "record_diff": ["center"],
            "expected": {"center": [1, 1]}, "actual": {"center": [9, 9]}}
     out = frc.classify_vport_managed_drift(row)
-    assert out["record_diff"] == ["center"]  # unchanged -- policy only applies to "*Active"
+    assert out["record_diff"] == ["center"]
     assert out["managed_field_drift"] == []
 
 
 def test_vport_managed_field_drift_on_active_is_annotated_not_a_diff():
-    # Mirrors runs/capstone_composed_20260706's own vport row: center/height/
-    # width differ, no other field does -- gate passes, drift is annotated.
     census_ir = {"symbol_tables": {"viewports": [
         {"name": "*Active", "center": [1, 1], "height": 10, "width": 20, "circle_sides": 1000},
     ]}}
@@ -343,12 +301,6 @@ def test_vport_managed_named_field_on_non_active_record_still_fails_gate():
     assert vport["diffs"][0]["managed_field_drift"] == []
 
 
-# --------------------------------------------------------------------------- #
-# run_records_batch -- fake patch_engine_mod (no real accoreconsole call);
-# verifies the glue (build_records_patch -> apply_staged -> shape), same
-# split as test_isolate_regenerated_entities_delegates_to_added_entities_ir.
-# --------------------------------------------------------------------------- #
-
 def test_run_records_batch_calls_apply_staged_with_built_patch(tmp_path):
     calls = {}
 
@@ -371,10 +323,6 @@ def test_run_records_batch_calls_apply_staged_with_built_patch(tmp_path):
     assert result["apply_result"]["status"] == "ok"
     assert result["seconds_per_op"] is not None
 
-
-# --------------------------------------------------------------------------- #
-# cert_artifact_index -- glob-based scan over a tmp_path fixture tree
-# --------------------------------------------------------------------------- #
 
 def test_discover_run_dirs_missing_root_returns_empty(tmp_path):
     assert cai.discover_run_dirs(str(tmp_path / "does_not_exist")) == []
@@ -408,9 +356,6 @@ def test_build_index_flags_invalid_json_without_crashing(tmp_path):
     run1 = tmp_path / "runs" / "run1"
     run1.mkdir(parents=True)
     (run1 / "good.json").write_text('{"ok": true}', encoding="utf-8")
-    # A raw (unescaped) control character inside a string value -- invalid
-    # per strict JSON, and a real pattern found in this repo's own runs/
-    # tree (native_batch_*/results/*.json prompt fields).
     (run1 / "bad.json").write_bytes(b'{"prompt": "\nnot escaped"}')
 
     index = cai.build_index(router_home=str(tmp_path), scan_roots=["runs"])

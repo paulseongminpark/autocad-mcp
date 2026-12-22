@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Insidious planted-defect semantic suite for L5 gate sanity.
-
-This suite exists because count-parity verification was measured blind to
-semantic damage: the interior-100 program's naive fraction could not see
-swapped dimension measurements. IPSS keeps every mutation count-preserving,
-then requires the semantic gates to convict the planted defect.
-"""
+"""Plant defects that keep every count the same and require the semantic gates to find them."""
 
 from __future__ import annotations
 
@@ -21,7 +14,7 @@ try:
     from .block_topology import block_topology_gate_report
     from .dim_geometry import compare_dim_relations, extract_dim_relations
     from .synthetic_truth import make_dim_ir
-except ImportError:  # pragma: no cover - script execution path
+except ImportError:
     from block_topology import block_topology_gate_report
     from dim_geometry import compare_dim_relations, extract_dim_relations
     from synthetic_truth import make_dim_ir
@@ -62,7 +55,6 @@ def _line(handle: str, start: Sequence[float], end: Sequence[float]) -> Dict[str
 
 
 def make_ipss_base_ir(n_dims: int = 8) -> Dict[str, Any]:
-    """Build a deterministic IR with dimensions plus reachable block topology."""
     dim_doc = make_dim_ir(n_dims)
     entities: List[Dict[str, Any]] = []
 
@@ -139,7 +131,6 @@ def _def_entity_counts(ir_doc: Mapping[str, Any]) -> Dict[str, int]:
 
 
 def naive_gate(ir_a: Dict[str, Any], ir_b: Dict[str, Any]) -> Dict[str, Any]:
-    """Pass iff the count-only strawman sees no entity or def-count delta."""
     entities_a = ir_a.get("entities") or []
     entities_b = ir_b.get("entities") or []
     total_entity_count_a = len(entities_a)
@@ -189,7 +180,6 @@ def _projected_span(geometry: Mapping[str, Any], *, rotation: float | None = Non
 
 
 def dim_measurement_swap(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
-    """Swap measurements on two dimensions whose true spans differ."""
     doc = copy.deepcopy(ir_doc)
     by_handle = {entity.get("handle"): entity for entity in _dimension_entities(doc)}
     rows = extract_dim_relations(doc)
@@ -212,7 +202,6 @@ def dim_measurement_swap(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def dim_xline_shift(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
-    """Move one dimension extension point without changing its measurement."""
     doc = copy.deepcopy(ir_doc)
     dimensions = _dimension_entities(doc)
     if not dimensions:
@@ -222,7 +211,6 @@ def dim_xline_shift(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def insert_retarget(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
-    """Retarget modelspace inserts to different existing blocks, preserving counts."""
     doc = copy.deepcopy(ir_doc)
     block_names = [
         block_def.get("name")
@@ -246,7 +234,6 @@ def insert_retarget(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def def_entity_reparent(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
-    """Swap geometry-different def entities between equal-sized block defs."""
     doc = copy.deepcopy(ir_doc)
     block_defs = [
         block_def
@@ -278,7 +265,6 @@ def def_entity_reparent(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def rotation_sign_flip(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
-    """Negate one dimension rotation where the projected span changes."""
     doc = copy.deepcopy(ir_doc)
     for dimension in _dimension_entities(doc):
         geometry = dimension["geometry"]
@@ -306,7 +292,6 @@ def _iter_mutations(registry: Mapping[str, Mutation] | Iterable[Tuple[str, Mutat
 
 
 def run_ipss(n_dims: int = 8) -> Dict[str, Any]:
-    """Run every registered planted defect against the naive and semantic gates."""
     base = make_ipss_base_ir(n_dims)
     base_dim_rows = extract_dim_relations(base)
     cases: List[Dict[str, Any]] = []

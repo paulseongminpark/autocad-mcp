@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""anon_block_probe -- gap map for block references naming undefined block defs.
-
-EXP-C: R3b deferred ~320 nested block references naming anonymous dynamic-block
-definitions ('*U172', '*U144', ...) that are absent from the IR's
-block_definitions[] section, so nested synthesis cannot rebuild them. This
-tool measures the exact gap: which names are referenced but undefined, from
-where, and whether the IR carries any trace of them at all. It is a measurer,
-not a gate -- it always exits 0 when it can read the IR (findings live in the
-report, not in the exit code).
-
-Stdlib only.
-"""
 from __future__ import annotations
 
 import argparse
@@ -32,13 +19,11 @@ _FINDINGS_HYPOTHESES = (
 
 
 def load_ir(path: str) -> Dict[str, Any]:
-    """Load an IR JSON document (BOM-tolerant, matches sibling tools)."""
     with open(path, "r", encoding=_JSON_ENCODING) as fh:
         return json.load(fh)
 
 
 def _block_ref_name(entity: Any) -> Any:
-    """Return geometry.block_name if entity is a block_reference, else None."""
     if not isinstance(entity, dict):
         return None
     geometry = entity.get("geometry")
@@ -48,7 +33,6 @@ def _block_ref_name(entity: Any) -> Any:
 
 
 def analyze(ir: Dict[str, Any]) -> Dict[str, Any]:
-    """Compute referenced-vs-defined block name gap map for one IR document."""
     entities = ir.get("entities") or []
     block_definitions = ir.get("block_definitions") or []
 
@@ -110,7 +94,6 @@ def analyze(ir: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def render_markdown(result: Dict[str, Any]) -> str:
-    """Render the undefined table (sorted by references desc) + findings section."""
     summary = result["summary"]
     lines = [
         "# anon_block_probe report",

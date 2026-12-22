@@ -1,37 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""cert_artifact_index.py -- deterministic inventory of cert evidence under
-runs/ and attended_runs/ (codex-5.5-xhigh audit finding 6).
-
-Every *.json file under any immediate run-directory of runs/ or
-attended_runs/ is discovered by walking the filesystem (os.walk), never by
-matching a hardcoded closed list of known filenames -- a new evidence
-filename introduced by a future wave (e.g. a new cert report name) is still
-picked up and classified by its own name, instead of being silently
-skipped because nobody added it to a list here.
-
-Each discovered artifact is reported as:
-    {path, run_dir, scan_root, kind, sha256, byte_size, mtime,
-     json_valid, json_error}
-
-"kind" is the file's own stem (e.g. "summary", "regen_summary", "journal")
--- a label, not a classification scheme; this module makes no claim about
-what a given filename MEANS, only that it exists and hashes to a given
-value. json_valid/json_error come from actually parsing the file with a
-utf-8-sig-tolerant decode (several JSON artifacts in this repo carry a
-UTF-8 BOM from PowerShell writers -- see cados-architecture-contract) --
-this catches a truncated/corrupted cert artifact that would otherwise look
-fine under a byte-hash-only inventory.
-
-Stdlib only. Read-only: never opens a target file for write, never mutates
-runs/ or attended_runs/. Idempotent: rerunning overwrites the ONE output
-report at --out with a freshly recomputed index; it does not accumulate
-state anywhere.
-
-CLI:
-    python lab/cert_artifact_index.py
-    python lab/cert_artifact_index.py --scan-root runs --out runs/cert_artifact_index.json
-"""
 from __future__ import annotations
 
 import argparse
@@ -64,9 +31,6 @@ def _relpath(path: str, base: str) -> str:
 
 
 def discover_run_dirs(scan_root: str) -> List[str]:
-    """Every immediate child directory of ``scan_root`` (one cert evidence
-    dir per run, e.g. runs/capstone_final_<ts>/) -- glob-based (os.listdir
-    + isdir), not a hardcoded list of run names."""
     if not os.path.isdir(scan_root):
         return []
     return sorted(
@@ -105,9 +69,6 @@ def index_one_artifact(fpath: str, run_dir: str, scan_root_label: str, router_ho
 
 
 def scan_run_dir(run_dir: str, scan_root_label: str, router_home: str) -> List[Dict[str, Any]]:
-    """Every *.json file anywhere under ``run_dir`` (os.walk -- covers
-    nested evidence like regen/journal.json, regen/pre/dwg_graph_ir.json --
-    never a hardcoded closed filename list), one record per file."""
     artifacts: List[Dict[str, Any]] = []
     for root, _dirs, files in os.walk(run_dir):
         for fname in sorted(files):

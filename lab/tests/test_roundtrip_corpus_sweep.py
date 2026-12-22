@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for roundtrip_corpus_sweep (no CAD)."""
 from __future__ import annotations
 
 import json
@@ -11,7 +9,7 @@ from pathlib import Path
 import pytest
 
 
-import roundtrip_corpus_sweep as rcs  # noqa: E402
+import roundtrip_corpus_sweep as rcs
 
 
 def test_load_dwg_list_skips_comments_and_blank_lines(tmp_path):

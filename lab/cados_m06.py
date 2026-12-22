@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CADOS M06 visual, batch, golden, performance, and review runner.
-
-This module is intentionally stdlib-first and DWG-safe. It reads IR/DWG inputs,
-uses existing staged-copy cadctl/visual/validator surfaces, and writes evidence
-under an explicit run/report directory. It never writes an original DWG.
-"""
 from __future__ import annotations
 
 import argparse
@@ -20,9 +13,9 @@ from typing import Any, Dict, Iterable, List, Optional
 from places import ROOT
 _ROOT = ROOT
 
-import autocad_mcp_exe  # noqa: E402
-import cadctl  # noqa: E402
-import visual_report  # noqa: E402
+import autocad_mcp_exe
+import cadctl
+import visual_report
 
 SCHEMA_VISUAL = "autocad_mcp.cad_os.m06.visual_verification.v1"
 SCHEMA_BATCH = "autocad_mcp.cad_os.m06.batch_result.v1"
@@ -74,7 +67,6 @@ def build_visual_verification(
     out_dir: str,
     artifact_id: str = "m06-visual",
 ) -> Dict[str, Any]:
-    """Render before/after/overlay SVG artifacts and write visual_verification.json."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     visual = visual_report.build_visual_report(
@@ -159,7 +151,6 @@ def _inspect_dwg_fixture(fixture: Dict[str, Any], out: Path) -> Dict[str, Any]:
 
 
 def run_batch_manifest(manifest_path: str, *, out_dir: str) -> Dict[str, Any]:
-    """Run sequential fixture validation/inspect jobs with failure isolation."""
     manifest = _load_json(manifest_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -204,7 +195,6 @@ def _entity_counts(ir: Dict[str, Any]) -> Dict[str, int]:
 
 
 def run_golden_regression(manifest_path: str, expected_counts_path: str, *, out_dir: str) -> Dict[str, Any]:
-    """Compare golden fixture IR counts against expected_counts.json."""
     manifest = _load_json(manifest_path)
     expected = _load_json(expected_counts_path)
     out = Path(out_dir)
@@ -256,7 +246,6 @@ def build_performance_report(
     out_dir: str,
     thresholds: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Record deterministic parse/size timing for artifacts."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     thresholds = thresholds or {}
@@ -295,7 +284,6 @@ def build_performance_report(
 
 
 def build_review_report(summary: Dict[str, Any], *, out_dir: str) -> Dict[str, Any]:
-    """Write static Markdown and HTML review report."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     md = out / "review_report.md"
@@ -361,7 +349,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
             aid, kind, path = raw.split(":", 2)
             artifacts.append({"id": aid, "kind": kind, "path": path})
         result = build_performance_report(artifacts, out_dir=args.out)
-    else:  # pragma: no cover
+    else:
         raise AssertionError(args.command)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result.get("status") in ("PASS", "PARTIAL_PASS") else 1

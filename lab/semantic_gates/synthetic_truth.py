@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Synthetic dimension/geometry IR authoring for L5 semantic-gate mutation testing.
-
-Builds IR documents whose dimension-vs-geometry relations are correct by
-construction (see dim_geometry.py for the field contract and span formula),
-then seeds exactly one known violation per call so a gate's conviction rate
-can be measured against a known-good baseline instead of only a real DWG
-census fixture.
-"""
 
 from __future__ import annotations
 
@@ -37,7 +28,6 @@ MUTATION_KINDS = ("measurement_drift", "xline_shift", "dim_deleted", "anchor_lin
 
 
 def _line_for_index(idx: int) -> Dict[str, Any]:
-    """Derive one line's endpoints/rotation arithmetically from idx (no randomness)."""
     base_x = _BASE_X_STEP * idx
     base_y = _BASE_Y_STEP * idx
     length = _LENGTH_BASE + _LENGTH_STEP * idx
@@ -48,12 +38,6 @@ def _line_for_index(idx: int) -> Dict[str, Any]:
 
 
 def make_dim_ir(n_dims: int, seed_offset: int = 0) -> Dict[str, Any]:
-    """Author an IR doc of n_dims rotated dimensions, each measuring a real line entity.
-
-    Every dimension's xline points sit exactly on its paired anchor line's
-    endpoints, and its measurement is computed with dim_geometry's own span
-    formula, so the returned doc is 100% coherent under extract_dim_relations.
-    """
     dimensions: List[Dict[str, Any]] = []
     anchor_geometry: List[Dict[str, Any]] = []
 
@@ -92,7 +76,6 @@ def make_dim_ir(n_dims: int, seed_offset: int = 0) -> Dict[str, Any]:
 
 
 def mutate(ir_doc: Dict[str, Any], kind: str) -> Dict[str, Any]:
-    """Return a deep copy of ir_doc with exactly one seeded violation of `kind`."""
     if kind not in MUTATION_KINDS:
         raise ValueError(f"unknown mutation kind: {kind!r} (expected one of {MUTATION_KINDS})")
 

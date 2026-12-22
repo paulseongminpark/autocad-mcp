@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for the IPSS planted-defect semantic suite."""
 
 from __future__ import annotations
 
@@ -9,9 +7,9 @@ import copy
 import pytest
 
 
-from semantic_gates import ipss  # noqa: E402
-from semantic_gates.block_topology import block_topology_gate_report  # noqa: E402
-from semantic_gates.dim_geometry import compare_dim_relations, extract_dim_relations  # noqa: E402
+from semantic_gates import ipss
+from semantic_gates.block_topology import block_topology_gate_report
+from semantic_gates.dim_geometry import compare_dim_relations, extract_dim_relations
 
 
 @pytest.mark.parametrize("mutation_name,mutation", list(ipss.MUTATIONS.items()))

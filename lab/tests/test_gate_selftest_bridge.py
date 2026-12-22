@@ -1,19 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Bridge test -- wires lab/tests/gate_selftest/ (F3-self, the 5 hand-built
-adversarial gate fixtures) into the tests/unit pytest run.
-
-WHY this file exists: lab/tests/gate_selftest/ is its own directory (a sibling of
-tests/unit, matching this repo's existing tests/integration, tests/smoke,
-tests/fixtures, tests/golden convention), so a bare ``pytest tests/unit -q``
-invocation would never import it and its 5-case meta-guard would silently go
-unexercised by the project's standard verification command. This bridge makes
-that impossible: it fails LOUD (not skips) if lab/tests/gate_selftest/ or its
-manifest ever goes missing or its case count drifts.
-
-Dual-runnable: discoverable by both pytest and
-``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import os
@@ -23,14 +8,10 @@ from places import LAB
 _GATE_SELFTEST_DIR = os.path.join(LAB, "tests", "gate_selftest")
 
 from gate_selftest import adversarial_fixtures as af
-import cad_op_gate  # noqa: E402
+import cad_op_gate
 
 
 class TestGateSelftestIsWiredIntoUnitRun(unittest.TestCase):
-    """The 5 F3-self adversarial cases, re-run here so ``pytest tests/unit -q``
-    alone (this repo's standard gate command) genuinely exercises them --
-    not merely lab/tests/gate_selftest/ in isolation."""
-
     def test_gate_selftest_directory_exists(self):
         self.assertTrue(os.path.isdir(_GATE_SELFTEST_DIR),
                         "lab/tests/gate_selftest/ (F3-self) is missing")

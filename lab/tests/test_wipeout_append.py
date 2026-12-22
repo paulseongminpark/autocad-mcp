@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import copy
@@ -7,7 +6,7 @@ import json
 
 from places import LAB
 
-from patch_ops import blocks as patch_ops_blocks  # noqa: E402
+from patch_ops import blocks as patch_ops_blocks
 
 _FIXTURE = LAB / "tests" / "fixtures" / "unsupported_kind_samples.json"
 _UNSUPPORTED = "def_entity kind unsupported by write.block.append_entity"
@@ -27,11 +26,6 @@ def _sample(kind: str = "wipeout") -> dict:
 
 
 def test_representable_wipeout_emits_cert_proven_payload():
-    # Live-certified 2026-07-09 (runs/wipeout_cert_census_20260709): this
-    # exact field set appended handle 290 into WIPEOUT_CERT_BLK and the census
-    # re-extraction matched the fixture geometry bit-for-bit. Emission mirrors
-    # that cert payload -- nothing more (image_size/frame_on are not builder
-    # inputs; frame_on has no public AcDbWipeout setter).
     ent = _sample()
     g = ent["geometry"]
 
@@ -51,9 +45,6 @@ def test_representable_wipeout_emits_cert_proven_payload():
             },
             "layer": ent["layer"],
         },
-        # census identity ledger (P3 assoc-relink arc): every append op carries
-        # its census handle so the engine can pair it with the result's
-        # new_handle in handle_map.json.
         "source": {"handle": ent["handle"]},
     }
 
@@ -98,9 +89,6 @@ def test_missing_clip_boundary_defers_with_explicit_reason():
 
 
 def test_incomplete_wipeout_geometry_defers_with_incomplete_reason():
-    # Missing u_vector but clip present: the builder is live, but this input
-    # cannot fill the cert-proven payload -- defer honestly as incomplete
-    # geometry (external-source and missing-clip keep their finer reasons).
     ent = _sample()
     del ent["geometry"]["u_vector"]
 

@@ -28,11 +28,6 @@ LIBREDWG_KIND_MAP: Dict[str, str] = {
     "POLYLINE_3D": "polyline",
     "LWPOLYLINE": "lwpolyline",
     "POINT": "point",
-    # All dimension subtypes fold to the IR's single "dimension" kind
-    # (mirror of ir_builder's dimension_all_subtypes bucket). Measured need:
-    # e2e_1dwg_R1a_20260708 cross-verify flagged DIMENSION_LINEAR as
-    # unmapped while the IR side counted kind:dimension 2 -- a label-map
-    # gap, not an entity mismatch.
     "DIMENSION_LINEAR": "dimension",
     "DIMENSION_ALIGNED": "dimension",
     "DIMENSION_ANG2LN": "dimension",
@@ -235,24 +230,10 @@ def cross_verify_dwg(
 
 
 def _ir_artifact_path(ir_dir: str, ordinal: int) -> str:
-    """Return the documented location of a manifest row's ARX IR artifact.
-
-    Convention: ``<ir_dir>/<ordinal:04d>/dwg_graph_ir.json``, where ``ordinal``
-    is the manifest row's zero-based position -- the same ordinal
-    lab/corpus_batch.py's ``load_manifest_entries`` assigns to the same
-    manifest, so an IR-extraction batch and this verification batch line up
-    positionally without re-deriving a shared basename.
-    """
     return os.path.join(ir_dir, f"{ordinal:04d}", "dwg_graph_ir.json")
 
 
 def _load_batch_manifest(manifest_path: str) -> List[Dict[str, Any]]:
-    """Load a batch manifest: a JSON list of {"path": str, "sha256": str?} rows.
-
-    Same shape lab/corpus_batch.py consumes. Row order defines the
-    zero-based ordinal used to locate each row's ARX IR artifact (see
-    _ir_artifact_path).
-    """
     payload = _load_json_with_fallback(manifest_path)
     if not isinstance(payload, list):
         raise ValueError("manifest must be a JSON list of {path, sha256?} objects")
@@ -311,25 +292,6 @@ def cross_verify_batch(
     libredwg_bin: Optional[str] = None,
     ir_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Run cross_verify_dwg over every row of a batch manifest.
-
-    manifest_path: JSON list of {"path": str, "sha256": str?} rows (same
-    shape lab/corpus_batch.py consumes); row order defines each row's
-    zero-based ordinal.
-
-    ir_dir: directory holding pre-extracted ARX IR artifacts, one per
-    manifest row, at ``<ir_dir>/<ordinal:04d>/dwg_graph_ir.json`` (see
-    _ir_artifact_path). When ir_dir is not given, or a row's IR artifact is
-    missing, that row is recorded as a 'skipped' verdict
-    (error_class='ir_missing') instead of failing the batch --
-    cross_verify_dwg is only invoked for rows with a resolvable IR path. A
-    row whose cross_verify_dwg call raises is likewise recorded as an
-    'error' row rather than aborting the remaining rows.
-
-    Writes one JSON object per line to ``<out_dir>/verdicts.jsonl``:
-    {source_path, status, agree, deltas, unmapped, error_class}. Returns a
-    summary dict: {files, verified, agree, disagree, skipped, errors}.
-    """
     os.makedirs(out_dir, exist_ok=True)
     rows = _load_batch_manifest(manifest_path)
     verdicts_path = os.path.join(out_dir, "verdicts.jsonl")

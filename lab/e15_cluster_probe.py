@@ -1,10 +1,3 @@
-# e15_cluster_probe.py — E1.5 judge-agreement cluster ("이상한 무늬") forensic probe.
-# Question: pairwise role agreement splits into two blocs (fable+sol vs opus+sonnet+grok).
-# Is this a vocabulary-interpretation split (same block, different label convention)
-# or genuine capability disagreement? Deterministic, stdlib-only, local CPU.
-#
-# Inputs : tools/e2/data/e1/annot_v1/raw/<judge>/shard_NN.json  (list of {def, role, wall_likelihood, rationale...})
-# Outputs: tools/e2/data/e1/annot_v1/cluster_probe_v1.json, runs/e1/annot_v1/cluster_probe_v1.md
 import json
 import os
 from collections import Counter, defaultdict
@@ -15,7 +8,7 @@ OUT = os.path.join(ROOT, 'runs', 'e1', 'annot_v1')
 RAW = os.path.join(BASE, 'raw')
 
 JUDGES = ['opus48_max', 'fable5_high', 'sol56_xhigh', 'sonnet5_xhigh', 'grok45_xhigh']
-BLOC_A = ['fable5_high', 'sol56_xhigh']            # the 0.94-agreement pair
+BLOC_A = ['fable5_high', 'sol56_xhigh']
 BLOC_B = ['opus48_max', 'sonnet5_xhigh', 'grok45_xhigh']
 
 
@@ -36,16 +29,12 @@ def main():
     defs = sorted(set.intersection(*(set(d) for d in data.values())))
     n = len(defs)
 
-    # 1) pairwise role agreement (recompute; cross-check against calibration_v1.json)
     pair_agree = {}
     for i, j1 in enumerate(JUDGES):
         for j2 in JUDGES[i + 1:]:
             eq = sum(1 for d in defs if data[j1][d]['role'] == data[j2][d]['role'])
             pair_agree['{0} x {1}'.format(j1, j2)] = round(eq / n, 4)
 
-    # 1b) label-merge invariance test: if the whole pattern is the single
-    # '평면 부분도' vs '기타' boundary, merging those two labels must lift
-    # every pair to near-uniform agreement.
     MERGE = {'평면 부분도': 'PF|기타', '기타': 'PF|기타'}
     pair_agree_merged = {}
     for i, j1 in enumerate(JUDGES):
@@ -55,7 +44,6 @@ def main():
                      == MERGE.get(data[j2][d]['role'], data[j2][d]['role']))
             pair_agree_merged['{0} x {1}'.format(j1, j2)] = round(eq / n, 4)
 
-    # 2) bloc-split classification per def
     full_split, soft_split, uniform, other = [], [], [], []
     for d in defs:
         a = [data[j][d]['role'] for j in BLOC_A]
@@ -73,7 +61,6 @@ def main():
         else:
             other.append(d)
 
-    # 3) confusion matrix A-bloc role -> B-bloc majority role (full + soft splits)
     conf = defaultdict(list)
     for d in full_split + soft_split:
         a_role = data[BLOC_A[0]][d]['role']
@@ -82,7 +69,6 @@ def main():
     conf_rows = sorted(((a, b, len(ds), ds[:8]) for (a, b), ds in conf.items()),
                        key=lambda x: -x[2])
 
-    # 4) wall_likelihood alignment on split defs (is the split label-only?)
     def bloc_wl(d, judges):
         return sum(float(data[j][d]['wall_likelihood']) for j in judges) / len(judges)
 
@@ -94,7 +80,6 @@ def main():
     wl_split = mean_abs_dwl(full_split + soft_split)
     wl_uniform = mean_abs_dwl(uniform)
 
-    # 5) rationale excerpts for the top confusion cells (1 def each, A vs B judge)
     samples = []
     for a_role, b_role, cnt, ds in conf_rows[:3]:
         d = ds[0]

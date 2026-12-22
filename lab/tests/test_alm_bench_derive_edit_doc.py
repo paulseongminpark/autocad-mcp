@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for lab/docs/ALM_BENCH_V0_DERIVE_EDIT.md structure."""
 
 from __future__ import annotations
 

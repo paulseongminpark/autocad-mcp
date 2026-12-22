@@ -1,28 +1,4 @@
 #!/usr/bin/env python
-"""Lane B3 — DWG Graph IR builder (CAD OS Layer, Phase 2).
-
-Normalize a ``dwg_geometry_extract.v1`` payload (the output of the
-``dwg_truth_autocad`` router route: a flat list of entities shaped
-``{handle, object_id, type, layer, geometry}`` plus ``summary.modelspace_count``)
-into the engine-neutral ``autocad_mcp.dwg_graph_ir.v1`` graph IR
-(see schemas/dwg_graph_ir.v1.schema.json).
-
-Stdlib only (Python 3.12). The catalog/config JSON on this box is BOM-prefixed,
-so any JSON read here uses ``encoding="utf-8-sig"``.
-
-Public API (INTERFACE CONTRACT):
-    build_ir_from_extract(extract: dict, summary: dict | None, source_meta: dict) -> dict
-    load_ir(path) -> dict
-    write_ir(ir, path, *, enforce_schema=True) -> str   # hard conformance gate (F-C1-1)
-    validate_ir(ir) -> (ok, method, errors)             # reusable conformance battery
-    assert_ir_conforms(ir) -> True | raises IRConformanceError
-    make_fixture_ir() -> dict          # small valid golden IR for skeleton/tests
-
-The truth gate is ``diagnostics.entity_count == len(ir["entities"])``; cross-checking
-against ``summary.modelspace_count`` produces ``diagnostics.coverage`` + warnings.
-This module never fakes success: a count mismatch is recorded as a warning and
-``coverage.match == False``, not silently smoothed over.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -34,7 +10,7 @@ from places import ROOT
 
 try:
     from full_roundtrip_capstone import VPORT_MANAGED_FIELDS
-except Exception:  # pragma: no cover - local fallback keeps the builder standalone
+except Exception:
     VPORT_MANAGED_FIELDS = ("center", "height", "width")
 
 IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
@@ -45,11 +21,6 @@ STABLE_ID_FLOAT_EPSILON = 1e-6
 _STABLE_ID_EXCLUDED_ENTITY_FIELDS = frozenset((
     "bbox",
     "block_record_handle",
-    # color_index/color_method/true_color, linetype/lineweight, and xclip are
-    # volatile DISPLAY attributes (PR #29 emission): kept in the output entity for
-    # faithful rendering, but a recolor / re-linetype / re-clip must diff as a
-    # MODIFY of the same entity (not delete+create), so they are excluded from
-    # stable identity. Also keeps stable_ids drift-free vs pre-#29 IRs.
     "color_index",
     "color_method",
     "dim_block_handle",
@@ -78,9 +49,6 @@ _STABLE_ID_GEOMETRY_HANDLE_KEYS = frozenset((
     "block_record_handle", "dynamic_evaluated_btr_handle",
 ))
 
-# dwg_geometry_extract geometry.kind -> IR geometry.kind. The extract contract
-# uses a narrower kind set; map straight through and fall back to "unsupported"
-# for anything the extractor flagged as undecoded (no-fake-success).
 _EXTRACT_KIND_TO_IR_KIND = {
     "line": "line",
     "polyline": "polyline",
@@ -106,9 +74,6 @@ _EXTRACT_KIND_TO_IR_KIND = {
     "unsupported": "unsupported",
 }
 
-# DXF type name -> runtime (AcDb*) class name, best-effort. Only used to populate
-# entity.class when the extract did not carry a runtime_type. Unknown types get a
-# generic "AcDbEntity" so the required field is always a non-empty string.
 _DXF_TO_RUNTIME_CLASS = {
     "LINE": "AcDbLine",
     "LWPOLYLINE": "AcDbPolyline",
@@ -136,11 +101,8 @@ _DXF_TO_RUNTIME_CLASS = {
 }
 
 
-# --- point / bbox normalization ------------------------------------------------
-
 def _to_number(v):
-    """Coerce a scalar to float, returning None when not numeric."""
-    if isinstance(v, bool):  # bool is an int subclass; never a coordinate
+    if isinstance(v, bool):
         return None
     if isinstance(v, (int, float)):
         return float(v)
@@ -153,11 +115,6 @@ def _to_number(v):
 
 
 def _as_point3(p):
-    """Normalize a point from any extract form into IR [x, y, z] (point3).
-
-    Accepts dict {x,y,z} / {X,Y,Z}, list/tuple [x,y(,z)], or None.
-    Missing z defaults to 0.0. Returns None when no usable point is present.
-    """
     if p is None:
         return None
     if isinstance(p, dict):
@@ -179,11 +136,9 @@ def _as_point3(p):
 
 
 def _vertex_point(v):
-    """Extract a point3 from one polyline vertex (dict, point-dict, or list)."""
     if isinstance(v, dict):
         if "point" in v:
             return _as_point3(v.get("point"))
-        # vertex may itself be the point dict {x,y,z}
         pt = _as_point3(v)
         if pt is not None:
             return pt
@@ -192,7 +147,6 @@ def _vertex_point(v):
 
 
 def _iter_geometry_points(geom):
-    """Yield every point3 referenced by a geometry payload (for bbox compute)."""
     if not isinstance(geom, dict):
         return
     for key in ("start", "end", "center", "position"):
@@ -210,19 +164,12 @@ def _iter_geometry_points(geom):
 
 
 def _normalize_bbox(raw_bbox, geom):
-    """Return an IR bbox [minX,minY,minZ,maxX,maxY,maxZ], or [] if none.
-
-    Priority: an explicit bbox carried on the extract entity (dict {min,max}
-    or {x_min,...} or a 6-list); otherwise compute the AABB from geometry points.
-    A circle/arc carrying center+radius expands the box by the radius.
-    """
     box = _bbox_from_explicit(raw_bbox)
     if box is not None:
         return box
 
     pts = list(_iter_geometry_points(geom))
 
-    # circle / arc: grow the AABB to the radius around the center.
     if isinstance(geom, dict):
         center = _as_point3(geom.get("center"))
         radius = _to_number(geom.get("radius"))
@@ -239,7 +186,6 @@ def _normalize_bbox(raw_bbox, geom):
 
 
 def _bbox_from_explicit(raw_bbox):
-    """Parse an explicit bbox the extractor may have attached. None if unusable."""
     if raw_bbox is None:
         return None
     if isinstance(raw_bbox, (list, tuple)):
@@ -247,7 +193,6 @@ def _bbox_from_explicit(raw_bbox):
         if len(nums) == 6 and all(n is not None for n in nums):
             return [float(n) for n in nums]
         if len(nums) == 4 and all(n is not None for n in nums):
-            # [minX,minY,maxX,maxY] -> add z=0 plane
             return [nums[0], nums[1], 0.0, nums[2], nums[3], 0.0]
         return None
     if isinstance(raw_bbox, dict):
@@ -255,7 +200,6 @@ def _bbox_from_explicit(raw_bbox):
         mx = _as_point3(raw_bbox.get("max"))
         if mn is not None and mx is not None:
             return [mn[0], mn[1], mn[2], mx[0], mx[1], mx[2]]
-        # flat keyed form
         x0 = _to_number(raw_bbox.get("x_min", raw_bbox.get("min_x")))
         y0 = _to_number(raw_bbox.get("y_min", raw_bbox.get("min_y")))
         z0 = _to_number(raw_bbox.get("z_min", raw_bbox.get("min_z")))
@@ -268,18 +212,7 @@ def _bbox_from_explicit(raw_bbox):
     return None
 
 
-# --- rich-section point coercion (F-C1-1 fix) ----------------------------------
-
-
-# --- geometry normalization ----------------------------------------------------
-
 def _normalize_geometry(raw_geom):
-    """Normalize an extract geometry payload into an IR geometry dict.
-
-    Always returns a dict with a valid ``kind``. Point-bearing fields are
-    converted to point3 arrays; vertices are normalized to {point,...}.
-    additionalProperties is open in the IR, so unknown extras pass through.
-    """
     if not isinstance(raw_geom, dict):
         return {"kind": "unsupported"}
 
@@ -291,7 +224,6 @@ def _normalize_geometry(raw_geom):
 
     geom: dict = {"kind": kind}
 
-    # pass through unknown/extra fields verbatim (richer engines attach extras)
     for k, v in raw_geom.items():
         if k in ("kind", "start", "end", "center", "position", "base_point",
                  "unit_dir", "alignment_point", "vertices", "control_points",
@@ -334,10 +266,7 @@ def _normalize_geometry(raw_geom):
     return geom
 
 
-# --- stable entity identity -------------------------------------------------
-
 def _stable_number_token(value):
-    """Return a canonical text token for numeric identity hashing."""
     rounded = round(float(value), 6)
     if abs(rounded) < STABLE_ID_FLOAT_EPSILON:
         rounded = 0.0
@@ -348,7 +277,6 @@ def _stable_number_token(value):
 
 
 def _normalize_for_stable_hash(value, *, geometry_kind=None, parent_key=""):
-    """Normalize nested payloads into a deterministic structure for hashing."""
     if value is None or isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
@@ -383,15 +311,11 @@ def _normalize_for_stable_hash(value, *, geometry_kind=None, parent_key=""):
 
 
 def stable_identity_payload(entity: dict) -> dict:
-    """Return the canonical content payload that defines an entity's stable identity."""
     geometry = entity.get("geometry") or {}
     geometry_kind = str(geometry.get("kind", "unsupported") or "unsupported")
     attrs = {"space": str(entity.get("space", "model") or "model")}
     if entity.get("layout"):
         attrs["layout"] = str(entity["layout"])
-    # linetype/color_index/lineweight moved OUT of identity attrs when native
-    # emission landed (PR #29 + supplement): they are display attributes now
-    # excluded via _STABLE_ID_EXCLUDED_ENTITY_FIELDS above.
     for key in ("class", "visible"):
         if key in entity:
             attrs[key] = entity[key]
@@ -419,14 +343,12 @@ def stable_identity_payload(entity: dict) -> dict:
 
 
 def compute_stable_id(entity: dict) -> str:
-    """Compute a content-based stable id from normalized non-volatile entity data."""
     payload = stable_identity_payload(entity)
     blob = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 def assign_stable_entity_identity(entities):
-    """Attach stable_id + stable_id_ordinal to a normalized entity list in-place."""
     buckets = {}
     for entity in entities or []:
         stable_id = compute_stable_id(entity)
@@ -440,32 +362,18 @@ def assign_stable_entity_identity(entities):
 
 
 def apply_stable_entity_identity(ir: dict) -> dict:
-    """Ensure every emitted entity node carries the additive identity fields."""
     assign_stable_entity_identity(ir.get("entities") or [])
     for block_def in ir.get("block_definitions") or []:
         assign_stable_entity_identity(block_def.get("def_entities") or [])
     return ir
 
 
-# --- entity normalization ------------------------------------------------------
-
 def _derive_count_scope(entities: list) -> str:
-    """Derive diagnostics.count_scope from the entity spaces actually present."""
     spaces = {e.get("space", "model") for e in entities}
     return "modelspace_and_paperspace" if "paper" in spaces else "modelspace"
 
 
 def _normalize_xdata_blocks(raw_xdata: list) -> list:
-    """Normalize entity XDATA into the schema's $defs.xdata_block form.
-
-    Extractors ship XDATA in two shapes: the native database-graph emitter
-    sends already-grouped blocks ({"app", "items": [{"code", "value"}]}),
-    which pass through unchanged; the geometry-extract emitter sends a flat
-    resbuf stream ({"type_code"|"code": <int>, "value": ...}) where group
-    code 1001 -- the DXF XDATA registered-app marker -- opens one app's
-    block. Items arriving before any 1001 marker are kept under an empty
-    app name rather than dropped (no-fake-success).
-    """
     blocks: list = []
     current = None
     for item in raw_xdata:
@@ -493,7 +401,6 @@ def _normalize_xdata_blocks(raw_xdata: list) -> list:
 
 
 def _normalize_entity(raw, source_block):
-    """Map one dwg_geometry_extract entity to one IR entity (all required fields)."""
     handle = str(raw.get("handle", "") or "")
     dxf_name = str(raw.get("type", "") or "")
     runtime = raw.get("runtime_type")
@@ -534,8 +441,6 @@ def _normalize_entity(raw, source_block):
     layout = raw.get("layout")
     if layout:
         entity["layout"] = str(layout)
-    # XDATA arrives as a flat resbuf stream from this extractor; the IR
-    # legislates the per-app grouped form, so normalize on the way in.
     if isinstance(raw.get("xdata"), list) and raw["xdata"]:
         xdata_blocks = _normalize_xdata_blocks(raw["xdata"])
         if xdata_blocks:
@@ -544,30 +449,13 @@ def _normalize_entity(raw, source_block):
     return entity
 
 
-# --- public builder ------------------------------------------------------------
-
 def build_ir_from_extract(extract: dict, summary: dict | None, source_meta: dict) -> dict:
-    """Normalize a dwg_geometry_extract.v1 payload into a dwg_graph_ir.v1 dict.
-
-    Args:
-        extract: the extract payload (must carry ``entities``; may carry
-            ``summary``, ``source``, ``extractor``, ``route``).
-        summary: explicit summary override; falls back to ``extract['summary']``.
-        source_meta: provenance to merge into ir.source (dwg_path, original_path,
-            byte_size, sha256, extractor, engine_tier, route, ...).
-
-    Returns:
-        dict conforming to autocad_mcp.dwg_graph_ir.v1. The truth gate
-        (entity_count == len(entities)) holds by construction; the
-        summary cross-check populates diagnostics.coverage + warnings.
-    """
     extract = extract or {}
     summary = summary if summary is not None else (extract.get("summary") or {})
     source_meta = source_meta or {}
 
     entities_raw = extract.get("entities") or []
 
-    # provenance: source_meta wins, extract.source/extractor/route fill gaps.
     extract_source = extract.get("source") or {}
     extractor = (
         source_meta.get("extractor")
@@ -583,7 +471,6 @@ def build_ir_from_extract(extract: dict, summary: dict | None, source_meta: dict
     entities = [_normalize_entity(e, source_block) for e in entities_raw]
     assign_stable_entity_identity(entities)
 
-    # symbol_tables.layers from distinct entity layers (geometry_only fidelity).
     layer_names: list[str] = []
     seen_layers = set()
     for ent in entities:
@@ -593,7 +480,6 @@ def build_ir_from_extract(extract: dict, summary: dict | None, source_meta: dict
             layer_names.append(ln)
     layers = [{"name": ln} for ln in layer_names]
 
-    # diagnostics: entity_count is the realized length (truth-gate numerator).
     entity_count = len(entities)
     entities_by_type: dict[str, int] = {}
     proxy_undecoded = 0
@@ -657,9 +543,7 @@ def build_ir_from_extract(extract: dict, summary: dict | None, source_meta: dict
 
 
 def _build_source(source_meta, extract_source, extractor, engine_tier):
-    """Assemble the IR source descriptor from source_meta + extract.source."""
     source: dict = {}
-    # start from extract.source (string-keyed fields only), then overlay source_meta
     for key in (
         "dwg_path", "original_path", "dwg_name", "format", "dwg_version",
         "byte_size", "sha256", "mtime",
@@ -673,7 +557,6 @@ def _build_source(source_meta, extract_source, extractor, engine_tier):
             source[key] = val
     source["extractor"] = extractor
     if engine_tier:
-        # engine_tier on the source descriptor is an enum; only set when valid.
         if engine_tier in {
             "native_arx", "objectdbx", "managed", "accoreconsole_lisp", "dxf",
         }:
@@ -681,27 +564,11 @@ def _build_source(source_meta, extract_source, extractor, engine_tier):
     return source
 
 
-# --- rich native database-graph builder (M02) ----------------------------------
-
-
-# --- IO ------------------------------------------------------------------------
-
 def load_ir(path) -> dict:
-    """Load an IR JSON document (BOM-tolerant)."""
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def write_ir(ir: dict, path, *, enforce_schema: bool = True) -> str:
-    """Write an IR JSON document (UTF-8). Returns the path written.
-
-    Conformance gate (F-C1-1 fix): when ``enforce_schema`` is true and ``ir``
-    carries the dwg_graph_ir.v1 schema tag, the IR is validated against the
-    schema of record and a non-conformant IR raises ``IRConformanceError``
-    BEFORE any bytes are written -- a document that CLAIMS the schema must
-    satisfy it, so a serialization regression can never again persist silently.
-    Pass ``enforce_schema=False`` only to write a deliberately partial or
-    non-tagged document.
-    """
     if enforce_schema and isinstance(ir, dict) and ir.get("schema") == IR_SCHEMA_ID:
         assert_ir_conforms(ir)
     p = Path(path)
@@ -710,14 +577,7 @@ def write_ir(ir: dict, path, *, enforce_schema: bool = True) -> str:
     return str(p)
 
 
-# --- fixtures / validation helpers --------------------------------------------
-
 def make_fixture_ir() -> dict:
-    """Return a small, valid golden IR (used by the skeleton/tests).
-
-    Three entities (a LINE, a CIRCLE, an INSERT) across two layers. Counts are
-    internally consistent so the truth gate and the summary cross-check pass.
-    """
     fake_extract = {
         "schema": "autocad_mcp.dwg_geometry_extract.v1",
         "route": "dwg_truth_autocad",
@@ -768,15 +628,6 @@ def make_fixture_ir() -> dict:
     )
 
 
-# --- structural-fallback point-shape defect detection (F-C1-1 hardening) ------
-#
-# The jsonschema branch above catches an un-normalized {x,y(,z)} point object
-# via the schema's point2/point3 array typing. The structural fallback has no
-# schema to consult, so it needs its own (bounded) detector for the exact two
-# F-C1-1 defect shapes an adversarial review PROVED it silently accepted:
-# a dict-form geometry point, and a dict-form rich-section point (viewport /
-# block-table-record / block-definition origin).
-
 _VIEWPORT_POINT_KEYS = (
     "center", "view_direction", "view_target",
     "lower_left", "upper_right", "target", "origin",
@@ -784,8 +635,6 @@ _VIEWPORT_POINT_KEYS = (
 
 
 def _is_point_shape_dict(value) -> bool:
-    """True when ``value`` is an un-normalized {x,y(,z)} point object -- the
-    IR schema requires a point2/point3 ARRAY for every such field."""
     if not isinstance(value, dict):
         return False
     keys = set(value.keys())
@@ -793,9 +642,6 @@ def _is_point_shape_dict(value) -> bool:
 
 
 def _find_point_shape_defects(value, path: str = "") -> list[str]:
-    """Recursively walk ``value`` (a geometry payload) and return the dotted
-    key paths of any un-normalized point-shape dict found -- including one
-    nested inside a list (e.g. a list of un-normalized vertex points)."""
     found: list[str] = []
     if _is_point_shape_dict(value):
         found.append(path or "<root>")
@@ -810,7 +656,6 @@ def _find_point_shape_defects(value, path: str = "") -> list[str]:
 
 
 def _explicit_finite_point3(value):
-    """Return a strict point3 tuple for structural contract checks."""
     if not isinstance(value, (list, tuple)) or len(value) != 3:
         return None
     point = tuple(_to_number(component) for component in value)
@@ -820,13 +665,6 @@ def _explicit_finite_point3(value):
 
 
 def _e212_profile_semantic_errors(ir: dict) -> list[str]:
-    """Cross-field checks draft-07 cannot express (no standard ``$data``).
-
-    The profile duplicates INSERT targets for v1 compatibility, and it carries
-    independent native member counts for polylines and block definitions. These
-    values are truth receipts, not hints: every duplicate/count must agree with
-    the realized normalized payload or conformance fails closed.
-    """
     if ir.get("producer_profile") != E212_NATIVE_SCENE_PROFILE:
         return []
 
@@ -924,7 +762,7 @@ _FAST_SCHEMA_CHECKS: dict = {}
 
 def _fast_schema_accepts(schema_path: Path, schema: dict, ir: dict) -> bool:
     try:
-        import fastjsonschema  # type: ignore
+        import fastjsonschema
     except ImportError:
         return False
     check = _FAST_SCHEMA_CHECKS.get(schema_path)
@@ -939,16 +777,10 @@ def _fast_schema_accepts(schema_path: Path, schema: dict, ir: dict) -> bool:
 
 
 def _validate_ir(ir: dict):
-    """Validate an IR dict against the schema if jsonschema is importable.
-
-    Returns (ok: bool, method: str, errors: list[str]). Falls back to structural
-    checks (required keys + truth gate + point-shape defect scan) when
-    jsonschema is unavailable.
-    """
     schema_path = ROOT / "schemas" / "dwg_graph_ir.v1.schema.json"
     errors: list[str] = []
     try:
-        import jsonschema  # type: ignore
+        import jsonschema
         schema = json.loads(schema_path.read_text(encoding="utf-8-sig"))
         if not _fast_schema_accepts(schema_path, schema, ir):
             validator = jsonschema.Draft7Validator(schema)
@@ -959,16 +791,12 @@ def _validate_ir(ir: dict):
         errors.extend(_e212_profile_semantic_errors(ir))
         return (len(errors) == 0, "jsonschema", errors[:20])
     except ImportError:
-        # The legacy fallback is intentionally shallow. It cannot validate the
-        # closed E212 matrices, planes, instance semantics, or receipt union, so
-        # accepting that profile here would be fake conformance.
         if ir.get("producer_profile") == E212_NATIVE_SCENE_PROFILE:
             return (
                 False,
                 "structural",
                 ["E212 profile requires jsonschema; structural fallback is insufficient"],
             )
-        # structural fallback for legacy/unprofiled IR only
         for key in ("schema", "source", "database", "symbol_tables", "entities", "diagnostics"):
             if key not in ir:
                 errors.append(f"missing top-level key: {key}")
@@ -987,10 +815,6 @@ def _validate_ir(ir: dict):
                 if rk not in ent:
                     errors.append(f"entity {ent.get('handle')!r} missing required field {rk}")
                     break
-            # F-C1-1 defect A: an entity geometry point surviving as a dict
-            # (e.g. {"x":0,"y":0,"z":0}) instead of the schema's point3/point2
-            # array -- jsonschema catches this by typing; this is the fallback
-            # equivalent.
             geom = ent.get("geometry")
             if isinstance(geom, dict):
                 for key_path in _find_point_shape_defects(geom):
@@ -1004,9 +828,6 @@ def _validate_ir(ir: dict):
                         errors.append(
                             f"entity[{i}] geometry kind {geom.get('kind')!r} requires "
                             "explicit finite base_point and non-zero unit_dir point3 values")
-        # F-C1-1 defect A, rich-section variants: symbol_tables.viewports[]
-        # center/view_direction/etc, block_table_records[].origin, and
-        # block_definitions[].origin surviving as dicts instead of arrays.
         for vp in (ir.get("symbol_tables") or {}).get("viewports") or []:
             if not isinstance(vp, dict):
                 continue
@@ -1029,25 +850,14 @@ def _validate_ir(ir: dict):
 
 
 class IRConformanceError(ValueError):
-    """Raised by the conformance gate when a dwg_graph_ir.v1-tagged IR does not
-    satisfy the schema of record."""
+    pass
 
 
 def validate_ir(ir: dict):
-    """Public wrapper over the schema/structural validator.
-
-    Returns ``(ok: bool, method: str, errors: list[str])`` -- ``method`` is
-    ``"jsonschema"`` when the library is importable (the machine has 4.26.0),
-    else ``"structural"``. This is the reusable core of the conformance gate
-    (the same battery the C1 machine-validation harness ran).
-    """
     return _validate_ir(ir)
 
 
 def assert_ir_conforms(ir: dict) -> bool:
-    """Hard conformance gate: raise ``IRConformanceError`` if ``ir`` does not
-    conform to dwg_graph_ir.v1. Returns True on success (it never returns
-    False -- it raises), so it reads as an assertion at call sites (write_ir)."""
     ok, method, errors = _validate_ir(ir)
     if not ok:
         raise IRConformanceError(
@@ -1056,10 +866,7 @@ def assert_ir_conforms(ir: dict) -> bool:
     return True
 
 
-# --- self-demo -----------------------------------------------------------------
-
 def _selftest() -> int:
-    """Build an IR from a tiny inline fake extract, validate, print a report."""
     ir = make_fixture_ir()
     entity_count = ir["diagnostics"]["entity_count"]
     realized = len(ir["entities"])
@@ -1067,10 +874,8 @@ def _selftest() -> int:
 
     ok, method, errors = _validate_ir(ir)
 
-    # spot-check the LINE bbox came out right (computed from start/end)
     line = next(e for e in ir["entities"] if e["dxf_name"] == "LINE")
     line_bbox = line["bbox"]
-    # spot-check the CIRCLE bbox expanded by radius
     circ = next(e for e in ir["entities"] if e["dxf_name"] == "CIRCLE")
     circ_bbox = circ["bbox"]
 
@@ -1093,7 +898,6 @@ def _selftest() -> int:
             print(f"  - {e}")
 
     truth_ok = (entity_count == realized == 3) and coverage["match"] is True
-    # LINE bbox = [0,0,0,10,5,0]; CIRCLE bbox = [2.5,2.5,0,7.5,7.5,0]
     bbox_ok = (line_bbox == [0.0, 0.0, 0.0, 10.0, 5.0, 0.0]
                and circ_bbox == [2.5, 2.5, 0.0, 7.5, 7.5, 0.0])
     print(f"bbox spot-check ok    : {bbox_ok}")

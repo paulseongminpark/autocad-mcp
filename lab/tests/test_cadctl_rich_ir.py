@@ -1,24 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer M02 SMOKE -- the LIVE native_full IR fixture is what it claims.
-
-Intent (WHY):
-  * The M02 rich path's deliverable is a native_full IR (runs/m02_cadctl_rich/
-    dwg_graph_ir.json) carrying the full symbol-table/blocks/layouts depth for the
-    golden DWG. This smoke test loads that REAL artifact (no AutoCAD needed -- it
-    is already on disk) and asserts the single fact everything downstream rests
-    on: coverage_level == native_full AND the truth gate holds at 21747
-    (diagnostics.entity_count == len(entities) == the golden modelspace total).
-  * It cross-checks the realized entities[] against the golden by-type histogram
-    and the pinned golden manifest/expected_counts, so a regenerated-but-wrong IR
-    (right count, wrong composition) is caught.
-  * No-fake-success / no-bypass: this reads an already-produced IR; it performs no
-    DWG parsing. If the 15MB artifact is absent, it SKIPS with an explicit reason
-    -- it must never hard-fail merely because the fixture has not been produced on
-    this checkout.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import json
@@ -45,8 +25,6 @@ class TestLiveNativeFullIr(unittest.TestCase):
     def setUp(self):
         if not os.path.isfile(_LIVE_IR):
             self.skipTest("SKIPPED_FIXTURE: native_full IR not present: %s" % _LIVE_IR)
-        # Load via ir_builder.load_ir so we exercise the producer's own BOM-tolerant
-        # reader (the path consumers actually use), not an ad-hoc open.
         import ir_builder
         self.ir = ir_builder.load_ir(_LIVE_IR)
 
@@ -74,8 +52,6 @@ class TestLiveNativeFullIr(unittest.TestCase):
                          "live IR by-type histogram drifted from golden expected_counts")
 
     def test_realized_entities_recompute_by_type(self):
-        # Recompute the histogram from the realized entities[] (not the diagnostics
-        # echo) and confirm it still sums to 21747 and matches the declared one.
         from collections import Counter
         recomputed = Counter(e.get("dxf_name") for e in self.ir["entities"])
         self.assertEqual(sum(recomputed.values()), _GOLDEN_TOTAL)

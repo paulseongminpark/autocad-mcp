@@ -1,8 +1,3 @@
-"""Governed command template rules: registry load + write-mode-enum guard, slot
-validation (enum/int_range/float_range/name_token/staged_path), the universal
-hostile-character injection gate, and render_script determinism +
-undeclared/unknown-arg rejection.
-"""
 import json
 import tempfile
 import unittest
@@ -13,9 +8,6 @@ from places import ROOT
 import command_template_engine as cte
 
 
-# --------------------------------------------------------------------------- #
-# Registry load
-# --------------------------------------------------------------------------- #
 class TestLoadTemplates(unittest.TestCase):
     def test_real_registry_loads_and_has_both_templates(self):
         templates = cte.load_templates()
@@ -58,14 +50,7 @@ class TestLoadTemplates(unittest.TestCase):
             self.assertNotIn("write_original", allowed, f"{tid} must never allow write_original")
 
 
-# --------------------------------------------------------------------------- #
-# Injection guard + slot validation
-# --------------------------------------------------------------------------- #
 class TestInjectionRejection(unittest.TestCase):
-    """Hostile values that must NEVER reach a rendered .scr line, across every
-    declared slot type. This is the literal test of "no free-text slot ever
-    reaches the command line." """
-
     HOSTILE_VALUES = [
         "Y; QUIT",
         'Y"',
@@ -81,8 +66,6 @@ class TestInjectionRejection(unittest.TestCase):
     def test_enum_slot_rejects_every_hostile_value(self):
         slot_def = {"type": "enum", "values": ["Y", "N", "Y; QUIT", 'Y"', "Y'",
                                                  "Y(command)", "Y\n", "Y\x00", "Y\x7f"]}
-        # even if a hostile string were (hypothetically) whitelisted as an
-        # enum member, the universal gate must still reject it first.
         for hostile in self.HOSTILE_VALUES:
             with self.assertRaises(cte.TemplateError) as ctx:
                 cte._validate_slot_value(slot_def, "fix_answer", hostile)
@@ -117,15 +100,13 @@ class TestInjectionRejection(unittest.TestCase):
         self.assertEqual(cte._validate_slot_value(slot_def, "color_index", 128), "128")
 
     def test_point2_accepts_pair_and_rejects_malformed(self):
-        """point2 renders ONE 'x,y' token (AutoCAD point prompts consume a single
-        comma-joined line -- the ARRAYPOLAR wave-1 mis-landing root cause)."""
         slot_def = {"type": "point2", "min": -1000, "max": 1000}
         self.assertEqual(cte._validate_slot_value(slot_def, "center_point", "0,0"), "0.0,0.0")
         self.assertEqual(cte._validate_slot_value(slot_def, "center_point", "1.5,-2"), "1.5,-2.0")
         for bad in ["0", "0,0,0", "a,b", "1,", ",1", "1;2"]:
             with self.assertRaises(cte.TemplateError, msg=repr(bad)):
                 cte._validate_slot_value(slot_def, "center_point", bad)
-        with self.assertRaises(cte.TemplateError):  # out of range component
+        with self.assertRaises(cte.TemplateError):
             cte._validate_slot_value(slot_def, "center_point", "0,1001")
         for hostile in self.HOSTILE_VALUES:
             with self.assertRaises(cte.TemplateError, msg=repr(hostile)):
@@ -150,9 +131,6 @@ class TestInjectionRejection(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "VALIDATION_ERROR")
 
 
-# --------------------------------------------------------------------------- #
-# render_script determinism + arg surface
-# --------------------------------------------------------------------------- #
 class TestRenderScript(unittest.TestCase):
     def setUp(self):
         self.template = {
@@ -203,8 +181,6 @@ class TestRenderScript(unittest.TestCase):
         purge = templates["maintenance.drawing.purge"]
         tokens = cte.render_script(purge, {})
         self.assertEqual(tokens, ["-PURGE", "A", "*", "N"])
-        # every step in this template is a literal -- no agent-controllable
-        # slot exists for the "verify each" hazard prompt.
         self.assertTrue(all("literal" in step for step in purge["command_sequence"]))
 
 

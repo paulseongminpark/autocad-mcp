@@ -1,13 +1,4 @@
 #!/usr/bin/env python
-"""Analysis/query layer over a completed corpus-batch JSONL ledger.
-
-Each ledger line is a JSON object describing one corpus file, following the
-field names used by ``lab/corpus_batch.py``'s per-file result envelope
-(``source_path``, ``status``, ``error_class``, ``reason``) plus the
-entity-count breakdown a ledger-building step computes from that file's
-``inspect.layers`` / ``inspect.entities`` op results (``entity_count``,
-``by_layer``, ``by_entity_type``).
-"""
 from __future__ import annotations
 
 import argparse

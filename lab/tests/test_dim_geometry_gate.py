@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for the N5 dimension-geometry semantic gate."""
 
 from __future__ import annotations
 
@@ -9,7 +7,7 @@ import math
 
 from places import LAB
 
-from semantic_gates.dim_geometry import (  # noqa: E402
+from semantic_gates.dim_geometry import (
     compare_dim_relations,
     extract_dim_relations,
     load_ir,

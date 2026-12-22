@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""transfer_report: PURE-JSON aggregator for parallel_roundtrip_sweep outputs.
-
-Reads a sweep root (parallel_sweep_summary.json + per-drawing subdirs) and emits
-a cross-drawing generalization report. Stdlib only — no engine/router/subprocess.
-"""
+"""Summarize the results of parallel_roundtrip_sweep over all its drawings."""
 from __future__ import annotations
 
 import argparse
@@ -36,7 +31,6 @@ def write_json(path: str, obj: dict) -> None:
 
 
 def extract_out_of_class_kinds(census_report: dict | None) -> dict[str, int]:
-    """Derive out_of_class_kinds from census buckets without guessing."""
     kinds: dict[str, int] = {}
     if not isinstance(census_report, dict):
         return kinds
@@ -260,7 +254,6 @@ def print_table(drawings: list[dict]) -> None:
 
 
 def build_transfer_report(sweep_root: str, out_path: str | None = None) -> dict:
-    """Build report, optionally write JSON, always print the human table."""
     report = build_report(sweep_root)
     if out_path is None:
         out_path = os.path.join(os.path.abspath(sweep_root), "transfer_report.json")

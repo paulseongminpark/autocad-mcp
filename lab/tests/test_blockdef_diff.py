@@ -122,8 +122,6 @@ def test_empty_a_entity_total_yields_none_fraction():
 
 
 def test_spline_canonical_representation_matches_across_fit_asymmetry():
-    # a-side: fit-authored spline (fit_points inline) + canonical top-level data;
-    # b-side: rebuilt from control/knots - no fit_points. Same curve => diff0.
     cp = [[0.0, 0.0, 0.0], [1.0, 1.0, 0.0], [2.0, 0.0, 0.0]]
     kn = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
     def spl(with_fit):
@@ -154,16 +152,7 @@ def test_spline_different_control_points_still_mismatch():
     assert res["totals"]["diff0_total"] == 0
 
 
-# ---- *D dimension-derived-cache measurement contract (R4l program review) ----
-# Measured on R4l: 2,183/2,534 residual mismatches were exactly 113 a-side *D
-# orphans + 113 freshly-minted b-side *D defs, dual to the drawing's 113
-# dimensions -- rendered caches, not authored content. The L5 dim_semantic_gate
-# verifies the dimensions themselves (1.0 on the same run).
-
 def test_dim_cache_defs_are_excluded_with_honest_accounting():
-    # A's dimension minted *D7; B's rebuilt dimension minted a FRESH *D9.
-    # Name-matched compare would score both as mismatches; the contract
-    # excludes them and accounts for them in totals.
     ln = _entity("A1", "LINE", "line", start=[0, 0, 0], end=[1, 0, 0])
     cache_a = _entity("C1", "MTEXT", "mtext", position=[5, 5, 0], text="1200")
     cache_b = _entity("C2", "MTEXT", "mtext", position=[6, 5, 0], text="1200")
@@ -208,8 +197,6 @@ def test_include_derived_caches_restores_legacy_full_compare():
 
 
 def test_dim_cache_pattern_is_strict_star_d_digits():
-    # Only *D<digits> is a dimension cache. "*D" alone, non-numeric suffixes,
-    # and other anonymous families (*U/*X) stay in the comparison.
     ln = _entity("A1", "LINE", "line", start=[0, 0, 0], end=[1, 0, 0])
     ir = _ir(
         _block("*D", copy.deepcopy(ln)),
@@ -226,13 +213,6 @@ def test_dim_cache_pattern_is_strict_star_d_digits():
     assert excluded["a_entity_total"] == 1
 
 
-# ---- hatch pattern-definition canonicalization (R4l residue analysis) -------
-# Measured pair (def X-...$0$111a, pattern H3, scale 300): original extracts
-# pattern_type=1 with getPatternDefinitionAt values scale-BAKED; the .pat
-# replay rebuild extracts pattern_type=2 with UNIT values serialized at %.10g.
-# Same line families, two representations. Genuinely different pattern bases
-# (per-hatch origin phase) must STILL mismatch.
-
 def _hatch(handle, *, ptype, scale, base, offset, angle=1.5707963267948966):
     return _entity(
         handle, "HATCH", "hatch",
@@ -246,8 +226,6 @@ def _hatch(handle, *, ptype, scale, base, offset, angle=1.5707963267948966):
 
 
 def test_hatch_scale_baked_vs_unit_pat_replay_are_canonically_equal():
-    # a: type-1, scale 300 baked into base/offset (census shape).
-    # b: type-2, unit values at .pat %.10g precision (rebuild shape).
     ir_a = _ir(_block("W", _hatch(
         "A1", ptype=1.0, scale=300.0,
         base=[14135.0, -7334.999999999942],
@@ -264,9 +242,6 @@ def test_hatch_scale_baked_vs_unit_pat_replay_are_canonically_equal():
 
 
 def test_hatch_distinct_pattern_base_phase_still_mismatches():
-    # Per-hatch pattern origin (phase) is REAL render state, not
-    # representation: bases differing by a non-multiple of the line spacing
-    # shift the hatch lines. Canonicalization must not absorb it.
     ir_a = _ir(_block("W", _hatch(
         "A1", ptype=2.0, scale=300.0, base=[52.933333, 5.2], offset=[-1.0, 0.0])))
     ir_b = _ir(_block("W", _hatch(
@@ -285,12 +260,6 @@ def test_hatch_canonicalization_is_self_stable():
 
     assert report["totals"]["interior_diff0_fraction"] == 1.0
 
-
-# ---- phase-carrier folding (R4n census, runs/e2e_1dwg_R4n_origin_20260709) --
-# The per-hatch phase may live baked in the row base points (originals: the
-# census pattern_origin field is [0,0]) OR on HPORIGIN over zero-phase rows
-# (the rebased-.pat replay). Same rendered lattice, two carriers. Values below
-# are the real defect pair (def X-...$0$84a, pattern H3, scale 350).
 
 def test_hatch_phase_in_row_base_equals_phase_in_origin_field():
     ir_a = _ir(_block("W", _hatch(
@@ -313,7 +282,7 @@ def test_hatch_true_phase_difference_survives_folding():
         base=[250000.0, -234000.0], offset=[43.75, 43.75])))
     b = _hatch("B1", ptype=2.0, scale=350.0,
                base=[0.0, 0.0], offset=[0.125, 0.125])
-    b["geometry"]["pattern_origin"] = [250012.5, -234000.0]  # half-spacing off
+    b["geometry"]["pattern_origin"] = [250012.5, -234000.0]
     ir_b = _ir(_block("W", b))
 
     report = blockdef_diff.diff_block_definitions(ir_a, ir_b)
@@ -322,8 +291,6 @@ def test_hatch_true_phase_difference_survives_folding():
 
 
 def test_hatch_intra_pattern_structure_survives_rebase():
-    # Two-row pattern (H3 shape): the rows' RELATIVE bases are structure, not
-    # phase -- rebasing must preserve them while folding the common phase.
     a = _hatch("A1", ptype=1.0, scale=350.0,
                base=[100.0, 200.0], offset=[43.75, 43.75])
     a["geometry"]["pattern_definitions"].append(
@@ -342,13 +309,6 @@ def test_hatch_intra_pattern_structure_survives_rebase():
     assert report["totals"]["diff0_total"] == 1
 
 
-# ---- predefined-name (type-1) unit replay (R4p, runs/e2e_1dwg_R4p_phase_
-# 20260709): predefined patterns (DASH x66 on 1.dwg) replay as TYPE-1 with
-# UNIT rows -- the drawing resolves the name, nothing bakes the scale --
-# carrying their per-hatch phase on HPORIGIN. pattern_type is provenance,
-# not baking truth: baked-vs-unit must be read off the row magnitudes.
-
-
 def test_hatch_predefined_type1_unit_replay_with_origin_equals_baked():
     ir_a = _ir(_block("W", _hatch(
         "A1", ptype=1.0, scale=350.0,
@@ -364,8 +324,6 @@ def test_hatch_predefined_type1_unit_replay_with_origin_equals_baked():
 
 
 def test_hatch_predefined_unit_replay_real_phase_shift_still_mismatches():
-    # Replay origin off by half a line spacing (0.0625 * 350 = 21.875 world
-    # units): a REAL phase difference folding must keep.
     ir_a = _ir(_block("W", _hatch(
         "A1", ptype=1.0, scale=350.0,
         base=[-24475.0, -149365.0],
@@ -377,11 +335,6 @@ def test_hatch_predefined_unit_replay_real_phase_shift_still_mismatches():
     report = blockdef_diff.diff_block_definitions(ir_a, ir_b)
 
     assert report["totals"]["diff0_total"] == 0
-
-
-# ---- orphan-assoc quotient (LEX-0008, R4r): is_associative is derived --
-# meaningful only with real boundary sources. Sourceless flags fold; real
-# assoc payloads still compare.
 
 
 def test_hatch_orphan_assoc_flag_folds_when_no_sources():
@@ -398,10 +351,6 @@ def test_hatch_orphan_assoc_flag_folds_when_no_sources():
 
 
 def test_hatch_assoc_payload_folds_on_per_loop_cardinality():
-    # LEX-0011 (R4u): handle identity is not rebuild-stable -- a rebuild mints
-    # fresh handles, so a faithful relink NEVER reproduces the raw strings.
-    # Same per-loop source cardinality = canonical match. (This test formerly
-    # asserted raw-handle compare -- that law punished perfect relinks.)
     a = _hatch("A1", ptype=2.0, scale=300.0, base=[0.0, 0.0], offset=[-1.0, 0.0])
     a["geometry"]["is_associative"] = True
     a["geometry"]["assoc_source_handles"] = [["2F3A", "2F3B"]]
@@ -415,8 +364,6 @@ def test_hatch_assoc_payload_folds_on_per_loop_cardinality():
 
 
 def test_hatch_assoc_cardinality_difference_still_mismatches():
-    # A REAL payload difference (2 sources vs 1 on the same loop) survives
-    # the LEX-0011 fold.
     a = _hatch("A1", ptype=2.0, scale=300.0, base=[0.0, 0.0], offset=[-1.0, 0.0])
     a["geometry"]["is_associative"] = True
     a["geometry"]["assoc_source_handles"] = [["2F3A", "2F3B"]]
@@ -430,10 +377,6 @@ def test_hatch_assoc_cardinality_difference_still_mismatches():
 
 
 def test_hatch_assoc_vs_unlinked_rebuild_still_mismatches():
-    # The R4u unmask class: census carries sources, the rebuild does not
-    # relink at all. LEX-0011 must NOT fold this -- it is the real defect the
-    # relink arc repairs (census side keeps flag + counts, rebuild side has
-    # neither).
     a = _hatch("A1", ptype=2.0, scale=300.0, base=[0.0, 0.0], offset=[-1.0, 0.0])
     a["geometry"]["is_associative"] = True
     a["geometry"]["assoc_source_handles"] = [["2F3A"]]
@@ -446,8 +389,6 @@ def test_hatch_assoc_vs_unlinked_rebuild_still_mismatches():
 
 
 def test_hatch_assoc_loop_count_order_matters():
-    # Cardinality list is order-aligned to loops[]: [1,2] vs [2,1] is a REAL
-    # difference (sources attached to the wrong loops), not notation.
     a = _hatch("A1", ptype=2.0, scale=300.0, base=[0.0, 0.0], offset=[-1.0, 0.0])
     a["geometry"]["is_associative"] = True
     a["geometry"]["assoc_source_handles"] = [["2F3A"], ["2F3B", "2F3C"]]
@@ -461,9 +402,6 @@ def test_hatch_assoc_loop_count_order_matters():
 
 
 def test_hatch_solid_orphan_assoc_folds_without_pattern_gate():
-    # LEX-0008 gate widening (R4s): 3 SOLID fills on 1.dwg carry the orphan
-    # flag with no pattern_definitions at all -- the fold must not hide
-    # behind the pattern gate.
     def solid(handle, assoc):
         return _entity(handle, "HATCH", "hatch",
                        pattern_name="SOLID", is_solid_fill=True,
@@ -473,13 +411,6 @@ def test_hatch_solid_orphan_assoc_folds_without_pattern_gate():
         _ir(_block("W", solid("B1", False))))
 
     assert report["totals"]["diff0_total"] == 1
-
-
-# ---- closed poly-loop cycle quotient (LEX-0012, R4v dissection) -------------
-# The id-derived boundary replay re-serializes a closed vertex loop starting
-# at a different vertex: same cycle, rotated (5/5 R4v pairs at point-cloud
-# distance exactly 0.0). Rotation of a closed cycle folds; open paths,
-# direction flips, and real shape differences must survive.
 
 
 def _poly_hatch(handle, verts, *, closed=True, loop_type=7):
@@ -494,7 +425,6 @@ def _dv(x, y, bulge=0):
 
 
 def test_hatch_closed_poly_loop_rotation_folds():
-    # The exact 809B shape: [A,B,C,D,A] vs [B,C,D,A,B], both explicit-close.
     a = _poly_hatch("A1", [_dv(-85, 5670), _dv(-85, 4770), _dv(955, 4770),
                            _dv(955, 5670), _dv(-85, 5670)])
     b = _poly_hatch("B1", [_dv(-85, 4770), _dv(955, 4770), _dv(955, 5670),
@@ -515,8 +445,6 @@ def test_hatch_closed_poly_loop_real_shape_difference_survives():
 
 
 def test_hatch_open_poly_path_rotation_survives():
-    # closed=False: an open path HAS a distinguished start -- never rotated,
-    # even when it happens to revisit its first point.
     a = _poly_hatch("A1", [_dv(0, 0), _dv(10, 0), _dv(10, 10), _dv(0, 10), _dv(0, 0)],
                     closed=False)
     b = _poly_hatch("B1", [_dv(10, 0), _dv(10, 10), _dv(0, 10), _dv(0, 0), _dv(10, 0)],
@@ -528,8 +456,6 @@ def test_hatch_open_poly_path_rotation_survives():
 
 
 def test_hatch_poly_loop_trailing_bulge_blocks_dup_drop():
-    # A trailing vertex carrying its own bulge is NOT a pure notation
-    # duplicate -- the quotient must leave the loop untouched.
     a = _poly_hatch("A1", [_dv(0, 0), _dv(10, 0), _dv(10, 10), _dv(0, 10),
                            _dv(0, 0, bulge=0.5)])
     b = _poly_hatch("B1", [_dv(10, 0), _dv(10, 10), _dv(0, 10), _dv(0, 0),
@@ -541,8 +467,6 @@ def test_hatch_poly_loop_trailing_bulge_blocks_dup_drop():
 
 
 def test_hatch_poly_loop_direction_not_quotiented():
-    # Reversed traversal is OUTSIDE the quotient (unobserved on 1.dwg; keep
-    # the fold minimal -- LEX-0010 blind-spot rationale).
     a = _poly_hatch("A1", [_dv(0, 0), _dv(10, 0), _dv(10, 10), _dv(0, 10), _dv(0, 0)])
     b = _poly_hatch("B1", [_dv(0, 0), _dv(0, 10), _dv(10, 10), _dv(10, 0), _dv(0, 0)])
 
@@ -552,8 +476,6 @@ def test_hatch_poly_loop_direction_not_quotiented():
 
 
 def test_hatch_poly_loop_rotation_with_interior_bulge_folds():
-    # Bulges ride their vertex through the rotation: the same cycle with an
-    # arc segment folds regardless of serialization start.
     a = _poly_hatch("A1", [_dv(0, 0, bulge=0.5), _dv(10, 0), _dv(10, 10),
                            _dv(0, 10), _dv(0, 0)])
     b = _poly_hatch("B1", [_dv(10, 0), _dv(10, 10), _dv(0, 10),
@@ -562,13 +484,6 @@ def test_hatch_poly_loop_rotation_with_interior_bulge_folds():
     report = blockdef_diff.diff_block_definitions(_ir(_block("W", a)), _ir(_block("W", b)))
 
     assert report["totals"]["diff0_total"] == 1
-
-
-# ---- angle principal branch (LEX-0009, R4s dissection) ----------------------
-# Angles are circle-valued. Census 1.dwg carries a 2*pi-branch DASH row
-# vintage (4/66) and [-pi, pi)-branch ellipse params (16 pairs); the rebuild
-# re-reports both on other branches of the same circle. Same figure, two
-# numerals -- fold to [0, 2*pi). Real angular differences must survive.
 
 
 def test_pattern_row_two_pi_angle_branch_folds():
@@ -600,8 +515,6 @@ def _ellipse(handle, start, end):
 
 
 def test_ellipse_angle_branch_negative_vs_positive_folds():
-    # Measured R4s pair shape: -pi/2 -> ~0 (census) vs 3*pi/2 -> 2*pi
-    # (rebuild). Same quarter arc.
     report = blockdef_diff.diff_block_definitions(
         _ir(_block("W", _ellipse("A1", -1.5707963263492064, -5.4696306692161294e-11))),
         _ir(_block("W", _ellipse("B1", 4.712388980830378, 6.2831853071248895))))
@@ -618,8 +531,6 @@ def test_ellipse_real_sweep_difference_still_mismatches():
 
 
 def test_ellipse_full_sweep_does_not_collapse_to_degenerate():
-    # Full ellipse (sweep 2*pi) vs a degenerate zero-sweep arc: the
-    # normalization must keep sweep in (0, 2*pi], not fold 2*pi to 0.
     report = blockdef_diff.diff_block_definitions(
         _ir(_block("W", _ellipse("A1", 0.0, 6.283185307179586))),
         _ir(_block("W", _ellipse("B1", 0.0, 0.0))))
@@ -628,12 +539,6 @@ def test_ellipse_full_sweep_does_not_collapse_to_degenerate():
 
 
 def test_ellipse_full_ellipse_float_branch_folds_idempotent():
-    # The GEN2d idempotence residual (hd1050 handle 853): the SAME full ellipse
-    # re-extracts with end-start on opposite sides of 2*pi by float noise --
-    # gen1 end-start = 2*pi + 1.8e-15 (%2pi -> ~0), gen2 = 2*pi - 2e-15
-    # (%2pi -> ~2pi). The old exact `sweep == 0.0` guard folded gen1 to an empty
-    # arc and gen2 to full -> a spurious 1-entity mismatch. Both are full and
-    # must MATCH.
     report = blockdef_diff.diff_block_definitions(
         _ir(_block("W", _ellipse("A1", 3.1420536623096766, 9.425238969489264))),
         _ir(_block("W", _ellipse("B1", 3.142053662309676, 9.42523896948926))))
@@ -642,8 +547,6 @@ def test_ellipse_full_ellipse_float_branch_folds_idempotent():
 
 
 def test_ellipse_near_full_within_grid_folds_to_full():
-    # A full ellipse whose residual sits within the shared 6dp grid of a full
-    # turn folds to full; the exact-2*pi and the noisy-2*pi encodings unify.
     report = blockdef_diff.diff_block_definitions(
         _ir(_block("W", _ellipse("A1", 0.0, 6.283185307179586))),
         _ir(_block("W", _ellipse("B1", 0.0, 6.283185307179586 - 5e-7))))
@@ -652,8 +555,6 @@ def test_ellipse_near_full_within_grid_folds_to_full():
 
 
 def test_ellipse_genuine_partial_arc_is_not_snapped_full():
-    # A real ~359.99deg arc (residual 1.7e-5 > grid) must stay a partial arc,
-    # not be snapped to a full ellipse -- the fold is grid-tight.
     partial_end = 6.283185307179586 - 1.7e-5
     report = blockdef_diff.diff_block_definitions(
         _ir(_block("W", _ellipse("A1", 0.0, partial_end))),

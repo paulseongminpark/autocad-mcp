@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Unit tests for cross_verify.py's corpus-scale batch mode.
-
-WHY: cross_verify_batch must isolate per-file failures (a missing IR
-artifact or a crashing cross_verify_dwg call must not abort the rest of the
-manifest) and its verdicts.jsonl + summary counters are the only evidence a
-166-DWG-scale run leaves behind, so their arithmetic must be pinned. These
-tests monkeypatch cross_verify_dwg itself -- no LibreDWG binary or real DWG
-input is required.
-"""
 from __future__ import annotations
 
 import json
@@ -80,7 +71,6 @@ def test_cross_verify_batch_covers_agree_disagree_skip_and_error_rows(tmp_path, 
     ir_dir = tmp_path / "ir"
     _write_ir_artifact(ir_dir, 0)
     _write_ir_artifact(ir_dir, 1)
-    # ordinal 2 (missing_ir.dwg) intentionally has no IR artifact.
     _write_ir_artifact(ir_dir, 3)
 
     def fake_cross_verify_dwg(dwg_path, *, ir_path=None, out_dir=None, libredwg_bin=None):

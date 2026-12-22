@@ -1,46 +1,3 @@
-<#
-Lane H (CADOS closeout, wave0 follow-up): AutoLISP entmod path for writing
-binary xdata (DXF group code 1004) -- the alternate-path experiment ordered
-after Lane E's ObjectARX setXData attempt (see build_log.md "Lane E (closeout
-follow-up wave)"). Lane E proved: writing a NON-EMPTY 1004 chunk via ARX
-setXData (both acutBuildList and a manual acutNewRb construction) makes
-AutoCAD 2027's OWN reader crash (0xC0000005) on the VERY NEXT reopen, even
-though an independent reader (LibreDWG) shows the saved bytes are byte-perfect
--- i.e. the crash is inside AutoCAD's own EED reconstruction, not in anything
-the write side controls. A 0-byte 1004 chunk round-trips cleanly. Verdict:
-BLOCKED at the ARX level.
-
-This script asks the SAME question through a completely different write path:
-raw AutoLISP entmod/entget, never touching ObjectARX's setXData at all. Key
-unknown resolved empirically (AutoLISP has no dedicated "binary" datatype):
-whether entmod even ACCEPTS a value for group 1004, and in what Lisp shape.
-
-Three independent stages, each on its OWN staged copy of the fixture (so one
-stage's entmod attempt can never contaminate another stage's saved file):
-  stageA_string1004   -- 1004 value given as a plain AutoLISP STRING ("Hello").
-  stageB_listint1004  -- 1004 value given as a LIST OF INTEGERS (72 101 108
-                         108 111 == "Hello" byte-for-byte) -- the AutoLISP
-                         Reference's documented binary-chunk representation.
-  stageC_control_1000 -- group 1000 (string) ONLY, no 1004 at all -- proves
-                         this script's own write/reopen/readback plumbing is
-                         sound independent of the 1004 question (mirrors Lane
-                         E's "control test" rigor).
-
-For each stage: WRITE (entmod + immediate in-session readback + QSAVE) in one
-accoreconsole process, then REOPEN (a SEPARATE, fresh accoreconsole process,
-handent-by-handle + entget readback, no save) in a second process -- mirrors
-Lane E's two-process write/reopen/crash-detection methodology exactly.
-
-Deliberately duplicates (in miniature) tools/autocad-router.ps1's
-Resolve-AcadEnginePath / Invoke-AccoreScr staging discipline (ASCII staging
-dir, forward-slash paths, SECURELOAD 0, `/i /s` accoreconsole invocation)
-rather than dot-sourcing the production router file -- keeps this one-off
-Lane H experiment fully isolated from the canonical router and from Lane G's
-concurrent C++ wave. NOT wired into the router, cadctl, or any production op.
-Original fixture is never opened directly -- only ASCII-staged copies -- and
-its sha256 is verified unchanged before AND after every stage.
-#>
-
 param(
   [string]$RouterHome = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 )
@@ -127,7 +84,6 @@ function Invoke-Stage {
   $markerValue = "${StageName}_marker"
   $xdataTailForm = if ($Xdata1004LispForm) { " $Xdata1004LispForm" } else { '' }
 
-  # ---- WRITE pass ----
   $writeResultTxt = (Join-Path $stageDir 'write_result.txt').Replace('\', '/')
   $writeLsp = Join-Path $stageDir 'write_probe.lsp'
   $lispLines = @(
@@ -169,7 +125,6 @@ function Invoke-Stage {
   $handleMatch = if ($writeResultParsed) { [regex]::Match($writeResultParsed, 'TARGET_HANDLE=(\S+)') } else { $null }
   $targetHandle = if ($handleMatch -and $handleMatch.Success) { $handleMatch.Groups[1].Value } else { $null }
 
-  # ---- REOPEN pass: separate fresh accoreconsole process, no save ----
   $reopenRun = $null
   $reopenResultParsed = $null
   if ($targetHandle) {

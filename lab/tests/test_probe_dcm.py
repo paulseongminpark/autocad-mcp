@@ -1,28 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""probe_dcm TEST -- DCM (dimensional constraint solver) availability probe.
-
-Intent (WHY):
-  probe_dcm.py exists to answer ONE precondition question with live evidence,
-  never a guess: can accoreconsole headlessly evaluate the DCM/AcDbAssocManager
-  network (AUTOCONSTRAIN -> geometry actually moves)? These tests do NOT
-  require a live accoreconsole: they exercise the real staging / env-wiring /
-  parsing / classification pipeline with a stand-in ``runner`` (dependency
-  injection, matching this suite's stdlib-only convention -- no
-  unittest.mock anywhere in tests/unit), and separately hold the pure decision
-  function (classify) to its honesty contract:
-    * a real geometry snap-to-horizontal -> available=True
-    * geometry unchanged after AUTOCONSTRAIN -> available=False
-    * a vacuous/broken test setup (line was never non-horizontal, or the
-      result file never appeared) -> available=None ("inconclusive"), NEVER a
-      fabricated True or False (Rule 12 -- no fake pass, no fake fail).
-  A regression that makes classify() return True/False on missing or vacuous
-  data, or that makes run_probe() invoke the real accoreconsole binary when it
-  was never found, would silently break the "never claim availability without
-  evidence" contract this tool exists for -- these tests fail loudly instead.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import os
@@ -32,7 +8,7 @@ import unittest
 from pathlib import Path
 
 
-import probe_dcm  # noqa: E402
+import probe_dcm
 
 
 class TestParseResultKv(unittest.TestCase):
@@ -45,13 +21,10 @@ class TestParseResultKv(unittest.TestCase):
 
     def test_ignores_blank_and_malformed_lines(self):
         text = "\n  \nbefore_y1=0.0\nnot_a_kv_line\nafter_y1=oops\nafter_y2=1.5\n"
-        # "not_a_kv_line" has no '=' (skipped); "after_y1=oops" fails float() (skipped).
         self.assertEqual(probe_dcm._parse_result_kv(text), {"before_y1": 0.0, "after_y2": 1.5})
 
 
 class TestClassify(unittest.TestCase):
-    """The core honesty contract: True/False only on real evidence, else None."""
-
     def test_available_true_when_geometry_snaps_horizontal(self):
         values = {"before_y1": 0.0, "before_y2": 0.02, "after_y1": 0.0, "after_y2": 0.0}
         out = probe_dcm.classify(values)
@@ -67,9 +40,6 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(out["reason"], "geometry_unchanged_after_autoconstrain")
 
     def test_inconclusive_when_before_state_already_horizontal(self):
-        # The probe's OWN test geometry was supposed to start non-horizontal;
-        # if it didn't, the run proves nothing either way -- must not be
-        # reported as "available" just because before==after.
         values = {"before_y1": 0.0, "before_y2": 0.0, "after_y1": 0.0, "after_y2": 0.0}
         out = probe_dcm.classify(values)
         self.assertIsNone(out["available"])
@@ -81,8 +51,6 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(out["reason"], "result_incomplete")
 
     def test_near_threshold_within_tolerance_counts_as_solved(self):
-        # after_dy just under GEOMETRY_TOL must still read as "solved" (exact
-        # float equality is not required, matching the P-gate's own tol basis).
         tiny = probe_dcm.GEOMETRY_TOL / 10
         values = {"before_y1": 0.0, "before_y2": 0.02, "after_y1": 0.0, "after_y2": tiny}
         out = probe_dcm.classify(values)
@@ -90,9 +58,6 @@ class TestClassify(unittest.TestCase):
 
 
 class TestFindAccoreconsole(unittest.TestCase):
-    """Exercises the real detection function via the ``candidates`` injection
-    seam -- no monkeypatching of os.path/shutil needed."""
-
     def test_returns_first_existing_absolute_candidate(self):
         with tempfile.TemporaryDirectory() as td:
             real = Path(td) / "accoreconsole.exe"
@@ -109,9 +74,6 @@ class TestFindAccoreconsole(unittest.TestCase):
 
 
 class TestRunProbeRuntimeUnavailable(unittest.TestCase):
-    """The hard-rule contract: if the runtime isn't there, NEVER attempt a run
-    and NEVER claim availability either way."""
-
     def test_missing_engine_short_circuits_before_any_subprocess_call(self):
         def _must_not_be_called(*a, **k):
             raise AssertionError("runner must not be invoked when accoreconsole is absent")
@@ -124,7 +86,6 @@ class TestRunProbeRuntimeUnavailable(unittest.TestCase):
         self.assertFalse(out["runtime_available"])
         self.assertIsNone(out["available"])
         self.assertEqual(out["reason"], "accoreconsole_not_found")
-        # DONE_NEEDS_RUNTIME contract: the exact deferred command must be recorded.
         self.assertIn("probe_dcm.py", out["deferred_command"])
 
     def test_missing_fixture_is_reported_not_fabricated(self):
@@ -144,12 +105,6 @@ class TestRunProbeRuntimeUnavailable(unittest.TestCase):
 
 
 class _StageDirCapturingRunnerBase(unittest.TestCase):
-    """Shared scaffolding: a real dummy 'engine' + real dummy 'fixture' file so
-    run_probe's existence checks pass, then a fake runner plays the role of
-    accoreconsole by writing the ``AUTOCAD_MCP_DCM_PROBE_OUT`` result file itself
-    (exactly what the real AutoLISP defun does), returning a REAL
-    subprocess.CompletedProcess (no mock library involved)."""
-
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         td = Path(self._tmp.name)
@@ -189,13 +144,11 @@ class TestRunProbeEndToEnd(_StageDirCapturingRunnerBase):
         self.assertEqual(out["reason"], "autoconstrain_solved_geometry")
         self.assertEqual(out["endpoints"]["after_y2"], 0.0)
         self.assertEqual(out["exit_code"], 0)
-        # The real staged copy + generated .scr/.lsp existed at call time...
         self.assertTrue(str(captured["cmd"][0]).endswith("accoreconsole.exe"))
         self.assertEqual(captured["cmd"][1], "/i")
         self.assertTrue(captured["cmd"][2].endswith("staged.dwg"))
         self.assertEqual(captured["cmd"][3], "/s")
         self.assertTrue(captured["cmd"][4].endswith("dcm_probe.scr"))
-        # ...but the stage dir is cleaned up afterward (no keep_stage).
         self.assertNotIn("stage_dir", out)
         self.assertFalse(os.path.exists(captured["cwd"]))
 
@@ -240,18 +193,12 @@ class TestRunProbeEndToEnd(_StageDirCapturingRunnerBase):
 
 
 class TestBuildLispAndScrText(unittest.TestCase):
-    """Regression guard for the exact, live-verified command sequence (see
-    report.md for the transcript this was derived from) -- a refactor that
-    silently drops AUTOCONSTRAIN or the ssadd pickset would revert to the
-    proven-broken GCHORIZONTAL/bare-entity-name selection forms."""
-
     def test_lisp_uses_autoconstrain_with_ssadd_pickset(self):
         text = probe_dcm._build_lisp_text()
         self.assertIn(f"defun c:{probe_dcm.LISP_DEFUN}", text)
         self.assertIn('(command "_.AUTOCONSTRAIN" ss "")', text)
         self.assertIn("(ssadd ln ss)", text)
         self.assertIn('(command "_.LINE" p1 p2 "")', text)
-        # the safety cancel after AUTOCONSTRAIN (flush any leftover prompt state)
         self.assertIn("(command)", text)
 
     def test_scr_loads_lisp_forward_slashed_and_never_saves(self):

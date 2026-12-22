@@ -1,30 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""CAD OS Layer W6-DYNBLK INTEGRATION -- live dynamic block reference property
-read/write, driven end-to-end through the host.
-
-Intent (WHY):
-  * The census gap this wave closes (sdk_census_reaudit_20260706.md #1 P1) is dynamic
-    block REFERENCE properties: visibility states, distances, flips, lookup values on an
-    already-inserted dynamic block (door/window/furniture families). The only honest proof
-    is a REAL round trip against a REAL dynamic block: read its properties, write one,
-    reopen in a FRESH process, and show the new value survived -- plus that the block's
-    evaluation graph actually re-ran (bbox changed), not just that setValue() returned eOk.
-  * The workitem fixture this repo otherwise pins tests to (tests/fixtures/native_sample.dwg,
-    sha eac5d4b1...) was checked first and confirmed to contain ZERO dynamic blocks (2027
-    block references, 0 dynamic) -- see build_log.md's W6-DYNBLK lane entry. So this test
-    uses a STAGED COPY of an official Autodesk-shipped sample instead: "Sample/ko-KR/Dynamic
-    Blocks/Architectural - Metric.dwg" under the AutoCAD 2027 install, which ships doors/
-    windows authored as real dynamic blocks -- exactly the ALM/Sunapse-relevant case. The
-    original sample is READ-ONLY: the host writes only to a copy, and this
-    test additionally asserts the sample's sha256 is byte-identical before/after.
-  * Doubly ENV-GATED: runs ONLY when CADOS_LIVE=1 (explicit opt-in) AND accoreconsole AND the
-    Autodesk sample DWG are present. Otherwise SKIPS with an explicit reason -- never a hard
-    failure because the box lacks AutoCAD or that locale's sample pack.
-  * No-fake-success: every value comes from the engine through ``cadctl.run_operation``.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -82,7 +56,6 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
         self._last_staged = None
 
     def tearDown(self):
-        # The original Autodesk sample must never change, regardless of test outcome.
         self.assertEqual(_sha256(_DYNBLOCK_SAMPLE), self.sha_before,
                          "ORIGINAL Autodesk sample DWG MODIFIED during a live test run")
         self.assertEqual(os.path.getsize(_DYNBLOCK_SAMPLE), self.size_before)
@@ -105,7 +78,6 @@ class TestDynBlockReferencePropertiesLive(unittest.TestCase):
                           "real dynamic block reference")
         dyn_refs = [r for r in result.get("references", []) if r.get("is_dynamic_block")]
         self.assertEqual(len(dyn_refs), result["dynamic_block_reference_count"])
-        # Every dynamic ref must carry a non-empty property array with the documented shape.
         first = dyn_refs[0]
         self.assertGreater(first.get("property_count", 0), 0)
         prop = first["properties"][0]

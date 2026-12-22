@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""TEST -- P3b fragment-level fixture-DWG override.
-
-Intent (WHY):
-  handle_provisioned_3.json fixtures reference handles that only exist in the
-  purpose-built enriched seed (tests/fixtures/enriched_seed_20260716.dwg).
-  _merge_reachable_fixtures must route those ops' probes to THAT dwg -- if the
-  override is lost, a future sweep runs their valid legs against
-  native_sample.dwg, every handle is dead, and the sweep silently DEMOTES the
-  promoted rows back to REACHABLE. This locks: (1) the override loads, (2) it
-  never leaks onto other fragments or the curated inline set, (3) the enriched
-  seed exists and matches its committed sha256 (a stale/replaced fixture would
-  invalidate every harvested handle).
-
-Stdlib only; registry-static (no accoreconsole run).
-"""
 from __future__ import annotations
 
 import hashlib
@@ -24,7 +8,7 @@ import unittest
 from places import ROOT
 _REPO = str(ROOT)
 
-import probe_reachability as pr  # noqa: E402
+import probe_reachability as pr
 
 _FRAGMENT = "handle_provisioned_3.json"
 _ENRICHED = "tests/fixtures/enriched_seed_20260716.dwg"
@@ -46,8 +30,6 @@ class TestFixtureDwgOverride(unittest.TestCase):
                 self.assertNotEqual(fx.get("dwg"), _ENRICHED, op)
 
     def test_solid_tail_ops_are_covered(self):
-        # The solid ceiling the enriched seed exists to break: if these drop
-        # out of the fragment, the 12-op needs_3d_solid class silently regresses.
         for op in ("compute.brep.volume", "compute.solid3d.interference",
                    "modify.entity.solid3d.boolean", "inspect.brep.from_entity"):
             self.assertIn(op, self.frag_ops, op)

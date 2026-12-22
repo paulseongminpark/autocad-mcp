@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 import unittest
 
 
-import entity_identity  # type: ignore
+import entity_identity
 
 
 def _entity(handle: str, geometry: dict, bbox=None, xdata=None, extension_dictionary_handle=None):
@@ -36,7 +35,6 @@ class TestEntityIdentityKey(unittest.TestCase):
             entity_identity.entity_identity_key(entity),
             entity_identity.entity_identity_key(dict(entity)),
         )
-
 
     def test_both_spellings_of_xdata_items_are_read(self):
         for key in ("rows", "items"):

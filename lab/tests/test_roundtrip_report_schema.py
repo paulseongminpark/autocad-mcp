@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for autocad_mcp.roundtrip_report.v1 schema + validate_roundtrip_report."""
 from __future__ import annotations
 
 import builtins
@@ -17,7 +15,6 @@ import validate_roundtrip_report as vrr
 
 
 def _valid_report() -> dict:
-    """R1b2-era roundtrip report shape built by hand for schema conformance."""
     return {
         "schema": "autocad_mcp.roundtrip_report.v1",
         "run_dir": r"D:\runs\R1b2_capstone",

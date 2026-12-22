@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Validate autocad_mcp.roundtrip_report.v1 documents against the schema of record."""
 from __future__ import annotations
 
 import argparse
@@ -176,7 +174,6 @@ def _check_naive_vs_smart(naive_vs_smart: Any, path: str, errors: list[str]) -> 
 
 
 def validate_report_structural(doc: Any) -> list[str]:
-    """Structural fallback validator implementing the pinned roundtrip_report.v1 checks."""
     errors: list[str] = []
     if not isinstance(doc, dict):
         return ["<root>: must be an object"]
@@ -206,7 +203,7 @@ def validate_report_structural(doc: Any) -> list[str]:
 
 
 def _validate_with_jsonschema(doc: dict) -> list[str]:
-    import jsonschema  # type: ignore
+    import jsonschema
 
     with open(_SCHEMA_PATH, "r", encoding=_JSON_ENCODING) as fh:
         schema = json.load(fh)
@@ -218,9 +215,8 @@ def _validate_with_jsonschema(doc: dict) -> list[str]:
 
 
 def validate_report_doc(doc: Any) -> list[str]:
-    """Validate a roundtrip report document. Returns a list of error strings (empty if valid)."""
     try:
-        import jsonschema  # noqa: F401
+        import jsonschema
     except ImportError:
         return validate_report_structural(doc)
     return _validate_with_jsonschema(doc)

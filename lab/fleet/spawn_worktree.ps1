@@ -1,34 +1,3 @@
-<#
-  spawn_worktree.ps1 -- CADOS fleet worktree spawner [F7].
-
-  Gives ONE parallel builder its OWN, disjoint execution surface:
-    1. an isolated git worktree (own directory, own branch, forked from a
-       PINNED base commit -- never a moving ref -- so every node spawned in
-       the same batch forks from the exact same validated baseline);
-    2. an absolute staging directory inside that worktree, under the same
-       staging/ convention cadctl.py already uses (STAGING_GOLDEN_DIR =
-       ROUTER_HOME / "staging" / "golden"); staging/ is repo-gitignored, so
-       nothing here is ever accidentally committed;
-    3. its own environment: a small, dot-sourceable env file written under
-       that staging dir (CADOS_FLEET_WAVE / _NODE / _WORKTREE /
-       _STAGING_DIR) so any tool the builder runs can discover its private
-       paths instead of assuming a shared/relative one.
-
-  This script only ADDS a worktree; it never deletes or force-resets one.
-  Retirement is a separate lifecycle: classify stale/preserved content, merge
-  or remotely preserve the retained HEAD, then require PASS from
-  lab\fleet\retirement_gate.py before `git worktree remove`.
-  Re-running it for a node that already exists is a safe no-op (idempotent):
-  the existing worktree/branch is reused and only the staging dir + env file
-  are (re)materialized.
-
-  Usage:
-    lab\fleet\spawn_worktree.ps1 -Node f20
-    lab\fleet\spawn_worktree.ps1 -Node f20 -Wave w0 -BaseRef main
-    lab\fleet\spawn_worktree.ps1 -Node f20 -RepoRoot D:\00_dev\01_agent-setup\50_tools\02_autocad-mcp\autocad-mcp -SiblingRoot D:\scratch
-
-  Prints one JSON object (autocad_mcp.cados.fleet_worktree.v1) to stdout.
-#>
 param(
   [Parameter(Mandatory = $true)]
   [string]$Node,
@@ -55,9 +24,7 @@ function Resolve-FleetRepoRoot {
   if (-not [string]::IsNullOrWhiteSpace($Explicit)) {
     return (Resolve-Path -LiteralPath $Explicit).Path
   }
-  # Works whether this script is invoked from the main checkout or from any
-  # linked worktree of the same repo: --git-common-dir always resolves to
-  # <main-repo>\.git, regardless of which worktree is CWD or $PSScriptRoot.
+
   $commonDir = & git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir 2>$null
   if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($commonDir)) {
     throw "Could not resolve the git repo containing $PSScriptRoot -- is this checked out under git?"
@@ -110,10 +77,7 @@ if (-not $alreadyRegistered) {
   if (Test-Path -LiteralPath $worktreePath) {
     throw "Path exists but is not a registered git worktree of $RepoRoot -- refusing to touch it: $worktreePath"
   }
-  # Capture git's own progress chatter (e.g. "Preparing worktree...", "HEAD is
-  # now at ...") instead of letting it leak onto stdout ahead of the JSON
-  # envelope below -- a caller doing `$json = & spawn_worktree.ps1 ... |
-  # ConvertFrom-Json` must see ONLY that JSON on the success stream.
+
   if (Test-FleetBranchExists -RepoRoot $RepoRoot -BranchName $branch) {
     $gitAddOutput = & git -C $RepoRoot worktree add $worktreePath $branch 2>&1
   }

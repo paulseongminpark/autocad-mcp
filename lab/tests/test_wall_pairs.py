@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for deterministic wall-pair candidate proposal."""
 
 from __future__ import annotations
 
@@ -8,7 +6,7 @@ import json
 from collections import Counter
 
 
-from semantic.wall_pairs import propose_for_ir, propose_wall_pairs  # noqa: E402
+from semantic.wall_pairs import propose_for_ir, propose_wall_pairs
 
 
 def _line(handle, start, end, layer="WALL"):

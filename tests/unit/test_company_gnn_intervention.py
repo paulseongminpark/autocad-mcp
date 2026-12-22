@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools.e2.company_gnn_intervention import (  # noqa: E402
+from tools.e2.company_gnn_intervention import (
     BLOCKED,
     PASS,
     compare_graphs,
@@ -23,7 +23,7 @@ from tools.e2.company_gnn_intervention import (  # noqa: E402
     transform_translate,
     validate_seg_ir,
 )
-from tools.e2 import company_gnn_intervention as gnn_runner  # noqa: E402
+from tools.e2 import company_gnn_intervention as gnn_runner
 
 
 def _seg_ir() -> dict:

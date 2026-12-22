@@ -5,8 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 
-
-import build_enriched_fixture as builder  # noqa: E402
+import build_enriched_fixture as builder
 from envelopes import ran
 
 

@@ -1,58 +1,5 @@
 #!/usr/bin/env python
-"""
-probe_dcm.py -- Live headless-DCM (dimensional/geometric constraint solver)
-availability probe under accoreconsole [DCM probe -- v2-A5].
-
-WHY this exists (a precondition, not a feature):
-Several future Wave-0 nodes intend to claim "resolved geometry-diff=0"
-acceptance for constraint-bearing operations (AcDbAssoc2dConstraintGroup /
-AcDbAssocManager::evaluateTopLevelNetwork -- see
-research/native_arx/constraints-associativity.md). That solver ("DCM") is
-native/host-only: reachable from a full AutoCAD host or accoreconsole, but NOT
-from a standalone RealDWG process (out of scope/excluded per the same doc).
-This probe answers, with LIVE evidence (never a guess), whether the installed
-accoreconsole on THIS machine can actually evaluate it headless.
-
-METHOD (the only trustworthy AutoLISP-visible signal -- getDOF()/
-solutionStatus()/constraintStatus() are native-or-managed-only per the research
-doc, unreachable from script):
-  1. Draw one LINE deliberately NOT horizontal (endpoints differ in Y).
-  2. Select it via an explicit ssadd pickset -- verified this session to be the
-     reliable selection form; a raw entity name or an (entity point) list was
-     NOT reliably accepted by the single-object constraint-select prompt
-     (GCHORIZONTAL) under accoreconsole and is not used here.
-  3. Run AUTOCONSTRAIN on that one-entity selection.
-  4. Read the endpoints back. If the solver ran, AutoCAD infers and applies a
-     Horizontal geometric constraint and evaluates the network -- the two
-     endpoints' Y values become EXACTLY equal. If unchanged, the solver did not
-     fire.
-
-This is a real geometry-diff -- exactly the primitive the Wave-0 P-gate is
-built on (see the Wave-0 planning doc outside this repo:
-D:/dev/.build/cados_plan/harden/H3_verification_gates.md section 3) -- not a
-simulation of one.
-
-Safety / no-fake-success:
-  * The fixture DWG is READ-ONLY; every run works on a fresh ASCII-staged copy
-    in a temp dir, and the script always QUITs without saving (matches
-    tools/probe_routes.py / tools/autocad-router.ps1 Invoke-AccoreScr
-    discipline -- see also Get-AutoLispExtractScr for the .lsp/.scr shape this
-    mirrors).
-  * If accoreconsole cannot be found on this machine, the probe does NOT
-    attempt a run and does NOT claim availability either way -- it reports
-    runtime_available=false plus the exact deferred command a runtime-having
-    machine should run.
-  * If accoreconsole runs but the result file is missing, or the "before"
-    state was not actually non-horizontal (the probe's own test geometry
-    misbehaved), the verdict is available=None ("inconclusive") -- never a
-    fabricated true/false.
-
-Usage:
-    python probe_dcm.py [--out <path>] [--engine <accoreconsole.exe>]
-                        [--fixture <dwg>] [--timeout <sec>] [--keep-stage]
-
-No side effects on the original fixture DWG. Read-only.
-"""
+"""Ask the installed AutoCAD console whether it solves geometric constraints without a window."""
 from __future__ import annotations
 
 import argparse
@@ -72,10 +19,6 @@ import acad_dialog_settings
 ROUTER_HOME = ROOT
 DEFAULT_FIXTURE = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
 
-# Deliberately non-horizontal by an amount empirically confirmed (this session,
-# accoreconsole "X.60.0.0" / AutoCAD 2027, against DEFAULT_FIXTURE) to fall
-# inside AUTOCONSTRAIN's default angular tolerance -- see report.md for the
-# live transcript this was derived from. Not a guess.
 LINE_P1 = (0.0, 0.0, 0.0)
 LINE_P2 = (10.0, 0.02, 0.0)
 GEOMETRY_TOL = 1e-6
@@ -104,8 +47,6 @@ def _detect_accoreconsole_candidates() -> list[str]:
 
 
 def find_accoreconsole(candidates: list[str] | None = None) -> str | None:
-    """``candidates`` is an injection seam for tests (a controlled candidate
-    list) -- defaults to the real, version-agnostic auto-detection."""
     for c in (candidates if candidates is not None else _detect_accoreconsole_candidates()):
         if os.path.isabs(c):
             if os.path.exists(c):
@@ -118,14 +59,6 @@ def find_accoreconsole(candidates: list[str] | None = None) -> str | None:
 
 
 def _build_lisp_text() -> str:
-    """AutoLISP that draws one non-horizontal LINE, AUTOCONSTRAINs it alone,
-    and writes the before/after endpoints as plain ``key=value`` lines.
-
-    Not JSON: this file is a private intermediate consumed only by this
-    script's own parser, so it avoids fighting AutoLISP string-escaping (the
-    router's JSON-emitting scripts only ever quote string fields, never
-    coordinates -- see Get-AutoLispExtractScr in tools/autocad-router.ps1).
-    """
     x1, y1, z1 = LINE_P1
     x2, y2, z2 = LINE_P2
     lines = [
@@ -169,13 +102,6 @@ def _build_lisp_text() -> str:
 
 
 def _build_scr_text(lisp_path_fwd: str) -> str:
-    """Mirrors tools/autocad-router.ps1 Get-AutoLispExtractScr's shape: FILEDIA
-    off (headless-safe), (load ...) the ASCII/forward-slashed .lsp, run the
-    defun, QUIT (never save -- matches the router's universal "export/derive
-    only" discipline). Unlike the extractor scripts, CMDECHO is left ON (1)
-    here so the raw console transcript captured in stdout is itself readable
-    evidence.
-    """
     return "\n".join([
         "FILEDIA", "0",
         "CMDECHO", "1",
@@ -201,12 +127,6 @@ def _parse_result_kv(text: str) -> dict[str, float]:
 
 
 def classify(values: dict[str, float]) -> dict:
-    """Turn parsed before/after endpoints into an honest verdict.
-
-    Never returns True/False on a vacuous test: if the "before" line was not
-    actually non-horizontal (the LINE step itself misbehaved), the verdict is
-    None ("inconclusive"), not a fabricated pass or fail (Rule 12).
-    """
     required = ("before_y1", "before_y2", "after_y1", "after_y2")
     missing = [k for k in required if k not in values]
     if missing:
@@ -249,18 +169,6 @@ def classify(values: dict[str, float]) -> dict:
 def run_probe(engine: str | None = None, fixture: str | Path | None = None,
              timeout: int = 120, keep_stage: bool = False,
              runner=subprocess.run) -> dict:
-    """Run the live probe end-to-end and return an honest result envelope.
-
-    Never raises on an accoreconsole failure -- the failure is reported in the
-    dict (run_error / timed_out / reason) so the caller can build a truthful
-    not-available/inconclusive result instead of crashing (mirrors
-    tools/run_job.py's run_router_extract contract).
-
-    ``runner`` is an injection seam for tests -- defaults to the real
-    ``subprocess.run``. A test can pass a stand-in with the same call shape
-    (returning a real ``subprocess.CompletedProcess``) to exercise the full
-    staging/env-wiring/parse/classify pipeline without a live accoreconsole.
-    """
     fixture_path = Path(fixture) if fixture else DEFAULT_FIXTURE
     resolved_engine = engine or find_accoreconsole()
     deferred_command = f'"{sys.executable}" "{LAB / 'probe_dcm.py'}"'

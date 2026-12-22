@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Block-definition append payload coverage for newly admitted kinds."""
 from __future__ import annotations
 
 
-
-from patch_ops import blocks as patch_ops_blocks  # noqa: E402
-from patch_ops import entities as patch_ops_entities  # noqa: E402
+from patch_ops import blocks as patch_ops_blocks
+from patch_ops import entities as patch_ops_entities
 
 
 def _ent(kind: str, *, layer: str = "0", native_class: str | None = None, **geometry) -> dict:
@@ -58,8 +55,6 @@ def test_existing_four_kinds_are_unchanged():
         assert op == {
             "operation": "append_block_entity",
             "args": {"block_name": "BLK", "entity": expected, "layer": ent["layer"]},
-            # census identity ledger (P3 assoc-relink arc): pairs with the
-            # result's new_handle in handle_map.json.
             "source": {"handle": ent["handle"]},
         }
 
@@ -198,8 +193,6 @@ def test_block_reference_without_block_name_still_defers_honestly():
 
 
 def test_spline_top_level_knots_and_weights_ride_along():
-    # Extractor shape on real drawings (R4 census): geometry carries only
-    # kind/degree/closed; control points + knots live at def-entity top level.
     def_ent = {
         "handle": "509", "layer": "X-FUR",
         "geometry": {"kind": "spline", "degree": 2.0, "closed": False},

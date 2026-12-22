@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Deterministic forensic classifier for block-definition residue tails."""
 
 from __future__ import annotations
 

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Deterministic L5 semantic gate for block-topology preservation."""
 
 from __future__ import annotations
 
@@ -12,11 +10,6 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 BLOCK_TOPOLOGY_SEMANTIC_GATE_SCHEMA_ID = "autocad_mcp.block_topology_gate.v1"
 MODELSPACE_OWNER = "__modelspace__"
 
-# Same *D measurement contract as blockdef_diff: dimension-derived cache
-# blocks (and their arrow-block edges) are per-dimension rendered artifacts;
-# a rebuild's dimensions mint fresh *D names. Filtering must happen BEFORE
-# extraction -- anon_remap renames census *D defs (e.g. to AUTOCAD_MCP_ANON_D*),
-# measured on R4l, so a post-extraction name filter misses the a-side.
 _DIM_CACHE_NAME = re.compile(r"^\*D\d+$")
 
 
@@ -27,7 +20,6 @@ def _normalize_name(name: Any, name_map: Dict[str, str]) -> str:
 
 
 def extract_block_topology(ir_doc: Dict[str, Any], *, name_map: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-    """Extract a deterministic block-reference topology from an IR document."""
     mapping = name_map or {}
     block_defs = []
     edge_counts: Counter[Tuple[str, str]] = Counter()
@@ -80,7 +72,6 @@ def extract_block_topology(ir_doc: Dict[str, Any], *, name_map: Optional[Dict[st
 
 
 def compare_block_topology(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, Any]:
-    """Compare two extracted topologies and report deterministic deltas."""
     defs_a = sorted({name for name in (a.get("defs") or []) if isinstance(name, str)})
     defs_b = sorted({name for name in (b.get("defs") or []) if isinstance(name, str)})
     set_a = set(defs_a)
@@ -153,7 +144,6 @@ def compare_block_topology(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, An
 
 
 def _strip_derived_caches(ir_doc: Dict[str, Any]) -> Tuple[Dict[str, Any], int]:
-    """Drop ^\\*D\\d+$ block definitions from an IR doc (pre-extraction)."""
     block_defs = ir_doc.get("block_definitions") or []
     kept = [b for b in block_defs
             if not (isinstance(b, dict) and _DIM_CACHE_NAME.match(b.get("name") or ""))]
@@ -166,14 +156,6 @@ def _strip_derived_caches(ir_doc: Dict[str, Any]) -> Tuple[Dict[str, Any], int]:
 
 
 def reachable_subgraph(topology: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
-    """Split a topology into (modelspace-reachable subgraph, unreachable defs).
-
-    The regen replays the def graph reachable from the modelspace INSERTs;
-    census defs referenced by nothing (orphan definitions, or defs referenced
-    only by excluded *D caches -- e.g. DIMDOT/_ArchTick arrow blocks, measured
-    on R4l) are outside that authored-reachable scope. They are returned
-    separately for honest reporting, never silently dropped.
-    """
     adjacency: Dict[str, set] = {}
     for edge in topology.get("edges") or []:
         if isinstance(edge, (list, tuple)) and len(edge) >= 3:
@@ -199,20 +181,6 @@ def reachable_subgraph(topology: Dict[str, Any]) -> Tuple[Dict[str, Any], List[s
 
 def block_topology_gate_report(census_ir: Dict[str, Any], post_ir: Dict[str, Any], *,
                                name_map: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-    """L5 semantic gate: the census block-reference graph must be preserved
-    by the rebuild (insert topology, not counts).
-
-    Contract: *D derived caches excluded pre-extraction on both sides; the
-    gate verdict compares the FULL non-*D census topology against the post
-    topology. Until R4t the verdict compared only the modelspace-REACHABLE
-    census subgraph, because the regen replayed the reachable closure; the
-    R4t orphan-def sweep (ir_to_patch, commit 93ffb3d) made the FULL authored
-    def graph the replay scope, and on R4t the reachable-only expectation
-    misread the 4 restored orphan defs (DIMDOT/_ArchTick/$0$ins-l/$0$ng, 28
-    entities) as defs_extra and blocked a correct rebuild. defs_extra now
-    means what it says: defs in the post that exist NOWHERE in the census.
-    The reachable/unreachable split stays as an honest annotation.
-    """
     census_stripped, caches_a = _strip_derived_caches(census_ir or {})
     post_stripped, caches_b = _strip_derived_caches(post_ir or {})
     topo_a = extract_block_topology(census_stripped, name_map=name_map)
@@ -307,7 +275,6 @@ def _mutate_block_topology(ir_doc: Dict[str, Any], kind: str) -> Dict[str, Any]:
 
 
 def self_test_mutations() -> Dict[str, Any]:
-    """Author a tiny synthetic topology, then confirm each mutation is blocked."""
     ir_a = _synthetic_topology()
     topology_a = extract_block_topology(ir_a)
     report_identical = compare_block_topology(topology_a, topology_a)

@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 from __future__ import annotations
 
 
-
-import lin_synthesis as ls  # noqa: E402
+import lin_synthesis as ls
 
 
 def test_simple_linetype_writes_exact_lin_content(tmp_path):

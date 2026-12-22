@@ -1,18 +1,3 @@
-"""F4b -- lab/mint_pilot_seed.py unit tests (no accoreconsole needed).
-
-These are the synthetic/mocked proof required because the live pinned-clear
-procedure needs two things this headless suite cannot assume: a real CAD
-runtime AND an operation that clears a whole model space, which
-config/operations.json does not have (verified below). Every
-test here exercises lab/mint_pilot_seed.py's actual logic (baseline
-extraction, clear verification, mint-once idempotency, the never-fabricate
-guard) against a `cad` test double built from the REAL field shapes
-cadctl.Cad().inspect()/run_operation() return (see tools/cadctl.py). The
-"actually erases + saves headless" proof is the separate CADOS_LIVE smoke this
-module documents via render_deferred_command(), matching the convention in
-tests/unit/test_run_operation_gates.py and tests/integration/
-test_native_graph_router.py.
-"""
 from __future__ import annotations
 
 import copy
@@ -25,7 +10,7 @@ import pytest
 from places import LAB, ROOT
 _ROOT = ROOT
 
-import mint_pilot_seed as mps  # noqa: E402
+import mint_pilot_seed as mps
 from envelopes import ran
 
 try:
@@ -37,15 +22,10 @@ _REGISTRY = _ROOT / "config" / "operations.json"
 _BASELINE_SCHEMA = LAB / "schemas" / "pilot_cleared_seed_baseline.v1.schema.json"
 
 
-# --------------------------------------------------------------------------- helpers
-
 def _synthetic_ir(*, entity_count: int, block_definitions: int,
                   block_references: int, symbol_tables: dict,
                   xrefs=0, dictionaries=1, extension_dictionaries=1,
                   xrecords=2, layouts=3, entity_types=None) -> dict:
-    """Build a small autocad_mcp.dwg_graph_ir.v1 (rich)-shaped document at the
-    EXACT counts requested, mirroring the real field names/shape captured live
-    against D:\\dev\\.build\\test.dws (see mint_pilot_seed.PRE_CLEAR_REFERENCE)."""
     entity_types = entity_types or {"LINE": entity_count}
     entities = []
     for dxf_name, count in entity_types.items():
@@ -83,8 +63,6 @@ _PRE_IR = _synthetic_ir(
 
 
 def _post_ir_from(pre_ir: dict) -> dict:
-    """A correctly-cleared IR: entities/block_references -> empty, everything
-    else identical to pre_ir (the only truthful shape of a good F4b clear)."""
     post = copy.deepcopy(pre_ir)
     post["entities"] = []
     post["block_references"] = []
@@ -92,11 +70,6 @@ def _post_ir_from(pre_ir: dict) -> dict:
 
 
 class FakeCad:
-    """cadctl.Cad() test double. inspect()/run_operation() return dicts shaped
-    exactly like the real methods (see tools/cadctl.py Cad.inspect /
-    Cad.run_operation / Cad._run_op_refusal) so mint()'s parsing logic is
-    genuinely exercised, not just trivially satisfied."""
-
     def __init__(self, *, pre_ir=None, post_ir=None, erase_executed=False,
                 save_as_status="ok", erase_receipt="canonical",
                 save_receipt="canonical", write_fixture_bytes=b"FAKE-DWG-BYTES"):
@@ -151,7 +124,6 @@ class FakeCad:
                                              "out_dir": out_dir}))
         if op_id == mps.ERASE_MODELSPACE_OP_ID:
             if not self.erase_executed:
-                # Mirrors cadctl.Cad._run_op_refusal exactly (real shape: not_found).
                 return {"schema": "autocad_mcp.cadctl.run_operation.v1", "operation": op_id,
                         "status": "not_found", "executed": False,
                         "registry_operation_status": None,
@@ -179,9 +151,6 @@ class FakeCad:
 
 @pytest.fixture(autouse=True)
 def _isolated_fixture_paths(tmp_path, monkeypatch):
-    """Every test gets its own fixtures/ dir -- never touches the real
-    fixtures/pilot_cleared_seed.dwg (which does not exist yet, per this
-    node's DONE_NEEDS_RUNTIME status)."""
     fixtures_dir = tmp_path / "fixtures"
     monkeypatch.setattr(mps, "FIXTURES_DIR", fixtures_dir)
     monkeypatch.setattr(mps, "FIXTURE_PATH", fixtures_dir / mps.FIXTURE_NAME)
@@ -196,13 +165,7 @@ def _make_source(tmp_path) -> Path:
     return src
 
 
-# --------------------------------------------------------------------------- baseline extraction
-
 def test_extract_baseline_counts_matches_live_measured_reference():
-    """extract_baseline_counts() must reproduce the exact F4b-pinned figures
-    (140 block defs, 375 modelspace entities, 91 layers, ...) that were
-    measured LIVE against the real D:\\dev\\.build\\test.dws source (see
-    PRE_CLEAR_REFERENCE) -- not just whatever a hand-picked toy IR contains."""
     counts = mps.extract_baseline_counts(_PRE_IR)
 
     assert counts["modelspace_entity_count"] == 375
@@ -223,15 +186,11 @@ def test_extract_baseline_counts_matches_live_measured_reference():
 
 
 def test_extract_baseline_counts_handles_missing_sections_as_empty():
-    """A minimal/degenerate IR (sections dropped) must count as zero, not crash --
-    the extractor must never KeyError on a partial IR."""
     counts = mps.extract_baseline_counts({"entities": []})
     assert counts["modelspace_entity_count"] == 0
     assert counts["block_definitions"] == 0
     assert counts["symbol_tables"] == {k: 0 for k in mps.RETAINED_SYMBOL_TABLE_KEYS}
 
-
-# --------------------------------------------------------------------------- verify_cleared
 
 def test_verify_cleared_passes_on_a_correct_clear():
     pre = mps.extract_baseline_counts(_PRE_IR)
@@ -241,9 +200,9 @@ def test_verify_cleared_passes_on_a_correct_clear():
 
 
 @pytest.mark.parametrize("mutate_key,bad_value", [
-    ("block_definitions", 139),   # dropped a block def
-    ("xrefs", 1),                 # xrefs should stay 0
-    ("layouts", 2),                # a layout got dropped
+    ("block_definitions", 139),
+    ("xrefs", 1),
+    ("layouts", 2),
 ])
 def test_verify_cleared_flags_retained_field_drift(mutate_key, bad_value):
     pre = mps.extract_baseline_counts(_PRE_IR)
@@ -268,7 +227,7 @@ def test_verify_cleared_flags_leftover_modelspace_entities():
 def test_verify_cleared_flags_symbol_table_drift():
     pre = mps.extract_baseline_counts(_PRE_IR)
     bad_post_ir = _post_ir_from(_PRE_IR)
-    bad_post_ir["symbol_tables"]["layers"] = bad_post_ir["symbol_tables"]["layers"][:-1]  # drop 1 layer
+    bad_post_ir["symbol_tables"]["layers"] = bad_post_ir["symbol_tables"]["layers"][:-1]
     post = mps.extract_baseline_counts(bad_post_ir)
     v = mps.verify_cleared(pre, post)
     assert v["ok"] is False
@@ -276,8 +235,6 @@ def test_verify_cleared_flags_symbol_table_drift():
 
 
 def test_verify_cleared_flags_source_not_pinned_at_140():
-    """If the SOURCE itself didn't have 140 block defs, the whole F4b pin is
-    void -- verify_cleared must say so rather than silently accepting it."""
     pre_ir = _synthetic_ir(entity_count=1, block_definitions=99, block_references=0,
                            symbol_tables=mps.PRE_CLEAR_REFERENCE["symbol_tables"])
     pre = mps.extract_baseline_counts(pre_ir)
@@ -286,8 +243,6 @@ def test_verify_cleared_flags_source_not_pinned_at_140():
     assert v["ok"] is False
     assert any("140" in e for e in v["errors"])
 
-
-# --------------------------------------------------------------------------- mint() orchestration
 
 def test_mint_refuses_when_source_missing(tmp_path):
     res = mps.mint(str(tmp_path / "does_not_exist.dws"), cad=FakeCad())
@@ -309,8 +264,6 @@ def test_mint_is_idempotent_mint_once(tmp_path, _isolated_fixture_paths):
 
 
 def test_mint_stops_truthfully_and_never_fabricates_when_erase_missing(tmp_path):
-    """The real-world case today: erase is not implemented. mint() must report
-    'blocked' and must NOT write the fixture, the sha sidecar, or the baseline."""
     src = _make_source(tmp_path)
     fake = FakeCad(erase_executed=False)
 
@@ -318,12 +271,10 @@ def test_mint_stops_truthfully_and_never_fabricates_when_erase_missing(tmp_path)
 
     assert res["status"] == "blocked"
     assert "erase step refused" in res["reason"]
-    assert res["pre_clear"]["block_definitions"] == 140  # pre-baseline WAS captured (real, useful work)
+    assert res["pre_clear"]["block_definitions"] == 140
     assert not mps.FIXTURE_PATH.exists()
     assert not mps.SHA_PATH.exists()
     assert not mps.BASELINE_PATH.exists()
-    # exactly the two calls that CAN run today: pre-inspect, then the erase
-    # attempt. save_as/post-inspect must never be reached.
     assert [c[0] for c in fake.calls] == ["inspect", "run_operation"]
 
 
@@ -340,9 +291,6 @@ def test_mint_rejects_flat_only_fake_erase_success(tmp_path):
 
 
 def test_mint_full_success_path_writes_fixture_sha_and_baseline(tmp_path):
-    """Once erase + save_as both genuinely work (simulated here), mint() must
-    complete: write the fixture, a matching sha256 sidecar, and a baseline
-    document that VALIDATES against lab/schemas/pilot_cleared_seed_baseline.v1.schema.json."""
     src = _make_source(tmp_path)
     fake = FakeCad(erase_executed=True, save_as_status="ok")
 
@@ -353,7 +301,6 @@ def test_mint_full_success_path_writes_fixture_sha_and_baseline(tmp_path):
     assert mps.SHA_PATH.is_file()
     assert mps.BASELINE_PATH.is_file()
 
-    # sha256 sidecar must match the actual bytes written.
     expected_sha = mps._sha256_file(mps.FIXTURE_PATH)
     assert expected_sha in mps.SHA_PATH.read_text(encoding="utf-8")
     assert res["fixture_sha256"] == expected_sha
@@ -368,7 +315,6 @@ def test_mint_full_success_path_writes_fixture_sha_and_baseline(tmp_path):
         schema = json.loads(_BASELINE_SCHEMA.read_text(encoding="utf-8"))
         jsonschema.validate(baseline, schema)
 
-    # full call sequence: pre-inspect, erase, save_as, post-inspect.
     assert [c[0] for c in fake.calls] == ["inspect", "run_operation", "run_operation", "inspect"]
 
 
@@ -432,10 +378,6 @@ def test_mint_fails_closed_on_untrustworthy_execution_receipt(
 
 
 def test_mint_rejects_and_cleans_up_a_falsely_verified_fixture(tmp_path):
-    """If save_as 'succeeds' but the written file is actually WRONG (here: the
-    post-clear IR still shows leftover entities), mint() must refuse to certify
-    it and must delete the fixture it just wrote -- never leave an unverified
-    file sitting at the canonical F4b path."""
     src = _make_source(tmp_path)
     bad_post_ir = _post_ir_from(_PRE_IR)
     bad_post_ir["entities"] = [{"handle": "LEFTOVER", "dxf_name": "LINE", "space": "model"}]
@@ -498,7 +440,7 @@ def test_parallel_force_mints_serialize_and_publish_one_complete_generation(tmp_
                 force=True,
                 cad=cad,
             ))
-        except Exception as exc:  # captured for an assertion in the parent thread
+        except Exception as exc:
             errors.append(exc)
 
     first = threading.Thread(
@@ -528,8 +470,6 @@ def test_parallel_force_mints_serialize_and_publish_one_complete_generation(tmp_
     assert list(mps.FIXTURES_DIR.glob(".*.tmp")) == []
 
 
-# --------------------------------------------------------------------------- plan / honesty pins
-
 def test_pinned_clear_procedure_is_well_formed():
     steps = mps.PINNED_CLEAR_PROCEDURE
     assert [s["step"] for s in steps] == list(range(1, 8))
@@ -553,8 +493,6 @@ def test_render_deferred_command_names_the_real_script_and_default_source():
 
 
 def test_erase_takes_one_handle_so_the_model_space_cannot_be_cleared_in_one_call():
-    """Ties the gap of PINNED_CLEAR_PROCEDURE step 3 to the registry. If the
-    operation learns to clear a space, THIS test must be the one that breaks."""
     ops = json.loads(_REGISTRY.read_text(encoding="utf-8-sig"))["operations"]
     erase = next(o for o in ops if o["id"] == mps.ERASE_MODELSPACE_OP_ID)
     assert (erase["status"], list(erase["args"]["properties"])) == ("implemented", ["handle"])

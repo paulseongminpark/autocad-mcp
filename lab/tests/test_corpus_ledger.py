@@ -1,21 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""corpus_ledger.build_ledger correctness gate (synthetic run dir, no live corpus).
-
-Intent (WHY):
-  corpus_ledger.py turns a corpus-batch run directory into a JSONL ledger
-  that lab/corpus_query.py folds into aggregates and z-score outliers.
-  Two failure modes would corrupt that downstream analysis silently:
-  (1) emitting by_layer/by_entity_type from a *truncated* entities list,
-      which would make corpus_query treat a partial sample as the file's
-      whole population; and
-  (2) a row shape that corpus_query.load_ledger cannot parse back off disk
-      (encoding drift, malformed JSON lines).
-  This test builds a small SYNTHETIC run dir (no dependency on the real
-  166-file corpus_smoke_20260707 run) with one ok/non-truncated file and
-  one non-ok/truncated file, then asserts both the in-memory rows and the
-  on-disk JSONL round-trip (via corpus_query.load_ledger) are correct.
-"""
 from __future__ import annotations
 
 import json
@@ -24,9 +7,8 @@ import unittest
 from pathlib import Path
 
 
-
-import corpus_ledger  # noqa: E402
-import corpus_query  # noqa: E402
+import corpus_ledger
+import corpus_query
 
 
 def _write_json(path: Path, payload: dict) -> None:
@@ -42,7 +24,6 @@ def _write_op_stdout(file_dir: Path, op_dirname: str, result_payload: dict) -> N
 
 
 def _write_result_ref(path: Path, result_payload: dict) -> None:
-    # mirrors the native job's own artifact: utf-8-sig, payload under "result".
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = {"schema": "autocad_mcp.autocad_native_job_result.v1", "engine": "native_objectarx",
            "operation": "inspect.entities", "result": result_payload, "status": "ok"}
@@ -50,12 +31,6 @@ def _write_result_ref(path: Path, result_payload: dict) -> None:
 
 
 def _make_synthetic_run(run_dir: Path) -> None:
-    # File 0000: ok, non-truncated entities -> expect by_layer/by_entity_type.
-    # Its entities op carries BOTH a result_ref artifact (clean Korean layer
-    # name, utf-8-sig -- as the native job writes it) and a stdout.txt whose
-    # cp949-console pipeline baked U+FFFD into the same layer name. The
-    # builder must prefer result_ref (wave-7 corpus audit: stdout-sourced
-    # ledgers corrupted Korean layer keys while every result_ref was clean).
     file0 = run_dir / "0000_ok_file"
     ref_path = file0 / "native_result_entities.json"
     _write_json(
@@ -106,7 +81,6 @@ def _make_synthetic_run(run_dir: Path) -> None:
         },
     )
 
-    # File 0001: non-ok status, truncated entities -> no by_layer/by_entity_type.
     file1 = run_dir / "0001_bad_file"
     _write_json(
         file1 / "result_envelope.json",
@@ -184,9 +158,6 @@ class TestBuildLedger(unittest.TestCase):
         self.assertNotIn("by_layer", row1)
 
     def test_result_ref_preferred_over_corrupted_stdout(self):
-        # file0 ships a clean utf-8-sig result_ref AND a mojibake stdout for
-        # the same op; the clean Korean layer name must win, and no U+FFFD
-        # may leak into ledger keys (the wave-7 corpus-audit regression).
         row0 = self.rows[0]
         self.assertIn("벽체", row0["by_layer"])
         for key in list(row0["by_layer"]) + list(row0["by_entity_type"]):
@@ -194,8 +165,6 @@ class TestBuildLedger(unittest.TestCase):
                              "ledger keys must come from the clean result_ref artifact")
 
     def test_stdout_fallback_used_when_no_result_ref(self):
-        # file1's entities op has no result_ref -> the stdout.txt fallback
-        # must still populate truncation metadata.
         row1 = self.rows[1]
         self.assertTrue(row1["entities_truncated"])
         self.assertEqual(row1["matching_entities"], 50000)
@@ -220,7 +189,6 @@ class TestBuildLedger(unittest.TestCase):
         self.assertEqual(summary["ok"], 1)
         self.assertEqual(summary["failed"], 1)
         self.assertEqual(summary["total_entities"], 50003)
-        # only the non-truncated row's histogram should have folded in.
         self.assertEqual(summary["by_entity_type"], {"LINE": 2, "CIRCLE": 1})
         self.assertEqual(summary["by_layer"], {"0": 1, "벽체": 2})
 

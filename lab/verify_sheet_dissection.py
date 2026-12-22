@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Per-sheet block-dissection verifier over dwg_graph_ir.v1 documents."""
 from __future__ import annotations
 
 import argparse

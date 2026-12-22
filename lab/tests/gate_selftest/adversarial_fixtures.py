@@ -1,44 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""adversarial_fixtures.py -- F3-self: 5 hand-built adversarial IR pairs.
-
-This is the META-GUARD for ``lab/cad_op_gate.py``: five deliberately-broken
-``(pre_ir, post_ir)`` pairs, each modelling a DIFFERENT way a P/D-gate
-perturbation could be lying about what it proves, hand-crafted (never built
-via ``cad_op_gate.perturb_field_replace``, since several of these are
-violations that function itself refuses to construct). Every case's
-``run()`` returns the gate result ``check_mutation_pair`` (or, for case B,
-``check_fingerprint_discriminability``) produces; the expected exit code is
-pinned alongside it in ``CASES`` below.
-
-    (a) field_absent            -- the field targeted for perturbation was
-                                    never populated on the pre-entity at all.
-    (b) bucket_collapse          -- two DISTINCT entities of the same kind
-                                    collapse onto the SAME geometry
-                                    fingerprint ("degenerate dim").
-    (c) key_injected              -- the post-entity carries a brand-new key
-                                    the pre-entity never had (an injected
-                                    field, not a replaced value).
-    (d) coarse_quantized_invisible -- a simulated coarse extractor stores the
-                                    IDENTICAL (rounded) value on both sides
-                                    even though a real edit occurred --
-                                    zero modified entities detected.
-    (e) wrong_entity_modified    -- the diff reports exactly one modified
-                                    entity, but it is NOT the entity that was
-                                    supposedly perturbed (identity check must
-                                    reject this -- the ONE case that is NOT
-                                    exit 4; see module docstring "mostly exit
-                                    4" in cad_op_gate.py).
-
-Dual-runnable: discoverable by both pytest and
-``python -m unittest discover -s tests``. Stdlib only.
-"""
 from __future__ import annotations
 
 import sys
 
 
-import cad_op_gate  # noqa: E402
+import cad_op_gate
 
 IR_SCHEMA_ID = cad_op_gate.IR_SCHEMA_ID
 
@@ -56,28 +22,13 @@ def _ir(*entities):
     return {"schema": IR_SCHEMA_ID, "entities": [dict(e) for e in entities]}
 
 
-# --------------------------------------------------------------------------- #
-# (a) field-absent -- perturbation target was never populated
-# --------------------------------------------------------------------------- #
-
 def case_a_field_absent():
-    """pre-entity has no ``xdata`` at all; a legitimate D-gate probe of that
-    field must refuse (fail-closed), not fabricate a value."""
     pre = _ir(_entity("A1", layer="WALLS"))
-    post = _ir(_entity("A1", layer="WALLS"))  # no field present on either side
+    post = _ir(_entity("A1", layer="WALLS"))
     return cad_op_gate.check_mutation_pair(pre, post, "A1", "xdata")
 
 
-# --------------------------------------------------------------------------- #
-# (b) single-bucket-collapsed kind -- degenerate dim
-# --------------------------------------------------------------------------- #
-
 def case_b_bucket_collapse():
-    """Two DISTINCT CIRCLE entities (different handles) whose geometry, once
-    quantized, collapses onto the identical fingerprint bucket -- a
-    "degenerate dim" (an extractor that zeroed out the true distinguishing
-    coordinate). A geometry-basis roundtrip built on top of this population
-    could silently pair a real defect against the wrong twin."""
     degenerate_geom = {"kind": "circle", "center": [0.0, 0.0, 0.0], "radius": 0.0}
     entities = [
         _entity("B1", dxf_name="CIRCLE", layer="0", geometry=degenerate_geom),
@@ -86,14 +37,7 @@ def case_b_bucket_collapse():
     return cad_op_gate.check_fingerprint_discriminability(entities)
 
 
-# --------------------------------------------------------------------------- #
-# (c) key-injected perturbation -- replace-not-inject violation
-# --------------------------------------------------------------------------- #
-
 def case_c_key_injected():
-    """post-entity introduces a brand-new top-level key (``xdata``) the
-    pre-entity never had, instead of replacing an existing field's value --
-    ``validate_replace_not_inject`` must reject this outright."""
     pre = _ir(_entity("C1", layer="0"))
     post_entity = _entity("C1", layer="0")
     post_entity["xdata"] = [{"app": "INJECTED", "value": "not a real replace"}]
@@ -101,49 +45,25 @@ def case_c_key_injected():
     return cad_op_gate.check_mutation_pair(pre, post, "C1", "layer")
 
 
-# --------------------------------------------------------------------------- #
-# (d) coarse-quantized extractor sim -- invisible data (zero modified found)
-# --------------------------------------------------------------------------- #
-
 def case_d_coarse_quantized_invisible():
-    """A real edit occurred (the TRUE end-x moved from 10.03 to 10.43) but a
-    simulated coarse extractor rounds BOTH reads to the nearest whole unit,
-    so pre_entity and post_entity end up with the IDENTICAL stored value
-    (10.0) -- the diff detects ZERO modified entities even though a genuine
-    field-level change happened. This is exactly the failure a Rung-A sweep
-    exists to catch: invisible data from a lossy/coarse extraction path."""
     coarse_geom = {"kind": "line", "start": [0.0, 0.0, 0.0], "end": [10.0, 0.0, 0.0]}
     pre = _ir(_entity("D1", geometry=coarse_geom))
-    post = _ir(_entity("D1", geometry=dict(coarse_geom)))  # identical after coarse rounding
+    post = _ir(_entity("D1", geometry=dict(coarse_geom)))
     return cad_op_gate.check_mutation_pair(pre, post, "D1", "geometry.end")
 
 
-# --------------------------------------------------------------------------- #
-# (e) wrong-entity-modified -- identity check must reject
-# --------------------------------------------------------------------------- #
-
 def case_e_wrong_entity_modified():
-    """Two entities present on both sides; the perturbation was claimed
-    against handle E1, but the diff's one 'modified' record actually names
-    E2 (a defect in whatever built this pair silently attributed the change
-    to the wrong entity). The identity check ("the single 'modified' MUST be
-    the perturbed entity") must reject this -- exit 8, not exit 4: SOMETHING
-    real was detected, it just cannot be reconstructed back to E1."""
     pre = _ir(
         _entity("E1", layer="0"),
         _entity("E2", layer="WALLS", geometry={"kind": "line", "start": [0.0, 0.0, 0.0], "end": [5.0, 0.0, 0.0]}),
     )
     post = _ir(
-        _entity("E1", layer="0"),  # E1 (the claimed target) is UNCHANGED
-        _entity("E2", layer="MOVED",  # E2 is the one that actually changed
+        _entity("E1", layer="0"),
+        _entity("E2", layer="MOVED",
                geometry={"kind": "line", "start": [0.0, 0.0, 0.0], "end": [5.0, 0.0, 0.0]}),
     )
     return cad_op_gate.check_mutation_pair(pre, post, "E1", "layer")
 
-
-# --------------------------------------------------------------------------- #
-# Manifest: (name, runner, expected_exit_code, expected_status)
-# --------------------------------------------------------------------------- #
 
 CASES = (
     ("field_absent", case_a_field_absent, cad_op_gate.EXIT_HOLLOW, cad_op_gate.STATUS_HOLLOW),
@@ -157,8 +77,6 @@ CASES = (
 
 
 def run_all():
-    """Return {name: result_dict} for every case (used by both the standalone
-    self-test below and tests/unit's bridging test)."""
     return {name: runner() for name, runner, _exit, _status in CASES}
 
 

@@ -1,23 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Interior remeasure runner: blockdef_diff over pinned IRs, judged against a prereg.
-
-Formalizes the measurement-legislation remeasure pattern (R4r LEX-0008, R4s
-LEX-0009): after editing the measurer, the SAME population is re-diffed and
-the result is judged against a PRE-REGISTERED band, with three hard guards:
-
-  1. population control (LEX-0006): input IR sha256 + a_def_count +
-     a_entity_total must match the prereg pin exactly;
-  2. name-map authenticity: the anon remap is rebuilt from the census IR via
-     ir_to_patch._build_anon_remap (the production mapping), then verified
-     against the baseline report's b_name rows;
-  3. per-def no-regression: no definition's diff0 may drop below the
-     baseline report's value (a canonicalization that un-matches previously
-     matched entities is a defect, not a quotient).
-
-Verdict vocabulary: PASS (in band, all guards green) / FAIL otherwise --
-never report FAIL as PASS.
-"""
+"""Compare the same block definitions again and judge the result against a band registered beforehand."""
 
 from __future__ import annotations
 
@@ -82,7 +64,6 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     guards: List[Dict[str, Any]] = []
 
-    # -- name map: production remap, verified against baseline rows
     defs_a = blockdef_diff._definitions_by_name(census_ir)
     name_map = ir_to_patch._build_anon_remap(census_ir, defs_a)
     mismatches = []
@@ -99,7 +80,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     report = blockdef_diff.diff_block_definitions(census_ir, post_ir, name_map=name_map)
     totals = report.get("totals") or {}
 
-    # -- population control (LEX-0006)
     pin = prereg.get("population_pin") or {}
     base_totals = (prereg.get("baseline") or {})
     pop_ok = (int(totals.get("a_def_count", -1)) == int(base_totals.get("a_def_count", -2))
@@ -111,7 +91,6 @@ def main(argv: Optional[List[str]] = None) -> int:
                    "pinned": {"a_def_count": base_totals.get("a_def_count"),
                               "a_entity_total": base_totals.get("a_entity_total")}})
 
-    # -- per-def no-regression vs baseline
     base_by_name = {str(r.get("name")): r for r in baseline.get("per_def") or []
                     if isinstance(r, dict)}
     regressions = []
@@ -124,7 +103,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     guards.append({"guard": "per_def_no_regression", "ok": not regressions,
                    "regressions": regressions})
 
-    # -- prereg band judgment
     pred = prereg.get("prediction") or {}
     band = pred.get("band") or [None, None]
     diff0 = int(totals.get("diff0_total", -1))

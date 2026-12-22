@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""DFS repair search over post-side IR variants with gate-based pruning."""
 
 from __future__ import annotations
 
@@ -10,8 +9,6 @@ from typing import Any, Callable, Dict, List, Optional
 
 
 class RepairCandidate:
-    """A single repair transformation candidate (ordering hint only via score)."""
-
     __slots__ = ("id", "description", "apply", "score")
 
     def __init__(
@@ -32,7 +29,6 @@ def default_gate(
     post_ir: Dict[str, Any],
     target_def: str,
 ) -> Dict[str, Any]:
-    """Thin wrapper around blockdef_diff for a single definition row."""
     import blockdef_diff
 
     report = blockdef_diff.diff_block_definitions(census_ir, post_ir)
@@ -66,7 +62,6 @@ def dfs_repair_search(
     max_depth: int = 3,
     trace_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Depth-first repair search with gate-only pruning and JSONL tracing."""
     steps_used = 0
     best_diff0 = -1
     best_a_total = 0

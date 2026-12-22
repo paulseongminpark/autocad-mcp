@@ -1,11 +1,5 @@
 #!/usr/bin/env python
-"""certify_headless_safe.py -- staged, evidence-backed template certification gate.
-
-Turns `headless_safe` from a registry bit into a live certification result:
-the template must run through cadctl's governed command-template surface,
-leave the ORIGINAL DWG byte-identical, and produce a real effect on the staged
-copy before the registry may be flipped under `--apply`.
-"""
+"""Run command templates on copies of a drawing and mark as headless_safe the ones that change the copy and leave the original alone."""
 from __future__ import annotations
 
 import argparse
@@ -23,9 +17,9 @@ from places import ROOT
 ROUTER_HOME = ROOT
 
 
-import cadctl  # noqa: E402
-import command_template_engine as cte  # noqa: E402
-import template_live_sweep as tls  # noqa: E402
+import cadctl
+import command_template_engine as cte
+import template_live_sweep as tls
 
 ENVELOPE_SCHEMA = "autocad_mcp.headless_safe_certification.v1"
 CERTIFIED = "CERTIFIED"
@@ -39,30 +33,20 @@ REASON_CRASH = "CRASH_OR_NONZERO_EXIT"
 REASON_NO_STAGED_EFFECT = "NO_STAGED_EFFECT"
 REASON_SAMPLE_ARGS = "SAMPLE_ARGS_REQUIRED"
 
-# Interactive-prompt fingerprints in an accoreconsole tail. Deliberately broad: a
-# false positive only errs toward NOT_CERTIFIED (conservative/honest), while a miss
-# would certify an attended template. Covers the earlier under-inclusive set plus
-# singular "Select object", "... to array/trim" variants, generic interactive verbs
-# ending a prompt line with a colon, and any "<default>:" bracket prompt.
 _ATTENDED_MARKER_PATTERNS = (
     ("Command:", re.compile(r"^\s*Command:\s*$", re.IGNORECASE | re.MULTILINE)),
-    # "Select object:", "Select objects:", "Select object to trim:", "Select objects to array:"
     ("Select object(s)", re.compile(r"\bSelect\s+objects?\b.*:\s*$", re.IGNORECASE | re.MULTILINE)),
     ("Enter", re.compile(r"^\s*Enter\b.*:\s*$", re.IGNORECASE | re.MULTILINE)),
     ("Specify", re.compile(r"^\s*Specify\b.*:\s*$", re.IGNORECASE | re.MULTILINE)),
-    # generic interactive verbs that end a prompt line with a colon
     ("interactive prompt", re.compile(
         r"^\s*(?:Pick|Remove|Delete|Replace|Overwrite|Erase|Continue|Save\s+changes)\b.*:\s*$",
         re.IGNORECASE | re.MULTILINE)),
-    # default-bracket prompt anywhere on a line end: "Continue? <Y>:", "<Yes>:"
     ("default-bracket prompt", re.compile(r"<[^>\n]{1,40}>\s*:\s*$", re.MULTILINE)),
     ("dialog", re.compile(r"\bdialog\b", re.IGNORECASE)),
 )
 
 
 class CertificationSafetyError(RuntimeError):
-    """Hard-stop safety violation (original bytes changed)."""
-
     def __init__(self, envelope: dict):
         self.envelope = envelope
         super().__init__(envelope.get("reason") or "certification safety violation")
@@ -137,8 +121,6 @@ def _read_stderr_text(path: str | None) -> str:
     p = Path(path)
     if not p.exists():
         return ""
-    # accoreconsole emits UTF-16LE; reuse the stdout decoder (NUL-ratio heuristic with
-    # UTF-8 fallback) so UTF-16 attended markers on stderr are not silently missed.
     return cte._read_accoreconsole_stdout(p)
 
 
@@ -159,10 +141,6 @@ def _find_attended_markers(stdout_path: str | None, stderr_path: str | None) -> 
 
 
 def _produce_ir(cad, dwg_path: str | Path, ir_dir: str | Path) -> tuple[str | None, str | None]:
-    """Extract a native-full IR of dwg_path via cad.inspect (stages a COPY; original
-    untouched). Returns (ir_file_path, error_note). include_rich routes the ObjectARX
-    native inspect.database.graph op so surface/table/block entities are captured, not
-    just geometry -- required so a surf*/array create registers as an added handle."""
     ir_dir = Path(ir_dir)
     ir_dir.mkdir(parents=True, exist_ok=True)
     env = cad.inspect(str(dwg_path), str(ir_dir), mode="graph", include_rich=True)
@@ -174,8 +152,6 @@ def _produce_ir(cad, dwg_path: str | Path, ir_dir: str | Path) -> tuple[str | No
 
 
 def _as_count(value) -> int:
-    """Fail-closed integer coercion for a diff-summary count: a non-numeric or
-    negative value yields 0 (never inflates the change total into a false effect)."""
     try:
         n = int(value)
     except (TypeError, ValueError):
@@ -184,11 +160,6 @@ def _as_count(value) -> int:
 
 
 def _template_fingerprint(template: dict) -> str:
-    """Content fingerprint of what a certification actually PROVES: the exact
-    command_sequence + slot definitions that ran. An envelope is bound to this
-    hash so a template edited AFTER its certification can never be flipped from
-    the stale envelope (adversarial-audit finding: template_id + fixture sha
-    alone left --apply blind to a post-certification command_sequence edit)."""
     basis = {
         "command_sequence": template.get("command_sequence"),
         "slots": template.get("slots"),
@@ -198,29 +169,11 @@ def _template_fingerprint(template: dict) -> str:
 
 
 def _diagnostic_effect(cert_spec: dict, stdout_path: str | None) -> dict:
-    """Effect signal for DIAGNOSTIC-class templates (registry-declared carve-out).
-
-    Gate condition (3) of the headless_safe ruling ("the effect actually took --
-    a no-op is not certifiable") exists to catch templates that are SILENTLY
-    refused or swallowed headless. For diagnostic/repair commands (AUDIT,
-    RECOVER) a zero entity diff on a healthy drawing is the CORRECT outcome, so
-    the logical-IR-diff bar cannot distinguish "ran its pass, nothing to fix"
-    from "never ran". The carve-out is governed: a template must DECLARE
-    `certification.effect_mode="diagnostic"` plus a `diagnostic_stdout_pattern`
-    in the reviewed registry, and the effect is only satisfied by that pattern
-    actually matching the run's decoded stdout (evidence the diagnostic pass
-    really executed). All other gate conditions (exit 0, no attended markers,
-    original immutable, under budget) still apply unchanged. Fail-closed: a
-    missing/invalid pattern or unmatched stdout is effect_took=False.
-    """
     base = {"effect_took": False, "basis": "diagnostic_stdout", "summary": None, "note": None}
     pattern = cert_spec.get("diagnostic_stdout_pattern")
     if not pattern or not isinstance(pattern, str):
         base["note"] = "diagnostic effect_mode declared but no diagnostic_stdout_pattern"
         return base
-    # Specificity floor: a trivially-matching pattern ('.', '명령', ...) would let a
-    # never-ran template certify on ambient console noise. Human registry review is
-    # the primary control; this is the code-level backstop.
     if len(pattern) < 8:
         base["note"] = (f"diagnostic_stdout_pattern too weak ({pattern!r}, <8 chars); "
                         "refusing to treat it as effect evidence")
@@ -245,20 +198,6 @@ def _diagnostic_effect(cert_spec: dict, stdout_path: str | None) -> dict:
 def _structural_effect(cad, *, original_dwg: str | Path, staged_result: str | None,
                        out_dir: str | Path, baseline_ir: str | None = None,
                        tag: str = "adhoc") -> dict:
-    """QSAVE-immune logical effect signal.
-
-    Whole-file DWG sha is non-discriminating: a template run always saves its
-    copy, and a save rewrites volatile header bytes (timestamp + next-handle seed) on EVERY save -- so a raw-sha delta is always True even for a
-    logical no-op (finding 6). Instead, diff the ORIGINAL (== pristine staged input)
-    against the post-template staged_result via the router's handle-based IR diff:
-    existing entity handles are preserved across a save, so only genuinely
-    added/removed/modified entities move the summary. Fail-closed -- any inspect/diff
-    failure yields effect_took=False WITH an explanatory note, never a silent True.
-
-    Per-template IR artifacts are written under out_dir/_ir/<tag>/{before,after} so the
-    evidence trail survives a batch (a shared fixed path would let one template's IR be
-    overwritten by the next, and a future inspect-cache could serve a stale file).
-    """
     base = {"effect_took": False, "basis": "logical_ir_diff", "summary": None, "note": None}
     if not (isinstance(staged_result, str) and staged_result and Path(staged_result).is_file()):
         base["note"] = "no staged_result file to inspect"
@@ -348,18 +287,9 @@ def _classify_verdict(cad_env: dict, *, effect_took: bool,
         return NOT_CERTIFIED, REASON_TIMEOUT
     completed = (status == "ok" and exit_code == 0)
     if not completed:
-        # A run that FAILED to complete with prompt markers in its tail died at
-        # (or right after) an interactive prompt -- that IS the attended signal.
         if attended_markers:
             return NOT_CERTIFIED, REASON_ATTENDED_MARKERS
         return NOT_CERTIFIED, REASON_CRASH
-    # Completed run (exit 0, status ok): CMDECHO=1 echoes every prompt the
-    # script ANSWERED, so a marker in the tail of a completed run is an echo
-    # artifact, not attended evidence -- measured live (cert wave 2):
-    # -OVERKILL completed exit 0 with a real dedup effect (47 duplicates +
-    # 266 overlaps deleted) yet its echoed, already-answered option prompt
-    # matched the default-bracket pattern. Markers stay RECORDED on the
-    # envelope for review; a completed run is judged by its effect.
     if not effect_took:
         return NOT_CERTIFIED, REASON_NO_STAGED_EFFECT
     return CERTIFIED, REASON_CERTIFIED
@@ -397,7 +327,6 @@ def certify(template_id: str, dwg_path: str | Path, out_dir: str | Path,
             timeout_sec: float, sample_args=None, *,
             router_home: Path | str = ROUTER_HOME,
             cad_factory=None, baseline_ir: str | None = None) -> dict:
-    """Run one live certification and persist its envelope."""
     router_home = Path(router_home)
     dwg_path = Path(dwg_path)
     out_dir = Path(out_dir)
@@ -415,7 +344,6 @@ def certify(template_id: str, dwg_path: str | Path, out_dir: str | Path,
     original_sha_before = tls.sha256_file(dwg_path)
     temp_router_home = None
     try:
-        # minor 9: clone happens INSIDE the try so a clone failure cannot leak the temp dir.
         cad_router_home = router_home
         if not template.get("headless_safe"):
             temp_router_home = _clone_router_with_forced_template(router_home, template_id)
@@ -423,7 +351,6 @@ def certify(template_id: str, dwg_path: str | Path, out_dir: str | Path,
 
         started = time.monotonic()
         cad = cad_factory(cad_router_home) if cad_factory else cadctl.Cad(cad_router_home)
-        # finding 5: forward the wall-clock budget to the engine's accoreconsole timeout.
         cad_env = cad.run_command_template(
             template_id, slots, dwg=str(dwg_path), timeout_sec=timeout_sec)
         elapsed_sec = time.monotonic() - started
@@ -436,8 +363,6 @@ def certify(template_id: str, dwg_path: str | Path, out_dir: str | Path,
 
         details = _extract_details(cad_env)
         staged_result = cad_env.get("staged_copy") or details.get("staged_input")
-        # Whole-file staged shas are recorded as EVIDENCE ONLY (non-authoritative: QSAVE
-        # churns header bytes on every save -> a raw delta is meaningless, finding 6).
         staged_result_sha256 = None
         if isinstance(staged_result, str) and staged_result and Path(staged_result).is_file():
             staged_result_sha256 = tls.sha256_file(staged_result)
@@ -446,12 +371,6 @@ def certify(template_id: str, dwg_path: str | Path, out_dir: str | Path,
             staged_input_sha256 and staged_result_sha256
             and staged_input_sha256 != staged_result_sha256
         )
-        # finding 6: the AUTHORITATIVE effect signal is the router's handle-based logical
-        # IR diff of original vs staged_result (QSAVE-immune). Fail-closed. Skip the probe
-        # entirely once an original mutation is detected -- that is an overriding safety
-        # stop, and no further CAD work should be spent on the fixture. Diagnostic-class
-        # templates (registry-declared) are judged by their diagnostic stdout instead --
-        # see _diagnostic_effect for the governed carve-out rationale.
         cert_spec = template.get("certification") or {}
         if not original_unchanged:
             effect = {"effect_took": False, "basis": "logical_ir_diff", "summary": None,
@@ -510,17 +429,11 @@ def certify(template_id: str, dwg_path: str | Path, out_dir: str | Path,
 
 
 def _flip_headless_safe_text(text: str) -> tuple[str, bool]:
-    """Flip the single `"headless_safe": false` -> true in place (single-template
-    doc). Returns (text, ok); ok is False unless exactly one occurrence was flipped."""
     new, n = re.subn(r'("headless_safe"\s*:\s*)false\b', r"\1true", text, count=1)
     return new, (n == 1)
 
 
 def _append_evidence_ref_text(text: str, new_ref: str) -> tuple[str, bool, str | None]:
-    """Append new_ref to an EXISTING evidence_refs array in place, preserving the
-    array's hand-authored single/multi-line style and the file's newline. Returns
-    (text, changed, reason); reason is set (changed False) when the array is
-    absent/unparseable/already-present."""
     m = re.search(r'("evidence_refs"\s*:\s*)(\[.*?\])', text, re.DOTALL)
     if not m:
         return text, False, "no_array"
@@ -550,13 +463,6 @@ def _append_evidence_ref_text(text: str, new_ref: str) -> tuple[str, bool, str |
 
 def apply_certification(template_id: str, envelope: dict, *,
                         router_home: Path | str = ROUTER_HOME) -> bool:
-    """Flip headless_safe=true only for a CERTIFIED envelope, and append the
-    certification evidence_ref when the template keeps an evidence_refs array.
-
-    The registry document is edited IN PLACE as text so its hand-authored
-    compact-array formatting is preserved -- a whole-doc re-dump would reflow every
-    array on each --apply. Falls back to a re-dump ONLY when the text edit does not
-    apply, and says so on stderr -- never a silent reformat."""
     if envelope.get("verdict") != CERTIFIED:
         return False
 
@@ -602,19 +508,6 @@ def _is_safety_envelope(envelope: dict) -> bool:
 
 def _apply_trust_check(envelope: dict, template_id: str, dwg_path: str | Path,
                        template: dict | None = None) -> tuple[bool, str | None]:
-    """Guard the registry flip against an untrusted / stale / wrong-fixture envelope.
-
-    run_batch resumes a CERTIFIED envelope from disk WITHOUT re-running CAD (by design),
-    and --apply would otherwise flip headless_safe=true on nothing but that file's verdict
-    string -- so `--dwg <anything> --out-dir <dir-with-a-CERTIFIED-envelope> --apply` could
-    flip the registry with zero CAD in the invocation. Before honoring a CERTIFIED envelope
-    for apply, require that its identity + the fixture + the TEMPLATE CONTENT it was
-    certified against all match THIS invocation: schema, template_id,
-    original_sha256_before == sha256 of the current --dwg, and template_fingerprint ==
-    the fingerprint of the template as it stands in the registry NOW (adversarial-audit
-    finding: without the content binding, a command_sequence edited after certification
-    could be flipped from the stale envelope with zero fresh evidence). Any mismatch --
-    including a fingerprint-less legacy envelope -- refuses the flip; re-certify fresh."""
     if envelope.get("schema") != ENVELOPE_SCHEMA:
         return False, f"schema mismatch ({envelope.get('schema')!r})"
     if envelope.get("template_id") != template_id:
@@ -646,19 +539,11 @@ def run_batch(template_ids: list[str], *, dwg_path: str | Path, out_dir: str | P
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # angle-4 defense: the fixture must not drift mid-batch. A corruption during
-    # template A's run must not be silently adopted as template B's "pristine" baseline
-    # (certify recomputes original_sha_before per call, so a loud stop has to live here).
     try:
         batch_baseline_sha = tls.sha256_file(dwg_path)
     except OSError:
         batch_baseline_sha = None
 
-    # Compute the ORIGINAL fixture's baseline IR once for the whole batch (same fixture,
-    # immutable) so per-template certify only inspects its own staged_result + diffs.
-    # Only pay for it if at least one template will actually run live (a full resume
-    # from existing envelopes needs no CAD at all). Best-effort: a failure leaves
-    # baseline_ir=None and each certify re-derives its own pre-IR.
     needs_run = force or any(
         not envelope_path(out_dir, tid).is_file() for tid in template_ids)
     baseline_ir = None
@@ -696,7 +581,7 @@ def run_batch(template_ids: list[str], *, dwg_path: str | Path, out_dir: str | P
                 )
             except CertificationSafetyError as exc:
                 envelope = exc.envelope
-            except Exception as exc:  # minor 10: one certify blowup must not abort the batch
+            except Exception as exc:
                 envelope = {
                     "schema": ENVELOPE_SCHEMA,
                     "template_id": template_id,

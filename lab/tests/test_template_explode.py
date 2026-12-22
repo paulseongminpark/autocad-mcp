@@ -1,11 +1,7 @@
-"""lab/tests/test_template_explode.py -- offline validation for the
-edit.assocarray.explode governed command template (EXPLODE / release
-associativity on an associative array; census DCM edit.assocarray.explode).
-"""
 import unittest
 
 
-import command_template_engine as cte  # noqa: E402
+import command_template_engine as cte
 
 _TEMPLATE_ID = "edit.assocarray.explode"
 
@@ -29,15 +25,6 @@ class TestExplodeTemplateRegistered(unittest.TestCase):
 
 
 class TestExplodeInjectionGuard(unittest.TestCase):
-    """edit.assocarray.explode's real command_sequence is EXPLODE/L with zero
-    agent-controllable slots (v1 scope: 'L' Last-object selection only, see
-    the template's own notes in config/command_templates/). The
-    universal hostile-character gate in _validate_slot_value applies to
-    every slot type regardless of which template declares it -- exercise it
-    here with representative slot definitions to prove a hostile value
-    (semicolon / parens) is rejected as INJECTION_REJECTED before any
-    render/execution path is reached."""
-
     def test_semicolon_value_is_injection_rejected_before_execution(self):
         slot_def = {"type": "name_token"}
         with self.assertRaises(cte.TemplateError) as ctx:

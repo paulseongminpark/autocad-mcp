@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Fail-closed equivalence check for capstone batch-vs-per-op runs."""
 from __future__ import annotations
 
 import argparse

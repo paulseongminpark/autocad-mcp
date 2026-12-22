@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Deterministic L5 semantic gate for centerline-topology preservation."""
 
 from __future__ import annotations
@@ -23,7 +22,6 @@ Segment = Tuple[Point, Point]
 
 
 def load_ir(path: str | Path) -> Dict[str, Any]:
-    """Load a JSON IR document."""
     return json.loads(Path(path).read_text(encoding=_JSON_ENCODING))
 
 
@@ -319,13 +317,6 @@ def extract_centerline_topology(
     angle_tol: float = 1e-4,
     name_map: Optional[Dict[str, str]] = None,
 ) -> Dict[str, List[Segment]]:
-    """Extract centerline segments per block definition and modelspace bucket.
-
-    ``name_map`` aliases census block names onto their post-side names so a
-    census anonymous block (``*U132``/``*D295``) pairs with its rebuilt
-    counterpart (``AUTOCAD_MCP_ANON_U132``/``...D295``), mirroring the convention in
-    ``block_topology.py``. The modelspace bucket is never in the map.
-    """
     mapping = name_map or {}
     per_block: Dict[str, List[Segment]] = {}
     for raw_name, entities in _iter_entity_buckets(ir_doc):

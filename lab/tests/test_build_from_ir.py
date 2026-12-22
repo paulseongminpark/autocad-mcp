@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""TEST -- lab/build_from_ir.py: the IR -> DXF regenerator's defect regressions.
-
-Intent (WHY):
-  Every test in the "issue regression" classes below pins ONE defect the HDC 267
-  / Okpo 16 round-trip campaign found and fixed (GitHub issues #49, #51, #53,
-  #54, #55, #56, #58, #59, #60). The campaign's fixes live on a collaborator's
-  machine; these tests are what stops the SAME defect from being reintroduced
-  here. Each test therefore asserts the OBSERVABLE end state (reload the written
-  DXF and read it back), not the code path taken -- a fix that only works
-  in-memory is not a fix, because the pipeline's next step is DXF -> DWG.
-
-  Field names come from the IR schema of record (lab/ir_builder.py,
-  schemas/dwg_graph_ir.v1.schema.json), not from the issue snippets.
-
-Discoverable by pytest and ``python -m unittest discover -s tests``.
-Requires ezdxf (declared in requirements-full.txt, used across tools/e2).
-"""
 from __future__ import annotations
 
 import io
@@ -26,18 +8,15 @@ import tempfile
 import unittest
 
 
-import ezdxf  # noqa: E402
+import ezdxf
 
-from build_from_ir import (  # noqa: E402
+from build_from_ir import (
     SUPPORTED_KINDS, BuildReport, build_dxf_from_ir,
 )
-from ir_builder import make_fixture_ir  # noqa: E402
+from ir_builder import make_fixture_ir
 
-
-# --- helpers ------------------------------------------------------------------
 
 def _reload(doc):
-    """Write the drawing to DXF text and read it back -- the trip that matters."""
     stream = io.StringIO()
     doc.write(stream)
     stream.seek(0)
@@ -45,7 +24,6 @@ def _reload(doc):
 
 
 def _ir(entities=None, *, symbol_tables=None, block_definitions=None):
-    """A minimal dwg_graph_ir.v1-shaped document (only the keys the builder reads)."""
     tables = {"layers": [{"name": "0"}]}
     if symbol_tables:
         tables.update(symbol_tables)
@@ -81,8 +59,6 @@ def _ent(kind, geometry, *, handle="1A", layer="0", space="model", **top_level):
 
 
 class PublicApiTest(unittest.TestCase):
-    """The contract the rest of the pipeline codes against."""
-
     def test_returns_drawing_and_report(self):
         doc, report = build_dxf_from_ir(make_fixture_ir())
         self.assertIsInstance(report, BuildReport)
@@ -102,7 +78,6 @@ class PublicApiTest(unittest.TestCase):
             self.assertEqual(len(list(again.modelspace())), report.total_added)
 
     def test_roundtrip_kind_counts_match_the_ir(self):
-        """BUNDLE 5: build -> reload -> per-kind counts equal the IR's own."""
         ir = make_fixture_ir()
         doc, report = build_dxf_from_ir(ir)
         want = {}
@@ -115,19 +90,16 @@ class PublicApiTest(unittest.TestCase):
         self.assertEqual(report.total_skipped, 0)
 
     def test_unrebuildable_kind_is_counted_with_a_reason(self):
-        """ACIS-backed geometry cannot come back from IR -- it must still be counted."""
         _, report = build_dxf_from_ir(_ir([_ent("region", {})]))
         self.assertEqual(report.total_added, 0)
         self.assertEqual(report.skipped["region:acis_binary_not_in_ir"], 1)
 
     def test_supported_kinds_cover_the_defect_issues(self):
-        """The kinds the campaign's issues are about must all be rebuildable."""
         for kind in ("wipeout", "spline", "hatch", "face3d", "leader",
                      "lwpolyline", "dimension"):
             self.assertIn(kind, SUPPORTED_KINDS)
 
     def test_unknown_kind_is_counted_not_dropped(self):
-        """#55's lesson: an unrecognized type string must never vanish silently."""
         _, report = build_dxf_from_ir(_ir([_ent("some_future_kind", {})]))
         self.assertEqual(report.skipped["some_future_kind:unrecognized_kind"], 1)
 
@@ -151,8 +123,6 @@ class PublicApiTest(unittest.TestCase):
 
 
 class Issue60DefpointsCasingTest(unittest.TestCase):
-    """#60: ezdxf pre-creates 'Defpoints'; the original's 'DEFPOINTS' must win."""
-
     def _uppercase_defpoints_ir(self):
         return _ir(
             [_ent("point", {"position": [1.0, 2.0, 0.0]}, layer="DEFPOINTS")],
@@ -166,8 +136,6 @@ class Issue60DefpointsCasingTest(unittest.TestCase):
         names = [layer.dxf.name for layer in reloaded.layers]
         self.assertIn("DEFPOINTS", names)
         self.assertNotIn("Defpoints", names)
-        # The record must be the IR's own, not an attribute-less stand-in: a
-        # discarded-then-implicitly-recreated layer loses its color.
         self.assertEqual(reloaded.layers.get("DEFPOINTS").dxf.color, 3)
         self.assertEqual(report.added["table:layer_recased"], 1)
 
@@ -179,8 +147,6 @@ class Issue60DefpointsCasingTest(unittest.TestCase):
 
 
 class Issue54DimstylePruneTest(unittest.TestCase):
-    """#54: case-sensitive prune deleted the dimstyle 213 dimensions referenced."""
-
     def _uppercase_standard_ir(self):
         return _ir(
             [_ent("dimension", {"xline1_point": [0.0, 0.0, 0.0],
@@ -196,8 +162,6 @@ class Issue54DimstylePruneTest(unittest.TestCase):
         doc, report = build_dxf_from_ir(self._uppercase_standard_ir())
         reloaded = _reload(doc)
         self.assertIn("STANDARD", reloaded.dimstyles)
-        # ezdxf recreates a missing "Standard" on load, so table membership
-        # alone cannot detect the wrongful prune -- the IR's own dim_vars can.
         self.assertEqual(reloaded.dimstyles.get("STANDARD").dxf.dimtxt, 3.75)
         self.assertEqual(report.added["table:prune_dimstyle_std"], 0)
 
@@ -210,8 +174,6 @@ class Issue54DimstylePruneTest(unittest.TestCase):
 
 
 class Issue58ShapeFileStyleTest(unittest.TestCase):
-    """#58: a shape-file STYLE record named STANDARD overwrote text style Standard."""
-
     def _shape_record_ir(self):
         return _ir(symbol_tables={"text_styles": [
             {"name": "Standard", "font_file": "arial.ttf", "is_shape_file": False},
@@ -232,13 +194,6 @@ class Issue58ShapeFileStyleTest(unittest.TestCase):
 
 
 class Issue51BlockDimensionInlineTest(unittest.TestCase):
-    """#51: inlining block-internal dimensions orphans *D -> purge kills INSERTs.
-
-    Adopted design: inline OFF by default (the *D definition is preserved and
-    the DIMENSION entity points at it), with inline available as an option for
-    the drawings whose DWG conversion fails with rc53.
-    """
-
     def _ir_with_block_dimension(self):
         dim = _ent("dimension", {"xline1_point": [0.0, 0.0, 0.0],
                                  "xline2_point": [10.0, 0.0, 0.0],
@@ -282,13 +237,6 @@ class Issue51BlockDimensionInlineTest(unittest.TestCase):
 
 
 class Issue49WipeoutLayerTest(unittest.TestCase):
-    """#49: ezdxf's add_wipeout ignores dxfattribs['layer'] -> everything on '0'.
-
-    Dominant cause of 214 of the 216 initial FAILs in the HDC 267 run
-    (~140,000 misplaced WIPEOUTs), so the layer is asserted after a full DXF
-    round trip: the post-creation assignment has to survive save+reload.
-    """
-
     def _wipeout_ir(self):
         return _ir(
             [_ent("wipeout", {"origin": [10.0, 20.0, 0.0],
@@ -310,7 +258,6 @@ class Issue49WipeoutLayerTest(unittest.TestCase):
         self.assertEqual(report.added["wipeout"], 1)
 
     def test_masking_area_returns_to_the_original_wcs_rectangle(self):
-        """The clip boundary is image-plane 2D; the WCS mapping must be exact."""
         doc, _ = build_dxf_from_ir(self._wipeout_ir())
         wipeout = list(_reload(doc).modelspace().query("WIPEOUT"))[0]
         corners = {(round(p.x, 6), round(p.y, 6)) for p in wipeout.boundary_path_wcs()}
@@ -319,12 +266,6 @@ class Issue49WipeoutLayerTest(unittest.TestCase):
 
 
 class Issue53PeriodicSplineTest(unittest.TestCase):
-    """#53: ObjectARX periodic knots (ncp+1) were dropped -> knot-less SPLINE.
-
-    A SPLINE with control points and NO knots makes AutoCAD reject the entire
-    DXF with rc53 (ezdxf's own audit passes it, which is why this went unseen).
-    """
-
     @staticmethod
     def _ring(count=8, radius=10.0):
         import math as _math
@@ -348,7 +289,6 @@ class Issue53PeriodicSplineTest(unittest.TestCase):
         self.assertEqual(len(spline.knots),
                          len(spline.control_points) + spline.dxf.degree + 1)
         self.assertEqual(report.added["spline_periodic"], 1)
-        # a build-event counter must not be counted as a second entity
         self.assertEqual(report.total_added, 1)
 
     def test_standard_knot_vector_is_passed_through_unchanged(self):
@@ -373,8 +313,6 @@ class Issue53PeriodicSplineTest(unittest.TestCase):
 
 
 class Issue56Face3dTest(unittest.TestCase):
-    """#56: no face3d dispatch branch -> all 136 3DFACEs in d008 were lost."""
-
     def _face_ir(self):
         return _ir([_ent("face3d", {"p0": [0.0, 0.0, 30.0], "p1": [10.0, 0.0, 30.0],
                                     "p2": [10.0, 10.0, -0.0002],
@@ -393,7 +331,6 @@ class Issue56Face3dTest(unittest.TestCase):
         self.assertEqual(faces[0].dxf.layer, "ROOF")
 
     def test_edge_visibility_bits_survive_the_roundtrip(self):
-        """set_edge_visibility writes group 70 (invisible_edges), not group 60."""
         doc, _ = build_dxf_from_ir(self._face_ir())
         face = list(_reload(doc).modelspace().query("3DFACE"))[0]
         self.assertEqual(face.dxf.invisible_edges, 2 | 8)
@@ -401,8 +338,6 @@ class Issue56Face3dTest(unittest.TestCase):
 
 
 class Issue59LeaderAndElevationTest(unittest.TestCase):
-    """#59: LEADER was downgraded to POLYLINE, and LWPOLYLINE lost its Z."""
-
     def test_leader_stays_a_leader(self):
         doc, report = build_dxf_from_ir(_ir([
             _ent("leader", {"vertices": [[0.0, 0.0, 0.0], [5.0, 5.0, 0.0],
@@ -427,7 +362,6 @@ class Issue59LeaderAndElevationTest(unittest.TestCase):
         self.assertEqual(leader.dxf.has_arrowhead, 0)
 
     def test_lwpolyline_elevation_is_recovered_from_vertex_z(self):
-        """The IR leaves ``elevation`` empty and carries the Z on the vertices."""
         z = 2000000.020962
         doc, _ = build_dxf_from_ir(_ir([
             _ent("lwpolyline", {"vertices": [{"point": [0.0, 0.0, z]},
@@ -448,14 +382,6 @@ class Issue59LeaderAndElevationTest(unittest.TestCase):
 
 
 class Issue62MultileaderTest(unittest.TestCase):
-    """#62: the extractor stamps MULTILEADER (AcDbMLeader) with the same
-    geometry.kind == "leader" a legacy AcDbLeader gets -- only ``dxf_name``
-    tells them apart. A builder that dispatches on ``kind`` alone therefore
-    rebuilds every MULTILEADER as a plain LEADER, which has no slot for
-    annotation text, so the text is silently lost (HDC 267: 21 drawings /
-    129 entities, 14 drawings FAIL on this alone).
-    """
-
     TEXT = "\\A1;{\\fDotumChe|b0|i0|c129|p49;annotation}"
 
     def _multileader_ir(self, text=TEXT):
@@ -479,11 +405,6 @@ class Issue62MultileaderTest(unittest.TestCase):
         self.assertEqual(ml.context.mtext.default_content, self.TEXT)
 
     def test_multileader_vertex_count_is_not_inflated_by_a_synthesized_landing(self):
-        """Without has_landing=0 / has_last_leader_line=0, AutoCAD synthesizes
-        a landing vertex the next time the drawing opens -- vertex count goes
-        2 -> 3 and the bbox widens (measured on d005). Assert the flags that
-        the #62 fix sets to suppress that synthesis, and that ezdxf's own
-        round-trip does not add a vertex on its own."""
         doc, _ = build_dxf_from_ir(self._multileader_ir())
         ml = list(_reload(doc).modelspace().query("MULTILEADER"))[0]
         self.assertEqual(ml.dxf.has_landing, 0)
@@ -494,9 +415,6 @@ class Issue62MultileaderTest(unittest.TestCase):
             self.assertEqual(leader.has_last_leader_line, 0)
 
     def test_multileader_without_text_falls_back_to_leader_with_a_reason(self):
-        """Block-content MULTILEADERs (no text) aren't represented in the IR
-        yet (#62 TODO) -- must not silently vanish; fall back to LEADER and
-        count why instead of dropping the entity or raising."""
         doc, report = build_dxf_from_ir(self._multileader_ir(text=""))
         modelspace = _reload(doc).modelspace()
         self.assertEqual(len(list(modelspace.query("LEADER"))), 1)
@@ -505,15 +423,6 @@ class Issue62MultileaderTest(unittest.TestCase):
 
 
 class Issue55HatchEllipseArcTest(unittest.TestCase):
-    """#55: 'ellipse_arc' boundary edges were ignored (dispatch said 'ell_arc'),
-    so 288 edges vanished and took 20 whole hatches with them; and the
-    major_axis/ratio convention was wrong, so any edge that DID get through
-    would have come out as a unit-radius circle.
-
-    Field names follow the extractor's own edge JSON -- see
-    lab/tests/test_ir_builder.py's edge-loop shape contract.
-    """
-
     MAJOR_RADIUS = 5000.0
     MINOR_RADIUS = 2000.0
 
@@ -525,7 +434,6 @@ class Issue55HatchEllipseArcTest(unittest.TestCase):
                                    "loops": [loop]}, layer="0")])
 
     def _unit_axis_ellipse_edge(self):
-        """The measured IR shape: unit major_axis + separate radii, radians."""
         return {"type": "ellipse_arc", "center": [0.0, 0.0],
                 "major_axis": [1.0, 0.0],
                 "major_radius": self.MAJOR_RADIUS,
@@ -550,7 +458,6 @@ class Issue55HatchEllipseArcTest(unittest.TestCase):
         edges = self._ellipse_edges(hatch)
         self.assertEqual(len(edges), 1)
         edge = edges[0]
-        # ezdxf wants the center->major-endpoint VECTOR, not a unit direction.
         self.assertAlmostEqual(math.hypot(edge.major_axis[0], edge.major_axis[1]),
                                self.MAJOR_RADIUS, places=6)
         self.assertAlmostEqual(edge.ratio, self.MINOR_RADIUS / self.MAJOR_RADIUS,
@@ -558,7 +465,6 @@ class Issue55HatchEllipseArcTest(unittest.TestCase):
         self.assertAlmostEqual(edge.end_angle, 180.0, places=6)
 
     def test_full_length_major_dialect_gives_the_same_geometry(self):
-        """The extractor's other edge dialect: full-length 'major' + 'ratio'."""
         doc, _ = build_dxf_from_ir(self._hatch_ir([{
             "type": "ellipse", "center": [0.0, 0.0],
             "major": [self.MAJOR_RADIUS, 0.0],
@@ -571,7 +477,6 @@ class Issue55HatchEllipseArcTest(unittest.TestCase):
                                places=9)
 
     def test_unrecognized_edge_type_is_counted(self):
-        """The 288-edge loss showed up only as 20 discarded hatches: never again."""
         doc, report = build_dxf_from_ir(self._hatch_ir([
             {"type": "line", "start": [0.0, 0.0], "end": [10.0, 0.0]},
             {"type": "line", "start": [10.0, 0.0], "end": [10.0, 10.0]},

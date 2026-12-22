@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Unit tests for the block-topology semantic gate."""
 
 from __future__ import annotations
 
 import copy
 
 
-from semantic_gates.block_topology import (  # noqa: E402
+from semantic_gates.block_topology import (
     BLOCK_TOPOLOGY_SEMANTIC_GATE_SCHEMA_ID,
     compare_block_topology,
     extract_block_topology,
@@ -174,9 +172,7 @@ def test_self_test_mutations_runs_without_failing():
     assert result["rename"]["status"] == "blocked"
 
 
-# ---- block_topology_gate_report (capstone wiring contract, R4l-verified) ----
-
-from semantic_gates import block_topology  # noqa: E402
+from semantic_gates import block_topology
 
 
 def _gate_ir(defs, ms_inserts):
@@ -202,9 +198,6 @@ def _gate_def(name, *refs):
 
 
 def test_gate_report_ok_when_full_census_graph_preserved():
-    # R4t contract: the orphan-def sweep makes the FULL authored def graph
-    # the replay scope -- a correct rebuild carries ORPHAN and the arrow
-    # block too; *D caches stay excluded pre-extraction on both sides.
     census = _gate_ir(
         [_gate_def("A", "B"), _gate_def("B"), _gate_def("ORPHAN"),
          _gate_def("DIMDOT"), _gate_def("*D7", "DIMDOT")],
@@ -225,9 +218,6 @@ def test_gate_report_ok_when_full_census_graph_preserved():
 
 
 def test_gate_report_blocks_when_orphan_defs_not_restored():
-    # The pre-R4t tolerance (reachable-only expectation) is now the defect
-    # case: a rebuild that drops unreachable authored defs loses content
-    # (measured 4 defs / 28 entities on every pre-R4t run).
     census = _gate_ir(
         [_gate_def("A", "B"), _gate_def("B"), _gate_def("ORPHAN")],
         ms_inserts=["A"],
@@ -241,8 +231,6 @@ def test_gate_report_blocks_when_orphan_defs_not_restored():
 
 
 def test_gate_report_blocks_on_hallucinated_extra_def():
-    # defs_extra keeps meaning what it says: a post def that exists NOWHERE
-    # in the census is a fabrication, not a restoration.
     census = _gate_ir([_gate_def("A")], ms_inserts=["A"])
     post = _gate_ir([_gate_def("A"), _gate_def("MADE_UP")], ms_inserts=["A"])
 
