@@ -43,10 +43,10 @@ from pathlib import Path
 from places import LAB, ROOT
 _REPO = str(ROOT)
 
-from operation_provenance import build_execution_receipt  # noqa: E402
+from envelopes import FakeCad, ran
 
 _JSON_ENCODING = "utf-8-sig"
-_OPERATIONS_V2 = os.path.join(_REPO, "config", "operations.v2.json")
+_OPERATIONS = os.path.join(_REPO, "config", "operations.json")
 
 
 def _sha256(path):
@@ -55,68 +55,6 @@ def _sha256(path):
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
-
-
-def _native_result(handles):
-    """Minimal native graph result with the given handles (LINE-shaped payload).
-
-    Mirrors tests/unit/test_patch_engine_policy.py::_native_result -- this exact
-    shape is already proven, in this repo, to round-trip through
-    ir_builder.build_ir_from_database_graph -> sqlite_ir_store correctly.
-    """
-    return {
-        "modelspace_entities": len(handles),
-        "database": {"header_vars": {}},
-        "symbol_tables": {"layers": [{"name": "0", "handle": "10"}]},
-        "entities": [
-            {"handle": h, "dxf_name": "AcDbLine", "owner_handle": "1F",
-             "space": "model", "layer": "0",
-             "start": {"x": 0, "y": 0, "z": 0}, "end": {"x": 1, "y": 0, "z": 0}}
-            for h in handles
-        ],
-        "coverage": {"sections_present": ["entities", "layers"]},
-    }
-
-
-def _canonical_receipt(operation, baseline, result):
-    return build_execution_receipt(
-        authorized_operation=operation,
-        authorized_write_mode="write_copy",
-        executed=True,
-        reported_status="ok",
-        executed_operation=operation,
-        executed_write_mode="write_copy",
-        router_input_path=str(baseline),
-        original_path=str(baseline),
-        original_sha256_before="a" * 64,
-        original_sha256_after="a" * 64,
-        baseline_path=str(baseline),
-        baseline_sha256="a" * 64,
-        baseline_sha256_after="a" * 64,
-        result_path=str(result),
-        result_sha256="b" * 64,
-        result_kind="router_working_copy",
-        process_exit_code=0,
-        engine_exit_code=0,
-        engine_output_exit_code=0,
-        native_status="ok",
-        native_schema="ariadne.autocad_native_job_result.v1",
-        native_engine="native_objectarx",
-        native_operation=operation,
-        native_result_source="file",
-        native_result_is_object=True,
-        native_error_code=None,
-        native_result_path=str(result) + ".native-result.json",
-        native_result_sha256="c" * 64,
-        router_status="PASS",
-        router_schema="ariadne.autocad_router_run.v2",
-        executed_route="dwg_truth_autocad",
-        timed_out=False,
-        input_kind="staged_copy",
-        save_command_issued=True,
-        router_working_sha256_before="a" * 64,
-        router_working_sha256_after="b" * 64,
-    )
 
 
 class _CanonicalFoundryCad:
@@ -139,13 +77,7 @@ class _CanonicalFoundryCad:
             if op_id == "write.entity.circle"
             else {"created": True, "handles": ["REG1"]}
         )
-        return {
-            "schema": "ariadne.cadctl.run_operation.v1",
-            "status": "ok",
-            "executed": True,
-            "result": native,
-            "execution_receipt": _canonical_receipt(op_id, baseline, result_path),
-        }
+        return ran(op_id, native, path=result_path)
 
     def inspect(self, dwg_path, out_dir, mode="rich", include_rich=True):
         self.inspect_inputs.append(str(Path(dwg_path).resolve()))
@@ -156,130 +88,6 @@ class _CanonicalFoundryCad:
 
     def get_entity(self, ir_path, handle):
         return {"status": "ok", "row_count": 1, "rows": [{"handle": handle}]}
-
-
-class _FakeRunJob:
-    """Stand-in for the run_job sibling: returns canned results per operation
-    so cadctl.Cad.run_operation / .inspect run their REAL control flow
-    (staging, sha verification, envelope building) without AutoCAD. Mirrors
-    tests/unit/test_patch_engine_policy.py::_FakeRunJob, extended to dispatch
-    by arbitrary op_id (create_results) rather than a single write op.
-    """
-
-    def __init__(self, create_results, inspect_result):
-        # create_results: dict[op_id -> native result dict (or None)].
-        self.create_results = dict(create_results)
-        self.inspect_result = inspect_result
-        self.calls = []
-
-    def run_router_cad_job(self, staged_dwg, run_dir, operation, *,
-                           write_mode="read", job_path=None, timeout=600,
-                           intent="dwg"):
-        self.calls.append({"staged": staged_dwg, "operation": operation,
-                           "write_mode": write_mode, "job_path": job_path})
-        os.makedirs(run_dir, exist_ok=True)
-        stdout = os.path.join(run_dir, "stdout.txt")
-        stderr = os.path.join(run_dir, "stderr.txt")
-        with open(stdout, "w", encoding="utf-8") as fh:
-            fh.write("{}")
-        with open(stderr, "w", encoding="utf-8") as fh:
-            fh.write("")
-        baseline = Path(staged_dwg).resolve()
-        staged_result = baseline.parent / ("router_result_%s.dwg" % len(self.calls))
-        result_bytes = baseline.read_bytes()
-        if write_mode == "write_copy":
-            result_bytes += ("\n" + operation).encode("ascii")
-        staged_result.write_bytes(result_bytes)
-        if operation == "inspect.database.graph":
-            native_result = dict(self.inspect_result)
-        else:
-            configured = self.create_results.get(operation)
-            native_result = dict(configured) if isinstance(configured, dict) else None
-        if native_result is not None and "status" not in native_result:
-            native_result["status"] = "ok"
-        native_status = (
-            native_result.get("status") if isinstance(native_result, dict) else "partial"
-        )
-        native_result_path = baseline.parent / (
-            "native_result_%s.json" % len(self.calls)
-        )
-        native_result_path.write_text(json.dumps({
-            "schema": "ariadne.autocad_native_job_result.v1",
-            "engine": "native_objectarx",
-            "operation": operation,
-            "status": native_status,
-            "result": native_result if isinstance(native_result, dict) else {},
-        }), encoding="utf-8")
-        out = {
-            "command": ["fake"],
-            "exit_code": 0,
-            "stdout_path": stdout,
-            "stderr_path": stderr,
-            "envelope": {"status": "ok"},
-            "execution": {
-                "router_status": "PASS",
-                "router_schema": "ariadne.autocad_router_run.v2",
-                "executed_route": "dwg_truth_autocad",
-                "process_exit_code": 0,
-                "timed_out": False,
-                "launch_error": None,
-                "engine_exit_code": 0,
-                "engine_output_exit_code": 0,
-                "executed": True,
-                "status": native_status,
-                "native_status": native_status,
-                "native_schema": "ariadne.autocad_native_job_result.v1",
-                "native_engine": "native_objectarx",
-                "native_operation": operation,
-                "native_result_source": "file",
-                "native_result_is_object": isinstance(native_result, dict),
-                "native_error_code": (
-                    native_result.get("error_code")
-                    if isinstance(native_result, dict)
-                    else None
-                ),
-                "native_result_path": str(native_result_path.resolve()),
-                "native_result_sha256": _sha256(native_result_path),
-                "result_kind": "router_working_copy",
-                "result_path": str(staged_result),
-                "mode": "cad_job",
-                "operation": operation,
-                "write_mode": write_mode,
-                "input_kind": "staged_copy",
-                "request_input": str(baseline),
-                "original_input": str(baseline),
-                "input": str(staged_result),
-                "working_sha256_before": _sha256(baseline),
-                "working_sha256_after": _sha256(staged_result),
-                "save_command_issued": write_mode == "write_copy",
-                "limitation_code": None,
-                "limitation_codes": [],
-            },
-            "result_json": str(native_result_path),
-            "result": native_result,
-            "staged_used": str(staged_result),
-            "timed_out": False,
-            "error": None,
-        }
-        return out
-
-
-class _RunJobPatch:
-    """Context manager: monkeypatch run_job.run_router_cad_job for the block."""
-
-    def __init__(self, fake):
-        self.fake = fake
-
-    def __enter__(self):
-        import run_job
-        self._mod = run_job
-        self._orig = run_job.run_router_cad_job
-        run_job.run_router_cad_job = self.fake.run_router_cad_job
-        return self.fake
-
-    def __exit__(self, *exc):
-        self._mod.run_router_cad_job = self._orig
-        return False
 
 
 def _make_seed(tmp) -> str:
@@ -294,7 +102,7 @@ class TestKindManifestIntegrity(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with open(_OPERATIONS_V2, "r", encoding=_JSON_ENCODING) as fh:
+        with open(_OPERATIONS, "r", encoding=_JSON_ENCODING) as fh:
             reg = json.load(fh)
         cls.registry = {o["id"]: o for o in reg.get("operations", [])}
 
@@ -314,10 +122,10 @@ class TestKindManifestIntegrity(unittest.TestCase):
             with self.subTest(kind=kind):
                 op_id = spec["op_id"]
                 rec = self.registry.get(op_id)
-                self.assertIsNotNone(rec, "%s: op_id %r not in operations.v2.json" % (kind, op_id))
+                self.assertIsNotNone(rec, "%s: op_id %r not in operations.json" % (kind, op_id))
                 self.assertEqual(rec.get("status"), "implemented",
                                  "%s: %r is not status=='implemented'" % (kind, op_id))
-                allowed = (rec.get("write_level") or {}).get("allowed_write_modes") or []
+                allowed = [rec["write_mode"], *rec.get("also", [])]
                 self.assertIn("write_copy", allowed,
                              "%s: %r does not allow write_copy" % (kind, op_id))
 
@@ -352,21 +160,18 @@ class TestMintFixtureMocked(unittest.TestCase):
     """mint_fixture()'s core pipeline, run_job mocked (no AutoCAD)."""
 
     def setUp(self):
-        import cadctl
         import fixture_foundry as ff
-        self.cadctl = cadctl
         self.ff = ff
 
     def test_unknown_kind_refuses_before_touching_runtime(self):
         with tempfile.TemporaryDirectory(prefix="f10_unknown_") as tmp:
             seed = _make_seed(tmp)
-            fake = _FakeRunJob({}, _native_result([]))
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "not_a_real_kind", seed_dwg=seed,
-                    fixtures_dir=os.path.join(tmp, "fixtures"),
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+            fake = FakeCad({}, [])
+            rec = self.ff.mint_fixture(
+                "not_a_real_kind", seed_dwg=seed,
+                fixtures_dir=os.path.join(tmp, "fixtures"),
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
             self.assertEqual(rec["status"], "UNVERIFIED")
             self.assertFalse(rec["verified"])
             self.assertIn("unknown kind", rec["reason"])
@@ -375,13 +180,12 @@ class TestMintFixtureMocked(unittest.TestCase):
     def test_missing_asset_refuses_before_touching_runtime(self):
         with tempfile.TemporaryDirectory(prefix="f10_asset_") as tmp:
             seed = _make_seed(tmp)
-            fake = _FakeRunJob({}, _native_result([]))
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "rasterimage", seed_dwg=seed,
-                    fixtures_dir=os.path.join(tmp, "fixtures"),
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+            fake = FakeCad({}, [])
+            rec = self.ff.mint_fixture(
+                "rasterimage", seed_dwg=seed,
+                fixtures_dir=os.path.join(tmp, "fixtures"),
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
             self.assertEqual(rec["status"], "UNVERIFIED")
             self.assertIn("missing_asset", rec["reason"])
             self.assertEqual(fake.calls, [], "missing asset must never call the CAD runtime")
@@ -392,16 +196,15 @@ class TestMintFixtureMocked(unittest.TestCase):
             seed = _make_seed(tmp)
             sha_before = _sha256(seed)
             fixtures_dir = os.path.join(tmp, "fixtures")
-            fake = _FakeRunJob(
+            fake = FakeCad(
                 {"write.entity.point": {"created": True, "errorstatus": 0,
                                         "handle": "AAA1", "layer": "0",
                                         "modelspace_entities_after": 1}},
-                _native_result(["AAA1"]))
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "point", seed_dwg=seed, fixtures_dir=fixtures_dir,
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+                ["AAA1"])
+            rec = self.ff.mint_fixture(
+                "point", seed_dwg=seed, fixtures_dir=fixtures_dir,
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
 
             self.assertEqual(rec["status"], "VERIFIED", rec)
             self.assertTrue(rec["verified"])
@@ -415,7 +218,7 @@ class TestMintFixtureMocked(unittest.TestCase):
             self.assertEqual(rec["sha256"], _sha256(fixture_path))
             # exactly one create call + one re-inspect call.
             ops_called = [c["operation"] for c in fake.calls]
-            self.assertEqual(ops_called, ["write.entity.point", "inspect.database.graph"])
+            self.assertEqual(ops_called, ["write.entity.point", "inspect"])
             # the seed (the ORIGINAL) must never be mutated.
             self.assertEqual(_sha256(seed), sha_before)
 
@@ -423,15 +226,14 @@ class TestMintFixtureMocked(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="f10_fail_") as tmp:
             seed = _make_seed(tmp)
             fixtures_dir = os.path.join(tmp, "fixtures")
-            fake = _FakeRunJob(
+            fake = FakeCad(
                 {"write.entity.point": {"status": "error", "error_code": "MISSING_ARG",
                                         "error": "write.entity.point requires position"}},
-                _native_result(["AAA1"]))
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "point", seed_dwg=seed, fixtures_dir=fixtures_dir,
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+                ["AAA1"])
+            rec = self.ff.mint_fixture(
+                "point", seed_dwg=seed, fixtures_dir=fixtures_dir,
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
 
             self.assertEqual(rec["status"], "UNVERIFIED")
             self.assertIn("not confirmed", rec["reason"])
@@ -447,16 +249,15 @@ class TestMintFixtureMocked(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="f10_ghost_") as tmp:
             seed = _make_seed(tmp)
             fixtures_dir = os.path.join(tmp, "fixtures")
-            fake = _FakeRunJob(
+            fake = FakeCad(
                 {"write.entity.point": {"created": True, "errorstatus": 0,
                                         "handle": "GHOST1", "layer": "0",
                                         "modelspace_entities_after": 1}},
-                _native_result(["SOMETHING_ELSE"]))  # GHOST1 never re-found
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "point", seed_dwg=seed, fixtures_dir=fixtures_dir,
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+                ["SOMETHING_ELSE"])  # GHOST1 never re-found
+            rec = self.ff.mint_fixture(
+                "point", seed_dwg=seed, fixtures_dir=fixtures_dir,
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
 
             self.assertEqual(rec["status"], "UNVERIFIED")
             self.assertEqual(rec["handle"], "GHOST1")
@@ -468,7 +269,7 @@ class TestMintFixtureMocked(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="f10_region_") as tmp:
             seed = _make_seed(tmp)
             fixtures_dir = os.path.join(tmp, "fixtures")
-            fake = _FakeRunJob(
+            fake = FakeCad(
                 {
                     "write.entity.circle": {"created": True, "errorstatus": 0,
                                             "handle": "CIR1", "layer": "0",
@@ -481,12 +282,11 @@ class TestMintFixtureMocked(unittest.TestCase):
                                            "handles": ["REG1"], "layer": "0",
                                            "modelspace_entities_after": 2},
                 },
-                _native_result(["CIR1", "REG1"]))
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "region", seed_dwg=seed, fixtures_dir=fixtures_dir,
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+                ["CIR1", "REG1"])
+            rec = self.ff.mint_fixture(
+                "region", seed_dwg=seed, fixtures_dir=fixtures_dir,
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
 
             self.assertEqual(rec["status"], "VERIFIED", rec)
             self.assertEqual(rec["prereq"]["handle"], "CIR1")
@@ -494,15 +294,9 @@ class TestMintFixtureMocked(unittest.TestCase):
             # the representative handle must be resolved from handles[0]
             # since region's envelope has no singular "handle" key.
             self.assertEqual(rec["handle"], "REG1")
-            # find the SECOND (region) create call and confirm the job args
-            # file it was given actually carries curves:["CIR1"].
             create_calls = [c for c in fake.calls if c["operation"] == "write.entity.region"]
             self.assertEqual(len(create_calls), 1)
-            job_path = create_calls[0]["job_path"]
-            self.assertIsNotNone(job_path)
-            with open(job_path, "r", encoding="utf-8") as fh:
-                sent = json.load(fh)
-            self.assertEqual(sent.get("curves"), ["CIR1"])
+            self.assertEqual(create_calls[0]["args"].get("curves"), ["CIR1"])
 
     def test_region_chains_and_reopens_only_canonical_bound_results(self):
         with tempfile.TemporaryDirectory(prefix="f10_bound_result_") as tmp:
@@ -550,15 +344,14 @@ class TestMintFixtureMocked(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="f10_region_fail_") as tmp:
             seed = _make_seed(tmp)
             fixtures_dir = os.path.join(tmp, "fixtures")
-            fake = _FakeRunJob(
+            fake = FakeCad(
                 {"write.entity.circle": {"status": "error", "error_code": "DB_ERROR",
                                          "error": "getBlockTable"}},
-                _native_result([]))
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "region", seed_dwg=seed, fixtures_dir=fixtures_dir,
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+                [])
+            rec = self.ff.mint_fixture(
+                "region", seed_dwg=seed, fixtures_dir=fixtures_dir,
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
 
             self.assertEqual(rec["status"], "UNVERIFIED")
             self.assertIn("prereq", rec["reason"])
@@ -571,16 +364,15 @@ class TestMintFixtureMocked(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="f10_body_") as tmp:
             seed = _make_seed(tmp)
             fixtures_dir = os.path.join(tmp, "fixtures")
-            fake = _FakeRunJob(
+            fake = FakeCad(
                 {"write.entity.body": {"created": True, "kind": "AcDbBody",
                                        "errorstatus": 0, "handle": "BODY1",
                                        "layer": "0", "modelspace_entities_after": 1}},
-                _native_result(["BODY1"]))
-            with _RunJobPatch(fake):
-                rec = self.ff.mint_fixture(
-                    "body", seed_dwg=seed, fixtures_dir=fixtures_dir,
-                    run_root=os.path.join(tmp, "run"),
-                    cad=self.cadctl.Cad(router_home=tmp))
+                ["BODY1"])
+            rec = self.ff.mint_fixture(
+                "body", seed_dwg=seed, fixtures_dir=fixtures_dir,
+                run_root=os.path.join(tmp, "run"),
+                cad=fake)
 
             self.assertEqual(rec["status"], "VERIFIED_NEGATIVE_CONTROL", rec)
             self.assertIs(rec["expected_non_degenerate"], False)
@@ -592,16 +384,15 @@ class TestMintFixtureMocked(unittest.TestCase):
             seed = _make_seed(tmp)
             fixtures_dir = os.path.join(tmp, "fixtures")
             run_root = os.path.join(tmp, "run")
-            fake = _FakeRunJob(
+            fake = FakeCad(
                 {"write.entity.point": {"created": True, "errorstatus": 0,
                                         "handle": "P1", "layer": "0",
                                         "modelspace_entities_after": 1},
                  "write.entity.trace": None},  # no result at all -> failure
-                _native_result(["P1"]))
-            with _RunJobPatch(fake):
-                payload = self.ff.mint_all(
-                    ["point", "trace"], seed_dwg=seed, fixtures_dir=fixtures_dir,
-                    run_root=run_root, cad=self.cadctl.Cad(router_home=tmp))
+                ["P1"])
+            payload = self.ff.mint_all(
+                ["point", "trace"], seed_dwg=seed, fixtures_dir=fixtures_dir,
+                run_root=run_root, cad=fake)
 
             self.assertEqual(payload["total"], 2)
             self.assertEqual(payload["verified_count"], 1)

@@ -9,54 +9,11 @@ import pytest
 
 import corpus_batch  # noqa: E402
 import cadctl  # noqa: E402
-from operation_provenance import build_execution_receipt  # noqa: E402
+from envelopes import ran
 
 
 def _canonical_read_envelope(operation: str, path: Path) -> dict:
-    resolved = path.resolve()
-    result_path = resolved.with_name("router_read_result.dwg")
-    result_path.write_bytes(resolved.read_bytes())
-    return {
-        "schema": "ariadne.cadctl.run_operation.v1",
-        "status": "ok",
-        "executed": True,
-        "result": {},
-        "execution_receipt": build_execution_receipt(
-            authorized_operation=operation,
-            authorized_write_mode="read",
-            executed=True,
-            reported_status="ok",
-            executed_operation=operation,
-            executed_write_mode="read",
-            router_input_path=str(resolved),
-            original_path=str(resolved),
-            original_sha256_before="a" * 64,
-            original_sha256_after="a" * 64,
-            baseline_path=str(resolved),
-            baseline_sha256="a" * 64,
-            baseline_sha256_after="a" * 64,
-            process_exit_code=0,
-            engine_exit_code=0,
-            engine_output_exit_code=0,
-            native_status="ok",
-            native_schema="ariadne.autocad_native_job_result.v1",
-            native_engine="native_objectarx",
-            native_operation=operation,
-            native_result_source="file",
-            native_result_is_object=True,
-            native_error_code=None,
-            native_result_path=str(resolved) + ".native-result.json",
-            native_result_sha256="c" * 64,
-            router_status="PASS",
-            router_schema="ariadne.autocad_router_run.v2",
-            executed_route="dwg_truth_autocad",
-            timed_out=False,
-            input_kind="original_readonly",
-            save_command_issued=False,
-            router_working_sha256_before="a" * 64,
-            router_working_sha256_after="a" * 64,
-        ),
-    }
+    return ran(operation, {}, write_mode="read")
 
 
 def test_parse_ops_default_when_no_args():
@@ -179,7 +136,8 @@ def test_worker_forces_read_mode_and_records_canonical_result(tmp_path):
     op_record = payload["ops_run"][0]
     assert op_record["status"] == "ok"
     assert Path(calls[0]["dwg_path"]).resolve() == source.resolve()
-    assert op_record["result_path"] == str(source.resolve())
+    assert op_record["result_path"] is None
+    assert op_record["provenance_verified"] is True
     assert not list(run_dir.glob("*.dwg"))
 
 

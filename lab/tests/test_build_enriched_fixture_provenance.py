@@ -7,55 +7,7 @@ from types import SimpleNamespace
 
 
 import build_enriched_fixture as builder  # noqa: E402
-from operation_provenance import build_execution_receipt  # noqa: E402
-
-
-def _canonical_envelope(operation: str, write_mode: str, baseline: Path,
-                        result_path: Path, native_result: dict, sha256: str) -> dict:
-    return {
-        "schema": "ariadne.cadctl.run_operation.v1",
-        "status": "ok",
-        "executed": True,
-        "result": native_result,
-        "execution_receipt": build_execution_receipt(
-            authorized_operation=operation,
-            authorized_write_mode=write_mode,
-            executed=True,
-            reported_status="ok",
-            executed_operation=operation,
-            executed_write_mode=write_mode,
-            router_input_path=str(baseline),
-            original_path=str(baseline),
-            original_sha256_before="a" * 64,
-            original_sha256_after="a" * 64,
-            baseline_path=str(baseline),
-            baseline_sha256="a" * 64,
-            baseline_sha256_after="a" * 64,
-            result_path=None if write_mode == "read" else str(result_path),
-            result_sha256=None if write_mode == "read" else sha256,
-            result_kind=None if write_mode == "read" else "router_working_copy",
-            process_exit_code=0,
-            engine_exit_code=0,
-            engine_output_exit_code=0,
-            native_status="ok",
-            native_schema="ariadne.autocad_native_job_result.v1",
-            native_engine="native_objectarx",
-            native_operation=operation,
-            native_result_source="file",
-            native_result_is_object=True,
-            native_error_code=None,
-            native_result_path=str(result_path) + ".native-result.json",
-            native_result_sha256="c" * 64,
-            router_status="PASS",
-            router_schema="ariadne.autocad_router_run.v2",
-            executed_route="dwg_truth_autocad",
-            timed_out=False,
-            input_kind="original_readonly" if write_mode == "read" else "staged_copy",
-            save_command_issued=(write_mode == "write_copy"),
-            router_working_sha256_before="a" * 64,
-            router_working_sha256_after="a" * 64 if write_mode == "read" else sha256,
-        ),
-    }
+from envelopes import ran
 
 
 def test_run_chain_uses_only_canonical_bound_result_path_and_sha(tmp_path, monkeypatch):
@@ -88,8 +40,6 @@ def test_run_chain_uses_only_canonical_bound_result_path_and_sha(tmp_path, monke
         out_dir = Path(cmd[cmd.index("--out-dir") + 1])
         out_dir.mkdir(parents=True, exist_ok=True)
         if operation == "inspect.database.graph":
-            read_result = baseline.with_name("router_read_result.dwg")
-            read_result.write_bytes(baseline.read_bytes())
             native_result = {
                 "entities": [
                     {
@@ -117,18 +67,10 @@ def test_run_chain_uses_only_canonical_bound_result_path_and_sha(tmp_path, monke
                     },
                 ]
             }
-            envelope = _canonical_envelope(
-                operation, "read", baseline, read_result, native_result, "e" * 64
-            )
+            envelope = ran(operation, native_result, write_mode="read")
         else:
-            envelope = _canonical_envelope(
-                operation,
-                "write_copy",
-                baseline,
-                chain_result.resolve(),
-                {"created": True, "handle": "S1"},
-                "d" * 64,
-            )
+            envelope = ran(operation, {"created": True, "handle": "S1"},
+                           path=chain_result.resolve(), sha256="d" * 64)
         (out_dir / "probe_result.json").write_text(
             json.dumps(envelope), encoding="utf-8"
         )

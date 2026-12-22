@@ -320,7 +320,7 @@ def _operation_record(op: dict[str, Any], result: dict[str, Any], elapsed_sec: f
             if not receipt.provenance_verified:
                 op_status = "error"
                 reason = "unbound execution provenance: %s" % (
-                    ", ".join(receipt.provenance_failure_codes) or "unknown failure",
+                    ", ".join(receipt.failure_codes) or "unknown failure",
                 )
             elif receipt.outcome_successful:
                 result_artifact = receipt.require_successful_result()

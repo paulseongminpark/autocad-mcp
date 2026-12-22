@@ -65,6 +65,7 @@ ROUTER_HOME = ROOT
 
 import cadctl  # noqa: E402  (sibling; registry_explain + run_operation + inspect)
 from operation_provenance import (  # noqa: E402
+    ENGINE_UNAVAILABLE,
     ExecutionReceiptError,
     parse_execution_receipt,
 )
@@ -304,7 +305,7 @@ def _classify_run_status(res: dict) -> str:
     status = res.get("status")
     if status == "ok":
         return "ok"
-    if status in ("unavailable", "partial", "not_implemented"):
+    if status in ("unavailable", "partial", "not_implemented") or res.get("error_code") in ENGINE_UNAVAILABLE:
         return "needs_runtime"
     if res.get("executed") is False:
         return "failed"
@@ -347,7 +348,7 @@ def _run(cad: "cadctl.Cad", op_id: str, args: dict, dwg_path, out_dir,
         failed["status"] = "error"
         failed["reason"] = "invalid or unbound execution receipt: %s" % (exc,)
         return failed, None
-    return res, result_artifact.path
+    return res, result_artifact.path if result_artifact else None
 
 
 def _safe(fn, *args, **kwargs) -> dict:

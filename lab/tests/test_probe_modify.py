@@ -32,48 +32,7 @@ from pathlib import Path
 
 
 import probe_modify  # noqa: E402
-from operation_provenance import build_execution_receipt  # noqa: E402
-
-
-def _canonical_receipt(operation, write_mode, baseline, result):
-    return build_execution_receipt(
-        authorized_operation=operation,
-        authorized_write_mode=write_mode,
-        executed=True,
-        reported_status="ok",
-        executed_operation=operation,
-        executed_write_mode=write_mode,
-        router_input_path=str(baseline),
-        original_path=str(baseline),
-        original_sha256_before="a" * 64,
-        original_sha256_after="a" * 64,
-        baseline_path=str(baseline),
-        baseline_sha256="a" * 64,
-        baseline_sha256_after="a" * 64,
-        result_path=str(result),
-        result_sha256="b" * 64,
-        result_kind="router_working_copy",
-        process_exit_code=0,
-        engine_exit_code=0,
-        engine_output_exit_code=0,
-        native_status="ok",
-        native_schema="ariadne.autocad_native_job_result.v1",
-        native_engine="native_objectarx",
-        native_operation=operation,
-        native_result_source="file",
-        native_result_is_object=True,
-        native_error_code=None,
-        native_result_path=str(result) + ".native-result.json",
-        native_result_sha256="c" * 64,
-        router_status="PASS",
-        router_schema="ariadne.autocad_router_run.v2",
-        executed_route="dwg_truth_autocad",
-        timed_out=False,
-        input_kind="staged_copy",
-        save_command_issued=(write_mode == "write_copy"),
-        router_working_sha256_before="a" * 64,
-        router_working_sha256_after="b" * 64,
-    )
+from envelopes import ran, refused
 
 
 class _FakeCad:
@@ -113,16 +72,8 @@ class _FakeCad:
         effective_mode = write_mode or (
             "read" if op_id == "modify.entity.explode" else "write_copy"
         )
-        baseline = Path(dwg_path).resolve()
-        return {
-            "schema": "ariadne.cadctl.run_operation.v1",
-            "status": "ok",
-            "executed": True,
-            "result": result,
-            "execution_receipt": _canonical_receipt(
-                op_id, effective_mode, baseline, staged
-            ),
-        }
+        return ran(op_id, result, write_mode=effective_mode,
+                   path=None if effective_mode == "read" else staged)
 
     def registry_explain(self, op_id):
         return self._registry.get(op_id) or {
@@ -355,20 +306,7 @@ class TestClassifyRunStatus(unittest.TestCase):
     def test_run_preserves_canonical_unavailable_before_requiring_a_result(self):
         class UnavailableCad:
             def run_operation(self, op_id, **kwargs):
-                receipt = build_execution_receipt(
-                    authorized_operation=op_id,
-                    authorized_write_mode="write_copy",
-                    executed=False,
-                    reported_status="ENGINE_UNAVAILABLE",
-                    limitations=("CAD engine unavailable",),
-                )
-                return {
-                    "schema": "ariadne.cadctl.run_operation.v1",
-                    "status": "unavailable",
-                    "executed": False,
-                    "reason": "accoreconsole unavailable",
-                    "execution_receipt": receipt,
-                }
+                return refused(op_id, "unavailable", "accoreconsole unavailable")
 
         res, staged = probe_modify._run(
             UnavailableCad(),

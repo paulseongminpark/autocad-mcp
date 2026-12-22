@@ -31,9 +31,9 @@ import pytest
 from places import ROOT
 _ROOT = ROOT
 import probe_reachability as pr  # noqa: E402
-from operation_provenance import build_execution_receipt  # noqa: E402
+from envelopes import ran, refused
 
-_REG = _ROOT / "config" / "operations.v2.json"
+_REG = _ROOT / "config" / "operations.json"
 
 
 def _registry_ops():
@@ -43,49 +43,6 @@ def _registry_ops():
 # --------------------------------------------------------------------------- #
 # classify_probe_response -- the core, pure classifier
 # --------------------------------------------------------------------------- #
-def _execution_receipt(*, status="ok", bound=True, original_after=None):
-    result_path = r"C:\stage\result.dwg" if bound else None
-    result_sha = "b" * 64 if bound else None
-    return build_execution_receipt(
-        authorized_operation="x",
-        authorized_write_mode="write_copy",
-        executed=True,
-        reported_status=status,
-        executed_operation="x",
-        executed_write_mode="write_copy",
-        router_input_path=r"C:\stage\baseline.dwg",
-        original_path=r"C:\input\source.dwg",
-        original_sha256_before="a" * 64,
-        original_sha256_after=original_after or "a" * 64,
-        baseline_path=r"C:\stage\baseline.dwg",
-        baseline_sha256="a" * 64,
-        baseline_sha256_after="a" * 64,
-        result_path=result_path,
-        result_sha256=result_sha,
-        result_kind="router_working_copy" if bound else None,
-        process_exit_code=0,
-        engine_exit_code=0,
-        engine_output_exit_code=0,
-        native_status=status,
-        native_schema="ariadne.autocad_native_job_result.v1",
-        native_engine="native_objectarx",
-        native_operation="x",
-        native_result_source="file",
-        native_result_is_object=(status == "ok"),
-        native_error_code=None,
-        native_result_path=r"C:\router\runs\native-result.json",
-        native_result_sha256="c" * 64,
-        router_status="PASS",
-        router_schema="ariadne.autocad_router_run.v2",
-        executed_route="dwg_truth_autocad",
-        timed_out=False,
-        input_kind="staged_copy",
-        save_command_issued=True,
-        router_working_sha256_before="a" * 64,
-        router_working_sha256_after=result_sha,
-    )
-
-
 def _ok_env(created, **result_extra):
     """A cadctl.Cad.run_operation() SUCCESS envelope (status="ok"). Shape
     verified against cadctl.py's run_operation() + m08*EmitCreated (result has
@@ -93,10 +50,7 @@ def _ok_env(created, **result_extra):
     result = {"created": created, "class": "AcDbLine", "handle": "8F8D",
               "layer": "ARIADNE_F1_PROBE", "modelspace_entities_after": 376}
     result.update(result_extra)
-    return {"schema": "ariadne.cadctl.run_operation.v1", "operation": "x", "executed": True,
-            "registry_operation_status": "implemented", "write_mode": "write_copy",
-            "original_unchanged": True, "status": "ok", "result": result,
-            "execution_receipt": _execution_receipt()}
+    return ran("x", result, path=r"C:\stage\result.dwg")
 
 
 def _error_env(error_code, message):
@@ -107,10 +61,7 @@ def _error_env(error_code, message):
     falls back to the whole envelope, which cadctl then assigns to `result`)."""
     result = {"schema": "ariadne.autocad_native_job_result.v1", "engine": "native_objectarx",
               "operation": "x", "status": "error", "error_code": error_code, "error": message}
-    return {"schema": "ariadne.cadctl.run_operation.v1", "operation": "x", "executed": True,
-            "registry_operation_status": "implemented", "write_mode": "write_copy",
-            "original_unchanged": True, "status": "error", "result": result, "reason": None,
-            "execution_receipt": _execution_receipt(status="error")}
+    return ran("x", result, status="error")
 
 
 def test_empty_arg_created_true_is_degenerate():
@@ -193,49 +144,36 @@ def test_predispatch_blocked_is_blocked_by_policy():
     assert pr.classify_probe_response(env, is_empty_arg=True) == pr.BLOCKED_BY_POLICY
 
 
+def _engine_failure(code, reason):
+    return {**refused("x", "error", reason), "error_code": code}
+
+
 def test_timed_out_unavailable_is_attended_only():
-    """A probe that hangs until cadctl's internal timeout fires surfaces as
-    status='unavailable' with a 'timed out' reason -- headless accoreconsole
-    has no UI, so a hang means the op needs interactive input (RT-FOLD R4-17)."""
-    env = {"schema": "ariadne.cadctl.run_operation.v1", "operation": "x", "status": "unavailable",
-           "executed": True, "original_unchanged": True,
-           "reason": "router cad job timed out after 600s"}
+    """Headless accoreconsole has no UI, so a hang means the op needs
+    interactive input (RT-FOLD R4-17)."""
+    env = _engine_failure("TIMEOUT", "AutoCAD did not answer within 600 s, so its console was closed")
     assert pr.classify_probe_response(env, is_empty_arg=True) == pr.ATTENDED_ONLY
 
 
 def test_genuinely_unavailable_raises_not_a_fake_class():
-    """A missing router/powershell (infra gap, NOT a per-op fact) must never
-    be silently filed as some bogus per-op class -- it aborts the sweep."""
-    env = {"schema": "ariadne.cadctl.run_operation.v1", "operation": "x", "status": "unavailable",
-           "executed": True, "original_unchanged": True,
-           "reason": "router entrypoint missing: tools/autocad-router.ps1"}
+    """A missing engine (infra gap, NOT a per-op fact) must never be silently
+    filed as some bogus per-op class -- it aborts the sweep."""
+    env = _engine_failure("AUTOCAD_NOT_FOUND", "AutoCAD 2027 is not installed")
     with pytest.raises(pr.RuntimeAvailabilityError):
         pr.classify_probe_response(env, is_empty_arg=True)
 
 
-def test_partial_status_is_crash():
-    """No parseable native result JSON -- the engine most likely died mid-run
-    without an OS-level crash exit code reaching us."""
-    env = {"schema": "ariadne.cadctl.run_operation.v1", "operation": "x", "status": "partial",
-           "executed": True, "original_unchanged": True,
-           "reason": "native job produced no parseable result JSON"}
+def test_console_that_died_is_crash():
+    env = _engine_failure("CONSOLE_DIED", "Pipe is broken.")
     assert pr.classify_probe_response(env, is_empty_arg=True) == pr.CRASH
 
 
 @pytest.mark.parametrize(
-    "receipt",
-    [None, {"schema": "wrong"}, _execution_receipt(bound=False)],
+    "unbound",
+    [{"original_sha256_before": None}, {"original_sha256_after": "c" * 64}, {"staged_result_sha256": None}],
 )
-def test_executed_response_without_bound_canonical_receipt_is_crash(receipt):
-    env = {
-        "schema": "ariadne.cadctl.run_operation.v1",
-        "operation": "x",
-        "executed": True,
-        "status": "ok",
-        "result": {"created": True},
-    }
-    if receipt is not None:
-        env["execution_receipt"] = receipt
+def test_executed_response_without_bound_canonical_receipt_is_crash(unbound):
+    env = {**_ok_env(True), **unbound}
 
     assert pr.classify_probe_response(env, is_empty_arg=False) == pr.CRASH
 
@@ -273,14 +211,7 @@ def test_executed_native_refusal_without_receipt_is_crash(status):
 
 
 def test_provenance_bound_native_refusal_remains_not_implemented():
-    env = {
-        "schema": "ariadne.cadctl.run_operation.v1",
-        "operation": "x",
-        "executed": True,
-        "status": "blocked",
-        "result": {},
-        "execution_receipt": _execution_receipt(status="blocked"),
-    }
+    env = ran("x", {}, status="blocked")
 
     assert (
         pr.classify_probe_response(env, is_empty_arg=True)
@@ -289,13 +220,7 @@ def test_provenance_bound_native_refusal_remains_not_implemented():
 
 
 def test_unavailable_without_execution_is_still_infrastructure_not_policy():
-    env = {
-        "schema": "ariadne.cadctl.run_operation.v1",
-        "operation": "x",
-        "status": "unavailable",
-        "executed": False,
-        "reason": "AutoCAD engine unavailable",
-    }
+    env = _engine_failure("CONSOLE_DID_NOT_START", "the AutoCAD console ended before it was ready")
     with pytest.raises(pr.RuntimeAvailabilityError):
         pr.classify_probe_response(env, is_empty_arg=True)
 
@@ -304,9 +229,7 @@ def test_original_mutation_check_uses_canonical_receipt_not_flat_alias():
     env = _ok_env(True)
     env["status"] = "error"
     env["original_unchanged"] = True
-    env["execution_receipt"] = _execution_receipt(
-        status="error", original_after="c" * 64
-    )
+    env["original_sha256_after"] = "c" * 64
 
     with pytest.raises(pr.OriginalMutatedError):
         pr._check_original_unchanged("x", "valid-arg", env)
@@ -381,21 +304,9 @@ def test_aggregate_crash_and_timeout_markers_short_circuit():
 # --------------------------------------------------------------------------- #
 # Static (no-live-call) policy classification
 # --------------------------------------------------------------------------- #
-def test_policy_preclassify_raw_command_is_blocked():
-    """A synthetic op shaped like the registry's own raw-command family
-    (acedCommand* dispatch) must never be agent-exposed regardless of what a
-    live call might show -- policy.v2.json raw_command_forbidden."""
-    op = {"id": "command.invoke.sync", "status": "implemented",
-          "handler": {"native_api": "acedCommand(...)"},
-          "write_level": {"default_write_mode": "read", "allowed_write_modes": ["read"]}}
-    assert pr.policy_preclassify(op) == pr.BLOCKED_BY_POLICY
-
-
 def test_policy_preclassify_write_original_only_is_blocked():
     op = {"id": "doc.hypothetical_saveover", "status": "implemented",
-          "handler": {"native_api": "AcDbDatabase::save"},
-          "write_level": {"default_write_mode": "write_original",
-                          "allowed_write_modes": ["write_original"]}}
+          "write_mode": "write_original"}
     assert pr.policy_preclassify(op) == pr.BLOCKED_BY_POLICY
 
 
@@ -406,8 +317,7 @@ def test_policy_preclassify_not_implemented_status():
 
 def test_policy_preclassify_none_when_a_live_probe_is_needed():
     op = {"id": "write.entity.line", "status": "implemented",
-          "handler": {"native_api": "AcDbLine ctor"},
-          "write_level": {"default_write_mode": "write_copy", "allowed_write_modes": ["write_copy"]}}
+          "write_mode": "write_copy"}
     assert pr.policy_preclassify(op) is None
 
 
@@ -436,12 +346,11 @@ def test_v2_a4_required_ops_all_have_an_authored_fixture():
         assert pr.FIXTURES[op_id]["args"], f"{op_id} fixture args must be non-empty"
 
 
-def test_load_operations_matches_registry_declared_total():
-    """Self-consistency, not a hard-coded magic number (registry counts jitter
-    -- PLAN.md's own caveat): the loader's implemented-set size must equal the
-    registry's own declared total for that status."""
-    doc = pr.load_registry()
-    assert len(pr.load_operations()) == doc["totals"]["by_status"]["implemented"]
+def test_load_operations_keeps_only_the_asked_status():
+    every = pr.load_operations(status=None)
+    ready = pr.load_operations()
+    assert ready == [op for op in every if op["status"] == "implemented"]
+    assert 0 < len(ready) < len(every)
 
 
 # --------------------------------------------------------------------------- #

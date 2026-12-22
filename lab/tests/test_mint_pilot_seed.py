@@ -26,7 +26,7 @@ from places import LAB, ROOT
 _ROOT = ROOT
 
 import mint_pilot_seed as mps  # noqa: E402
-from operation_provenance import build_execution_receipt  # noqa: E402
+from envelopes import ran
 
 try:
     import jsonschema
@@ -112,67 +112,24 @@ class FakeCad:
 
     @staticmethod
     def _execution_envelope(op_id, write_mode, dwg_path, result_path, receipt_kind):
-        baseline_sha256 = mps._sha256_file(dwg_path)
-        result_sha256 = mps._sha256_file(result_path)
-        envelope = {
-            "schema": "ariadne.cadctl.run_operation.v1",
-            "operation": op_id,
-            "status": "ok",
-            "executed": True,
-        }
-        if receipt_kind == "flat":
-            return envelope
-        if receipt_kind == "malformed":
-            envelope["execution_receipt"] = {"schema": "malformed"}
-            return envelope
-        if receipt_kind not in {"canonical", "unbound", "unsuccessful"}:
+        if receipt_kind not in {"canonical", "flat", "malformed", "unbound", "unsuccessful"}:
             raise AssertionError(f"unexpected receipt_kind: {receipt_kind}")
-
-        envelope["status"] = "ok" if receipt_kind == "canonical" else "error"
-        envelope["execution_receipt"] = build_execution_receipt(
-            authorized_operation=op_id,
-            authorized_write_mode=write_mode,
-            executed=True,
-            reported_status="ok",
-            executed_operation=(
-                "wrong.operation" if receipt_kind == "unbound" else op_id
-            ),
-            executed_write_mode=write_mode,
-            router_input_path=str(dwg_path),
-            original_path=str(dwg_path),
-            original_sha256_before=baseline_sha256,
-            original_sha256_after=baseline_sha256,
-            baseline_path=str(dwg_path),
-            baseline_sha256=baseline_sha256,
-            baseline_sha256_after=baseline_sha256,
-            result_path=str(result_path),
-            result_sha256=result_sha256,
-            result_kind=(
-                "native_output"
-                if op_id == "transform.database.save_as"
-                else "router_working_copy"
-            ),
-            process_exit_code=0,
-            engine_exit_code=0,
-            engine_output_exit_code=0,
-            native_status=("error" if receipt_kind == "unsuccessful" else "ok"),
-            native_schema="ariadne.autocad_native_job_result.v1",
-            native_engine="native_objectarx",
-            native_operation=op_id,
-            native_result_source="file",
-            native_result_is_object=True,
-            native_error_code=None,
-            native_result_path=str(result_path) + ".native-result.json",
-            native_result_sha256="c" * 64,
-            router_schema="ariadne.autocad_router_run.v2",
-            router_status="PASS",
-            executed_route="dwg_truth_autocad",
-            timed_out=False,
-            input_kind="staged_copy",
-            save_command_issued=True,
-            router_working_sha256_before=baseline_sha256,
-            router_working_sha256_after=result_sha256,
-        )
+        source = mps._sha256_file(dwg_path)
+        exported = op_id == "transform.database.save_as"
+        envelope = ran(op_id, None, path=None if exported else result_path,
+                       sha256=mps._sha256_file(result_path), write_mode=write_mode,
+                       before=source, after=source)
+        if exported:
+            envelope["authorized_native_output_path"] = str(result_path)
+        if receipt_kind == "flat":
+            for name in ("staged_result", "staged_result_sha256", "authorized_native_output_path"):
+                envelope.pop(name, None)
+        elif receipt_kind == "malformed":
+            envelope["schema"] = "malformed"
+        elif receipt_kind == "unbound":
+            envelope["original_sha256_after"] = None
+        elif receipt_kind == "unsuccessful":
+            envelope["status"] = "error"
         return envelope
 
     def inspect(self, dwg_path, out_dir, mode="graph", include_rich=False):
@@ -423,7 +380,7 @@ def test_mint_chains_erase_receipt_result_path_into_save_as(tmp_path):
     res = mps.mint(str(src), out_dir=str(tmp_path / "run"), cad=fake)
 
     assert res["status"] == "ok", res
-    erase_result_path = res["erase"]["execution_receipt"]["artifacts"]["result"]["path"]
+    erase_result_path = res["erase"]["staged_result"]
     save_call = next(
         payload for name, payload in fake.calls
         if name == "run_operation" and payload["op_id"] == "transform.database.save_as"

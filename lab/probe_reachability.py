@@ -1,14 +1,11 @@
 #!/usr/bin/env python
 """probe_reachability.py -- CADOS WAVE-0 F1: the reachability prober.
 
-For every operation in config/operations.v2.json with top-level status ==
+For every operation in config/operations.json with top-level status ==
 "implemented" (457 today), empirically classify its LIVE, headless
 runnability by driving Lane A (`cad_run_operation` / cadctl.Cad.run_operation)
 against a THROWAWAY staged copy of a fixture DWG. The registry's own `status`
-and `policy.status_policy` fields are NOT trusted (PLAN.md PART 1 sec 1.5: the
-four runnability surfaces "do NOT agree" -- e.g. write.entity.text carries
-policy.status_policy == "catalogued_not_runnable" while status ==
-"implemented"). Only a live probe tells the truth.
+is NOT trusted. Only a live probe tells the truth.
 
 Classification set (CADOS FULL-SDK BUILD PLAN, PART 1 sec 1.5 / PART 3 F1):
     RUNNABLE                   a deliberately-authored valid-arg fixture
@@ -103,14 +100,13 @@ _THIS_FILE = LAB / "probe_reachability.py"
 ROUTER_HOME = ROOT
 
 import cadctl  # noqa: E402  (sibling tool, Lane A -- cad_run_operation)
-import probe_routes  # noqa: E402  (sibling tool -- shared accoreconsole resolver)
-from operation_coverage_matrix import is_raw_command  # noqa: E402  (shared policy classifier)
 from operation_provenance import (  # noqa: E402
+    ENGINE_UNAVAILABLE,
     ExecutionReceiptError,
     parse_execution_receipt,
 )
 
-OPERATIONS_V2 = ROUTER_HOME / "config" / "operations.v2.json"
+OPERATIONS = ROUTER_HOME / "config" / "operations.json"
 DEFAULT_DWG = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
 DEFAULT_OUT = LAB / "measure" / "reachable_matrix.jsonl"
 MATRIX_SCHEMA = "ariadne.cados.reachable_matrix_row.v1"
@@ -161,12 +157,12 @@ class RuntimeAvailabilityError(RuntimeError):
 # --------------------------------------------------------------------------- #
 # Registry loading + static (no-live-call) policy classification
 # --------------------------------------------------------------------------- #
-def load_registry(path: Path | str = OPERATIONS_V2) -> dict:
-    """Load config/operations.v2.json (BOM-safe)."""
+def load_registry(path: Path | str = OPERATIONS) -> dict:
+    """Load config/operations.json (BOM-safe)."""
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
-def load_operations(path: Path | str = OPERATIONS_V2, *, status: str | None = "implemented") -> list[dict]:
+def load_operations(path: Path | str = OPERATIONS, *, status: str | None = "implemented") -> list[dict]:
     """Registry op records with the given top-level `status` (default: the
     457 F1 must classify). status=None returns the full 517-op catalog."""
     ops = load_registry(path).get("operations") or []
@@ -180,28 +176,19 @@ def is_write_original_only(op: dict) -> bool:
     PART 1 sec 1.6: "the 8 active_document_write_original ops ... are never
     gate-certified runnable"). F1 never calls these -- the original DWG stays
     READ-ONLY by charter, not by luck."""
-    wl = op.get("write_level") or {}
-    allowed = set(wl.get("allowed_write_modes") or [])
-    if not allowed:
-        return wl.get("default_write_mode") in ("write_original", "original")
-    return allowed <= {"write_original", "original"}
+    return {op.get("write_mode"), *op.get("also", [])} <= {"write_original", "original"}
 
 
 def policy_preclassify(op: dict) -> str | None:
     """Classify WITHOUT any live call, or None if a live probe is required.
 
-    Two refusals are hard/static and never agent-exposed regardless of what a
-    live call might show (mirrors operation_coverage_matrix.py's own
-    agent_exposed rule + config/policy.v2.json raw_command_forbidden):
-      * raw AutoCAD command dispatch (acedCommand*/acedCmd*/command.invoke/...)
-      * ops whose only write mode is write_original.
+    An op whose only write mode is write_original is refused no matter what a
+    live call might show.
     A registry status other than "implemented" is likewise decided without a
     call (F1 only ever iterates status=="implemented" rows, but this function
     stays total so it is meaningful outside that iteration too)."""
     if op.get("status") != "implemented":
         return OPERATION_NOT_IMPLEMENTED
-    if is_raw_command(op):
-        return BLOCKED_BY_POLICY
     if is_write_original_only(op):
         return BLOCKED_BY_POLICY
     return None
@@ -210,8 +197,6 @@ def policy_preclassify(op: dict) -> str | None:
 def _policy_note(op: dict, cls: str) -> str:
     if cls == OPERATION_NOT_IMPLEMENTED:
         return f"registry status={op.get('status')!r} (not 'implemented')"
-    if is_raw_command(op):
-        return "raw AutoCAD command dispatch -- never agent-exposed (policy.v2.json raw_command_forbidden)"
     if is_write_original_only(op):
         return "only write_mode is write_original -- refused (the original DWG is READ-ONLY)"
     return ""
@@ -578,15 +563,15 @@ _MERGED_REACHABLE_FIXTURES = _merge_reachable_fixtures()
 # Runtime availability (cheap, read-only; does not guarantee any one op runs)
 # --------------------------------------------------------------------------- #
 def runtime_available() -> tuple[bool, str]:
-    """Rule out the "not installed here at all" case honestly. Reuses
-    probe_routes.py's own accoreconsole candidate search (single source of
-    truth for "where is accoreconsole" on this box)."""
-    exe = probe_routes._cli(probe_routes.ACCORECONSOLE_CANDIDATES)
-    if not exe:
-        return False, "accoreconsole.exe not found (dwg_truth_autocad route unavailable)"
+    try:
+        autocad = cadctl.Cad().status().get("autocad") or {}
+    except FileNotFoundError as exc:
+        return False, str(exc)
+    if not autocad.get("found"):
+        return False, autocad.get("reason") or "AutoCAD not found"
     if not DEFAULT_DWG.exists():
         return False, f"no fixture DWG at {DEFAULT_DWG}"
-    return True, exe
+    return True, autocad["console"]
 
 
 # --------------------------------------------------------------------------- #
@@ -614,14 +599,12 @@ def classify_probe_response(env: dict, *, is_empty_arg: bool) -> str:
     executed = env.get("executed", True)
     status = env.get("status")
 
-    if status == "unavailable":
-        reason = (env.get("reason") or "").lower()
-        if "timed out" in reason:
-            return ATTENDED_ONLY
-        # The router/powershell/accoreconsole itself never ran -- an
-        # INFRASTRUCTURE gap, not a per-op fact. Never silently mis-file the
-        # rest of the sweep on the back of this.
-        raise RuntimeAvailabilityError(env.get("reason") or "router unavailable")
+    if env.get("error_code") == "TIMEOUT":
+        return ATTENDED_ONLY
+    if env.get("error_code") == "CONSOLE_DIED":
+        return CRASH
+    if env.get("error_code") in ENGINE_UNAVAILABLE:
+        raise RuntimeAvailabilityError(env.get("reason") or env["error_code"])
 
     if not executed:
         # cadctl's own allow-list / write-mode gate refused the call BEFORE
@@ -633,11 +616,6 @@ def classify_probe_response(env: dict, *, is_empty_arg: bool) -> str:
         if status == "not_found":
             return OPERATION_NOT_IMPLEMENTED
         return BLOCKED_BY_POLICY
-
-    if status == "partial":
-        # Native job produced no parseable result JSON -- the engine most
-        # likely died mid-run without an OS-level crash exit code reaching us.
-        return CRASH
 
     try:
         receipt = parse_execution_receipt(env)
@@ -662,7 +640,7 @@ def classify_probe_response(env: dict, *, is_empty_arg: bool) -> str:
         return OPERATION_NOT_IMPLEMENTED
 
     if status == "error":
-        code = str(result.get("error_code") or "").upper()
+        code = str(env.get("error_code") or result.get("error_code") or "").upper()
         if not code:
             # A provenance-bound execution is not by itself a structured
             # native response. Without an error code, the reachability signal
@@ -692,7 +670,7 @@ def _probe_field_summary(env: dict, cls: str) -> dict:
         "class": cls,
         "status": env.get("status"),
         "created": result.get("created"),
-        "error_code": result.get("error_code"),
+        "error_code": env.get("error_code") or result.get("error_code"),
         "reason": env.get("reason") or result.get("error"),
     }
 
@@ -963,7 +941,6 @@ def build_row(op: dict, *, live_payload: dict | None = None) -> dict:
         "op_id": op_id,
         "family": op.get("family"),
         "registry_status": op.get("status"),
-        "policy_status_policy": (op.get("policy") or {}).get("status_policy"),
         "fixture_available": op_id in FIXTURES,
         "fixture_evidence": FIXTURES.get(op_id, {}).get("evidence"),
         "gating_v2_a4": op_id in V2_A4_REQUIRED_OPS,
@@ -1030,7 +1007,7 @@ def write_jsonl(rows: list[dict], out_path: Path | str) -> None:
     tmp.replace(out_path)
 
 
-def run_plan(registry_path: Path | str = OPERATIONS_V2, out_path: Path | str = DEFAULT_OUT) -> list[dict]:
+def run_plan(registry_path: Path | str = OPERATIONS, out_path: Path | str = DEFAULT_OUT) -> list[dict]:
     """No CAD runtime touched. One row per implemented op: real policy/
     registry facts where determinable, honest `pending` everywhere else."""
     ops = load_operations(registry_path)
@@ -1039,7 +1016,7 @@ def run_plan(registry_path: Path | str = OPERATIONS_V2, out_path: Path | str = D
     return rows
 
 
-def run_live(registry_path: Path | str = OPERATIONS_V2, dwg_path: Path | str = DEFAULT_DWG,
+def run_live(registry_path: Path | str = OPERATIONS, dwg_path: Path | str = DEFAULT_DWG,
              out_path: Path | str = DEFAULT_OUT, ops_subset: list[str] | None = None,
              timeout_sec: float = DEFAULT_TIMEOUT_SEC, work_dir: Path | str | None = None) -> list[dict]:
     """Drive the live sweep. Always emits a row for EVERY implemented op (no
@@ -1086,7 +1063,7 @@ def run_live(registry_path: Path | str = OPERATIONS_V2, dwg_path: Path | str = D
 # --------------------------------------------------------------------------- #
 def _build_arg_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--registry", default=str(OPERATIONS_V2), help="path to config/operations.v2.json")
+    ap.add_argument("--registry", default=str(OPERATIONS), help="path to config/operations.json")
     ap.add_argument("--dwg", default=str(DEFAULT_DWG), help="fixture DWG to stage from (never mutated)")
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="output lab/measure/reachable_matrix.jsonl path")
     ap.add_argument("--live", action="store_true",
