@@ -1268,6 +1268,17 @@ def _postconditions_problem(records: List[Dict[str, Any]], *,
     return None
 
 
+def _incomplete_reason(postconditions_problem: Optional[str],
+                       deferred_ops: List[Dict[str, Any]]) -> Optional[str]:
+    parts = [postconditions_problem] if postconditions_problem else []
+    if deferred_ops:
+        parts.append("%d operation(s) have no native handler and were not applied: %s"
+                     % (len(deferred_ops),
+                        ", ".join("[%s] %s" % (d["index"], d["operation"])
+                                  for d in deferred_ops)))
+    return "; ".join(parts) or None
+
+
 def _batch_resume_point(patch: Any, dwg_path: str, out_dir: str,
                         batch_cfg: Dict[str, Any]) -> Tuple[int, Optional[str]]:
     batches_dir = os.path.join(out_dir, "apply_batches")
@@ -1514,10 +1525,11 @@ def _apply_staged_batched(*, patch_id, out_dir, journal, _step, _finish,
             extra={"batch": exec_res}))
     _step("original_unchanged_proof", "pass", proof=orig_proof)
 
+    incomplete = _incomplete_reason(postconditions_problem, deferred_ops)
     return _finish(_result_envelope(
-        "partial" if postconditions_problem else "ok", patch_id=patch_id, out_dir=out_dir,
+        "partial" if incomplete else "ok", patch_id=patch_id, out_dir=out_dir,
         journal_path=journal_path, artifacts=artifacts,
-        original_unchanged=orig_proof, reason=postconditions_problem,
+        original_unchanged=orig_proof, reason=incomplete,
         diff_summary=diff_summary,
         validation_status=validation_status, deferred_ops=deferred_ops,
         extra={"staged_output": staged_output,
@@ -1556,9 +1568,10 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
       not_implemented  -- patch op has no native write handler, OR a required
                           sibling lane (ir_builder / router host / cad_diff /
                           validator) is unavailable
-      partial          -- an operation failed, a postcondition does not hold, or an
-                          inspect did not return a usable result
-      ok               -- the mutation applied, both IRs built, the postconditions
+      partial          -- an operation failed or had no native handler, a
+                          postcondition does not hold, or an inspect did not return
+                          a usable result
+      ok               -- every operation applied, both IRs built, the postconditions
                           hold, diff computed, validation ran, and the original is
                           byte-identical
 
@@ -1971,10 +1984,11 @@ def apply_staged(patch: Dict[str, Any], dwg_path: str, out_dir: str, *,
             deferred_ops=deferred_ops))
     _step("original_unchanged_proof", "pass", proof=orig_proof)
 
+    incomplete = _incomplete_reason(postconditions_problem, deferred_ops)
     return _finish(_result_envelope(
-        "partial" if postconditions_problem else "ok", patch_id=patch_id, out_dir=out_dir,
+        "partial" if incomplete else "ok", patch_id=patch_id, out_dir=out_dir,
         journal_path=journal_path, artifacts=artifacts,
-        original_unchanged=orig_proof, reason=postconditions_problem,
+        original_unchanged=orig_proof, reason=incomplete,
         diff_summary=diff_summary, validation_status=validation_status,
         deferred_ops=deferred_ops,
         extra=dict(pre_ir=pre["ir_path"], post_ir=post["ir_path"],
