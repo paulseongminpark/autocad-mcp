@@ -1,4 +1,4 @@
-# VISUAL_VERIFICATION_SPEC — `tools/visual_report.py`
+# VISUAL_VERIFICATION_SPEC — `lab/visual_report.py`
 
 Lane E visual verification for the CAD OS Layer.
 
@@ -193,7 +193,7 @@ Rendered the real patch run (pre 21747 → post 21748, **+1 LINE** at handle
 `1919D`, layer `ARIADNE_M02_PROBE`):
 
 ```bash
-python tools/visual_report.py --render
+python lab/visual_report.py --render
 #   build_visual_report(
 #     source_ref ="runs/m02_patch_live2/pre/dwg_graph_ir.json",
 #     post_ir_path="runs/m02_patch_live2/post/dwg_graph_ir.json",
@@ -219,16 +219,16 @@ state). `after − before` drawable-group delta = **1**, matching the diff.
 ```bash
 # Fast, deterministic self-test (renders a fixture + a tiny overlay in a temp
 # dir, parses the SVG as XML, asserts the created handle is highlighted red):
-python tools/visual_report.py
+python lab/visual_report.py
 #   selftest: OK | default_route: ir_svg | ir_svg implemented: true |
 #   accoreconsole_plot implemented: false
 
 # REAL render of the live patch run into runs/m02_visual:
-python tools/visual_report.py --render
+python lab/visual_report.py --render
 
 # Unit tests (pytest-discoverable, dual-runnable, stdlib only):
 python -m unittest tests.unit.test_visual_report -v
-python tests/unit/test_visual_report.py
+python lab/tests/test_visual_report.py
 ```
 
 ## Out of scope (this lane)

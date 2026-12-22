@@ -25,7 +25,7 @@ ObjectARX의 부분집합이며, Revit·Inventor가 내부적으로 쓰는 그 �
 우리 구조에의 함의:
 - "쓰기 1 op = accoreconsole 프로세스 1개" 병목과 그 우회(배치 레인 PR #40)를 **구조적으로 제거** 가능
 - ezdxf 우회 경로 특유의 문제(#46 타원 평면성, #41 해치 호 OCS, #38 SORTENTS)가 원본 DB 직접 조작으로 소멸
-- Plan C(`write.database.from_ir`, docs/PLAN_BULK_FROM_IR.md)의 이상적 호스트
+- Plan C(`write.database.from_ir`, lab/docs/PLAN_BULK_FROM_IR.md)의 이상적 호스트
 - **주의**: 라이센스는 ADN에 포함되지 않음. Tech Soft 3D 경유 별도 상용 계약 (평가판 신청 가능).
   ADN은 RealDWG 기술지원 채널만 제공.
 

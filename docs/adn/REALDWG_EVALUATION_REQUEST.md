@@ -26,7 +26,7 @@
 1. `AriadneNativeJob.cpp`의 추출 경로(AcDbDatabase 순회)를 RealDWG 호스트로 컴파일 — API 표면 차이 목록화 (AcDb 계열은 대부분 동일, AcEd*/AcAp* 의존이 이식 장벽)
 2. 안양 종합운동장 도면(300,429 엔티티 IR 기준) 추출 왕복 — accoreconsole 결과와 IR diff=0 검증
 3. 처리율 실측: per-op accoreconsole vs RealDWG in-process (배치 레인 #40의 ~8-10h 추정 대비)
-4. `write.database.from_ir`(Plan C, docs/PLAN_BULK_FROM_IR.md) 드래프트를 RealDWG 위에서 구현 타당성 판정
+4. `write.database.from_ir`(Plan C, lab/docs/PLAN_BULK_FROM_IR.md) 드래프트를 RealDWG 위에서 구현 타당성 판정
 
 ## 판단 기준 (GO/NO-GO)
 

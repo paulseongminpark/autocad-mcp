@@ -82,7 +82,7 @@ if (Test-Path -LiteralPath $prebuilt) {
 } else {
   Warn "No prebuilt\$acadVer for your AutoCAD version."
   Warn "Ask the maintainer for a $acadVer build, OR build locally with"
-  Warn "  tools\build_native_acad.ps1   (needs Visual Studio + ObjectARX $acadVer SDK + .NET SDK)"
+  Warn "  build.ps1   (needs Visual Studio + ObjectARX $acadVer SDK + .NET SDK)"
 }
 
 # 3) Python + deps --------------------------------------------------------------

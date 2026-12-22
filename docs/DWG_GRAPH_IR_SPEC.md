@@ -3,7 +3,7 @@
 `schema`: `ariadne.dwg_graph_ir.v1`
 JSON Schema: `schemas/dwg_graph_ir.v1.schema.json` (draft-07)
 Status: v1 (CAD OS Layer, Lane A / SCHEMAS). Authored alongside the frozen v1 working surface; does not modify it.
-Producer: `tools/ir_builder.py` — `build_ir_from_extract(...)` (geometry_only) and `build_ir_from_database_graph(...)` (native_full).
+Producer: `lab/ir_builder.py` — `build_ir_from_extract(...)` (geometry_only) and `build_ir_from_database_graph(...)` (native_full).
 Current producer version: `1.1.0`
 
 > **M02 state (this doc is implementation-true, not aspirational).** The IR is produced at **two**
@@ -392,7 +392,7 @@ Normalization rules:
 - Per-entity provenance (`source`) and XDATA are excluded because they are not stable identity inputs.
 - The viewport-managed trio discovered in the capstone regen evidence —
   `center`, `height`, `width` (the same fields named by
-  `tools/full_roundtrip_capstone.py::VPORT_MANAGED_FIELDS`) — is excluded from `viewport`
+  `lab/full_roundtrip_capstone.py::VPORT_MANAGED_FIELDS`) — is excluded from `viewport`
   geometry hashing because AutoCAD rewrites that display state on its own.
 
 `kind == "unsupported"` (or `proxy`) means the extractor **recognized the entity but did not
@@ -514,7 +514,7 @@ Rules that keep the mapping honest:
 
 - **Coordinate payloads required for known kinds.** When an engine can decode an entity's
   geometry it MUST emit coordinates (matching the v1
-  `tools/validate_dwg_geometry_extract.py` `require_coordinate_payloads` rule). Emitting a
+  `lab/validate_dwg_geometry_extract.py` `require_coordinate_payloads` rule). Emitting a
   recognized entity with no coordinates and `kind != unsupported` is invalid.
 - **Undecodable ⇒ `unsupported`/`proxy` + `decoded:false`.** DXF and proxy lanes that cannot
   decode a custom class record it as `unsupported`/`proxy`, not as a guessed primitive.
@@ -669,7 +669,7 @@ What was proven, and how:
   outstanding non-ASCII corruption to work around; the prior "M03 re-decode" item is **closed as
   not-needed**.
 
-This fidelity is locked by `tests/unit/test_non_ascii_fidelity.py`, which asserts (against the live
+This fidelity is locked by `lab/tests/test_non_ascii_fidelity.py`, which asserts (against the live
 native_full IR, by code point — never by terminal rendering) that real Hangul is present, that no
 layer name contains U+FFFD, that the specific golden layer `X-평면도(기본형)$0$TEXT` is present, and
 that every layer name round-trips through UTF-8 losslessly.

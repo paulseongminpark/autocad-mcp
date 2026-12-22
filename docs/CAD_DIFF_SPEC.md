@@ -1,6 +1,6 @@
 # CAD_DIFF_SPEC — structural diff between two DWG-graph IRs
 
-`tools/cad_diff.py` computes a **deterministic, engine-neutral** difference
+`lab/cad_diff.py` computes a **deterministic, engine-neutral** difference
 between a *before* and an *after* `ariadne.dwg_graph_ir.v1` document and emits an
 `ariadne.cad_diff.v1` report (`schemas/cad_diff.v1.schema.json`). It is the
 measurement layer for a staged CAD mutation: feed it the IR extracted *before* a
@@ -165,7 +165,7 @@ geometry_changes : [{handle:2A7, changed_keys:["geometry.end"]}]
 
 ## Self-check
 
-`python tools/cad_diff.py` builds a fixture pair, asserts the added entity shows
+`python lab/cad_diff.py` builds a fixture pair, asserts the added entity shows
 as `added`, the layer+geometry change shows as `modified` (with `geometry.end`
 localized), identical IRs diff to all-unchanged, and the result is deterministic.
 Cross-checked against the **live native_full IR** (`runs/m02_cadctl_rich/
