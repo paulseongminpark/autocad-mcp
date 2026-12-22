@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -7,6 +8,7 @@ namespace AutocadMcp.Host;
 public static class Operating
 {
     const long Inline = 1 << 20;
+    static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
     static readonly string[] Exports = ["transform.database.dxf_out", "transform.database.save_as", "transform.database.save_as_simple"];
     static readonly string[] Targets = ["out", "output_path", "output"];
 
@@ -114,5 +116,23 @@ public static class Operating
         return Convert.ToHexStringLower(SHA256.HashData(file));
     }
 
-    static Task<JsonObject> Live(Call call) => throw new NotImplementedException();
+    static async Task<JsonObject> Live(Call call)
+    {
+        var told = new JsonObject { ["schema"] = Names.Of("cadctl.live_status.v1") };
+        try
+        {
+            var seen = await Task.Run(Seen, call.Stop).WaitAsync(Patience, call.Stop);
+            (told["status"], told["live"]) = (seen is null ? "not_found" : "ok", seen is not null);
+            if (seen is null) told["reason"] = "no AutoCAD window is running";
+            else foreach (var (name, value) in seen) told[name] = value?.DeepClone();
+        }
+        catch (Exception e) when (e is COMException or TimeoutException) { (told["status"], told["live"], told["reason"]) = ("error", true, $"AutoCAD is running but does not answer: {e.Message}"); }
+        return told;
+
+        static JsonObject? Seen()
+        {
+            using var window = Window.Attach();
+            return window is null ? null : new() { ["autocad_version"] = window.Version, ["active_document"] = window.Drawing, ["idle"] = window.Idle };
+        }
+    }
 }

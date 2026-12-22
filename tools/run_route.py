@@ -5,20 +5,22 @@ run_route.py -- Execute a single non-AutoCAD route against an input file.
 This is the real per-route work engine. Each route does a genuine read/analyze
 operation with its mandated library and emits a structured JSON result.
 
-The AutoCAD-native route (`dwg_truth_autocad`) is NOT handled here -- it is
-dispatched by the PowerShell router directly to accoreconsole with ASCII
-staging, because it needs a script (.scr) and a host process, not a Python lib.
+The DWG routes (`dwg_truth_autocad`, `dwg_libredwg_sidecar`) are not handled
+here: autocad-mcp.exe runs them itself, because they need a program, not a
+Python library.
 
 Contract:
   - Input files are treated READ-ONLY. Nothing here writes back to the input.
   - `parametric_rebuild` is the only generative route; it writes a NEW artifact
     under an explicit --out path (never near the input).
   - On a missing required tool, exits 3 with status=unavailable (no fake pass).
-  - On a route that needs an input but none given, exits 4.
+  - On an input that is not given or does not exist, exits 4.
+  - On an input that the library cannot read, exits 5 with status=error.
 
 Usage:
   python run_route.py --route dxf_fast_secondary --input model.dxf
   python run_route.py --route parametric_rebuild --out box.step
+  python run_route.py --probe
 """
 import argparse
 import json
@@ -26,11 +28,26 @@ import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from importlib import metadata
+
+PROBES_AT_ONCE = 6
+
+
+_answers = None
+
+
+def keep_stdout_for_the_answer():
+    global _answers
+    _answers = os.fdopen(os.dup(1), "w")
+    sink = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(sink, 1)
+    os.dup2(sink, 2)
 
 
 def emit(payload, code=0):
-    print(json.dumps(payload, indent=1, default=str))
+    print(json.dumps(payload, indent=1, default=str), file=_answers, flush=True)
     sys.exit(code)
 
 
@@ -326,6 +343,8 @@ def r_mesh_analysis(args):
     except Exception as e:
         unavailable(route, "trimesh", type(e).__name__)
     m = trimesh.load(args.input, force="mesh")
+    if m.is_empty:
+        raise ValueError("trimesh read no faces")
     emit({"route": route, "status": "ok", "input": args.input,
           "vertices": int(len(m.vertices)), "faces": int(len(m.faces)),
           "is_watertight": bool(m.is_watertight),
@@ -356,6 +375,8 @@ def r_pointcloud_route(args):
             unavailable(route, "open3d", type(e).__name__)
         pcd = o3d.io.read_point_cloud(args.input)
         n = len(pcd.points)
+        if n == 0:
+            raise ValueError("open3d read no points")
         bb = pcd.get_axis_aligned_bounding_box()
         emit({"route": route, "status": "ok", "input": args.input,
               "reader": "open3d", "point_count": int(n),
@@ -428,11 +449,17 @@ def r_pdf_svg_vector_route(args):
 def r_raster_compare_route(args):
     route = "raster_compare_route"
     need_input(args.input, route)
+    if args.input2:
+        need_input(args.input2, route)
     out = compare_raster_images(args.input, args.input2)
     out["route"] = route
-    if out.get("status") == "ok":
-        emit(out)
-    emit(out, 5)
+    if out["status"] == "ok" and "ssim" not in out:
+        if args.input2:
+            out["status"] = "error"
+            out["error"] = out.get("compare_status", "not_compared")
+        else:
+            out["compare_status"] = "no_second_image"
+    emit(out, {"ok": 0, "unavailable": 3}.get(out["status"], 5))
 
 
 def compare_raster_images(input_path, input2_path=None):
@@ -467,52 +494,74 @@ def compare_raster_images(input_path, input2_path=None):
     return out
 
 
-def r_dwg_libredwg_sidecar(args):
-    result = run_libredwg_sidecar(
-        input_path=args.input,
-        run_root=args.run_dir,
-        libredwg_bin=args.libredwg_bin,
-    )
-    if result["status"] == "ok":
-        emit(result)
-    if result["status"] == "unavailable":
-        emit(result, 3)
-    emit(result, 5)
-
-
-DISPATCH = {
-    "dxf_fast_secondary": r_dxf_fast_secondary,
-    "ifc_bim_semantic": r_ifc_bim_semantic,
-    "solid_brep_occ": r_solid_brep_occ,
-    "parametric_rebuild": r_parametric_rebuild,
-    "mesh_analysis": r_mesh_analysis,
-    "pointcloud_route": r_pointcloud_route,
-    "geo_vector_route": r_geo_vector_route,
-    "pdf_svg_vector_route": r_pdf_svg_vector_route,
-    "raster_compare_route": r_raster_compare_route,
-    "dwg_libredwg_sidecar": r_dwg_libredwg_sidecar,
+ROUTES = {
+    "dxf_fast_secondary": (r_dxf_fast_secondary, ["ezdxf", "shapely"], []),
+    "ifc_bim_semantic": (r_ifc_bim_semantic, ["ifcopenshell"], []),
+    "solid_brep_occ": (r_solid_brep_occ, ["OCP", "cadquery"], []),
+    "parametric_rebuild": (r_parametric_rebuild, ["cadquery", "OCP"], []),
+    "mesh_analysis": (r_mesh_analysis, ["trimesh", "meshio"], ["open3d"]),
+    "pointcloud_route": (r_pointcloud_route, ["open3d", "laspy"], []),
+    "geo_vector_route": (r_geo_vector_route, [("osgeo", "pyogrio"), "pyproj"], []),
+    "pdf_svg_vector_route": (r_pdf_svg_vector_route, ["svgpathtools", "svgelements"], ["fitz"]),
+    "raster_compare_route": (r_raster_compare_route, ["cv2", "skimage"], []),
 }
+
+
+def probe():
+    needs = [need for _, required, optional in ROUTES.values() for need in required + optional]
+    names = sorted({name for need in needs for name in ([need] if isinstance(need, str) else need)})
+    owners = metadata.packages_distributions()
+    with ThreadPoolExecutor(PROBES_AT_ONCE) as pool:
+        found = {r["import"]: r for r in pool.map(lambda name: probe_module(name, owners.get(name)), names)}
+
+    def chosen(need):
+        if isinstance(need, str):
+            return found[need]
+        return next((found[name] for name in need if found[name]["importable"]), found[need[-1]])
+
+    routes = {}
+    for route, (_, required, optional) in ROUTES.items():
+        records = [chosen(need) for need in required]
+        routes[route] = {"available": all(r["importable"] for r in records),
+                         "required": records, "optional": [chosen(need) for need in optional]}
+    emit({"routes": routes, "folders": [f for f in sys.path[1:] if os.path.isdir(f)]})
+
+
+def probe_module(name, owners):
+    try:
+        done = subprocess.run([sys.executable, "-c", "import importlib, sys; importlib.import_module(sys.argv[1])", name],
+                              capture_output=True, timeout=90)
+        note = None if done.returncode == 0 else "import_error" if done.returncode == 1 else f"child_exit_{done.returncode}"
+    except subprocess.TimeoutExpired:
+        note = "timeout"
+    dist = owners[0] if owners else None
+    return {"import": name, "dist": dist, "importable": note is None,
+            "version": metadata.version(dist) if dist else None, "note": note, "kind": "module"}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--route", required=True)
+    ap.add_argument("--probe", action="store_true", help="import every library in its own process and report")
+    ap.add_argument("--route")
     ap.add_argument("--input", default=None)
     ap.add_argument("--input2", default=None, help="second image for compare")
     ap.add_argument("--out", default=None, help="output path (parametric_rebuild)")
-    ap.add_argument("--run-dir", default=None, help="router run output root")
-    ap.add_argument("--libredwg-bin", default=None, help="sidecar-only LibreDWG bin dir")
     ap.add_argument("--p-len", dest="p_len", type=float, default=None)
     ap.add_argument("--p-wid", dest="p_wid", type=float, default=None)
     ap.add_argument("--p-hgt", dest="p_hgt", type=float, default=None)
     args = ap.parse_args()
-    fn = DISPATCH.get(args.route)
-    if fn is None:
+    if args.probe:
+        probe()
+    if args.route not in ROUTES:
         emit({"route": args.route, "status": "error",
               "error": "route_not_python_runnable",
-              "detail": "dwg_truth_autocad is dispatched by the PowerShell "
-                        "router to accoreconsole, not run_route.py"}, 2)
-    fn(args)
+              "detail": "known routes: " + ", ".join(ROUTES)}, 2)
+    keep_stdout_for_the_answer()
+    try:
+        ROUTES[args.route][0](args)
+    except Exception as e:
+        emit({"route": args.route, "status": "error", "error": "route_failed",
+              "detail": f"{type(e).__name__}: {e}"}, 5)
 
 
 if __name__ == "__main__":
