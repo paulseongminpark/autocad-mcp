@@ -1,0 +1,8 @@
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:0:0:4:KO:
+명령: ARRAYPOLAR
+객체 선택: L
+0개를 찾음
+객체 선택:
+명령: 0.0,0.0
+알 수 없는 명령 "0,0.0".  도움말을 보려면 F1을 누르십시오.

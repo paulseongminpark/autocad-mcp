@@ -1,0 +1,22 @@
+{
+  "template_id": "define.arrayedit",
+  "op_id": "edit.assocarray.reset_source",
+  "status": "implemented",
+  "summary": "Open ARRAYEDIT on the drawing's last associative array and select the Reset or Source subcommand.",
+  "headless_safe": false,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "ARRAYEDIT" },
+    { "literal": "L" },
+    { "slot": "subcommand" },
+    { "literal": "X" }
+  ],
+  "slots": {
+    "subcommand": {
+      "type": "enum",
+      "values": ["RES", "S"],
+      "default": "RES",
+      "description": "ARRAYEDIT option: RES resets the items, S edits the source object."
+    }
+  }
+}

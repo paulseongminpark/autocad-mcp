@@ -1,0 +1,18 @@
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:1:279:4:KO:
+명령: ARRAYRECT
+객체 선택: L
+1개를 찾음
+객체 선택:
+유형 = 직사각형  연관 = 예
+항목 수의 반대 구석 지정 또는 [기준점(B)/각도(A)/개수(C)] <개수>: C
+행 수 입력 또는 [표현식(E)] <4>: 3
+열 수 입력 또는 [표현식(E)] <4>: 2
+반대 구석을 지정하여 항목 간격 조정 또는 [간격(S)] <간격>: S
+행 사이의 거리 지정 또는 [표현식(E)] <1.0000>: 5.0
+열 사이의 거리 지정 또는 [표현식(E)] <15.0000>: 5.0
+그립을 선택하여 배열을 편집하거나 [연관(AS)/기준점(B)/행(R)/열(C)/레벨(L)/종료(X)]<종료>: X
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:1:28C:4:KO:
+명령: _QSAVE
+명령: QUIT

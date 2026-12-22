@@ -1,0 +1,40 @@
+{
+  "template_id": "define.arraypolar",
+  "op_id": "define.assocarray.polar",
+  "status": "implemented",
+  "summary": "Create an associative polar array (ARRAYPOLAR) from the drawing's last-created entity, using explicit center, item count, angle, and rotate prompts.",
+  "headless_safe": true,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "ARRAYPOLAR" },
+    { "literal": "L" },
+    { "literal": "" },
+    { "slot": "center_point" },
+    { "slot": "item_count" },
+    { "slot": "angle_to_fill" },
+    { "literal": "X" }
+  ],
+  "slots": {
+    "center_point": {
+      "type": "point2",
+      "min": -1000000,
+      "max": 1000000,
+      "default": "0,0",
+      "description": "Center of the array as 'x,y'."
+    },
+    "item_count": {
+      "type": "int_range",
+      "min": 2,
+      "max": 1000,
+      "description": "Total number of items, including the source object."
+    },
+    "angle_to_fill": {
+      "type": "float_range",
+      "min": -360,
+      "max": 360,
+      "default": 360,
+      "description": "Angle to fill in degrees; positive is counter-clockwise."
+    }
+  },
+  "makes_entity": true
+}
