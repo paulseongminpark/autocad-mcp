@@ -13,6 +13,7 @@ public static class Drawing
         {
             if (Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase)) db.DxfIn(path, null);
             else { db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, null); db.CloseInput(true); }
+            db.DisableUndoRecording(false);
             return db;
         }
         catch { db.Dispose(); throw; }
