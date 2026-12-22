@@ -7,7 +7,7 @@ op (m08c, family handler ``families/m08c_handlers.inc``), then captures the
 template's default symbol-table content (layers/linetypes/text-styles/
 dim-styles/viewports/app-ids/block-table-records/block-definitions/layouts/
 xrefs/dictionaries) via ``inspect.database.graph`` so a later diff stage (F5,
-``config/diff_scope.json`` ``full_database`` scope) can subtract these
+``lab/config/diff_scope.json`` ``full_database`` scope) can subtract these
 template defaults from a real drawing's symbol tables instead of reporting
 them as "added" content.
 
@@ -33,17 +33,14 @@ import argparse
 import hashlib
 import json
 import os
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parent
+from places import ROOT
+ROUTER_HOME = ROOT
 FIXTURES_DIR = ROUTER_HOME / "fixtures"
 DEFAULT_OUTPUT = FIXTURES_DIR / "blank_seed.dwg"
 
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
 
 import run_job  # noqa: E402  (sibling helper, Lane B1 -- shells out to the router)
 
@@ -109,7 +106,7 @@ def _now_iso() -> str:
 
 def _deferred_mint_command(template_hint: str, output: Path) -> str:
     return (
-        '$env:PYTHONUTF8=1; python tools/mint_blank_seed.py '
+        '$env:PYTHONUTF8=1; python lab/mint_blank_seed.py '
         f'--template "{template_hint}" --output "{output}"'
     )
 
@@ -246,7 +243,7 @@ def mint_blank_seed(*, template: str | None, output: Path, run_dir: Path,
             "captured_via_operation": BASELINE_OPERATION,
             "note": (
                 "Default symbol-table/graph content of a fresh drawing minted from the "
-                "kor acad.dwt template. F5 (config/diff_scope.json, full_database scope) "
+                "kor acad.dwt template. F5 (lab/config/diff_scope.json, full_database scope) "
                 "subtracts these {handle,name} records from a real drawing's symbol "
                 "tables so template defaults are never reported as added content. "
                 "modelspace_entities is expected to be 0."

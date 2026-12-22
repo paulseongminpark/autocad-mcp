@@ -37,9 +37,9 @@ Hard rules (no-fake-success):
     may proceed.
 
 CLI:
-    python tools/fleet/merge_gate.py check   --manifest claims.json [--from-git]
-    python tools/fleet/merge_gate.py claim   --manifest claims.json --owner f7 --state-dir <dir>
-    python tools/fleet/merge_gate.py release --manifest claims.json --owner f7 --state-dir <dir>
+    python lab/fleet/merge_gate.py check   --manifest claims.json [--from-git]
+    python lab/fleet/merge_gate.py claim   --manifest claims.json --owner f7 --state-dir <dir>
+    python lab/fleet/merge_gate.py release --manifest claims.json --owner f7 --state-dir <dir>
 
 ``claims.json`` (default form): ``{"f5": ["D:\\...\\cad_diff.py", ...], "f7": [...]}``.
 With ``--from-git`` on ``check``, instead: ``{"f5": {"worktree": "D:\\...\\autocad-sdk-router__w0_f5", "base_ref": "HEAD"}, ...}``

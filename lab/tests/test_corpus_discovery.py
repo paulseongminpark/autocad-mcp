@@ -1,7 +1,4 @@
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 from corpus_discovery import discover, infer_family, rank_diverse, size_bucket
 

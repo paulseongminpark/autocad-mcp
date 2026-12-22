@@ -88,8 +88,8 @@ import time
 import uuid
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 _STATUS_JSON = os.path.join(_ROUTER_HOME, "runs", "router_status_latest.json")
 _OPERATIONS_V2 = os.path.join(_ROUTER_HOME, "config", "operations.v2.json")
 _CAPABILITIES = os.path.join(_ROUTER_HOME, "config", "autocad_router_capabilities.json")
@@ -879,7 +879,6 @@ def _selftest() -> int:
     probe = available_render_routes()
 
     # Build a fixture IR + a 1-added-entity post IR for an honest overlay.
-    sys.path.insert(0, _THIS_DIR)
     import ir_builder  # noqa: E402
     pre = ir_builder.make_fixture_ir()
     post = json.loads(json.dumps(pre))  # deep copy

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tests/unit/test_full_roundtrip_capstone.py -- unit coverage for the pure
-(no-CAD-engine) logic in tools/full_roundtrip_capstone.py: identity hashing,
+"""lab/tests/test_full_roundtrip_capstone.py -- unit coverage for the pure
+(no-CAD-engine) logic in lab/full_roundtrip_capstone.py: identity hashing,
 certified-class classification, census rollup, IR filtering, record-diff arg
 building, and the per-kind geometry-diff verdict rollup. Every live-runtime
 function (run_census/run_regen_batch/ensure_blank_seed) needs a real
@@ -14,15 +14,12 @@ from __future__ import annotations
 import hashlib
 import importlib
 import os
-import sys
 
 import pytest
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.join(os.path.dirname(_THIS_DIR), "..", "tools")
+from places import LAB
+_TOOLS_DIR = str(LAB)
 _TOOLS_DIR = os.path.normpath(_TOOLS_DIR)
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 frc = importlib.import_module("full_roundtrip_capstone")
 

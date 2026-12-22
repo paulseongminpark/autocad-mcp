@@ -12,7 +12,7 @@
 > handles, and all 77 source refs resolve to real entities in the same block
 > def** (63 lwpolyline + 14 spline, 0 unresolved — probe
 > `assoc_source_resolve_probe.py`, 2026-07-10). The sources exist; re-link is
-> feasible; `docs/ASSOC_RELINK_DESIGN.md` is live work (falsifier (b)'s exact
+> feasible; `lab/docs/ASSOC_RELINK_DESIGN.md` is live work (falsifier (b)'s exact
 > consequence). The LibreDWG probe (#3) remains unexplained in isolation
 > (suspected projection gap for this format vintage) but cannot outweigh two
 > live positive reads on the pinned file. LEX-0008's RULE (derived flag,
@@ -44,5 +44,5 @@ R4r adjudicates this against the preregistered target (26,900/27,130).
 ## Falsifiers
 
 - **(a)** If the R4r assoc class does not fold, flag replay does not survive save/reopen — investigate `evaluateHatch` ordering.
-- **(b)** If a future drawing shows nonzero `getAssocObjIdsAt`, the extraction path is validated after all, and the re-link pipeline (`docs/ASSOC_RELINK_DESIGN.md`) becomes live work rather than moot.
+- **(b)** If a future drawing shows nonzero `getAssocObjIdsAt`, the extraction path is validated after all, and the re-link pipeline (`lab/docs/ASSOC_RELINK_DESIGN.md`) becomes live work rather than moot.
 - **(c)** If AutoCAD itself resets orphaned assoc flags on save, accept this as an engine-level quotient and legislate it in the LEX ledger.

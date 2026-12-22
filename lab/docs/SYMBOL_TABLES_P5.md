@@ -10,7 +10,7 @@ literal `0`.
 
 ## `.lin` Extractor Contract
 
-`tools/lin_synthesis.py:synthesize_lin_file()` accepts the extractor rows below:
+`lab/lin_synthesis.py:synthesize_lin_file()` accepts the extractor rows below:
 
 ```python
 {

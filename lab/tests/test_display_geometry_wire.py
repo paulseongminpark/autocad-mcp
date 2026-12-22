@@ -18,15 +18,8 @@ Hermetic: stdlib only. No native build, no AutoCAD, no real DWG.
 """
 from __future__ import annotations
 
-import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 
 def _build_ir(entities):

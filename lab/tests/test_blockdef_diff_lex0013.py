@@ -3,7 +3,7 @@
 The two residual 1.dwg hatch pairs in def X-FORM_청주$0$dA로고
 (reports-20261222:reports/interior100/loops_residue_analysis_R4x.json: resistant 2,
 pointcloud_max_nn 9.16e-4, spline-control-proxy; fixture
-tests/fixtures/lex0013_dA_pairs.json) store the same boundary as a few
+lab/tests/fixtures/lex0013_dA_pairs.json) store the same boundary as a few
 multi-span cubic B-spline edges on the census side and as per-knot-span
 Bezier edges on the rebuild. Segmentation and knot parameterization of a
 spline edge chain are notation; the curve is the geometry. LEX-0013 folds
@@ -19,17 +19,12 @@ import copy
 import json
 import math
 import os
-import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import LAB
 
 import blockdef_diff
 
-_FIXTURE = os.path.join(_REPO, "tests", "fixtures", "lex0013_dA_pairs.json")
+_FIXTURE = os.path.join(LAB, "tests", "fixtures", "lex0013_dA_pairs.json")
 _SAMPLES = 64
 # R4x geometry_eq_tolerance / measured pointcloud_max_nn ceiling.
 _R4X_CURVE_TOL = 1e-3

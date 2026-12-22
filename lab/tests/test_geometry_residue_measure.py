@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from tools.geometry_residue_measure import (
+from geometry_residue_measure import (
     classify_geometric_residual,
     point_cloud_residual,
     sample_polyline,

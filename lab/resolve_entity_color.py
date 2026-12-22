@@ -24,7 +24,7 @@ otherwise only the authoritative integer ``color_index`` is written (``rgb`` is
 null). No hard dependency is added.
 
 Usage:
-    python tools/resolve_entity_color.py <dwg_graph_ir.json> [-o <out.json>]
+    python lab/resolve_entity_color.py <dwg_graph_ir.json> [-o <out.json>]
 """
 from __future__ import annotations
 

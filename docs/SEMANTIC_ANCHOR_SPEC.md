@@ -17,13 +17,13 @@ Everything here is a Python-layer composition of two ALREADY LIVE-CERTIFIED
 native capabilities:
 
 * **Write**: the `set_entity_xdata_by_handle` patch op (native op
-  `modify.entity.xdata`, `tools/patch_ops/entities.py` /
+  `modify.entity.xdata`, `lab/patch_ops/entities.py` /
   `src/Ariadne.AcadNative/families/m08g_handlers.inc`). Args:
   `{handle, app_name, values:[{code,value}]}`. `setXData` REPLACES only the
   xdata registered under the given `app_name`; other applications' xdata on
   the same entity is untouched.
 * **Read**: xdata is already carried through into every entity in the
-  extracted IR (`entity["xdata"]`, `tools/ir_builder.py`, sourced from
+  extracted IR (`entity["xdata"]`, `lab/ir_builder.py`, sourced from
   `collectModelSpaceGraph`'s `xdataBlocksJson`), and independently via
   `inspect.entity.get_xdata`. No new native read path was needed.
 

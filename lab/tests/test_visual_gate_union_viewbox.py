@@ -1,19 +1,11 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import os
-import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_REPO_DIR = os.path.normpath(os.path.join(_THIS_DIR, "..", ".."))
-_TOOLS_DIR = os.path.join(_REPO_DIR, "tools")
-for _path in (_REPO_DIR, _TOOLS_DIR):
-    if _path not in sys.path:
-        sys.path.insert(0, _path)
 
 import visual_gate as vg
 

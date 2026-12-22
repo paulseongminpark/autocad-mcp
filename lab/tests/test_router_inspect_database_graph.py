@@ -27,15 +27,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import sys
 import tempfile
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import ROOT
+_REPO = str(ROOT)
 
 _JSON_ENCODING = "utf-8-sig"
 _ACCORECONSOLE = r"C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"

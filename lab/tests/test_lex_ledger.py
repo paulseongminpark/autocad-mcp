@@ -1,7 +1,7 @@
 import re
-from pathlib import Path
 
-LEDGER_PATH = Path(__file__).resolve().parents[2] / "docs" / "LEX_LEDGER.md"
+from places import LAB
+LEDGER_PATH = LAB / "docs" / "LEX_LEDGER.md"
 
 REQUIRED_IDS = [f"LEX-{n:04d}" for n in range(1, 6)]
 REQUIRED_LABELS = ["observation", "rule", "substitute_verifier", "status", "refs"]

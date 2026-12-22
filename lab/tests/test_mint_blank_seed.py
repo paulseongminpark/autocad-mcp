@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CAD OS Layer WAVE-0 F4 TEST -- tools/mint_blank_seed.py.
+"""CAD OS Layer WAVE-0 F4 TEST -- lab/mint_blank_seed.py.
 
 Intent (WHY):
   F4 mints fixtures/blank_seed.dwg ONCE from the Korean acad.dwt via the native
@@ -36,16 +36,10 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import run_job  # noqa: E402  (sibling helper; module attr gets swapped per-test)
 import mint_blank_seed  # noqa: E402  (module under test)

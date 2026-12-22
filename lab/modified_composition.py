@@ -10,6 +10,7 @@ import os
 from collections import defaultdict
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from places import ROOT
 import blockdef_diff
 import cad_diff
 
@@ -30,8 +31,7 @@ DEFAULT_INTERIOR_DIFF = (
 )
 DEFAULT_OUT_JSON = r"D:\90_tmp\autocad-mcp\interior100\modified_composition_R4q.json"
 DEFAULT_OUT_MD = r"D:\90_tmp\autocad-mcp\interior100\modified_composition_R4q.md"
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_REPO_ROOT = os.path.dirname(_THIS_DIR)
+_REPO_ROOT = str(ROOT)
 
 
 def _load_json(path: str) -> Dict[str, Any]:

@@ -34,7 +34,7 @@ as genuinely unbuildable for exactly this reason (commit `67c53b5`).
      (`.precision(17)`) ostringstream from the north-star precision fix —
      no separate work needed.
 
-2. `tools/ir_builder.py` (`_geometry_from_native_entity` / `_entity_from_native`)
+2. `lab/ir_builder.py` (`_geometry_from_native_entity` / `_entity_from_native`)
    — the raw-JSON-to-IR lift is a fixed allowlist, not a passthrough, so the
    new C++ fields would have been silently dropped without this:
    - Point-lift loop extended: `major_axis`, `xline1_point`, `xline2_point`,
@@ -44,7 +44,7 @@ as genuinely unbuildable for exactly this reason (commit `67c53b5`).
      fields (mirroring the existing `block_record_handle` convention) —
      deliberately kept OUTSIDE `"geometry"` (see rationale below).
 
-3. `tools/op_roundtrip_probe.py`
+3. `lab/op_roundtrip_probe.py`
    - `_expect_create_ellipse`: direct pass-through of every ctor arg (same
      pattern as `_expect_create_arc`).
    - `_expect_create_dimension` + two helpers:
@@ -59,8 +59,8 @@ as genuinely unbuildable for exactly this reason (commit `67c53b5`).
    - `dim_block_handle`/`dim_block_name` are **never** asserted in
      `_expect_create_dimension`'s output — see rationale.
 
-4. Tests updated to match (`tests/unit/test_op_roundtrip_probe.py`,
-   `tests/unit/test_ir_builder.py` — new `TestNativeGraphGeometryLifting`
+4. Tests updated to match (`lab/tests/test_op_roundtrip_probe.py`,
+   `lab/tests/test_ir_builder.py` — new `TestNativeGraphGeometryLifting`
    class covering the ir_builder.py lift with synthetic raw dicts, since
    `build_ir_from_database_graph` had zero non-live unit coverage before).
 

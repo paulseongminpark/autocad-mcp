@@ -35,7 +35,7 @@ The LIVE leg genuinely shells out to accoreconsole via
 real router integration) -- it is NOT re-implemented here. This module's OWN
 logic (op resolution / expected-entity construction / added-entity extraction
 / gate wiring) is fully exercised by
-``tests/unit/test_op_roundtrip_probe.py`` against an INJECTED fake
+``lab/tests/test_op_roundtrip_probe.py`` against an INJECTED fake
 ``apply_staged`` (no accoreconsole invoked in CI/unit tests). A genuine
 end-to-end run against a live, disposable staging DWG is DONE_NEEDS_RUNTIME:
 
@@ -44,7 +44,7 @@ end-to-end run against a live, disposable staging DWG is DONE_NEEDS_RUNTIME:
     provisioning a disposable scratch DWG + verifying the real ObjectARX
     write path is out of scope for a pure-logic unit-test gate):
 
-        python tools/op_roundtrip_probe.py --op create_line \\
+        python lab/op_roundtrip_probe.py --op create_line \\
             --dwg <a real, disposable staging DWG path> \\
             --start 0 0 0 --end 100 0 0 --layer DIM \\
             --out-dir runs/f3_probe_live
@@ -56,7 +56,7 @@ Public API:
     probe_roundtrip(op_name, args, dwg_path, out_dir, apply_staged=None, ...) -> dict
     load_ir(path) -> dict                                        # BOM-tolerant
 
-Run ``python tools/op_roundtrip_probe.py`` (no args) for a synthetic self-demo
+Run ``python lab/op_roundtrip_probe.py`` (no args) for a synthetic self-demo
 against an injected fake ``apply_staged`` (no live runtime touched).
 """
 from __future__ import annotations
@@ -67,8 +67,8 @@ import os
 import sys
 from typing import Any, Callable, Dict, List, Optional
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 
 SCHEMA_ID = "ariadne.op_roundtrip_probe.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -76,8 +76,6 @@ _JSON_ENCODING = "utf-8-sig"
 
 
 def _import_optional(module_name: str):
-    if _THIS_DIR not in sys.path:
-        sys.path.insert(0, _THIS_DIR)
     try:
         return __import__(module_name)
     except Exception:  # pragma: no cover - defensive; sibling truly absent
@@ -1167,13 +1165,13 @@ def _expect_create_attribdef(args: Dict[str, Any]) -> Dict[str, Any]:
 #
 # T3a-batch2 adds create_spline / create_dimension_aligned /
 # create_dimension_radial / create_dimension_diametric: all four were already
-# native-REACHABLE (measure/reachable_matrix.jsonl) but had (a) no patch_ops
-# wiring at all (tools/patch_ops/entities.py, added this batch) and (b) no
+# native-REACHABLE (lab/measure/reachable_matrix.jsonl) but had (a) no patch_ops
+# wiring at all (lab/patch_ops/entities.py, added this batch) and (b) no
 # collectModelSpaceGraph read branch (AriadneNativeJob.cpp, added this batch)
 # -- the same two-part gap create_ellipse/create_dimension had through T1.
 #
 # T3a-batch3 adds create_dimension_ordinate / create_leader: same two-part gap
-# (already native-REACHABLE per measure/reachable_matrix.jsonl, but no
+# (already native-REACHABLE per lab/measure/reachable_matrix.jsonl, but no
 # patch_ops wiring and no collectModelSpaceGraph read branch until this batch).
 #
 # w3-wbug adds create_mline: unlike every T3a-batch kind, this one was NOT
@@ -1190,16 +1188,16 @@ def _expect_create_attribdef(args: Dict[str, Any]) -> Dict[str, Any]:
 #
 # w3-ang2 adds create_dimension_angular2line: same two-part gap as every
 # T3a-batch/w3-dimarc dimension subtype (already native-REACHABLE per
-# measure/reachable_matrix.jsonl, but no patch_ops wiring and no
+# lab/measure/reachable_matrix.jsonl, but no patch_ops wiring and no
 # collectModelSpaceGraph read branch until this batch).
 #
 # w3-ang3 adds create_dimension_angular3pt: same two-part gap as every
 # T3a-batch/w3-dimarc/w3-ang2 dimension subtype (already native-REACHABLE per
-# measure/reachable_matrix.jsonl, but no patch_ops wiring and no
+# lab/measure/reachable_matrix.jsonl, but no patch_ops wiring and no
 # collectModelSpaceGraph read branch until this batch).
 #
 # w3-mleader adds create_mleader: same two-part gap as create_leader before
-# it (already native-REACHABLE per measure/reachable_matrix.jsonl, but no
+# it (already native-REACHABLE per lab/measure/reachable_matrix.jsonl, but no
 # patch_ops wiring and no collectModelSpaceGraph read branch until this
 # batch).
 #
@@ -2276,7 +2274,7 @@ def probe_ucs_mutation(name: str, baseline_args: Dict[str, Any], change_args: Di
 #: fields write.view.create can set (AriadneNativeJob.cpp's ViewPropertyArgs/
 #: applyViewProperties) AND viewsRichJson extracts back -- a REPRESENTATIVE
 #: subset of AcDbAbstractViewTableRecord's "camera" properties (see
-#: tools/patch_ops/tables.py's module docstring for the excluded fields).
+#: lab/patch_ops/tables.py's module docstring for the excluded fields).
 VIEW_RECORD_FIELDS = ("center", "height", "width", "target", "view_direction",
                       "twist", "lens_length", "perspective_enabled",
                       "front_clip_distance", "front_clip_enabled",
@@ -2722,7 +2720,7 @@ def probe_vport_mutation(name: str, baseline_args: Dict[str, Any], change_args: 
 #: (AriadneNativeJob.cpp's LinetypePropertyArgs/applyLinetypeProperties) AND
 #: linetypesRichJson extracts back -- the record-diff's comparable field set.
 #: Complex-linetype shape/text embedding is an honest gap (see
-#: tools/patch_ops/tables.py's module docstring), out of scope here.
+#: lab/patch_ops/tables.py's module docstring), out of scope here.
 LINETYPE_RECORD_FIELDS = ("description", "dash_lengths")
 
 
@@ -2951,7 +2949,7 @@ def probe_linetype_mutation(name: str, baseline_args: Dict[str, Any], change_arg
 #: Names match schemas/dwg_graph_ir.v1.schema.json's text_style_record $def
 #: (font_file/big_font_file/height), not the raw ObjectARX method names.
 #: setFont()'s Windows-typeface path and priorSize() are an honest gap (see
-#: tools/patch_ops/tables.py's module docstring), out of scope here.
+#: lab/patch_ops/tables.py's module docstring), out of scope here.
 TEXTSTYLE_RECORD_FIELDS = ("font_file", "big_font_file", "height",
                            "width_factor", "oblique_angle", "is_shape_file", "is_vertical")
 

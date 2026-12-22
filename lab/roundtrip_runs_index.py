@@ -12,7 +12,7 @@ crashes).
 
 CLI::
 
-    python tools/roundtrip_runs_index.py --runs-root <dir> \\
+    python lab/roundtrip_runs_index.py --runs-root <dir> \\
         [--pattern e2e_* --pattern capstone_*] \\
         --out-md <path> --out-json <path>
 """

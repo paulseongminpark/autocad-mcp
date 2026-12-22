@@ -1,9 +1,9 @@
 # Roundtrip 무해/유해 규칙 거버넌스
 
-`tools/roundtrip_report.py` 는 DWG 왕복(round-trip) diff에서 나타나는 각 diff 패턴을
+`lab/roundtrip_report.py` 는 DWG 왕복(round-trip) diff에서 나타나는 각 diff 패턴을
 `harmless` / `harmful` / `unreviewed` 셋 중 하나로 판정한다. 이 문서는 그 판정 규칙을
 데이터로 분리 관리하는 이유와 절차를 정의한다. 레지스트리 파일:
-`config/roundtrip_harmless_rules.json`.
+`lab/config/roundtrip_harmless_rules.json`.
 
 ## 1. 왜 규칙이 데이터인가
 
@@ -22,13 +22,13 @@ ALM(Ariadne Lexicon Model) 관점에서 "이 diff 패턴은 무해하다"는 판
   PR로 코드를 고치는 행위가 아니라, evidence run을 확인하고 JSON 필드 몇 개를 채우는 행위다
   (§3 참조). 이 분리가 없으면 "무해 판정"과 "판정 로직 변경"이 뒤섞여 리뷰 부담이 커진다.
 
-`tools/roundtrip_report.py`의 `HARMLESS_RULES` 상수는 이 레지스트리의 **내장 기본값**이다.
+`lab/roundtrip_report.py`의 `HARMLESS_RULES` 상수는 이 레지스트리의 **내장 기본값**이다.
 `--harmless-rules` 로 넘긴 JSON은 `id` 기준으로 기본값을 오버라이드/병합한다
 (`_normalize_rules` 참조) — 즉 레지스트리 파일이 코드보다 우선한다.
 
 ## 2. 규칙 스키마 필드
 
-`config/roundtrip_harmless_rules.json` 은 규칙 객체의 JSON 배열이다. 필드:
+`lab/config/roundtrip_harmless_rules.json` 은 규칙 객체의 JSON 배열이다. 필드:
 
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ ALM(Ariadne Lexicon Model) 관점에서 "이 diff 패턴은 무해하다"는 판
 ## 4. 새 규칙 추가 방법과 증거 의무
 
 1. 최소 하나의 실제 run(measure 또는 e2e 산출물)에서 반복되는 diff 패턴을 관찰한다.
-2. `config/roundtrip_harmless_rules.json` 에 새 객체를 추가한다 — `id`는
+2. `lab/config/roundtrip_harmless_rules.json` 에 새 객체를 추가한다 — `id`는
    `R_` 접두사 + 스크린 가능한 이름, `note`에는 왜 이 패턴이 (무)해한지 근거를 서술.
 3. **`evidence` 배열에 그 패턴을 만든 run 디렉토리 경로를 반드시 병기한다.** 경로 없는
    수치·판정 주장은 FM9(출처 없는 수치)에 해당한다 — "측정했다"는 주장은 그것을 낳은
@@ -73,11 +73,11 @@ ALM(Ariadne Lexicon Model) 관점에서 "이 diff 패턴은 무해하다"는 판
 ## 5. 사용법
 
 ```powershell
-python tools/roundtrip_report.py `
+python lab/roundtrip_report.py `
   --run-dir <run_dir> `
   --out-json <run_dir>/roundtrip_report.json `
   --out-md <run_dir>/roundtrip_report.md `
-  --harmless-rules config/roundtrip_harmless_rules.json
+  --harmless-rules lab/config/roundtrip_harmless_rules.json
 ```
 
 - `--run-dir`: `census_report.json` / `verdict.json` / `deferred.json` / `summary.json` 등을
@@ -86,6 +86,6 @@ python tools/roundtrip_report.py `
   `HARMLESS_RULES` 만 적용된다.
 - `--strict`: 리포트에 `harmful` 패턴이 하나라도 있으면 exit code 3으로 종료 (CI 게이트용).
 
-레지스트리를 프로젝트별로 분기하고 싶다면 `config/roundtrip_harmless_rules.json` 을 복제해
+레지스트리를 프로젝트별로 분기하고 싶다면 `lab/config/roundtrip_harmless_rules.json` 을 복제해
 별도 profile 파일로 관리하고, 호출 시 그 경로를 `--harmless-rules` 로 넘긴다 — 스크립트
 수정은 필요 없다.

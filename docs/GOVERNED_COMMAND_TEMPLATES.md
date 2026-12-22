@@ -213,7 +213,7 @@ Reuses the SAME low-level mechanism `tools/autocad-router.ps1`'s
 `Invoke-CadJobRoute`/`Invoke-AccoreScr` already use for every `dwg_truth_autocad`
 job (staged-copy discipline, `accoreconsole.exe /i <dwg> /s <script>`,
 stdout/stderr capture, timeout+kill) -- reimplemented at the Python layer
-in `tools/command_template_engine.py` rather than by adding a new `-Action` to
+in `lab/command_template_engine.py` rather than by adding a new `-Action` to
 `autocad-router.ps1`, per this lane's brief ("prefer building on the existing
 script/job lanes without touching the router"). Concretely:
 
@@ -375,7 +375,7 @@ entirely (`inspect.assocsurface.topology`, `define.assocsurface.result`,
 
 ## 5. Live verification
 
-See `tools/command_template_engine.py` + `tests/unit/test_command_template_engine.py`
+See `lab/command_template_engine.py` + `lab/tests/test_command_template_engine.py`
 (unit-level, mocked/pure-function tests for validation/rendering/postcondition
 logic) and the `CADOS_LIVE=1`-gated live certs in the same test file (4
 template classes: `TestAuditTemplateLive`, `TestPurgeTemplateLive`,

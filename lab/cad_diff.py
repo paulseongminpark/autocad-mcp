@@ -38,7 +38,7 @@ and classified via ``classify_change``, so a genuine geometry edit becomes
 ``modified`` rather than a fake added+removed pair (tier 2).
 ``"handle"`` remains the default and is completely unaffected by this mode.
 
-Diff scope (``config/diff_scope.json``)
+Diff scope (``lab/config/diff_scope.json``)
 ----------------------------------------
 Which entities are even eligible to be diffed is itself legislated, not
 implicit. ``diff_scope="modelspace_entities_only"`` (the default, and the
@@ -103,7 +103,7 @@ Public API:
     load_ir(path) -> dict                                       # BOM-tolerant
     index_entities_by_handle(ir: dict) -> (dict, list[str])
 
-Run ``python tools/cad_diff.py`` to diff two synthetic IRs (a fixture IR vs a
+Run ``python lab/cad_diff.py`` to diff two synthetic IRs (a fixture IR vs a
 copy with one added + one modified entity) and print PASS/FAIL.
 """
 
@@ -119,8 +119,8 @@ from typing import Any, Dict, List, Optional, Tuple
 # Paths / constants
 # --------------------------------------------------------------------------- #
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import LAB, ROOT
+_ROUTER_HOME = str(ROOT)
 
 DIFF_SCHEMA_ID = "ariadne.cad_diff.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -153,11 +153,11 @@ DEFAULT_SCALE_TOLERANCE = 1e-9
 LARGE_COORDINATE_THRESHOLD = 1.0e6
 LARGE_COORDINATE_RELATIVE_TOLERANCE = 1e-9
 
-# Diff-scope legislation (config/diff_scope.json). See the module docstring.
+# Diff-scope legislation (lab/config/diff_scope.json). See the module docstring.
 MODELSPACE_ENTITIES_ONLY = "modelspace_entities_only"
 FULL_DATABASE = "full_database"
 VALID_DIFF_SCOPES = (MODELSPACE_ENTITIES_ONLY, FULL_DATABASE)
-_DIFF_SCOPE_CONFIG_PATH = os.path.join(_ROUTER_HOME, "config", "diff_scope.json")
+_DIFF_SCOPE_CONFIG_PATH = os.path.join(LAB, "config", "diff_scope.json")
 
 
 # --------------------------------------------------------------------------- #
@@ -171,8 +171,6 @@ def _import_optional(module_name: str):
     sibling module that is not yet on disk degrades the dependent feature to
     ``not_implemented`` instead of raising at import time.
     """
-    if _THIS_DIR not in sys.path:
-        sys.path.insert(0, _THIS_DIR)
     try:
         return __import__(module_name)
     except Exception:  # pragma: no cover - defensive; sibling truly absent
@@ -320,11 +318,11 @@ def index_entities_by_handle(ir: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, An
 
 
 # --------------------------------------------------------------------------- #
-# Diff scope (config/diff_scope.json) -- see module docstring "Diff scope"
+# Diff scope (lab/config/diff_scope.json) -- see module docstring "Diff scope"
 # --------------------------------------------------------------------------- #
 
 def load_diff_scope_config() -> Dict[str, Any]:
-    """Load ``config/diff_scope.json`` (BOM-tolerant).
+    """Load ``lab/config/diff_scope.json`` (BOM-tolerant).
 
     Truthful degradation: a missing/unreadable/malformed config file falls back
     to the documented in-code default rather than crashing -- the same pattern
@@ -1159,7 +1157,7 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
             given explicitly (the AutoCAD COMPARETOLERANCE analog).
         diff_scope: ``"modelspace_entities_only"`` (default) or
             ``"full_database"`` -- see the module docstring "Diff scope" and
-            ``config/diff_scope.json``. ``None`` resolves the config's
+            ``lab/config/diff_scope.json``. ``None`` resolves the config's
             ``default_scope``.
         seed_baseline_mask: entity-shaped dicts to subtract under
             ``diff_scope="full_database"`` (a blank-seed's default

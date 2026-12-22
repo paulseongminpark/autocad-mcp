@@ -12,12 +12,12 @@ ACTIVE
   -> REMOVED         git worktree remove, branch ref는 별도 수명주기
 ```
 
-`tools/fleet/retirement_gate.py`는 `RECONCILED -> RETIRABLE`만 판정하는 read-only module이다. 파일을 삭제하거나 branch를 이동하지 않는다.
+`lab/fleet/retirement_gate.py`는 `RECONCILED -> RETIRABLE`만 판정하는 read-only module이다. 파일을 삭제하거나 branch를 이동하지 않는다.
 
 ## Interface
 
 ```powershell
-python tools/fleet/retirement_gate.py check `
+python lab/fleet/retirement_gate.py check `
   --worktree D:\runs\wt\autocad-sdk-router__lane `
   --main-ref origin/main
 ```
@@ -59,7 +59,7 @@ git push origin HEAD:refs/heads/archive/worktree/<lane>
 git fetch origin `
   refs/heads/archive/worktree/<lane>:refs/remotes/origin/archive/worktree/<lane>
 
-python tools/fleet/retirement_gate.py check `
+python lab/fleet/retirement_gate.py check `
   --worktree <absolute-worktree-path> `
   --main-ref origin/main `
   --preservation-ref refs/remotes/origin/archive/worktree/<lane>

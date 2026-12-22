@@ -5,7 +5,7 @@ Branch `cados/w3-batch2`, parent `cados/wave0-build` @ `7ee2ca8` (T3a). Worktree
 
 ## Root gap (post-T3a state)
 
-`measure/reachable_matrix.jsonl` already classified `write.entity.spline`,
+`lab/measure/reachable_matrix.jsonl` already classified `write.entity.spline`,
 `write.entity.dim.aligned`, `write.entity.dim.radial`, `write.entity.dim.
 diametric` as REACHABLE (native `HasOp` admits them, `registry_status:
 implemented`, live empty-arg probe returns `MISSING_ARG` not a crash) -- the
@@ -14,7 +14,7 @@ were already real and working. Two gaps stood between "reachable" and
 "extraction+certification", both closed this batch:
 
 1. **No patch_ops wiring at all.** Unlike `create_ellipse`/`create_dimension`
-   (already promoted at T1), these four had no `tools/patch_ops/entities.py`
+   (already promoted at T1), these four had no `lab/patch_ops/entities.py`
    `WRITE_OP_MAP` entry or `build_job_args` branch -- `op_roundtrip_probe.
    resolve_native_op` returned `None` for all four op_names, so the P-gate
    pipeline could not even attempt a create for them.
@@ -25,14 +25,14 @@ were already real and working. Two gaps stood between "reachable" and
 
 ## What changed
 
-1. `tools/patch_ops/entities.py` -- first patch-level wiring for all four:
+1. `lab/patch_ops/entities.py` -- first patch-level wiring for all four:
    `WRITE_OP_MAP` gained `create_spline` / `create_dimension_aligned` /
    `create_dimension_radial` / `create_dimension_diametric`; `build_job_args`
    gained one pass-through branch per native op (points/order/layer for
    spline; xline1/xline2/dim_line/dim_text/layer for aligned; center/
    chord_point/leader_length/dim_text/layer for radial; chord_point/
    far_chord_point/leader_length/dim_text/layer for diametric).
-   `tests/unit/test_patch_ops_split.py`'s pinned `_ORIGINAL_NATIVE_WRITE_OP_MAP`
+   `lab/tests/test_patch_ops_split.py`'s pinned `_ORIGINAL_NATIVE_WRITE_OP_MAP`
    oracle extended to match (same pattern as the WAVE-1 TIER-1 T1 update).
    `config/op_dag.json` regenerated (`tools/op_dag_generate.py`) -- the four
    op_ids' `target_files` now include `tools/patch_engine.py`, mechanically
@@ -58,7 +58,7 @@ were already real and working. Two gaps stood between "reachable" and
      `AcDbDimension` method, works identically across subtypes). All doubles
      flow through the existing `kJsonDoublePrecision` stream.
 
-3. `tools/ir_builder.py` (`_geometry_from_native_entity`/`_entity_from_native`
+3. `lab/ir_builder.py` (`_geometry_from_native_entity`/`_entity_from_native`
    -- the allowlist, not a passthrough):
    - `_NATIVE_CLASS_TO_DXF_KIND`: added `AcDbRadialDimension` /
      `AcDbDiametricDimension` -> `("DIMENSION", "dimension")` (`AcDbSpline` /
@@ -73,15 +73,15 @@ were already real and working. Two gaps stood between "reachable" and
      DISCOVERY below for `leader_length`; spline's NURBS-basis fields are the
      un-reproducible-fit-algorithm case documented from the start).
 
-4. `tools/op_roundtrip_probe.py` -- four new ground-truth builders:
+4. `lab/op_roundtrip_probe.py` -- four new ground-truth builders:
    `_expect_create_spline`, `_expect_create_dimension_aligned`,
    `_expect_create_dimension_radial`, `_expect_create_dimension_diametric`,
    all registered in `_EXPECTED_ENTITY_BUILDERS`.
 
-5. Tests updated/added to match: `tests/unit/test_ir_builder.py` (4 new
+5. Tests updated/added to match: `lab/tests/test_ir_builder.py` (4 new
    `TestNativeGraphGeometryLifting` cases), `tests/unit/test_op_roundtrip_
    probe.py` (6 new `TestExpectedIrForOp` cases, incl. an explicit-`order`
-   spline case), `tests/unit/test_patch_ops_split.py` (oracle extension, see
+   spline case), `lab/tests/test_patch_ops_split.py` (oracle extension, see
    above).
 
 ## LIVE DISCOVERY 1: aligned dimension re-anchors `dim_line_point` -- exactly like rotated

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Wave-0 tests for tools/probe_modify.py (R1-5 modify-probe).
+"""Wave-0 tests for lab/probe_modify.py (R1-5 modify-probe).
 
 Source-level / mocked only (no AutoCAD runtime needed): a live accoreconsole run
 cannot be part of this suite's fixed 456-test gate, so these tests exercise the
@@ -26,17 +26,10 @@ without ever touching accoreconsole.
 from __future__ import annotations
 
 import json
-import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import probe_modify  # noqa: E402
 from operation_provenance import build_execution_receipt  # noqa: E402

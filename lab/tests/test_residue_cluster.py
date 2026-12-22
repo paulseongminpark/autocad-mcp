@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unit tests for tools/residue_cluster.py residue clustering."""
+"""Unit tests for lab/residue_cluster.py residue clustering."""
 
 from __future__ import annotations
 
 import json
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import residue_cluster as rc
 

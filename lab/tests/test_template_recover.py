@@ -4,8 +4,8 @@
 (config/command_templates.d/maintenance.drawing.recover.json).
 
 Pins the same 3 guarantees every drop-in command template must satisfy (see
-tests/unit/test_command_templates_dropin.py for the drop-in loader's own
-generic contract, and tests/unit/test_command_template_engine.py for the
+lab/tests/test_command_templates_dropin.py for the drop-in loader's own
+generic contract, and lab/tests/test_command_template_engine.py for the
 generic injection-guard tests this mirrors for THIS template specifically):
 
   1. The real registry load (config/command_templates.json plus its
@@ -20,15 +20,8 @@ No accoreconsole, no network -- pure registry load + render_script().
 """
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parents[1]
-TOOLS_DIR = ROUTER_HOME / "tools"
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
 
 import command_template_engine as cte  # noqa: E402
 

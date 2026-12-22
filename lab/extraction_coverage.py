@@ -39,7 +39,7 @@ and the true defining-point field names (``xline1``/``xline2``/``text_pos``/
 ...) are not in the IR schema yet -- so ``dimension`` has zero anchor fields
 and always reports ``empty`` until T3a.1 lands and this table is revisited.
 
-Run ``python tools/extraction_coverage.py <dwg_graph_ir.json> [--out report.json]``.
+Run ``python lab/extraction_coverage.py <dwg_graph_ir.json> [--out report.json]``.
 Stdlib only. BOM-tolerant load (``utf-8-sig``, matches ``cad_diff.load_ir``);
 deterministic (buckets sorted by kind name; no timestamps, no randomness).
 """
@@ -188,7 +188,7 @@ def build_report(ir: Dict[str, Any], source_path: Optional[str] = None) -> Dict[
 
     return {
         "schema": SCHEMA_ID,
-        "generated_from": "tools/extraction_coverage.py",
+        "generated_from": "lab/extraction_coverage.py",
         "source_ir": source_path,
         "ir_schema": ir.get("schema"),
         "entity_count": len(entities),

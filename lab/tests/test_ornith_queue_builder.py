@@ -4,17 +4,12 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
 
-from tools.night import build_ornith_queue
-from tools.night import ornith_night_runner
+from night import build_ornith_queue
+from night import ornith_night_runner
 
 
 def _tiny_ir() -> dict:

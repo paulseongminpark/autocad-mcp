@@ -25,7 +25,7 @@ Discipline:
     (see memory ram_exhaustion_spawn_storm_fix: 64GB was hit twice).
 
 Stdlib only. Passthrough args after `--` go verbatim to each capstone call, e.g.
-  python tools/parallel_roundtrip_sweep.py --dwg-list corpus.txt \
+  python lab/parallel_roundtrip_sweep.py --dwg-list corpus.txt \
       --out-root runs/gen_sweep --workers 4 -- --with-records --skip-identity
 """
 import argparse
@@ -37,9 +37,10 @@ import subprocess
 import sys
 import time
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from places import LAB, ROOT
+REPO = str(ROOT)
 PY = sys.executable or "python"
-CAPSTONE = os.path.join(REPO, "tools", "full_roundtrip_capstone.py")
+CAPSTONE = os.path.join(LAB, "full_roundtrip_capstone.py")
 
 
 def _slug(path):

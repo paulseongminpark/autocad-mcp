@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Build a corpus_query-compatible JSONL ledger from a corpus-batch run directory.
 
-WHY: tools/corpus_query.py consumes one JSON object per corpus file --
+WHY: lab/corpus_query.py consumes one JSON object per corpus file --
 source_path/status/error_class/reason plus an entity-count breakdown
 (entity_count, by_layer, by_entity_type) that summarize()/anomalies() fold
 into aggregates and z-score outliers. The entity-type/layer histograms are
@@ -16,7 +16,7 @@ misleading partial count.
 Generalizes an ad-hoc one-off script (build_ledger.py, run-specific,
 hardcoded RUN_DIR) into a reusable CLI:
 
-    python tools/corpus_ledger.py --run-dir <dir> [--out <path>]
+    python lab/corpus_ledger.py --run-dir <dir> [--out <path>]
 
 Each corpus file is expected to live under ``<run-dir>/0*/`` with a
 ``result_envelope.json`` (the per-file batch-run envelope) and per-op

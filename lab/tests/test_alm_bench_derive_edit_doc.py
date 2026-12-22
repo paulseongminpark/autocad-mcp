@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unit tests for docs/ALM_BENCH_V0_DERIVE_EDIT.md structure."""
+"""Unit tests for lab/docs/ALM_BENCH_V0_DERIVE_EDIT.md structure."""
 
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-DOC_PATH = Path(__file__).resolve().parents[2] / "docs" / "ALM_BENCH_V0_DERIVE_EDIT.md"
+from places import LAB
+DOC_PATH = LAB / "docs" / "ALM_BENCH_V0_DERIVE_EDIT.md"
 
 REQUIRED_HEADERS = [
     "# ALM-Bench v0 — DERIVE / EDIT / CHECK task-family spec",

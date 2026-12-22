@@ -6,23 +6,17 @@ from __future__ import annotations
 
 import copy
 import math
-import os
-import sys
-from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
+from places import LAB
 
-from tools.semantic_gates.dim_geometry import (  # noqa: E402
+from semantic_gates.dim_geometry import (  # noqa: E402
     compare_dim_relations,
     extract_dim_relations,
     load_ir,
     self_test_mutations,
 )
 
-_FIXTURE_PATH = Path(_REPO) / "tests" / "fixtures" / "dim_gate_samples.json"
+_FIXTURE_PATH = LAB / "semantic_gates" / "dim_gate_samples.json"
 
 
 def _fixture_doc():

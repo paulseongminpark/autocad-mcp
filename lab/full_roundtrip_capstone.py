@@ -12,18 +12,18 @@ This module is a DRIVER, not a new engine. It reuses, unmodified:
                                     original-unchanged proof).
   * tools/run_job.py            -- run_router_cad_job (the native inspect/
                                     write host invocation + capture).
-  * tools/ir_builder.py         -- build_ir_from_database_graph (native
+  * lab/ir_builder.py         -- build_ir_from_database_graph (native
                                     result -> dwg_graph_ir.v1), via patch_
                                     engine._native_full_ir (the SAME helper
                                     apply_staged's own pre/post-inspect steps
                                     use, so census IRs are shaped identically
                                     to regen's pre/post IRs).
-  * tools/ir_to_patch.py + tools/patch_ops/*  -- IR entity -> cad_patch op,
+  * lab/ir_to_patch.py + lab/patch_ops/*  -- IR entity -> cad_patch op,
                                     per-family dispatch. NOT edited here:
                                     whatever ir_op_for cannot map today is
                                     honestly reported as deferred, never
                                     guessed at in this file.
-  * tools/cad_diff.py's comparison_basis="geometry" -- the ALREADY-EXISTING
+  * lab/cad_diff.py's comparison_basis="geometry" -- the ALREADY-EXISTING
                                     handle-independent, tolerance-aware
                                     (dxf_name, layer, geometry) multiset join
                                     (PLAN 0.6 A1's own required mechanism).
@@ -32,7 +32,7 @@ This module is a DRIVER, not a new engine. It reuses, unmodified:
                                     rollup ("regen_attempted / diff0 /
                                     modified / removed / added") from its
                                     output.
-  * tools/op_roundtrip_probe.py's LAYER_RECORD_FIELDS / layer_record_diff
+  * lab/op_roundtrip_probe.py's LAYER_RECORD_FIELDS / layer_record_diff
                                     (and its documented DIMSTYLE sibling) --
                                     reused for the record-table (layer/
                                     dimstyle) comparison, never reimplemented.
@@ -64,10 +64,10 @@ Public API (live -- needs a real AutoCAD runtime via patch_engine/run_job):
     run_capstone(...) -> dict  (top-level orchestrator; see main() / CLI)
 
 CLI:
-    python tools/full_roundtrip_capstone.py --census-only \\
+    python lab/full_roundtrip_capstone.py --census-only \\
         --dwg tests/fixtures/native_sample.dwg --out-dir runs/capstone/<ts>
 
-    python tools/full_roundtrip_capstone.py \\
+    python lab/full_roundtrip_capstone.py \\
         --dwg tests/fixtures/native_sample.dwg --seed tests/fixtures/blank_seed.dwg \\
         --out-dir runs/capstone/<ts> --kinds line,circle,arc --per-kind-limit 20
 """
@@ -84,10 +84,8 @@ import time
 from collections import Counter, defaultdict
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
-if _THIS_DIR not in sys.path:
-    sys.path.insert(0, _THIS_DIR)
+from places import LAB, ROOT
+_ROUTER_HOME = str(ROOT)
 
 # The mission cited input.dwg in the ALM build folder, now D:\80_archive\dev-retirement-20261012\alm-build\data;
 # that folder has no input.dwg -- the live file at that location is input0616.dwg.
@@ -1215,10 +1213,10 @@ def isolate_regenerated_entities(pre_ir: Dict[str, Any], post_ir: Dict[str, Any]
 
 
 def ensure_blank_seed(seed_path: str, run_dir: str, *, mint_blank_seed_mod=None) -> Dict[str, Any]:
-    """Mint ``seed_path`` via tools/mint_blank_seed.py if it does not already
+    """Mint ``seed_path`` via lab/mint_blank_seed.py if it does not already
     exist locally (the .dwg is a generated/gitignored artifact -- a fresh
     ``git worktree add`` never checks it out, unlike the tracked
-    tools/mint_blank_seed.py script that produces it).
+    lab/mint_blank_seed.py script that produces it).
 
     OPTIONAL: a truly-blank seed gives the cleanest regen target, but
     isolate_regenerated_entities() (handle-basis added_entities_ir) makes a
@@ -1276,7 +1274,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                         "regenerating onto --dwg's own staged copy + isolating new handles "
                         "when absent; see resolve_regen_target/isolate_regenerated_entities)")
     ap.add_argument("--mint-seed-if-missing", action="store_true",
-                   help="attempt tools/mint_blank_seed.py if --seed is absent, instead of "
+                   help="attempt lab/mint_blank_seed.py if --seed is absent, instead of "
                         "falling back to --dwg as the regen target")
     ap.add_argument("--out-dir", required=True, help="run output directory")
     ap.add_argument("--census-only", action="store_true", help="stop after the census; no regen/diff")
@@ -1306,7 +1304,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                    help="run semantic-gates (L5 dimension-geometry consistency): on by default")
     ap.add_argument("--interior-baseline", type=float, default=None,
                    help="override the interior-gate ratchet floor (default: read "
-                        "config/roundtrip_interior_baseline.json)")
+                        "lab/config/roundtrip_interior_baseline.json)")
     ap.add_argument("--allow-empty-census", action="store_true",
                    help="accept a 0-entity/0-blockdef extraction as census truth. Without "
                         "this flag a vacuous extraction is retried and then FAILS the run "
@@ -1339,7 +1337,7 @@ def interior_gate_report(census_ir, post_ir, *, anon_remap=None,
         gate["note"] = "no block interiors in source (vacuously ok)"
     elif baseline is None:
         gate["status"] = "blocked"
-        gate["reason"] = ("no ratchet baseline (config/roundtrip_interior_baseline.json "
+        gate["reason"] = ("no ratchet baseline (lab/config/roundtrip_interior_baseline.json "
                           "missing and no --interior-baseline)")
     elif fraction is not None and fraction + 1e-9 >= baseline:
         gate["status"] = "ok"
@@ -1370,8 +1368,7 @@ def dim_semantic_gate_report(census_ir, post_ir):
 def _load_interior_baseline():
     """(baseline_fraction, source_string) from the committed ratchet config,
     or (None, None) when absent."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir,
-                        "config", "roundtrip_interior_baseline.json")
+    path = os.path.join(LAB, "config", "roundtrip_interior_baseline.json")
     if not os.path.isfile(path):
         return None, None
     doc = json.load(open(path, encoding="utf-8-sig"))

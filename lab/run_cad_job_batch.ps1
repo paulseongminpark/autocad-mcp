@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($RouterPath)) {
-  $RouterPath = Join-Path $PSScriptRoot 'autocad-router.ps1'
+  $RouterPath = Join-Path $PSScriptRoot '..\tools\autocad-router.ps1'
 }
 if ([string]::IsNullOrWhiteSpace($RootPath)) {
   $RootPath = Join-Path $PSScriptRoot '..'

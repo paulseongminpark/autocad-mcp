@@ -13,10 +13,10 @@
 - 전체 weighted: 67.84%
 
 ## 1. 병목 정합성 근거
-- `tools/full_roundtrip_capstone.py`의 `run_records_batch()`는 `RECORD_TABLE_CLASSES`가 layer, dimstyle, linetype, textstyle, ucs, view, vport로 고정되어 있어 다른 테이블/DB 메타가 아예 생성되지 않는다.
+- `lab/full_roundtrip_capstone.py`의 `run_records_batch()`는 `RECORD_TABLE_CLASSES`가 layer, dimstyle, linetype, textstyle, ucs, view, vport로 고정되어 있어 다른 테이블/DB 메타가 아예 생성되지 않는다.
 - `run_regen_batch()`는 `ir_to_patch.build_patch_from_ir()`로 엔티티 중심 패치만 만들며, dict/xrecord/appid/xrecord-like 메타가 분리 emit 되지 않는다.
-- `tools/patch_ops/tables.py`는 위 7개 테이블 CREATE 외에는 거의 없음.
-- `tools/patch_ops/db.py`는 현재 `WRITE_OP_MAP`가 비어 있어 데이터베이스 메타 write lane을 확장할 경로가 없다.
+- `lab/patch_ops/tables.py`는 위 7개 테이블 CREATE 외에는 거의 없음.
+- `lab/patch_ops/db.py`는 현재 `WRITE_OP_MAP`가 비어 있어 데이터베이스 메타 write lane을 확장할 경로가 없다.
 - 네이티브 레지스트리 기준으로는 `write.xdata.set`, `write.xrecord.set`, `write.dictionary.set`, `write.regapp.register`가 존재하지만, 현재 런너에서 호출되지 않는다.
 
 ## 2. 갭별 분석
@@ -95,9 +95,9 @@
 7. xdata 채움
 
 ## 4. 최소 구현 순서
-1. `tools/full_roundtrip_capstone.py`의 `RECORD_TABLE_CLASSES`에 xdata/app_ids/block_table_records/dictionary/xrecord/ 관련 토큰 반영(혹은 별도 배치 lane 추가)
-2. `tools/patch_ops/db.py`에 `WRITE_OP_MAP` 확장: `write.regapp.register`, `write.dictionary.set`, `write.xrecord.set`, `write.xdata.set` 라우팅 정합성 확보
-3. `tools/ir_to_patch.py`에서 엔티티->테이블/딕셔너리/xrecord/xdata emit 경로 확장
+1. `lab/full_roundtrip_capstone.py`의 `RECORD_TABLE_CLASSES`에 xdata/app_ids/block_table_records/dictionary/xrecord/ 관련 토큰 반영(혹은 별도 배치 lane 추가)
+2. `lab/patch_ops/db.py`에 `WRITE_OP_MAP` 확장: `write.regapp.register`, `write.dictionary.set`, `write.xrecord.set`, `write.xdata.set` 라우팅 정합성 확보
+3. `lab/ir_to_patch.py`에서 엔티티->테이블/딕셔너리/xrecord/xdata emit 경로 확장
 4. `write.block_table_record.create`는 새 op로 추가 필요 시 `operations.v2.json` + alias + native 래퍼 등록
 5. `SECTION_COVERAGE_R3b.json` 재측정 후 갭별 목표치 확인
 

@@ -20,13 +20,7 @@ name_map still sees it, because names alone are not geometry.
 from __future__ import annotations
 
 import copy
-import os
-import sys
 from typing import Any, Dict, List, Optional, Tuple
-
-_TOOLS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 import blockdef_diff  # noqa: E402
 

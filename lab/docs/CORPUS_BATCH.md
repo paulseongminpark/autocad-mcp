@@ -1,6 +1,6 @@
 # Corpus Batch Envelope
 
-`tools/corpus_batch.py` runs a read-only, multi-DWG corpus sweep on top of the existing `cadctl` Python surface. It never opens originals for write. Every file gets its own worker process, its own run directory, and its own result envelope.
+`lab/corpus_batch.py` runs a read-only, multi-DWG corpus sweep on top of the existing `cadctl` Python surface. It never opens originals for write. Every file gets its own worker process, its own run directory, and its own result envelope.
 
 ## CLI
 
@@ -9,13 +9,13 @@ Run from the repo root with `PYTHONUTF8=1`.
 Manifest input:
 
 ```powershell
-python -X utf8 tools/corpus_batch.py --manifest path\to\manifest.json
+python -X utf8 lab/corpus_batch.py --manifest path\to\manifest.json
 ```
 
 Glob input:
 
 ```powershell
-python -X utf8 tools/corpus_batch.py --glob "D:\dev\_ariadne\alm\**\*.dwg"
+python -X utf8 lab/corpus_batch.py --glob "D:\dev\_ariadne\alm\**\*.dwg"
 ```
 
 Optional flags:

@@ -15,7 +15,10 @@ import copy
 import math
 from typing import Any, Dict, List
 
-from .dim_geometry import _dimension_span
+try:
+    from .dim_geometry import _dimension_span
+except ImportError:
+    from dim_geometry import _dimension_span
 
 _DIM_LAYER = "DIM"
 _ANCHOR_LAYER = "0"

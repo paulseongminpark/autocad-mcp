@@ -34,17 +34,13 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import LAB, ROOT
+_REPO = str(ROOT)
 
 _SCHEMAS = os.path.join(_REPO, "schemas")
-_GOLDEN = os.path.join(_REPO, "tests", "golden")
+_GOLDEN = os.path.join(LAB, "tests", "golden")
 _JSON_ENCODING = "utf-8-sig"
 
 # The live native graph result the M02 contract pins (the ``.result`` object is
@@ -268,7 +264,7 @@ class TestSyntheticNativeMapping(unittest.TestCase):
 
         # def_entities must NEVER leak into the flat top-level entities[] --
         # that array (and diagnostics.entity_count) stays modelspace-only,
-        # the golden-pinned truth-gate numerator (tests/golden/expected_counts.json).
+        # the golden-pinned truth-gate numerator (lab/tests/golden/expected_counts.json).
         self.assertEqual(len(ir["entities"]), 4)
         self.assertEqual(ir["diagnostics"]["entity_count"], 4)
         self.assertTrue(all(e["handle"] != "B01" for e in ir["entities"]))

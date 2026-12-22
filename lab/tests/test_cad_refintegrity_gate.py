@@ -32,15 +32,8 @@ from __future__ import annotations
 
 import copy
 import json
-import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 
 def _gate():
@@ -245,7 +238,7 @@ class TestNoFakeSuccessEdgeCases(unittest.TestCase):
 
 
 class TestSelfDemoAndCLI(unittest.TestCase):
-    """The module's own bare self-demo (``python tools/cad_refintegrity_gate.py``
+    """The module's own bare self-demo (``python lab/cad_refintegrity_gate.py``
     with no args) must prove the same PASS/FAIL discrimination end to end."""
 
     def test_selftest_returns_zero(self):

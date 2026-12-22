@@ -6,15 +6,9 @@ from __future__ import annotations
 
 import copy
 import json
-import os
-import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
 
-from tools.semantic_gates.centerline_topology import (  # noqa: E402
+from semantic_gates.centerline_topology import (  # noqa: E402
     CENTERLINE_TOPOLOGY_GATE_SCHEMA_ID,
     centerline_topology_gate_report,
 )

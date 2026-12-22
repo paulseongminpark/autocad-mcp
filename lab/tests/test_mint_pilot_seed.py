@@ -1,10 +1,10 @@
-"""F4b -- tools/mint_pilot_seed.py unit tests (no accoreconsole needed).
+"""F4b -- lab/mint_pilot_seed.py unit tests (no accoreconsole needed).
 
 These are the synthetic/mocked proof required because the live pinned-clear
 procedure needs two things this headless suite cannot assume: a real CAD
 runtime AND a native "erase modelspace entity" op that does not exist yet in
 config/operations.v2.json (verified below, against the REAL registry). Every
-test here exercises tools/mint_pilot_seed.py's actual logic (baseline
+test here exercises lab/mint_pilot_seed.py's actual logic (baseline
 extraction, clear verification, mint-once idempotency, the never-fabricate
 guard) against a `cad` test double built from the REAL field shapes
 cadctl.Cad().inspect()/run_operation() return (see tools/cadctl.py). The
@@ -17,27 +17,24 @@ from __future__ import annotations
 
 import copy
 import json
-import sys
 import threading
 from pathlib import Path
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parents[2]
-_TOOLS = _ROOT / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
+from places import LAB, ROOT
+_ROOT = ROOT
 
 import mint_pilot_seed as mps  # noqa: E402
 from operation_provenance import build_execution_receipt  # noqa: E402
 
 try:
     import jsonschema
-except ImportError:  # optional, matches tests/unit/test_dwg_graph_ir_schema.py
+except ImportError:  # optional, matches lab/tests/test_dwg_graph_ir_schema.py
     jsonschema = None
 
 _REGISTRY = _ROOT / "config" / "operations.v2.json"
-_BASELINE_SCHEMA = _ROOT / "schemas" / "pilot_cleared_seed_baseline.v1.schema.json"
+_BASELINE_SCHEMA = LAB / "schemas" / "pilot_cleared_seed_baseline.v1.schema.json"
 
 
 # --------------------------------------------------------------------------- helpers
@@ -388,7 +385,7 @@ def test_mint_rejects_flat_only_fake_erase_success(tmp_path):
 def test_mint_full_success_path_writes_fixture_sha_and_baseline(tmp_path):
     """Once erase + save_as both genuinely work (simulated here), mint() must
     complete: write the fixture, a matching sha256 sidecar, and a baseline
-    document that VALIDATES against schemas/pilot_cleared_seed_baseline.v1.schema.json."""
+    document that VALIDATES against lab/schemas/pilot_cleared_seed_baseline.v1.schema.json."""
     src = _make_source(tmp_path)
     fake = FakeCad(erase_executed=True, save_as_status="ok")
 
@@ -594,7 +591,7 @@ def test_pinned_clear_procedure_is_well_formed():
 
 def test_render_deferred_command_names_the_real_script_and_default_source():
     cmd = mps.render_deferred_command()
-    assert "tools/mint_pilot_seed.py" in cmd
+    assert "lab/mint_pilot_seed.py" in cmd
     assert mps.DEFAULT_SOURCE_DWG in cmd
     assert "--source" in cmd
 

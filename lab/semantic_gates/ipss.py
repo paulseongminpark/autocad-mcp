@@ -14,8 +14,6 @@ import argparse
 import copy
 import json
 import math
-import os
-import sys
 from collections import Counter
 from typing import Any, Callable, Dict, Iterable, List, Mapping, MutableMapping, Sequence, Tuple
 
@@ -24,12 +22,9 @@ try:
     from .dim_geometry import compare_dim_relations, extract_dim_relations
     from .synthetic_truth import make_dim_ir
 except ImportError:  # pragma: no cover - script execution path
-    _REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    if _REPO not in sys.path:
-        sys.path.insert(0, _REPO)
-    from tools.semantic_gates.block_topology import block_topology_gate_report
-    from tools.semantic_gates.dim_geometry import compare_dim_relations, extract_dim_relations
-    from tools.semantic_gates.synthetic_truth import make_dim_ir
+    from block_topology import block_topology_gate_report
+    from dim_geometry import compare_dim_relations, extract_dim_relations
+    from synthetic_truth import make_dim_ir
 
 
 IPSS_SCHEMA_ID = "ariadne.ipss.v1"

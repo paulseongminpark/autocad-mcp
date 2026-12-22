@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Dissect the HATCH ``loops`` residue: notation-vs-geometry classification.
 
-After LEX-0008 (R4r remeasure, tools/data/R4r_remeasure_lex0008.json)
+After LEX-0008 (R4r remeasure, lab/data/R4r_remeasure_lex0008.json)
 the interior diff sits at 26,893/27,130 with 237 residual entities. Recon on
 def X-...$0$111a showed the nearest residual pairs differ in exactly ONE
 canonical geometry key: ``loops`` -- the hatch boundary. A boundary loop is a
@@ -43,10 +43,9 @@ import argparse
 import json
 import math
 import os
-import sys
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from places import LAB, ROOT
 
 import blockdef_diff
 import cad_diff
@@ -54,13 +53,12 @@ import cad_diff
 SCHEMA_ID = "ariadne.loops_residue_analysis.v1"
 _INPUT_ENCODING = "utf-8-sig"
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_REPO_ROOT = os.path.dirname(_THIS_DIR)
+_REPO_ROOT = str(ROOT)
 
 _R4R_RUN = r"D:\20_runs\E301_20260706_e2e-roundtrip-regen\e03_regeneration-probes\runs\e2e_1dwg_R4r_assoc_20260710"
 DEFAULT_CENSUS_IR = _R4R_RUN + r"\census\dwg_graph_ir.json"
 DEFAULT_POST_IR = _R4R_RUN + r"\regen\post\dwg_graph_ir.json"
-DEFAULT_INTERIOR_DIFF = os.path.join(_THIS_DIR, "data", "R4r_remeasure_lex0008.json")
+DEFAULT_INTERIOR_DIFF = os.path.join(LAB, "data", "R4r_remeasure_lex0008.json")
 DEFAULT_OUT_JSON = r"D:\90_tmp\autocad-mcp\interior100\loops_residue_analysis_R4s.json"
 DEFAULT_OUT_MD = r"D:\90_tmp\autocad-mcp\interior100\loops_residue_analysis_R4s.md"
 

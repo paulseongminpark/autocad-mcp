@@ -1,16 +1,9 @@
-"""tests/unit/test_template_explode.py -- offline validation for the
+"""lab/tests/test_template_explode.py -- offline validation for the
 edit.assocarray.explode governed command template (EXPLODE / release
 associativity on an associative array; census DCM edit.assocarray.explode).
 """
-import sys
 import unittest
-from pathlib import Path
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parents[1]
-TOOLS_DIR = ROUTER_HOME / "tools"
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
 
 import command_template_engine as cte  # noqa: E402
 

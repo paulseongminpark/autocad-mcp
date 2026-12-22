@@ -1,13 +1,6 @@
-import sys
-from pathlib import Path
 
 import pytest
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parents[1]
-TOOLS_DIR = ROUTER_HOME / "tools"
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
 
 import command_template_engine as cte  # noqa: E402
 

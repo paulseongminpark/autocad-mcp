@@ -1,12 +1,11 @@
 import json
 import os
 import subprocess
-from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-HARNESS = ROOT / "tools" / "run_cad_job_batch.ps1"
-BATCH_FIXTURE = ROOT / "test_native" / "p2_stateful_batch.json"
+from places import LAB, ROOT
+HARNESS = LAB / "run_cad_job_batch.ps1"
+BATCH_FIXTURE = LAB / "tests" / "fixtures" / "p2_stateful_batch.json"
 
 
 def test_p2_stateful_batch_fixture_uses_ordered_single_dwg_block_sequence():

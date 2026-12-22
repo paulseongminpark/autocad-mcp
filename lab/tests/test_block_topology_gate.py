@@ -5,15 +5,9 @@
 from __future__ import annotations
 
 import copy
-import os
-import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
 
-from tools.semantic_gates.block_topology import (  # noqa: E402
+from semantic_gates.block_topology import (  # noqa: E402
     BLOCK_TOPOLOGY_SEMANTIC_GATE_SCHEMA_ID,
     compare_block_topology,
     extract_block_topology,
@@ -182,7 +176,7 @@ def test_self_test_mutations_runs_without_failing():
 
 # ---- block_topology_gate_report (capstone wiring contract, R4l-verified) ----
 
-from tools.semantic_gates import block_topology  # noqa: E402
+from semantic_gates import block_topology  # noqa: E402
 
 
 def _gate_ir(defs, ms_inserts):

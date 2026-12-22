@@ -11,7 +11,7 @@
 - `config/policy.v2.json`: 읽기·스테이징 쓰기·원본 쓰기 정책
 - `config/autocad_native_arx_operation_catalog.json`: 네이티브 SDK 카탈로그
 - `src/Ariadne.AcadNative/AriadneNativeJob.cpp`: 공개·내부 네이티브 연산 표
-- `tools/patch_ops/`: 구조화된 쓰기 작업의 Python 어댑터
+- `lab/patch_ops/`: 구조화된 쓰기 작업의 Python 어댑터
 
 파생 파일인 `config/op_dag.json`은 위 정본에서 다시 만들 수 있습니다. 정본과 다르면
 검증이 실패해야 하며, 파생 파일을 근거로 정본을 고치지 않습니다.

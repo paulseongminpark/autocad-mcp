@@ -28,22 +28,16 @@ Built on ir_builder.make_fixture_ir() so the renderer is exercised against
 genuine producer output (3 entities: LINE 2A7 / CIRCLE 2A8 / INSERT 2A9).
 
 Discoverable by pytest and ``python -m unittest discover -s tests``. Dual-runnable
-(``python tests/unit/test_visual_report.py``). Stdlib only.
+(``python lab/tests/test_visual_report.py``). Stdlib only.
 """
 from __future__ import annotations
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 _SVG_NS = "{http://www.w3.org/2000/svg}"
 

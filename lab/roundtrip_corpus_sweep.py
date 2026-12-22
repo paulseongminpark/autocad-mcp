@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """R4 corpus sweep: run capstone census-only across many DWGs and aggregate.
 
-Stdlib only. See docs/E2E_ROUNDTRIP_TEST_PLAN.md (R4 stage).
+Stdlib only. See lab/docs/E2E_ROUNDTRIP_TEST_PLAN.md (R4 stage).
 """
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-CAPSTONE_SCRIPT = ROOT / "tools" / "full_roundtrip_capstone.py"
+from places import LAB
+CAPSTONE_SCRIPT = LAB / "full_roundtrip_capstone.py"
 SWEEP_PLAN_SCHEMA = "ariadne.roundtrip_sweep_plan.v1"
 CENSUS_SUMMARY_SCHEMA = "ariadne.roundtrip_corpus_census.v1"
 SWEEP_PLAN_FILE = "sweep_plan.json"

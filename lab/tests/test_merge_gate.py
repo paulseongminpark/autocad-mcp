@@ -25,18 +25,14 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
-_THIS = Path(__file__).resolve()
-_REPO = _THIS.parents[2]
-_FLEET_DIR = _REPO / "tools" / "fleet"
-for _p in (_REPO, _REPO / "tools", _FLEET_DIR):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+from places import LAB, ROOT
+_REPO = ROOT
+_FLEET_DIR = LAB / "fleet"
 
-import merge_gate  # noqa: E402
+from fleet import merge_gate
 
 
 # --------------------------------------------------------------------------- #
@@ -314,4 +310,4 @@ def test_cli_claim_then_release_roundtrip(tmp_path):
 
 
 if __name__ == "__main__":
-    raise SystemExit(pytest.main([__file__, "-v"]))
+    raise SystemExit(pytest.main([str(LAB / "tests" / "test_merge_gate.py"), "-v"]))

@@ -11,7 +11,6 @@ from __future__ import annotations
 import copy
 import json
 import os
-import sys
 import unittest
 from unittest import mock
 
@@ -21,11 +20,8 @@ except Exception:  # pragma: no cover - optional in minimal stdlib environments
     jsonschema = None
 
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-_TOOLS = os.path.join(_REPO, "tools")
-if _TOOLS not in sys.path:
-    sys.path.insert(0, _TOOLS)
+from places import ROOT
+_REPO = str(ROOT)
 _CPP = os.path.join(
     _REPO, "src", "Ariadne.AcadNative", "AriadneNativeJob.cpp")
 _SCHEMA = os.path.join(_REPO, "schemas", "dwg_graph_ir.v1.schema.json")

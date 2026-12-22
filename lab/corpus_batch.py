@@ -17,12 +17,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from places import LAB, ROOT
 from operation_provenance import ExecutionReceiptError, parse_execution_receipt
 
 os.environ.setdefault("PYTHONUTF8", "1")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 
-ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "runs"
 RESULT_FILE = "result_envelope.json"
 SUMMARY_JSON = "summary.json"
@@ -381,8 +381,6 @@ def _load_json(path: Path) -> dict[str, Any]:
 
 
 def _worker_impl(request_path: Path) -> int:
-    if str(ROOT / "tools") not in sys.path:
-        sys.path.insert(0, str(ROOT / "tools"))
     import cadctl  # noqa: E402
 
     request = _load_json(request_path)
@@ -555,7 +553,7 @@ def _run_entry_parent(
     if resume_rerun_reason:
         request_payload["resume_rerun_reason"] = resume_rerun_reason
     _json_dump(request_payload, request_path)
-    cmd = [sys.executable, "-X", "utf8", str(Path(__file__).resolve()), "--worker-request", str(request_path)]
+    cmd = [sys.executable, "-X", "utf8", os.path.join(LAB, "corpus_batch.py"), "--worker-request", str(request_path)]
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"

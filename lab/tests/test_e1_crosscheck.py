@@ -3,16 +3,7 @@
 from __future__ import annotations
 
 import json
-import os
-import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
-TOOLS_DIR = os.path.join(_REPO, "tools")
-if TOOLS_DIR not in sys.path:
-    sys.path.insert(0, TOOLS_DIR)
 
 import e1_crosscheck as ec  # noqa: E402
 

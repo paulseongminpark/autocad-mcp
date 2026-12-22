@@ -30,6 +30,8 @@ import json
 import math
 from pathlib import Path
 
+from places import ROOT
+
 try:
     from full_roundtrip_capstone import VPORT_MANAGED_FIELDS
 except Exception:  # pragma: no cover - local fallback keeps the builder standalone
@@ -1201,7 +1203,7 @@ def _geometry_from_native_entity(raw: dict, kind: str) -> dict:
             and all(isinstance(v, (int, float)) for v in pattern_origin[:2])):
         geom["pattern_origin"] = [float(pattern_origin[0]), float(pattern_origin[1])]
     assoc_source_handles = raw.get("assoc_source_handles")
-    # Contract (docs/ASSOC_RELINK_DESIGN.md): array-of-arrays aligned to
+    # Contract (lab/docs/ASSOC_RELINK_DESIGN.md): array-of-arrays aligned to
     # loops[] -- assoc_source_handles[i] lists the source handles of loop i.
     # Flat lists (the rejected hatch-level getAssocObjIds shape, 0/66 on the
     # 1.dwg census) and mixed types are dropped as malformed.
@@ -1900,7 +1902,7 @@ def _validate_ir(ir: dict):
     checks (required keys + truth gate + point-shape defect scan) when
     jsonschema is unavailable.
     """
-    schema_path = Path(__file__).resolve().parent.parent / "schemas" / "dwg_graph_ir.v1.schema.json"
+    schema_path = ROOT / "schemas" / "dwg_graph_ir.v1.schema.json"
     errors: list[str] = []
     try:
         import jsonschema  # type: ignore

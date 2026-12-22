@@ -5,15 +5,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import sys
 from pathlib import Path
 from typing import Any
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
-if _THIS_DIR not in sys.path:
-    sys.path.insert(0, _THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 
 from full_roundtrip_capstone import CERTIFIED_BUCKETS
 

@@ -1,4 +1,4 @@
-# VALIDATION_SPEC — `tools/validator.py`
+# VALIDATION_SPEC — `lab/validator.py`
 
 Lane E deterministic validation shell for the CAD OS Layer.
 
@@ -94,7 +94,7 @@ to every catalog edit.
 
 ```bash
 # Self-test: validate a tiny inline fixture IR, print the report, verdict on last line.
-python tools/validator.py            # exit 0 = SELFTEST_OK
+python lab/validator.py            # exit 0 = SELFTEST_OK
 
 # Programmatic
 python -c "from tools.validator import validate_target; \

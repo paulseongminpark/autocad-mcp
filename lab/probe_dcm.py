@@ -66,7 +66,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROUTER_HOME = Path(__file__).resolve().parents[1]
+from places import LAB, ROOT
+ROUTER_HOME = ROOT
 DEFAULT_FIXTURE = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
 
 # Deliberately non-horizontal by an amount empirically confirmed (this session,
@@ -268,7 +269,7 @@ def run_probe(engine: str | None = None, fixture: str | Path | None = None,
     """
     fixture_path = Path(fixture) if fixture else DEFAULT_FIXTURE
     resolved_engine = engine or find_accoreconsole()
-    deferred_command = f'"{sys.executable}" "{Path(__file__).resolve()}"'
+    deferred_command = f'"{sys.executable}" "{LAB / 'probe_dcm.py'}"'
     probed_at = datetime.now(timezone.utc).isoformat()
 
     if not resolved_engine or not os.path.exists(resolved_engine):

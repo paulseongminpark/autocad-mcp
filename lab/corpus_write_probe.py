@@ -4,7 +4,7 @@
 
 WHY: single-fixture write proofs do not scale to production drawings. This CLI
 samples rows from a corpus manifest (same {path, sha256} shape as
-tools/corpus_batch.py), drives patch_engine.dry_run_plan then apply_staged per
+lab/corpus_batch.py), drives patch_engine.dry_run_plan then apply_staged per
 file, and emits per-file envelopes the orchestrator can aggregate. Sampling is
 deterministic: the first N manifest rows in file order (not random, not sorted
 by path) so reruns are comparable.
@@ -27,10 +27,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 os.environ.setdefault("PYTHONUTF8", "1")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 
-ROOT = Path(__file__).resolve().parents[1]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
+import places
 
 import corpus_batch  # noqa: E402
 

@@ -2,12 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
-import sys
-from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
 
 import residue_tail_report as rtr
 

@@ -4,7 +4,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from tools.deferred_kind_analysis import analyze, _render_markdown, run_analysis
+from places import ROOT
+from deferred_kind_analysis import analyze, _render_markdown, run_analysis
 
 
 def _fixture_census() -> dict:
@@ -119,8 +120,8 @@ def test_markdown_contains_top_kind_row():
         )
         md_file = run_dir / "matrix.md"
         proc = subprocess.run(
-            [sys.executable, "tools/deferred_kind_analysis.py", "--run-dir", str(run_dir), "--out-md", str(md_file)],
-            cwd=Path(__file__).resolve().parents[1].parent,
+            [sys.executable, "lab/deferred_kind_analysis.py", "--run-dir", str(run_dir), "--out-md", str(md_file)],
+            cwd=ROOT,
             check=False,
             capture_output=True,
             text=True,

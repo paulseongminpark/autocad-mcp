@@ -2,15 +2,8 @@
 """Nested block-definition synthesis tests for ir_to_patch."""
 from __future__ import annotations
 
-import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import ir_to_patch  # noqa: E402
 

@@ -1,22 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unit tests for the N1 IR perturbation suite (tools/semantic_gates/perturbation.py)."""
+"""Unit tests for the N1 IR perturbation suite (lab/semantic_gates/perturbation.py)."""
 
 from __future__ import annotations
 
 import copy
-import os
-import sys
 
 import pytest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
 
-from tools.semantic_gates import perturbation  # noqa: E402
-from tools import blockdef_diff  # noqa: E402
+from semantic_gates import perturbation  # noqa: E402
+import blockdef_diff  # noqa: E402
 
 
 def _entity(handle, kind, *, layer="0", **geometry):

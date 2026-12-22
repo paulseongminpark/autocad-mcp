@@ -5,16 +5,10 @@
 from __future__ import annotations
 
 import json
-import os
-import sys
 from collections import Counter
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
 
-from tools.semantic.wall_pairs import propose_for_ir, propose_wall_pairs  # noqa: E402
+from semantic.wall_pairs import propose_for_ir, propose_wall_pairs  # noqa: E402
 
 
 def _line(handle, start, end, layer="WALL"):

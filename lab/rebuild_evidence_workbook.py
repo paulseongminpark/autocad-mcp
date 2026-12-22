@@ -10,7 +10,7 @@ hand-built for R4h/R4l (reports-20261222:reports/interior100/*_rebuild_evidence.
 every future run regenerates the workbook identically instead of ad-hoc.
 
 Usage:
-    python tools/rebuild_evidence_workbook.py \
+    python lab/rebuild_evidence_workbook.py \
         --run-dir runs/e2e_1dwg_R4m_wipeout_20260709 \
         --out runs/e2e_1dwg_R4m_wipeout_20260709/R4m_rebuild_evidence.xlsx \
         --title R4m

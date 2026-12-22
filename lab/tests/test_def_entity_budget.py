@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tests/unit/test_def_entity_budget.py -- unit coverage for
+"""lab/tests/test_def_entity_budget.py -- unit coverage for
 tools/full_roundtrip_capstone.apply_def_entity_budget: a pure (no-CAD-engine)
 function that drops oversized block_definitions entries whole and reports
 them, so ir_to_patch can defer create_blockref ops against dropped
@@ -11,13 +11,10 @@ from __future__ import annotations
 import copy
 import importlib
 import os
-import sys
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.join(os.path.dirname(_THIS_DIR), "..", "tools")
+from places import LAB
+_TOOLS_DIR = str(LAB)
 _TOOLS_DIR = os.path.normpath(_TOOLS_DIR)
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 frc = importlib.import_module("full_roundtrip_capstone")
 

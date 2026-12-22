@@ -7,8 +7,8 @@ ops (create_arc/create_ellipse/create_mpolygon/create_mtext/create_text/
 create_polyline/create_dimension/set_entity_xdata) from not_implemented to a
 live native handler -- Axis A (config/operations.v2.json status_policy flip,
 via the new config/promotion_manifest.json rows) + Axis B
-(tools/patch_ops/entities.py WRITE_OP_MAP entry + build_job_args arg-branch),
-both gated on F1's live RUNNABLE classification (measure/reachable_matrix.jsonl)
+(lab/patch_ops/entities.py WRITE_OP_MAP entry + build_job_args arg-branch),
+both gated on F1's live RUNNABLE classification (lab/measure/reachable_matrix.jsonl)
 -- never wired on RUNNABLE_BUT_DEGENERATE or an unprobed op. Three of the
 eight (create_text/create_polyline/create_dimension) already had a
 forward-declared ir_to_patch case (patch_ops.entities.ir_op_for's pre-T1
@@ -33,14 +33,10 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import LAB, ROOT
+_REPO = str(ROOT)
 
 import ir_builder  # noqa: E402
 import patch_engine  # noqa: E402
@@ -357,7 +353,7 @@ class TestPromotionStuckAgainstRealRepo(unittest.TestCase):
         # that mutates on a read-only call would silently corrupt every future
         # dry-run gate check).
         ops_v2 = os.path.join(_REPO, "config", "operations.v2.json")
-        fam = os.path.join(_REPO, "tools", "patch_ops", "entities.py")
+        fam = os.path.join(LAB, "patch_ops", "entities.py")
         with open(ops_v2, "r", encoding="utf-8-sig") as fh:
             before_ops = fh.read()
         with open(fam, "r", encoding="utf-8") as fh:

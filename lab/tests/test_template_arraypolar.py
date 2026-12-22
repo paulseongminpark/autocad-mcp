@@ -2,16 +2,8 @@
 from __future__ import annotations
 
 import os
-import sys
 import unittest
-from pathlib import Path
 
-_THIS_DIR = Path(__file__).resolve().parent
-_REPO = _THIS_DIR.parents[1]
-_TOOLS = _REPO / "tools"
-for _p in (_REPO, _TOOLS):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
 
 import command_template_engine as cte  # noqa: E402
 

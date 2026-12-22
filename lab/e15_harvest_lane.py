@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from places import ROOT
 DATA_DIR = ROOT / "tools" / "e2" / "data" / "e1" / "annot_v1"
 OUT_BASES = {"raw": DATA_DIR, "raw_canary": ROOT / "runs" / "e1" / "annot_v1"}
 ROLES = {"평면 부분도", "심볼", "치수캐시", "가구", "기타"}

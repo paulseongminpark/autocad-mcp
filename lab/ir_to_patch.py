@@ -5,7 +5,7 @@ regenerate each model-space entity through the WIRED native write ops
 (patch_engine.NATIVE_WRITE_OP_MAP). The per-entity-kind op-case logic (where
 the IR's array geometry [x,y,z] is converted to the native job's object form
 {x,y,z}, and the IR 'vertices' key is renamed to the native 'points' key) is
-split by family under tools/patch_ops/ (PLAN F9); this module drives the
+split by family under lab/patch_ops/ (PLAN F9); this module drives the
 per-entity loop and is the single caller of that dispatch.
 
 no-fake-success: an entity kind without a runnable write op (or, for dimension,
@@ -14,14 +14,10 @@ without extracted geometry) is reported in `deferred`, never silently emitted.
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-if _THIS_DIR not in sys.path:
-    sys.path.insert(0, _THIS_DIR)
 
 import patch_ops  # per-family op-case dispatch (PLAN F9)
 
@@ -35,7 +31,7 @@ from patch_ops.xdata import build_xdata_ops
 def _op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Map one IR entity to a cad_patch operation, or None if not regenerable.
 
-    Dispatches to the entity's family module under tools/patch_ops/ (PLAN F9).
+    Dispatches to the entity's family module under lab/patch_ops/ (PLAN F9).
     """
     return patch_ops.ir_op_for(ent)
 
@@ -216,7 +212,7 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
                 next_step += 1
             block_def_step_counts[root_entity_index] = next_step
             deferred.extend(bd_deferred)
-            # Assoc relink (P3, docs/ASSOC_RELINK_DESIGN.md): collected here
+            # Assoc relink (P3, lab/docs/ASSOC_RELINK_DESIGN.md): collected here
             # per emitted def but appended to the op stream LAST (below), so
             # every boundary source in every def exists before any relink job
             # runs. Args carry CENSUS handles; patch_engine translates.

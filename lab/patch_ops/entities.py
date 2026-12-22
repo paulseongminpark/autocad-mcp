@@ -22,7 +22,7 @@ former mapping (write.layer.create) only ensured a layer existed and silently
 ignored 'handle', so it never actually reassigned anything -- an active
 fake-success. See src/Ariadne.AcadNative/families/m08g_handlers.inc's
 "modify.entity.common" branch and the live Lane-A probe
-tools/probe_modify.py::run_probe_common (R1) for the ground truth this
+lab/probe_modify.py::run_probe_common (R1) for the ground truth this
 mapping is repointed at.
 """
 from __future__ import annotations
@@ -76,7 +76,7 @@ WRITE_OP_MAP: Dict[str, str] = {
     "create_attribdef": "write.entity.attribdef",
     # wS-solids: ASM/solids family (m08g_handlers.inc) -- live-verified headless
     # (accoreconsole) via WaveS0's probe + this wave's B6 non-degeneracy gate
-    # (tools/asm_probe_driver.py). registry policy.status_policy reconciled
+    # (lab/asm_probe_driver.py). registry policy.status_policy reconciled
     # from the stale M04 catalogued_not_runnable to implemented in the same
     # wave (config/operations.v2.json).
     "create_solid3d_primitive": "write.entity.solid3d.primitive",
@@ -339,7 +339,7 @@ def build_job_args(native_op: str, args: Dict[str, Any]) -> Optional[Dict[str, A
         # none should be added here without also updating the registry
         # summary/native_api text for "write.entity.set_xdata" in
         # config/operations.v2.json. See the tripwire test in
-        # tests/unit/test_wave1_tier1_entity_wire.py::
+        # lab/tests/test_wave1_tier1_entity_wire.py::
         # TestSetEntityXdataIsDatabaseLevelNotEntityLevel.
         out: Dict[str, Any] = {}
         for k in ('app', 'value'):
@@ -419,7 +419,7 @@ def build_job_args(native_op: str, args: Dict[str, Any]) -> Optional[Dict[str, A
         # step in the same multi-op patch) -- AcDbRegion::createFromCurves
         # consumes clones of those, never args used to construct new geometry
         # of its own. See m08g_handlers.inc's write.entity.region branch and
-        # tools/asm_probe_driver.py's precreate_curve chaining for the
+        # lab/asm_probe_driver.py's precreate_curve chaining for the
         # live-verified 2-step pattern this passthrough assumes the caller follows.
         out: Dict[str, Any] = {}
         for k in ('curves', 'layer'):

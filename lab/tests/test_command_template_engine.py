@@ -9,21 +9,16 @@ as a pure function against synthetic stdout/counts.
 LIVE (env-gated): a real AUDIT + PURGE run against the golden fixture needs
 accoreconsole. Runs ONLY when CADOS_LIVE=1 (explicit opt-in) AND accoreconsole
 is present AND the fixture exists; otherwise SKIPS with an explicit reason
-(same convention as tests/smoke/test_router_inspect_database_graph.py). The
+(same convention as lab/tests/test_router_inspect_database_graph.py). The
 original fixture's sha256 is asserted unchanged regardless of outcome.
 """
 import json
 import os
-import sys
 import unittest
-from pathlib import Path
 from shutil import which
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parents[1]
-TOOLS_DIR = ROUTER_HOME / "tools"
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
+from places import ROOT
+ROUTER_HOME = ROOT
 
 import command_template_engine as cte  # noqa: E402
 

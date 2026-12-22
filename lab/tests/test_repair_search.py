@@ -2,16 +2,9 @@ from __future__ import annotations
 
 import copy
 import json
-import os
-import sys
 
 import pytest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 from search.repair_search import RepairCandidate, default_gate, dfs_repair_search
 

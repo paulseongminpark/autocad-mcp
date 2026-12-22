@@ -13,15 +13,12 @@ import html
 import json
 import os
 import shutil
-import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-_THIS_DIR = Path(__file__).resolve().parent
-_ROOT = _THIS_DIR.parent
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
+from places import ROOT
+_ROOT = ROOT
 
 import cadctl  # noqa: E402
 import validator  # noqa: E402

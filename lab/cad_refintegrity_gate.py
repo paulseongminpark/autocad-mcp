@@ -115,14 +115,13 @@ Public API:
     make_regenerated_ir(pre_ir, break_category=None, rehandle_map=None) -> dict
 
 CLI:
-    python tools/cad_refintegrity_gate.py                       # self-demo (no args)
-    python tools/cad_refintegrity_gate.py --pre a.json --post b.json [--tol 1e-6] [--out report.json]
+    python lab/cad_refintegrity_gate.py                       # self-demo (no args)
+    python lab/cad_refintegrity_gate.py --pre a.json --post b.json [--tol 1e-6] [--out report.json]
 """
 
 from __future__ import annotations
 
 import json
-import os
 import sys
 from collections import Counter
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -131,8 +130,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 # Paths / constants
 # --------------------------------------------------------------------------- #
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 
 REFINTEGRITY_SCHEMA_ID = "ariadne.cad_refintegrity_gate.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"

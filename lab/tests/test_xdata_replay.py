@@ -1,5 +1,5 @@
-from tools.ir_to_patch import build_patch_from_ir
-from tools.patch_ops.xdata import (
+from ir_to_patch import build_patch_from_ir
+from patch_ops.xdata import (
     REGAPP_OP,
     REASON_DANGLING_1005,
     REASON_UNBALANCED_1002,

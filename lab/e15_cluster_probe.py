@@ -9,7 +9,7 @@ import json
 import os
 from collections import Counter, defaultdict
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from places import ROOT
 BASE = os.path.join(ROOT, 'tools', 'e2', 'data', 'e1', 'annot_v1')
 OUT = os.path.join(ROOT, 'runs', 'e1', 'annot_v1')
 RAW = os.path.join(BASE, 'raw')

@@ -4,15 +4,10 @@ from __future__ import annotations
 import importlib
 import json
 import os
-import sys
 from pathlib import Path
 
 import pytest
 
-_THIS_DIR = Path(__file__).resolve().parent
-_TOOLS_DIR = (_THIS_DIR.parent.parent / "tools").resolve()
-if str(_TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(_TOOLS_DIR))
 
 rti = importlib.import_module("roundtrip_idempotence")
 
@@ -65,7 +60,7 @@ def test_plan_only_writes_exact_command(tmp_path: Path):
     assert plan["gen1_run_dir"] == str(gen1.resolve())
     assert plan["gen2_cmd"] == [
         "py-custom",
-        "tools/full_roundtrip_capstone.py",
+        "lab/full_roundtrip_capstone.py",
         "--dwg", str((gen1 / "regen" / "staged_output.dwg").resolve()),
         "--seed", "tests/fixtures/blank_seed.dwg",
         "--out-dir", str(out_dir),

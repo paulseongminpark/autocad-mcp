@@ -1,9 +1,8 @@
-from pathlib import Path
 
-from tools.lin_synthesis import synthesize_lin_file
+from places import ROOT
+from lin_synthesis import synthesize_lin_file
 
 
-ROOT = Path(__file__).resolve().parents[2]
 NATIVE = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 
 

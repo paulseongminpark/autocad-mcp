@@ -40,11 +40,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import LAB, ROOT
+_REPO = str(ROOT)
 
 from operation_provenance import build_execution_receipt  # noqa: E402
 
@@ -682,7 +679,7 @@ class TestCli(unittest.TestCase):
     def test_status_cli_reports_json_and_nonzero_when_unverified(self):
         with tempfile.TemporaryDirectory(prefix="f10_cli_status_") as tmp:
             proc = subprocess.run(
-                [sys.executable, os.path.join(_REPO, "tools", "fixture_foundry.py"),
+                [sys.executable, os.path.join(LAB, "fixture_foundry.py"),
                  "status", "--out", tmp],
                 cwd=_REPO, text=True, capture_output=True,
             )
@@ -694,7 +691,7 @@ class TestCli(unittest.TestCase):
 
     def test_deferred_commands_cli_prints_one_line_per_kind(self):
         proc = subprocess.run(
-            [sys.executable, os.path.join(_REPO, "tools", "fixture_foundry.py"),
+            [sys.executable, os.path.join(LAB, "fixture_foundry.py"),
              "deferred-commands"],
             cwd=_REPO, text=True, capture_output=True,
         )
@@ -705,7 +702,7 @@ class TestCli(unittest.TestCase):
     def test_mint_cli_requires_kind_or_all(self):
         with tempfile.TemporaryDirectory(prefix="f10_cli_mint_noargs_") as tmp:
             proc = subprocess.run(
-                [sys.executable, os.path.join(_REPO, "tools", "fixture_foundry.py"),
+                [sys.executable, os.path.join(LAB, "fixture_foundry.py"),
                  "mint", "--seed", os.path.join(tmp, "nope.dwg"), "--out", tmp],
                 cwd=_REPO, text=True, capture_output=True,
             )

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tests/unit/test_capstone_filter_limits.py -- additive coverage for
+"""lab/tests/test_capstone_filter_limits.py -- additive coverage for
 full_roundtrip_capstone.filter_ir_to_certified's kinds/limit/per_kind_limit
-knobs, on top of tests/unit/test_full_roundtrip_capstone.py. Cases already
+knobs, on top of lab/tests/test_full_roundtrip_capstone.py. Cases already
 covered there and SKIPPED here: kinds={'line'} narrowing (see
 test_filter_ir_to_certified_kinds_narrows_further), a single-kind global
 limit (test_filter_ir_to_certified_global_limit), per_kind_limit's resulting
@@ -14,13 +14,10 @@ from __future__ import annotations
 
 import importlib
 import os
-import sys
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.join(os.path.dirname(_THIS_DIR), "..", "tools")
+from places import LAB
+_TOOLS_DIR = str(LAB)
 _TOOLS_DIR = os.path.normpath(_TOOLS_DIR)
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 frc = importlib.import_module("full_roundtrip_capstone")
 

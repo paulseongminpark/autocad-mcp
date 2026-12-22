@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tools/fixture_foundry.py -- F10: per-kind golden source fixture foundry.
+"""lab/fixture_foundry.py -- F10: per-kind golden source fixture foundry.
 
 RT-FOLD R3-G9/R1-7 (see D:\\dev\\.build\\cados_plan\\final\\PLAN.md, node F10). The
 WAVE-0 pilot corpus (``tests/fixtures/native_sample.dwg``) exercises 0 of the 13
@@ -46,7 +46,7 @@ the four "hard" kinds genuinely cannot be more than that today:
 
 Live minting needs the CAD runtime (accoreconsole via the router). This module
 builds the full harness + the per-kind manifest now, independent of runtime
-availability; ``tests/unit/test_fixture_foundry.py`` proves the core logic with
+availability; ``lab/tests/test_fixture_foundry.py`` proves the core logic with
 ``run_job.run_router_cad_job`` monkeypatched (the same technique already used by
 ``tests/unit/test_patch_engine_policy.py::TestApplyStagedLifecycleMocked`` --
 never a hand-rolled fake client interface). ``deferred_mint_commands()`` prints
@@ -62,16 +62,13 @@ import argparse
 import hashlib
 import json
 import shutil
-import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-_THIS_DIR = Path(__file__).resolve().parent
-_ROOT = _THIS_DIR.parent
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
+from places import ROOT
+_ROOT = ROOT
 
 import cadctl  # noqa: E402
 from operation_provenance import (  # noqa: E402
@@ -642,7 +639,7 @@ def deferred_mint_command(kind: str, *, seed_dwg: str = DEFAULT_SEED_DWG,
     if kind not in KIND_MANIFEST:
         raise KeyError("unknown kind %r -- not in KIND_MANIFEST" % (kind,))
     cmd = (
-        'python tools/fixture_foundry.py mint --kind %s --seed "%s" --out "%s"'
+        'python lab/fixture_foundry.py mint --kind %s --seed "%s" --out "%s"'
         % (kind, seed_dwg, fixtures_dir)
     )
     if KIND_MANIFEST[kind].get("requires_asset"):

@@ -5,16 +5,12 @@ from __future__ import annotations
 import copy
 import json
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import ROOT
+_REPO = str(ROOT)
 
 import ir_builder  # type: ignore
 import ir_identity  # type: ignore

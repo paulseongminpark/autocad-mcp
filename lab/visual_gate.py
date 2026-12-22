@@ -6,15 +6,11 @@ import json
 import math
 import os
 import re
-import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-if __package__ in (None, ""):
-    _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-    if _THIS_DIR not in sys.path:
-        sys.path.insert(0, _THIS_DIR)
+import places
 
 import cadctl
 import run_route

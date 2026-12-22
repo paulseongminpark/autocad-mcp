@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""TEST -- tools/build_from_ir.py: the IR -> DXF regenerator's defect regressions.
+"""TEST -- lab/build_from_ir.py: the IR -> DXF regenerator's defect regressions.
 
 Intent (WHY):
   Every test in the "issue regression" classes below pins ONE defect the HDC 267
@@ -11,7 +11,7 @@ Intent (WHY):
   DXF and read it back), not the code path taken -- a fix that only works
   in-memory is not a fix, because the pipeline's next step is DXF -> DWG.
 
-  Field names come from the IR schema of record (tools/ir_builder.py,
+  Field names come from the IR schema of record (lab/ir_builder.py,
   schemas/dwg_graph_ir.v1.schema.json), not from the issue snippets.
 
 Discoverable by pytest and ``python -m unittest discover -s tests``.
@@ -22,22 +22,16 @@ from __future__ import annotations
 import io
 import math
 import os
-import sys
 import tempfile
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import ezdxf  # noqa: E402
 
-from tools.build_from_ir import (  # noqa: E402
+from build_from_ir import (  # noqa: E402
     SUPPORTED_KINDS, BuildReport, build_dxf_from_ir,
 )
-from tools.ir_builder import make_fixture_ir  # noqa: E402
+from ir_builder import make_fixture_ir  # noqa: E402
 
 
 # --- helpers ------------------------------------------------------------------
@@ -517,7 +511,7 @@ class Issue55HatchEllipseArcTest(unittest.TestCase):
     would have come out as a unit-radius circle.
 
     Field names follow the extractor's own edge JSON -- see
-    tests/unit/test_ir_builder.py's edge-loop shape contract.
+    lab/tests/test_ir_builder.py's edge-loop shape contract.
     """
 
     MAJOR_RADIUS = 5000.0

@@ -1,15 +1,10 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 
-_ROOT = Path(__file__).resolve().parents[2]
-_TOOLS = _ROOT / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
 
 import build_enriched_fixture as builder  # noqa: E402
 from operation_provenance import build_execution_receipt  # noqa: E402

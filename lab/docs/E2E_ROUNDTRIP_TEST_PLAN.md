@@ -21,17 +21,17 @@ byte-identical 하거나 entity-count-identical 할 필요는 없다. 예를 들
 ## 2. 기존 자산 인벤토리 (새로 짓지 않은 이유)
 
 이 시험 프로그램은 CADOS 하네스에 이미 존재하는 도구를 조합한 것이다. 아래 표의 모든 경로는
-`tools/full_roundtrip_capstone.py` 기준 상대경로다.
+`lab/full_roundtrip_capstone.py` 기준 상대경로다.
 
 | 자산 | 역할 |
 |---|---|
-| `tools/full_roundtrip_capstone.py` | E2E 드라이버. `extract → regen(인증된 kind만) → re-extract → handle-독립 diff` 순으로 실행. CLI: `--dwg --seed --out-dir --kinds --per-kind-limit --census-only --with-records --cross-verify --visual-gate` |
-| `tools/ir_to_patch.py` + `tools/patch_ops/*` | IR → `cad_patch.v1` op 변환. modelspace 엔티티가 참조하는 블록 정의는 IR의 `block_definitions`에서 합성한다(#129b). 이 변환이 지원하지 않는 kind는 조용히 건너뛰지 않고 `deferred[]`에 정직하게 보고한다. |
-| `tools/cad_diff.py` | `compute_diff(comparison_basis="geometry")`. `(dxf_name, layer, geometry)` 를 tolerance 안에서 join — 핸들에 의존하지 않는다. 재생성본은 원본과 다른 핸들 체계를 갖기 때문에 이 basis가 필요하다(기본값인 `comparison_basis="handle"`은 패치-전후 비교용이지 재생성-비교용이 아니다). |
-| `tools/ir_identity.py` | `stable_id`(콘텐츠 해시) + ordinal 기반 lineage. matched/moved/added/removed 를 핸들과 무관하게 계산한다. |
-| `tools/mint_blank_seed.py` + `tests/fixtures/blank_seed.dwg` | 재생성 대상이 되는 빈 seed 도면과 그 생성기. |
-| `tools/roundtrip_report.py` (신규, 이번 세션) | diff를 패턴 클러스터로 묶고 유해/무해를 판정, PASS/FAIL/VACUOUS를 산출, naive-foil 대조를 병기하는 리포터. |
-| `tests/test_roundtrip_fault_injection.py` (신규, 이번 세션) | 검증기 자체를 결함주입으로 검증하는 R0 게이트. |
+| `lab/full_roundtrip_capstone.py` | E2E 드라이버. `extract → regen(인증된 kind만) → re-extract → handle-독립 diff` 순으로 실행. CLI: `--dwg --seed --out-dir --kinds --per-kind-limit --census-only --with-records --cross-verify --visual-gate` |
+| `lab/ir_to_patch.py` + `lab/patch_ops/*` | IR → `cad_patch.v1` op 변환. modelspace 엔티티가 참조하는 블록 정의는 IR의 `block_definitions`에서 합성한다(#129b). 이 변환이 지원하지 않는 kind는 조용히 건너뛰지 않고 `deferred[]`에 정직하게 보고한다. |
+| `lab/cad_diff.py` | `compute_diff(comparison_basis="geometry")`. `(dxf_name, layer, geometry)` 를 tolerance 안에서 join — 핸들에 의존하지 않는다. 재생성본은 원본과 다른 핸들 체계를 갖기 때문에 이 basis가 필요하다(기본값인 `comparison_basis="handle"`은 패치-전후 비교용이지 재생성-비교용이 아니다). |
+| `lab/ir_identity.py` | `stable_id`(콘텐츠 해시) + ordinal 기반 lineage. matched/moved/added/removed 를 핸들과 무관하게 계산한다. |
+| `lab/mint_blank_seed.py` + `tests/fixtures/blank_seed.dwg` | 재생성 대상이 되는 빈 seed 도면과 그 생성기. |
+| `lab/roundtrip_report.py` (신규, 이번 세션) | diff를 패턴 클러스터로 묶고 유해/무해를 판정, PASS/FAIL/VACUOUS를 산출, naive-foil 대조를 병기하는 리포터. |
+| `lab/tests/test_roundtrip_fault_injection.py` (신규, 이번 세션) | 검증기 자체를 결함주입으로 검증하는 R0 게이트. |
 
 새 파이프라인을 짓지 않은 이유: 위 6개 기존 자산(추출·변환·diff·identity·seed)이 이미 각자의
 책임을 충실히 지고 있고, 서로 handle-독립 join과 IR 스키마로 이미 맞물려 있다. 부족했던 것은
@@ -158,16 +158,16 @@ naive가 PASS를 내는데 스마트 비교기가 FAIL을 내는 경우(foil PAS
 
 ```powershell
 # R0 — 결함주입 셀프테스트 (CAD 없이, 수 초)
-python -m pytest tests/test_roundtrip_fault_injection.py -v
+python -m pytest lab/tests/test_roundtrip_fault_injection.py -v
 
 # census-only — 도면을 열지 않고(추출만) 타입 인벤토리 확인
-python tools/full_roundtrip_capstone.py `
+python lab/full_roundtrip_capstone.py `
   --dwg "D:\dev\.build\1.dwg" `
   --out-dir "runs\1dwg_census_<stamp>" `
   --census-only
 
 # R1a 스모크 — 5종, kind당 2개
-python tools/full_roundtrip_capstone.py `
+python lab/full_roundtrip_capstone.py `
   --dwg "D:\dev\.build\1.dwg" `
   --seed "tests\fixtures\blank_seed.dwg" `
   --out-dir "runs\1dwg_r1a_<stamp>" `
@@ -177,7 +177,7 @@ python tools/full_roundtrip_capstone.py `
   --cross-verify
 
 # R2 본실행 — modelspace 전량 + 소형 블록 def
-python tools/full_roundtrip_capstone.py `
+python lab/full_roundtrip_capstone.py `
   --dwg "D:\dev\.build\1.dwg" `
   --seed "tests\fixtures\blank_seed.dwg" `
   --out-dir "runs\1dwg_r2_<stamp>" `
@@ -186,9 +186,9 @@ python tools/full_roundtrip_capstone.py `
   --visual-gate
 
 # 위 런 산출물을 패턴 리포트로 정리
-python tools/roundtrip_report.py `
+python lab/roundtrip_report.py `
   --run-dir "runs\1dwg_r2_<stamp>" `
-  --harmless-rules "config\roundtrip_harmless_rules.json"
+  --harmless-rules "lab\config\roundtrip_harmless_rules.json"
 ```
 
 각 명령의 플래그는 섹션 2의 CLI 인벤토리에서 조합한 것이다. `<stamp>`는 실행 시각 기반

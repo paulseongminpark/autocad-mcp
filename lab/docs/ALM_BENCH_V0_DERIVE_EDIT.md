@@ -1,6 +1,6 @@
 # ALM-Bench v0 — DERIVE / EDIT / CHECK task-family spec
 
-이 문서는 `docs/ALM_BENCH_V0.md`(READ task bank)를 확장하는 세 개의 task family를
+이 문서는 `lab/docs/ALM_BENCH_V0.md`(READ task bank)를 확장하는 세 개의 task family를
 정의한다: **DERIVE**(IR로부터 파생 수치/구조를 계산), **EDIT**(IR을 스크립트로
 변형한 뒤 재렌더링), **CHECK**(의도적으로 오염된 IR에 대해 게이트 판정을
 재현). 세 family 모두 round-trip-verified DWG IR을 기반으로 하며, gold는 항상
@@ -23,11 +23,11 @@
 - **Adversarial variants are mandatory.** 각 family는 naive grader(카운트만
   보는 채점기)는 통과시키지만 semantic gate(L2/L3)는 걸러내는
   count-preserving corruption 변형을 최소 1개 포함해야 한다. 근거:
-  `tools/semantic_gates/ipss.py`의 IPSS suite — 5개 등록된 mutation
+  `lab/semantic_gates/ipss.py`의 IPSS suite — 5개 등록된 mutation
   (`dim_measurement_swap`, `dim_xline_shift`, `insert_retarget`,
   `def_entity_reparent`, `rotation_sign_flip`) 전부 naive gate는 `ok`를
   반환하지만 dim-geometry 또는 block-topology 게이트가 5/5 걸러낸다
-  (**IPSS 5/5**, `tests/unit/test_ipss.py`).
+  (**IPSS 5/5**, `lab/tests/test_ipss.py`).
 
 ## Family: DERIVE
 
@@ -113,8 +113,8 @@ L2(dim-geometry concordance 또는 block-topology equality, 최소 하나가
 
 다음은 IPSS suite에 이미 등록되어 count-preserving하면서 naive grader는
 통과시키지만 semantic gate가 걸러내는 corruption들이다 — **IPSS 5/5**
-(`tools/semantic_gates/ipss.py`, `MUTATIONS` 5건 전부 dim-geometry 또는
-block-topology 게이트에 걸림, `tests/unit/test_ipss.py`에서 확인됨):
+(`lab/semantic_gates/ipss.py`, `MUTATIONS` 5건 전부 dim-geometry 또는
+block-topology 게이트에 걸림, `lab/tests/test_ipss.py`에서 확인됨):
 
 - **Dimension measurement swap** (`dim_measurement_swap`) — 두 dimension
   엔티티의 measurement 값을 서로 바꿔친다. 엔티티 카운트/타입 히스토그램은

@@ -30,15 +30,9 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 CAD_DIFF_SCHEMA_ID = "ariadne.cad_diff.v1"
 CAD_PATCH_SCHEMA_ID = "ariadne.cad_patch.v1"

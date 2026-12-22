@@ -2,17 +2,12 @@ from __future__ import annotations
 
 import json
 import math
-import sys
-from pathlib import Path
 
 import jsonschema
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
+from places import ROOT
 
 from ir_builder import build_ir_from_database_graph  # noqa: E402
 

@@ -23,18 +23,14 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import LAB, ROOT
+_REPO = str(ROOT)
 
 _JSON_ENCODING = "utf-8-sig"
 _LIVE_IR = os.path.join(_REPO, "runs", "m02_cadctl_rich", "dwg_graph_ir.json")
-_GOLDEN_DIR = os.path.join(_REPO, "tests", "golden")
+_GOLDEN_DIR = os.path.join(LAB, "tests", "golden")
 _EXPECTED_COUNTS = os.path.join(_GOLDEN_DIR, "expected_counts.json")
 
 _GOLDEN_TOTAL = 21747

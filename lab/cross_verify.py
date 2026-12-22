@@ -9,10 +9,7 @@ import tempfile
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Optional
 
-if __package__ in (None, ""):
-    _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-    if _THIS_DIR not in sys.path:
-        sys.path.insert(0, _THIS_DIR)
+import places
 
 import cadctl
 import run_route
@@ -238,7 +235,7 @@ def _ir_artifact_path(ir_dir: str, ordinal: int) -> str:
 
     Convention: ``<ir_dir>/<ordinal:04d>/dwg_graph_ir.json``, where ``ordinal``
     is the manifest row's zero-based position -- the same ordinal
-    tools/corpus_batch.py's ``load_manifest_entries`` assigns to the same
+    lab/corpus_batch.py's ``load_manifest_entries`` assigns to the same
     manifest, so an IR-extraction batch and this verification batch line up
     positionally without re-deriving a shared basename.
     """
@@ -248,7 +245,7 @@ def _ir_artifact_path(ir_dir: str, ordinal: int) -> str:
 def _load_batch_manifest(manifest_path: str) -> List[Dict[str, Any]]:
     """Load a batch manifest: a JSON list of {"path": str, "sha256": str?} rows.
 
-    Same shape tools/corpus_batch.py consumes. Row order defines the
+    Same shape lab/corpus_batch.py consumes. Row order defines the
     zero-based ordinal used to locate each row's ARX IR artifact (see
     _ir_artifact_path).
     """
@@ -313,7 +310,7 @@ def cross_verify_batch(
     """Run cross_verify_dwg over every row of a batch manifest.
 
     manifest_path: JSON list of {"path": str, "sha256": str?} rows (same
-    shape tools/corpus_batch.py consumes); row order defines each row's
+    shape lab/corpus_batch.py consumes); row order defines each row's
     zero-based ordinal.
 
     ir_dir: directory holding pre-extracted ARX IR artifacts, one per

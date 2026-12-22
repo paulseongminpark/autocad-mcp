@@ -1,15 +1,8 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 
 import pytest
 
-_THIS_DIR = Path(__file__).resolve().parent
-_REPO = _THIS_DIR.parents[1]
-_TOOLS = _REPO / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
 
 import command_template_engine as cte  # noqa: E402
 

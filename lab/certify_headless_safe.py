@@ -18,13 +18,11 @@ import time
 from pathlib import Path
 import re
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parent
+from places import ROOT
+ROUTER_HOME = ROOT
 CONFIG_DIR = ROUTER_HOME / "config"
 TEMPLATES_JSON = CONFIG_DIR / "command_templates.json"
 
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
 
 import cadctl  # noqa: E402
 import command_template_engine as cte  # noqa: E402

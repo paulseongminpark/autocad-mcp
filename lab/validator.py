@@ -36,10 +36,10 @@ Public API:
         -> dict   # validation_report.v1
 
 CLI:
-    python tools/validator.py                 # validate inline fixture IR (selftest)
-    python tools/validator.py --run <dir>     # validate a run/patch folder
-    python tools/validator.py --ir <ir.json>  # validate a specific IR document
-    python tools/validator.py --latest        # validate the most recent runs/* folder
+    python lab/validator.py                 # validate inline fixture IR (selftest)
+    python lab/validator.py --run <dir>     # validate a run/patch folder
+    python lab/validator.py --ir <ir.json>  # validate a specific IR document
+    python lab/validator.py --latest        # validate the most recent runs/* folder
 """
 
 from __future__ import annotations
@@ -54,8 +54,8 @@ from typing import Any, Dict, List, Optional, Tuple
 # Paths / constants
 # --------------------------------------------------------------------------- #
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 
 SCHEMA_ID = "ariadne.validation_report.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"

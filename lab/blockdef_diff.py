@@ -180,7 +180,7 @@ def _canonical_ellipse_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
     sweep in (0, 2*pi] so a full ellipse stays full instead of collapsing
     to empty. A REAL sweep or placement difference still differs after
     folding. Substitute verifier: dense point sampling of both
-    parameterizations (tools/loops_residue_analysis.py, R4s)."""
+    parameterizations (lab/loops_residue_analysis.py, R4s)."""
     try:
         start = float(g.get("start_angle"))
         end = float(g.get("end_angle"))
@@ -447,7 +447,7 @@ def _canonical_spline_loop(loop: Any) -> Any:
     The two residual 1.dwg hatch pairs in def X-FORM_청주$0$dA로고
     (reports-20261222:reports/interior100/loops_residue_analysis_R4x.json: resistant 2,
     pointcloud_max_nn 9.16e-4, spline-control-proxy;
-    fixture tests/fixtures/lex0013_dA_pairs.json pairs[2]=1BDF/762B,
+    fixture lab/tests/fixtures/lex0013_dA_pairs.json pairs[2]=1BDF/762B,
     pairs[3]=1BE6/7632) store THE SAME boundary curve under two notations:
     the census side keeps a few MULTI-SPAN cubic B-spline edges (knot counts
     23/8/14 on the outer loop), while the rebuild re-decomposes into
@@ -518,7 +518,7 @@ def _canonical_entity(entity: Dict[str, Any],
             canon_g = _canonical_hatch_geometry(canon_g)
         # Orphan-assoc quotient (LEX-0008, R4r runs/e2e_1dwg_R4r_assoc_20260710;
         # gate widened on R4s; observation corrected on R4u -- the 0/66 probes
-        # had flown a stale binary, docs/ASSOC_ORPHAN_FINDING.md retraction):
+        # had flown a stale binary, lab/docs/ASSOC_ORPHAN_FINDING.md retraction):
         # is_associative is a DERIVED flag -- it only has semantics when
         # boundary source refs exist. A sourceless flag cannot survive save
         # (R4u measured with the LIVE flag replay: job True -> saved False,
@@ -559,7 +559,7 @@ def _canonical_entity(entity: Dict[str, Any],
             # from the boundary sources and RE-FITS the spline chain -- the
             # rebuilt cache differs from the census cache by 10-vs-9 Bezier
             # spans and up to 9.16e-4 (measured after the part-1 algebraic
-            # quotient, fixture tests/fixtures/lex0013_dA_pairs.json; the same
+            # quotient, fixture lab/tests/fixtures/lex0013_dA_pairs.json; the same
             # number the R4x point-cloud proxy reported). Fit noise in a
             # host-derived cache is notation, same category as the *D
             # dimension caches (LEX-0001) and assoc handle identity
@@ -574,7 +574,7 @@ def _canonical_entity(entity: Dict[str, Any],
             # re-derivation -- exactly the quotiented notation; a REAL
             # boundary change moves the sources and is caught there.
             # Substitute verifier: source-entity diff0 + the point-cloud gate
-            # (tools/loops_residue_analysis.py, <=1e-3 measured).
+            # (lab/loops_residue_analysis.py, <=1e-3 measured).
             counts = canon_g.get("assoc_loop_source_counts")
             if isinstance(counts, list) and counts:
                 folded: List[Any] = []

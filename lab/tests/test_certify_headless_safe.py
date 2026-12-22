@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Offline tests for tools/certify_headless_safe.py.
+"""Offline tests for lab/certify_headless_safe.py.
 
 WHY:
   Live template certification is orchestrator-owned and requires AutoCAD.
@@ -18,16 +18,11 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-_ROOT = Path(__file__).resolve().parents[2]
-_TOOLS = _ROOT / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
 
 import certify_headless_safe as chs  # noqa: E402
 

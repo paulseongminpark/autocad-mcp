@@ -17,19 +17,13 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
-import anon_block_probe as probe  # noqa: E402  (after sys.path setup, matches sibling tests)
+import anon_block_probe as probe
 
 
 def _entity(space, kind, block_name=None):

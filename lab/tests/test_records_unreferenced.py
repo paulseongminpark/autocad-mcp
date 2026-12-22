@@ -21,16 +21,9 @@ path that does not exist (defect 3). These tests use only real field names.
 """
 from __future__ import annotations
 
-import os
-import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
-from tools.full_roundtrip_capstone import (  # noqa: E402
+from full_roundtrip_capstone import (  # noqa: E402
     build_records_patch,
     referenced_record_names,
     EXCLUDED_TABLE_KINDS,

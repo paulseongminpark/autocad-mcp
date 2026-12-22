@@ -10,10 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-_THIS_DIR = Path(__file__).resolve().parent
-_REPO_ROOT = _THIS_DIR.parent
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
+from places import ROOT
+_REPO_ROOT = ROOT
 
 _JSON_ENCODING = "utf-8-sig"
 PLAN_SCHEMA = "ariadne.roundtrip_idempotence_plan.v1"
@@ -58,7 +56,7 @@ def build_gen2_cmd(gen1_run_dir: str, out_dir: str, python_exe: str | None = Non
     artifacts = gen1_artifacts(gen1_run_dir)
     cmd = [
         python_exe or sys.executable,
-        "tools/full_roundtrip_capstone.py",
+        "lab/full_roundtrip_capstone.py",
         "--dwg", str(artifacts["staged_dwg"].resolve()),
         "--seed", "tests/fixtures/blank_seed.dwg",
         "--out-dir", out_dir,

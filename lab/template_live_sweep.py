@@ -32,14 +32,12 @@ import os
 import sys
 from pathlib import Path
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parent
+from places import ROOT
+ROUTER_HOME = ROOT
 CONFIG_DIR = ROUTER_HOME / "config"
 FRAGMENT_DIR = CONFIG_DIR / "command_templates.d"
 TEMPLATES_JSON = CONFIG_DIR / "command_templates.json"
 
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
 
 import command_template_engine as cte  # noqa: E402
 import cadctl  # noqa: E402

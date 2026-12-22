@@ -1,6 +1,6 @@
 """Worktree retirement is allowed only after content reconciliation and merge.
 
-The public seam is the read-only CLI in ``tools/fleet/retirement_gate.py``.
+The public seam is the read-only CLI in ``lab/fleet/retirement_gate.py``.
 Tests use real Git repositories and linked worktrees; no Git behavior is mocked.
 """
 from __future__ import annotations
@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 
 
-_THIS = Path(__file__).resolve()
-_REPO = _THIS.parents[2]
-_GATE = _REPO / "tools" / "fleet" / "retirement_gate.py"
+from places import LAB, ROOT
+_REPO = ROOT
+_GATE = LAB / "fleet" / "retirement_gate.py"
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:

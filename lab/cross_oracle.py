@@ -112,8 +112,8 @@ Public API:
     run_live_cross_oracle(staged_dwg_path, native_ir, engine="accoreconsole", ...) -> dict
     load_ir(path) -> dict                                       # BOM-tolerant
 
-Run ``python tools/cross_oracle.py`` for a synthetic self-demo (PASS/FAIL), or
-``python tools/cross_oracle.py --oracle-ir a.json --native-ir b.json`` to
+Run ``python lab/cross_oracle.py`` for a synthetic self-demo (PASS/FAIL), or
+``python lab/cross_oracle.py --oracle-ir a.json --native-ir b.json`` to
 certify two on-disk ``dwg_graph_ir.v1`` documents.
 """
 from __future__ import annotations
@@ -130,8 +130,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 # Paths / constants
 # --------------------------------------------------------------------------- #
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 
 SCHEMA_ID = "ariadne.cross_oracle.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -667,8 +667,6 @@ def compare_multiset(oracle_ir: Dict[str, Any], native_ir: Dict[str, Any],
 # --------------------------------------------------------------------------- #
 
 def _import_optional(module_name: str):
-    if _THIS_DIR not in sys.path:
-        sys.path.insert(0, _THIS_DIR)
     try:
         return __import__(module_name)
     except Exception:  # pragma: no cover - defensive; sibling truly absent

@@ -33,12 +33,6 @@ def default_gate(
     target_def: str,
 ) -> Dict[str, Any]:
     """Thin wrapper around blockdef_diff for a single definition row."""
-    import sys
-
-    _tools = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    if _tools not in sys.path:
-        sys.path.insert(0, _tools)
-
     import blockdef_diff
 
     report = blockdef_diff.diff_block_definitions(census_ir, post_ir)

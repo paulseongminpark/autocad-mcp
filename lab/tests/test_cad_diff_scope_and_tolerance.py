@@ -18,7 +18,7 @@ Intent (WHY):
     id stays exactly as handle-sensitive as it always was (it is NOT supposed to
     be regen-reproducible; that is what makes it "handle-basis").
   * [F5 scope] Which entities are even eligible for a diff is legislated in
-    ``config/diff_scope.json``, not implicit. ``modelspace_entities_only``
+    ``lab/config/diff_scope.json``, not implicit. ``modelspace_entities_only``
     (default) excludes non-modelspace entities; ``full_database`` includes
     every space and additionally subtracts a caller-supplied
     ``seed_baseline_mask`` so a blank-seed's default symbol-table/block-def
@@ -41,17 +41,12 @@ import copy
 import json
 import math
 import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import LAB, ROOT
+_REPO = str(ROOT)
 
 _SCHEMAS = os.path.join(_REPO, "schemas")
-_CONFIG = os.path.join(_REPO, "config")
 _JSON_ENCODING = "utf-8-sig"
 
 
@@ -394,7 +389,7 @@ class TestScaleRatioToleranceClassification(unittest.TestCase):
 
 
 class TestDiffScopeLegislation(unittest.TestCase):
-    """config/diff_scope.json legislates {modelspace_entities_only|full_database}."""
+    """lab/config/diff_scope.json legislates {modelspace_entities_only|full_database}."""
 
     def test_identical_irs_zero_diff_both_scopes(self):
         pre = _base_ir()
@@ -498,10 +493,10 @@ class TestSeedBaselineMask(unittest.TestCase):
 
 
 class TestDiffScopeConfigShape(unittest.TestCase):
-    """config/diff_scope.json exists on disk, parses, and legislates both scopes."""
+    """lab/config/diff_scope.json exists on disk, parses, and legislates both scopes."""
 
     def test_config_file_shape(self):
-        cfg = _load_json(os.path.join(_CONFIG, "diff_scope.json"))
+        cfg = _load_json(os.path.join(LAB, "config", "diff_scope.json"))
         self.assertEqual(cfg.get("default_scope"), "modelspace_entities_only")
         self.assertEqual(cfg.get("freeze_scope"), "full_database")
         self.assertIn("modelspace_entities_only", cfg.get("scopes", {}))
@@ -514,7 +509,7 @@ class TestDiffScopeConfigShape(unittest.TestCase):
     def test_load_diff_scope_config_matches_file(self):
         import cad_diff
         cfg = cad_diff.load_diff_scope_config()
-        on_disk = _load_json(os.path.join(_CONFIG, "diff_scope.json"))
+        on_disk = _load_json(os.path.join(LAB, "config", "diff_scope.json"))
         self.assertEqual(cfg.get("default_scope"), on_disk.get("default_scope"))
         self.assertEqual(cfg.get("freeze_scope"), on_disk.get("freeze_scope"))
 

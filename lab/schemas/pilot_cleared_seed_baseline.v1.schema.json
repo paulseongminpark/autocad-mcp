@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "ariadne.pilot_cleared_seed_baseline.v1",
   "title": "Ariadne F4b Pilot Cleared-Copy Seed Baseline v1",
-  "description": "The pinned symbol-table/block-def baseline for fixtures/pilot_cleared_seed.dwg [F4b, RT-FOLD R2-A6]. Written once by tools/mint_pilot_seed.py alongside the fixture + its .sha256 sidecar. All pilot gates (M-B/M-C/M-D) compare Rung-A/Rung-C against this document instead of re-deriving an ad-hoc clear baseline. pre_clear/post_clear are ariadne.dwg_graph_ir.v1-derived count summaries (see tools/mint_pilot_seed.py:extract_baseline_counts); verification is the pass/fail record of tools/mint_pilot_seed.py:verify_cleared over them.",
+  "description": "The pinned symbol-table/block-def baseline for fixtures/pilot_cleared_seed.dwg [F4b, RT-FOLD R2-A6]. Written once by lab/mint_pilot_seed.py alongside the fixture + its .sha256 sidecar. All pilot gates (M-B/M-C/M-D) compare Rung-A/Rung-C against this document instead of re-deriving an ad-hoc clear baseline. pre_clear/post_clear are ariadne.dwg_graph_ir.v1-derived count summaries (see lab/mint_pilot_seed.py:extract_baseline_counts); verification is the pass/fail record of lab/mint_pilot_seed.py:verify_cleared over them.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "fixture", "minted_at", "clear_scope", "source", "fixture_sha256", "fixture_byte_size", "pre_clear", "post_clear", "verification"],
@@ -28,7 +28,7 @@
     "post_clear": { "$ref": "#/$defs/count_summary", "description": "Counts measured on the written fixture AFTER the clear. modelspace_entity_count and block_references must be 0; every other field must equal pre_clear's." },
     "verification": {
       "type": "object",
-      "description": "tools/mint_pilot_seed.py:verify_cleared(pre_clear, post_clear) result.",
+      "description": "lab/mint_pilot_seed.py:verify_cleared(pre_clear, post_clear) result.",
       "additionalProperties": true,
       "required": ["ok", "errors"],
       "properties": {

@@ -2,18 +2,12 @@
 from __future__ import annotations
 
 import json
-import os
-import sys
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.normpath(os.path.join(_THIS_DIR, "..", "..", "tools"))
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 import cross_engine_verify as cev
 

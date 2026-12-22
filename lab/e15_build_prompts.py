@@ -13,9 +13,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from places import ROOT
 SHARDS_DIR = ROOT / "bench" / "e1_shards"
 OUT_DIR = ROOT / "runs" / "e1" / "annot_v1" / "prompts"
 MANIFEST_PATH = ROOT / "tools" / "e2" / "data" / "e1" / "annot_v1" / "prompts" / "prompts_manifest.json"

@@ -77,7 +77,7 @@ modelspace creator.
 - `block_reference`는 modelspace `write.entity.blockref`와 같은 block-table lookup을 사용하고,
   참조 대상 이름이 없으면 `BLOCK_NOT_FOUND`로 loud-fail 한다. silent skip은 없다.
 - 제약:
-  현재 Python append payload(`tools/patch_ops/blocks.py::_def_entity_append_op`)는 spline의
+  현재 Python append payload(`lab/patch_ops/blocks.py::_def_entity_append_op`)는 spline의
   `control_points`는 보내지만 knot/weight 배열은 보내지 않는다. 그래서 native append는
   knot vector가 같이 온 경우에만 control-point NURBS 경로를 쓰고, 그 외에는
   `write.entity.spline`과 같은 fit-point 경로를 사용한다. 즉 `control_points` 단독 payload는

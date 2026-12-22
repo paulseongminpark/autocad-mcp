@@ -2,17 +2,12 @@
 from __future__ import annotations
 
 import json
-import os
-import sys
 import tempfile
 from pathlib import Path
 
 import pytest
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.normpath(os.path.join(_THIS_DIR, "..", "..", "tools"))
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
+from places import ROOT
 
 import cross_verify as cv
 
@@ -138,7 +133,7 @@ def test_cross_verify_live_fixture_against_real_arx_ir():
     # an earlier revision pointed at a w5_gates WORKTREE copy of the same file,
     # which vanished when that scratch worktree was cleaned -- machine-local
     # scratch paths are not durable test inputs.
-    fixture = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "native_sample.dwg"
+    fixture = ROOT / "tests" / "fixtures" / "native_sample.dwg"
     if not fixture.exists():
         pytest.skip("canonical native_sample.dwg fixture not present")
     ir_path = Path(r"D:\dev\.build\cados_plan\runs\t1_cert\pre_shared\dwg_graph_ir.json")

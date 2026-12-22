@@ -22,7 +22,7 @@ Pinned procedure (PINNED_CLEAR_PROCEDURE below is the executable form of this):
                                  cleared counts.
   6. compute_sha256           -- fixtures/pilot_cleared_seed.dwg.sha256.
   7. write_baseline_json      -- fixtures/pilot_cleared_seed.baseline.json,
-                                 schema schemas/pilot_cleared_seed_baseline.v1.schema.json.
+                                 schema lab/schemas/pilot_cleared_seed_baseline.v1.schema.json.
 
 Honest capability gap (verified 2026-07-01, this session -- see report.md):
 step 3 has NO implemented op anywhere in this codebase. config/operations.v2.json
@@ -61,7 +61,6 @@ import hashlib
 import json
 import os
 import shutil
-import sys
 import tempfile
 import time
 import uuid
@@ -70,12 +69,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parent
+from places import ROOT
+ROUTER_HOME = ROOT
 FIXTURES_DIR = ROUTER_HOME / "fixtures"
 
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
 
 from operation_provenance import ExecutionReceiptError, parse_execution_receipt
 
@@ -145,7 +142,7 @@ def _fixture_publication_lock():
 # a baseline: mint() always re-derives counts from a fresh inspect at mint time.
 # Kept here only as the pinned expectation the F4b acceptance criterion names
 # ("retain symbol tables + 140 block defs") and as realistic fixture data for
-# the unit tests in tests/unit/test_mint_pilot_seed.py.
+# the unit tests in lab/tests/test_mint_pilot_seed.py.
 PRE_CLEAR_REFERENCE = {
     "source_sha256": "1d6f35f03eff9c692ef9d59a5e2e494ce96fc549edefe5c175b796e10b79f344",
     "source_byte_size": 2337597,
@@ -266,7 +263,7 @@ PINNED_CLEAR_PROCEDURE = [
         "op_id": None,
         "method": "build_baseline_document(...) -> "
                   "fixtures/pilot_cleared_seed.baseline.json",
-        "note": "Schema: schemas/pilot_cleared_seed_baseline.v1.schema.json.",
+        "note": "Schema: lab/schemas/pilot_cleared_seed_baseline.v1.schema.json.",
     },
 ]
 
@@ -371,7 +368,7 @@ def build_baseline_document(
     minted_at: str | None = None,
 ) -> dict:
     """The F4b baseline document Rung-A/Rung-C compare against (RT-FOLD R2-A6).
-    Shape: schemas/pilot_cleared_seed_baseline.v1.schema.json.
+    Shape: lab/schemas/pilot_cleared_seed_baseline.v1.schema.json.
     """
     return {
         "schema": BASELINE_SCHEMA_ID,
@@ -395,7 +392,7 @@ def render_deferred_command(source: str = DEFAULT_SOURCE_DWG) -> str:
     """The exact command to run once the erase op (step 3) exists and is
     promoted to status='implemented'."""
     return (
-        '$env:PYTHONUTF8=1; python tools/mint_pilot_seed.py '
+        '$env:PYTHONUTF8=1; python lab/mint_pilot_seed.py '
         f'--source "{source}"'
     )
 

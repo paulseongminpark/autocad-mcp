@@ -18,7 +18,7 @@ text, mtext, point, solid, leader) are transformed exactly; unknown kinds get a
 best-effort deep point transform and are flagged ``_transform_approx``.
 
 Usage:
-    python tools/flatten_blocks.py <dwg_graph_ir.json> [-o <out.json>]
+    python lab/flatten_blocks.py <dwg_graph_ir.json> [-o <out.json>]
                                    [--max-depth N] [--max-entities N]
 """
 from __future__ import annotations

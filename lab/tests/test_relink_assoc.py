@@ -11,19 +11,12 @@ half (m08eHandleRelinkHatchAssoc) is proven by the live probe + R4v flight.
 
 from __future__ import annotations
 
-import os
-import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
-from tools import ir_to_patch  # noqa: E402
-from tools import patch_batch_planner  # noqa: E402
-from tools import patch_engine  # noqa: E402
-from tools.patch_ops import blocks as patch_blocks  # noqa: E402
+import ir_to_patch  # noqa: E402
+import patch_batch_planner  # noqa: E402
+import patch_engine  # noqa: E402
+from patch_ops import blocks as patch_blocks  # noqa: E402
 
 
 def _assoc_hatch(handle, srcs):

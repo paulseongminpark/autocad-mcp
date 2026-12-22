@@ -79,10 +79,10 @@ sweep rather than silently continuing against a possibly-compromised
 invariant. Never fabricates a result (Rule 12 / PLAN.md "no fake success").
 
 Usage:
-    python tools/probe_reachability.py --out measure/reachable_matrix.jsonl
-    python tools/probe_reachability.py --live --ops write.entity.arc,write.entity.text \\
-        --dwg tests/fixtures/native_sample.dwg --out measure/reachable_matrix.jsonl
-    python tools/probe_reachability.py --check-runtime
+    python lab/probe_reachability.py --out lab/measure/reachable_matrix.jsonl
+    python lab/probe_reachability.py --live --ops write.entity.arc,write.entity.text \\
+        --dwg tests/fixtures/native_sample.dwg --out lab/measure/reachable_matrix.jsonl
+    python lab/probe_reachability.py --check-runtime
 
 Standard library only. Config/registry JSON on this box is BOM-prefixed --
 read with encoding="utf-8-sig" (matches cadctl.py's own convention).
@@ -98,11 +98,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-_THIS_FILE = Path(__file__).resolve()
-_THIS_DIR = _THIS_FILE.parent
-ROUTER_HOME = _THIS_DIR.parent
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
+from places import LAB, ROOT
+_THIS_FILE = LAB / "probe_reachability.py"
+ROUTER_HOME = ROOT
 
 import cadctl  # noqa: E402  (sibling tool, Lane A -- cad_run_operation)
 import probe_routes  # noqa: E402  (sibling tool -- shared accoreconsole resolver)
@@ -114,7 +112,7 @@ from operation_provenance import (  # noqa: E402
 
 OPERATIONS_V2 = ROUTER_HOME / "config" / "operations.v2.json"
 DEFAULT_DWG = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
-DEFAULT_OUT = ROUTER_HOME / "measure" / "reachable_matrix.jsonl"
+DEFAULT_OUT = LAB / "measure" / "reachable_matrix.jsonl"
 MATRIX_SCHEMA = "ariadne.cados.reachable_matrix_row.v1"
 DEFAULT_TIMEOUT_SEC = 120.0
 
@@ -538,7 +536,7 @@ FIXTURES: dict[str, dict] = {
 # op carries source_fragment for provenance. A malformed fragment degrades to
 # skipped -- never crashes the probe, never fabricates an arg. When the dir is
 # absent/empty (the v1 baseline) the merge is a no-op, so this is additive-only.
-_REACHABLE_FIXTURE_DIR = ROUTER_HOME / "measure" / "reachable_fixtures"
+_REACHABLE_FIXTURE_DIR = LAB / "measure" / "reachable_fixtures"
 
 
 def _merge_reachable_fixtures() -> int:
@@ -1090,7 +1088,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--registry", default=str(OPERATIONS_V2), help="path to config/operations.v2.json")
     ap.add_argument("--dwg", default=str(DEFAULT_DWG), help="fixture DWG to stage from (never mutated)")
-    ap.add_argument("--out", default=str(DEFAULT_OUT), help="output measure/reachable_matrix.jsonl path")
+    ap.add_argument("--out", default=str(DEFAULT_OUT), help="output lab/measure/reachable_matrix.jsonl path")
     ap.add_argument("--live", action="store_true",
                      help="actually call cad_run_operation; default is a static --plan (no CAD runtime touched)")
     ap.add_argument("--ops", default=None,

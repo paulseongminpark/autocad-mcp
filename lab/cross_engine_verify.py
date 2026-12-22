@@ -27,8 +27,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parent
+from places import ROOT
+ROUTER_HOME = ROOT
 
 
 def _sha256(path: Path, n: int = 16) -> str:

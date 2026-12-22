@@ -3,17 +3,9 @@
 from __future__ import annotations
 
 import os
-import sys
-from pathlib import Path
 
 import pytest
 
-_THIS = Path(__file__).resolve().parent
-_REPO = _THIS.parents[1]
-if str(_REPO) not in sys.path:
-    sys.path.insert(0, str(_REPO))
-if str(_REPO / "tools") not in sys.path:
-    sys.path.insert(0, str(_REPO / "tools"))
 
 import command_template_engine as cte  # noqa: E402
 

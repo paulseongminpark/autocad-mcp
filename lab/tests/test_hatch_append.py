@@ -4,19 +4,12 @@ from __future__ import annotations
 
 import copy
 import json
-import os
-import sys
-from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import LAB
 
 from patch_ops import blocks as patch_ops_blocks  # noqa: E402
 
-_FIXTURE = Path(_REPO) / "tests" / "fixtures" / "unsupported_kind_samples.json"
+_FIXTURE = LAB / "tests" / "fixtures" / "unsupported_kind_samples.json"
 _UNSUPPORTED = "def_entity kind unsupported by write.block.append_entity"
 _GRADIENT = _UNSUPPORTED + " (no gradient replay)"
 

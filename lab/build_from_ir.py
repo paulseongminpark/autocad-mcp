@@ -4,7 +4,7 @@
 
 WHY this exists
 ---------------
-The IR (see ``tools/ir_builder.py``, the schema of record for every field name
+The IR (see ``lab/ir_builder.py``, the schema of record for every field name
 used here) is the engine-neutral truth captured from a DWG. Round-trip
 verification -- "does the IR carry enough to rebuild the drawing?" -- needs the
 other half of the trip: an IR -> DXF regenerator. This module is that half.
@@ -1107,7 +1107,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
     """Rebuild a DXF drawing from ``ir``; return ``(Drawing, BuildReport)``.
 
     Args:
-        ir: a ``ariadne.dwg_graph_ir.v1`` document (``tools/ir_builder.py``).
+        ir: a ``ariadne.dwg_graph_ir.v1`` document (``lab/ir_builder.py``).
         out_path: when given, the rebuilt DXF is written there.
         inline_block_dims: see the module docstring (#51). Default OFF keeps the
             ``*D`` anonymous block definitions intact.

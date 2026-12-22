@@ -6,8 +6,8 @@ import os
 
 import pytest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
+from places import ROOT
+_REPO = str(ROOT)
 _BENCH_PATH = os.path.join(_REPO, "bench", "read_tasks.json")
 
 _EXPECTED_IDS = ["READ-%03d" % i for i in range(1, 11)]

@@ -36,7 +36,7 @@ staged file, chained the way patch_engine chains multi-op patches
 (current_input = previous step's staged_output), then region consumes its
 returned handle.
 
-Run: python tools/asm_probe_driver.py [--only op_id[,op_id...]]
+Run: python lab/asm_probe_driver.py [--only op_id[,op_id...]]
 Writes one JSON summary to runs/waveS0_asmprobe/summary.json and prints a
 compact table to stdout.
 """
@@ -52,10 +52,8 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
-THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-ROUTER_HOME = os.path.dirname(THIS_DIR)
-if THIS_DIR not in sys.path:
-    sys.path.insert(0, THIS_DIR)
+from places import ROOT
+ROUTER_HOME = str(ROOT)
 
 import run_job          # noqa: E402  (sibling, ROUTER_HOME derived from THIS file's path)
 import ir_builder        # noqa: E402

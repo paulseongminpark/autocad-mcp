@@ -445,7 +445,7 @@ def _def_entity_append_op(block_name: str, def_ent: Dict[str, Any]) -> Optional[
             # fails errorstatus 3 and fail-closed aborts the whole batch
             # (R4f b157). Defer until the definition-line replay lands
             # (extract getPatternDefinitionAt -> staging .pat -> kCustomDefined;
-            # advisory ledger in docs/HATCH_APPEND_DESIGN.md).
+            # advisory ledger in lab/docs/HATCH_APPEND_DESIGN.md).
             return None
         loops = g.get("loops")
         if (_is_numeric_array(g.get("normal"), min_len=3)
@@ -591,7 +591,7 @@ def block_def_ops(block_def: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List
 
 
 def _is_loops_source_handles(value: Any) -> bool:
-    """Per-loop source shape (docs/ASSOC_RELINK_DESIGN.md): outer list aligned
+    """Per-loop source shape (lab/docs/ASSOC_RELINK_DESIGN.md): outer list aligned
     to loops[], each item a list of handle strings, at least one handle total."""
     if not isinstance(value, list) or not value:
         return False
@@ -610,7 +610,7 @@ def relink_hatch_assoc_ops(block_def: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Relink ops (CENSUS handles) for every associative hatch in this def.
 
     Emitted at the END of the op stream (ir_to_patch), i.e. after every append
-    in every def -- Step C of docs/ASSOC_RELINK_DESIGN.md: all boundary sources
+    in every def -- Step C of lab/docs/ASSOC_RELINK_DESIGN.md: all boundary sources
     exist before any relink runs. Handles stay census-side here; the engine
     translates them through the accumulated handle-map at batch time and
     fail-louds on any miss (no fake success). Empty/missing source lists mean

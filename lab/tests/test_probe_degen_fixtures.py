@@ -46,15 +46,12 @@ This file is stdlib-only, pytest-discoverable, and never touches AutoCAD.
 from __future__ import annotations
 
 import re
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
-_ROOT = Path(__file__).resolve().parents[2]
-_TOOLS = _ROOT / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
+from places import ROOT
+_ROOT = ROOT
 import probe_reachability as pr  # noqa: E402
 from operation_provenance import build_execution_receipt  # noqa: E402
 

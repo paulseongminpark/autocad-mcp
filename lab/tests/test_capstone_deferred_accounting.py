@@ -5,13 +5,10 @@ from __future__ import annotations
 
 import importlib
 import os
-import sys
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.join(os.path.dirname(_THIS_DIR), "..", "tools")
+from places import LAB
+_TOOLS_DIR = str(LAB)
 _TOOLS_DIR = os.path.normpath(_TOOLS_DIR)
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 frc = importlib.import_module("full_roundtrip_capstone")
 

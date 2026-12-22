@@ -6,14 +6,14 @@ against the enriched fixture and merge the fresh verdicts into a new matrix.
 WHY: handle_provisioned_3.json supplies evidence-cited valid-arg fixtures for
 the needs-state tail (solids/brep, xdata, ext-dict, layerstate, blockref,
 region, assoc/constraint), all referencing REAL handles baked into
-tests/fixtures/enriched_seed_20260716.dwg by tools/build_enriched_fixture.py.
+tests/fixtures/enriched_seed_20260716.dwg by lab/build_enriched_fixture.py.
 This runner:
 
   1. probes each fragment op SEQUENTIALLY (concurrent probes are a proven
      false-CRASH source -- ledger P3b offset case) with probe_reachability's
      own _run_isolated + classify_op_result (same honesty gates as the sweep:
      empty-arg control leg + valid-arg fixture leg, original sha-verified);
-  2. writes measure/reachable_matrix_20260716.jsonl = the 20260714 matrix with
+  2. writes lab/measure/reachable_matrix_20260716.jsonl = the 20260714 matrix with
      ONLY the reprobed rows replaced (fresh class, probe summaries, evidence),
      leaving the 20260714 artifact untouched for provenance;
   3. prints an honest promotion table (promoted / still-REACHABLE / worse).
@@ -22,7 +22,7 @@ No fake PASS: a verdict is whatever classify_op_result returns -- an op that
 stays REACHABLE (or errors) is recorded that way, with the native reason.
 
 Usage:
-    python tools/promote_enriched_tail.py [--only op1,op2] [--timeout 240]
+    python lab/promote_enriched_tail.py [--only op1,op2] [--timeout 240]
 Exit 0 = ran + merged (regardless of promotion count; the matrix is the
 deliverable); 1 = infrastructure failure (fixture/dwg missing, probe crash at
 the harness level).
@@ -35,15 +35,14 @@ import json
 import os
 import sys
 
-_TOOLS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(_TOOLS)
-sys.path.insert(0, _TOOLS)
+from places import LAB, ROOT
+_REPO = str(ROOT)
 
 import probe_reachability as pr  # noqa: E402  (reuses sweep classifier verbatim)
 
 _FRAGMENT = "handle_provisioned_3.json"
-_BASE_MATRIX = os.path.join(_REPO, "measure", "reachable_matrix_20260714.jsonl")
-_OUT_MATRIX = os.path.join(_REPO, "measure", "reachable_matrix_20260716.jsonl")
+_BASE_MATRIX = os.path.join(LAB, "measure", "reachable_matrix_20260714.jsonl")
+_OUT_MATRIX = os.path.join(LAB, "measure", "reachable_matrix_20260716.jsonl")
 _RUN_DIR = os.path.join(_REPO, "runs", "p3b_tail", "promote")
 _SOURCE_TAG = "p3b_tail_enriched_20260716"
 

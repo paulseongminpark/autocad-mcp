@@ -14,7 +14,7 @@ Intent (WHY):
     graph_result (e.g. an older native build, or a drawing with no paper-space
     geometry) must still report plain `modelspace`.
 
-Mirrors tests/unit/test_ir_builder.py's TestNativeGraphGeometryLifting: feeds
+Mirrors lab/tests/test_ir_builder.py's TestNativeGraphGeometryLifting: feeds
 build_ir_from_database_graph a synthetic graph_result shaped exactly like the
 native op's JSON, no native build or AutoCAD required.
 
@@ -22,15 +22,8 @@ Discoverable by pytest and ``python -m unittest discover -s tests``. Stdlib only
 """
 from __future__ import annotations
 
-import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 
 def _line_entity(handle, owner_handle, space, start, end):

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unit tests for tools/corpus_write_probe.py (synthetic, no AutoCAD).
+"""Unit tests for lab/corpus_write_probe.py (synthetic, no AutoCAD).
 
 WHY: the corpus write prober is a safety gate for production drawings -- these
 tests pin sha-guard refusal, envelope shape, resumability, original-unchanged
@@ -10,17 +10,12 @@ native host is required.
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parents[2]
-_TOOLS = _ROOT / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
 
 import corpus_batch  # noqa: E402
 import corpus_write_probe as probe  # noqa: E402

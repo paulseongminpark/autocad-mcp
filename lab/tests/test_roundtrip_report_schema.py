@@ -7,17 +7,11 @@ import builtins
 import copy
 import json
 import os
-import sys
 import tempfile
 import unittest
 from contextlib import contextmanager
 from unittest import mock
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import validate_roundtrip_report as vrr
 

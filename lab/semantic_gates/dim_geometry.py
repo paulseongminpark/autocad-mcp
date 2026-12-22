@@ -280,7 +280,7 @@ def compare_dim_relations(
 
 def self_test_mutations() -> Dict[str, Any]:
     """Mutate the real fixture three ways and assert the judge convicts them."""
-    fixture_path = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "dim_gate_samples.json"
+    fixture_path = Path(__file__).with_name("dim_gate_samples.json")
     ir_a = load_ir(fixture_path)
     ir_b = copy.deepcopy(ir_a)
 

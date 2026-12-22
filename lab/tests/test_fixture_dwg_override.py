@@ -19,12 +19,10 @@ from __future__ import annotations
 
 import hashlib
 import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-sys.path.insert(0, os.path.join(_REPO, "tools"))
+from places import ROOT
+_REPO = str(ROOT)
 
 import probe_reachability as pr  # noqa: E402
 

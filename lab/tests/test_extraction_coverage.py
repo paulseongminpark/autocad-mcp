@@ -32,16 +32,12 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import ROOT
+_REPO = str(ROOT)
 
-import extraction_coverage as ec  # noqa: E402  (after sys.path setup, matches sibling tests)
+import extraction_coverage as ec
 
 # The M4 measure-phase sample IR the F6 packet names explicitly. Computed as
 # two levels above the repo root (D:\dev\99_tools\<worktree>\..\..) so the path
@@ -236,7 +232,7 @@ class TestMainCli(unittest.TestCase):
             self.assertEqual(written["buckets"]["dimension"]["status"], ec.STATUS_EMPTY)
 
     def test_main_returns_1_on_missing_file(self):
-        rc = ec.main([os.path.join(_THIS, "no_such_ir_file.json")])
+        rc = ec.main([os.path.join(ROOT, "tests", "unit", "no_such_ir_file.json")])
         self.assertEqual(rc, 1)
 
 

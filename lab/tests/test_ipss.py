@@ -5,19 +5,13 @@
 from __future__ import annotations
 
 import copy
-import os
-import sys
 
 import pytest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
 
-from tools.semantic_gates import ipss  # noqa: E402
-from tools.semantic_gates.block_topology import block_topology_gate_report  # noqa: E402
-from tools.semantic_gates.dim_geometry import compare_dim_relations, extract_dim_relations  # noqa: E402
+from semantic_gates import ipss  # noqa: E402
+from semantic_gates.block_topology import block_topology_gate_report  # noqa: E402
+from semantic_gates.dim_geometry import compare_dim_relations, extract_dim_relations  # noqa: E402
 
 
 @pytest.mark.parametrize("mutation_name,mutation", list(ipss.MUTATIONS.items()))

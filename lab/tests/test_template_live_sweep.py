@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Offline tests for tools/template_live_sweep.py (governed-template live-proof driver).
+"""Offline tests for lab/template_live_sweep.py (governed-template live-proof driver).
 
 WHY:
   The orchestrator runs accoreconsole live sweeps on a machine with AutoCAD;
@@ -13,15 +13,10 @@ Stdlib + pytest only. No accoreconsole, no network.
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parents[2]
-_TOOLS = _ROOT / "tools"
-if str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
 
 import template_live_sweep as tls  # noqa: E402
 import command_template_engine as cte  # noqa: E402

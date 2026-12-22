@@ -47,7 +47,7 @@ graphify-out/
 !tools/e2/data/s2/packs/**/*.dxf
 
 # F10 fixture_foundry.py golden per-kind fixtures (Lane-A create -> re-inspect
-# -> commit; tools/fixture_foundry.py). Same reasoning as tests/fixtures/
+# -> commit; lab/fixture_foundry.py). Same reasoning as tests/fixtures/
 # above -- these are checked-in, read-only evidence, not staging churn.
 !fixtures/kinds/*.dwg
 *.sv$

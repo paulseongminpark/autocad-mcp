@@ -20,15 +20,11 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import unittest
 
 # --- repo-root bootstrap (so tools/* import under unittest discovery) ---------
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))  # tests/unit -> tests -> repo
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import ROOT
+_REPO = str(ROOT)  # tests/unit -> tests -> repo
 
 _SCHEMAS_DIR = os.path.join(_REPO, "schemas")
 _JSON_ENCODING = "utf-8-sig"  # config/schema JSON on this box carries a UTF-8 BOM
@@ -105,7 +101,7 @@ class TestDwgGraphIrAcceptsFixture(unittest.TestCase):
     """dwg_graph_ir.v1 must accept the producer's canonical fixture IR."""
 
     def test_make_fixture_ir_validates_against_schema(self):
-        import ir_builder  # built by Lane B3; on sys.path via bootstrap
+        import ir_builder
 
         ir = ir_builder.make_fixture_ir()
         # Structural truths that hold regardless of jsonschema availability: the

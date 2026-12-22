@@ -1,7 +1,6 @@
-from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2]
+from places import ROOT
 NATIVE_SOURCE = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 
 

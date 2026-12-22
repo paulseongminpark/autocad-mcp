@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """adversarial_fixtures.py -- F3-self: 5 hand-built adversarial IR pairs.
 
-This is the META-GUARD for ``tools/cad_op_gate.py``: five deliberately-broken
+This is the META-GUARD for ``lab/cad_op_gate.py``: five deliberately-broken
 ``(pre_ir, post_ir)`` pairs, each modelling a DIFFERENT way a P/D-gate
 perturbation could be lying about what it proves, hand-crafted (never built
 via ``cad_op_gate.perturb_field_replace``, since several of these are
@@ -35,14 +35,8 @@ Dual-runnable: discoverable by both pytest and
 """
 from __future__ import annotations
 
-import os
 import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import cad_op_gate  # noqa: E402
 

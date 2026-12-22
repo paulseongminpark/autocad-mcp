@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tests/unit/test_capstone_gate.py -- unit coverage for the Closeout
+"""lab/tests/test_capstone_gate.py -- unit coverage for the Closeout
 #129a/#130 fail-loud gate + real records regen/diff, and the new
-tools/cert_artifact_index.py (codex-5.5-xhigh audit finding 6).
+lab/cert_artifact_index.py (codex-5.5-xhigh audit finding 6).
 
 No accoreconsole/AutoCAD engine anywhere in this file: regen_gate_report/
 combine_gate_statuses/build_records_patch/table_record_diff_reports are
@@ -16,15 +16,9 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
-import os
-import sys
 
 import pytest
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.normpath(os.path.join(os.path.dirname(_THIS_DIR), "..", "tools"))
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 frc = importlib.import_module("full_roundtrip_capstone")
 cai = importlib.import_module("cert_artifact_index")

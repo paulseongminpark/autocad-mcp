@@ -9,9 +9,8 @@ import os
 import sys
 from typing import Any
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
-_SCHEMA_PATH = os.path.join(_ROUTER_HOME, "schemas", "roundtrip_report.v1.schema.json")
+from places import LAB
+_SCHEMA_PATH = os.path.join(LAB, "schemas", "roundtrip_report.v1.schema.json")
 _JSON_ENCODING = "utf-8-sig"
 
 REPORT_SCHEMA_ID = "ariadne.roundtrip_report.v1"

@@ -17,7 +17,7 @@ anything. set_layer now lives in patch_ops.entities, mapped to the real
 relayer modify.entity.common (which takes 'handle' + 'set_layer' and calls
 AcDbEntity::setLayer on the resolved entity -- see
 src/Ariadne.AcadNative/families/m08g_handlers.inc and the live Lane-A probe
-tools/probe_modify.py::run_probe_common).
+lab/probe_modify.py::run_probe_common).
 
 w3-tables (D-class TABLES tier): write.layer.create is now an upsert -- an
 existing layer's properties are updated (never just a has()-check no-op), so

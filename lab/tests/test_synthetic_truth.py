@@ -5,21 +5,15 @@
 from __future__ import annotations
 
 import copy
-import os
-import sys
 
 import pytest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
 
-from tools.semantic_gates.dim_geometry import (  # noqa: E402
+from semantic_gates.dim_geometry import (  # noqa: E402
     compare_dim_relations,
     extract_dim_relations,
 )
-from tools.semantic_gates.synthetic_truth import (  # noqa: E402
+from semantic_gates.synthetic_truth import (  # noqa: E402
     MUTATION_KINDS,
     make_dim_ir,
     mutate,

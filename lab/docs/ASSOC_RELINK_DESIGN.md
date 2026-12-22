@@ -11,7 +11,7 @@
 > The design text below is preserved as-built.
 
 > **STATUS 2026-07-10 (evening): LIVE — this design is the active repair arc (P3 → R4v).**
-> The intervening orphan claim (`docs/ASSOC_ORPHAN_FINDING.md`, "sources do not
+> The intervening orphan claim (`lab/docs/ASSOC_ORPHAN_FINDING.md`, "sources do not
 > exist, re-link is moot") is RETRACTED — it was a stale-deploy artifact; R4u's
 > census (first flight of the loop-local emission) reads 66/66 flagged hatches
 > with per-loop sources, all 77 refs resolving in-def (63 lwpolyline + 14

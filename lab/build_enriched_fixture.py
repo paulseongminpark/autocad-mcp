@@ -14,7 +14,7 @@ WHY (SDK certification ledger P3b tail / RESULTS 20260714 §5):
   with one command.
 
 MECHANISM (original READ-ONLY, staged copies all the way down):
-  each step runs `tools/probe_reachability.py --probe-one <op> --fixture-json
+  each step runs `lab/probe_reachability.py --probe-one <op> --fixture-json
   <args> --dwg <previous canonical result>`; cadctl stages a copy, the native
   layer _QSAVEs the ROUTER's staged copy, and the canonical execution receipt
   binds the post-operation path and SHA-256. Step N+1 stages from that bound
@@ -25,12 +25,12 @@ MECHANISM (original READ-ONLY, staged copies all the way down):
 
 OUTPUT:
   tests/fixtures/enriched_seed_20260716.dwg   (+ .sha256)
-  measure/reachable_fixtures/enriched_manifest.json  -- per-step op, args,
+  lab/measure/reachable_fixtures/enriched_manifest.json  -- per-step op, args,
       created handle, staged sha; THE handle source for enriched fixtures
       (fixture args must cite this manifest, never guess handles).
 
 Usage:
-    python tools/build_enriched_fixture.py [--source tests/fixtures/native_sample.dwg]
+    python lab/build_enriched_fixture.py [--source tests/fixtures/native_sample.dwg]
 Exit 0 = fixture built + manifest written; 1 = a chain step failed (fail-loud,
 no partial fixture is published).
 """
@@ -44,13 +44,14 @@ import shutil
 import subprocess
 import sys
 
+from places import LAB, ROOT
 from operation_provenance import ExecutionReceiptError, parse_execution_receipt
 
-_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_PROBE = os.path.join(_REPO, "tools", "probe_reachability.py")
+_REPO = str(ROOT)
+_PROBE = os.path.join(LAB, "probe_reachability.py")
 _SOURCE = os.path.join(_REPO, "tests", "fixtures", "native_sample.dwg")
 _OUT_DWG = os.path.join(_REPO, "tests", "fixtures", "enriched_seed_20260716.dwg")
-_MANIFEST = os.path.join(_REPO, "measure", "reachable_fixtures", "enriched_manifest.json")
+_MANIFEST = os.path.join(LAB, "measure", "reachable_fixtures", "enriched_manifest.json")
 _RUN_DIR = os.path.join(_REPO, "runs", "p3b_tail", "enrich_chain")
 
 _LAYER = "ARIADNE_P3B_TAIL"
@@ -239,7 +240,7 @@ def run_chain(source: str) -> int:
         "source_sha256": _sha256(source),
         "output_fixture": os.path.relpath(_OUT_DWG, _REPO),
         "output_sha256": sha,
-        "builder": "tools/build_enriched_fixture.py (sequential sanctioned-probe chain)",
+        "builder": "lab/build_enriched_fixture.py (sequential sanctioned-probe chain)",
         "handles": handles,
         "steps": steps_out,
     }

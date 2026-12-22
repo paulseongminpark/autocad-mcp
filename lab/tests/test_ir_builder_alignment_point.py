@@ -2,14 +2,11 @@ from __future__ import annotations
 
 import io
 import os
-import sys
 
 import ezdxf
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TOOLS = os.path.join(ROOT, "tools")
-if TOOLS not in sys.path:
-    sys.path.insert(0, TOOLS)
+from places import ROOT
+ROOT = str(ROOT)
 
 import cross_oracle  # noqa: E402
 from ir_builder import build_ir_from_database_graph, build_ir_from_extract  # noqa: E402

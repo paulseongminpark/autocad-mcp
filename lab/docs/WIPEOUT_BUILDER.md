@@ -44,4 +44,4 @@ Run a single-operation live probe for `write.block.append_entity` with a
 `wipeout` payload against a staged DWG. Confirm that the new entity is present
 in the target block record and that its orientation, clip boundary, image
 definition, and handle survive post-inspection. Only after that live cert
-passes should the orchestrator flip Python emission in `tools/patch_ops/blocks.py`.
+passes should the orchestrator flip Python emission in `lab/patch_ops/blocks.py`.

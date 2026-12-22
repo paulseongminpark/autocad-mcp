@@ -4,7 +4,7 @@
 
 Intent (WHY):
   corpus_ledger.py turns a corpus-batch run directory into a JSONL ledger
-  that tools/corpus_query.py folds into aggregates and z-score outliers.
+  that lab/corpus_query.py folds into aggregates and z-score outliers.
   Two failure modes would corrupt that downstream analysis silently:
   (1) emitting by_layer/by_entity_type from a *truncated* entities list,
       which would make corpus_query treat a partial sample as the file's
@@ -19,16 +19,11 @@ Intent (WHY):
 from __future__ import annotations
 
 import json
-import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO_TOOLS = os.path.normpath(os.path.join(_THIS, "..", "..", "tools"))
 
-sys.path.insert(0, _REPO_TOOLS)
 
 import corpus_ledger  # noqa: E402
 import corpus_query  # noqa: E402

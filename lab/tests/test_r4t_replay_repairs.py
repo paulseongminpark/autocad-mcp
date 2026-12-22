@@ -19,13 +19,7 @@ loops_residue_analysis_R4s.json get their repair contracts pinned here:
 from __future__ import annotations
 
 import os
-import sys
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import ir_to_patch
 import patch_engine

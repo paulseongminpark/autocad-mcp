@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tests/unit/test_template_overkill.py -- offline contract test for the
+"""lab/tests/test_template_overkill.py -- offline contract test for the
 config/command_templates.d/maintenance.drawing.overkill.json drop-in template.
 
 Pins three things, fully offline (no accoreconsole, no staging, no network):
@@ -18,15 +18,8 @@ Pins three things, fully offline (no accoreconsole, no staging, no network):
 """
 from __future__ import annotations
 
-import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import command_template_engine as cte  # noqa: E402
 

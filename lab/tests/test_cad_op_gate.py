@@ -33,14 +33,8 @@ from __future__ import annotations
 
 import copy
 import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import cad_op_gate  # noqa: E402
 import op_roundtrip_probe  # noqa: E402
@@ -444,7 +438,7 @@ class TestOriginalProtection(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# Cross-oracle leg (F1.5, tools/cross_oracle.py -- already merged)
+# Cross-oracle leg (F1.5, lab/cross_oracle.py -- already merged)
 # --------------------------------------------------------------------------- #
 
 class TestCrossOracleLeg(unittest.TestCase):

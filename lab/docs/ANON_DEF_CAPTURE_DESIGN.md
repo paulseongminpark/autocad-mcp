@@ -33,7 +33,7 @@ Impact of the pre-packet filter:
 
 Python post-processing check:
 
-- `tools/ir_builder.py`
+- `lab/ir_builder.py`
 - `_normalize_block_definitions(...)` shallow-copies each raw block-definition dict (`bd = dict(bd)`) and only normalizes `def_entities`.
 - No `*`-prefix filter, `isAnonymous` filter, or block-name allowlist exists in `ir_builder.py`.
 - Result: the loss happens in native extraction, not Python post-processing. Python already passes additive block-definition fields through if native emits them.
@@ -137,7 +137,7 @@ Python scope:
 
 Owner:
 
-- `tools/ir_to_patch.py`
+- `lab/ir_to_patch.py`
 
 Minimal C1 follow-up:
 
@@ -166,7 +166,7 @@ Abort the extractor-only direction and switch to the follow-up rebuild packet if
 
 ## Implementation Notes
 
-Python rebuild follow-up for `C1` is now implemented in `tools/ir_to_patch.py` and `tools/blockdef_diff.py`:
+Python rebuild follow-up for `C1` is now implemented in `lab/ir_to_patch.py` and `lab/blockdef_diff.py`:
 
 - Anonymous source names are remapped deterministically to legal clone names as `ARIADNE_ANON_` plus the source name with `*` stripped and non-alphanumeric characters rewritten to `_`.
 - Clone-name collisions against existing block names are resolved by appending `_2`, `_3`, and so on; the exact source-to-clone table is recorded on the patch as `patch["anon_remap"]`.

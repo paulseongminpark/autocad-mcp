@@ -29,8 +29,8 @@ report at --out with a freshly recomputed index; it does not accumulate
 state anywhere.
 
 CLI:
-    python tools/cert_artifact_index.py
-    python tools/cert_artifact_index.py --scan-root runs --out runs/cert_artifact_index.json
+    python lab/cert_artifact_index.py
+    python lab/cert_artifact_index.py --scan-root runs --out runs/cert_artifact_index.json
 """
 from __future__ import annotations
 
@@ -41,8 +41,8 @@ import os
 import time
 from typing import Any, Dict, List, Optional
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 
 DEFAULT_SCAN_ROOTS = ("runs", "attended_runs")
 DEFAULT_OUT_PATH = os.path.join(_ROUTER_HOME, "runs", "cert_artifact_index.json")

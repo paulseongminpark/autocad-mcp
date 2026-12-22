@@ -27,15 +27,11 @@ from __future__ import annotations
 
 import hashlib
 import os
-import sys
 import tempfile
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import ROOT
+_REPO = str(ROOT)
 
 # Canonical accoreconsole location on this box (per the router contract). The
 # presence of this binary is our gate for "AutoCAD available".

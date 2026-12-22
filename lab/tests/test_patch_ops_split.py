@@ -5,7 +5,7 @@
 Intent (WHY -- this pins the PLAN F9 refactor's one hard invariant):
   patch_engine.NATIVE_WRITE_OP_MAP and ir_to_patch._op_for used to be a single
   if/elif chain each; PLAN F9 split them by family (entities/blocks/tables/db)
-  under tools/patch_ops/ so parallel writers touch disjoint files. A split like
+  under lab/patch_ops/ so parallel writers touch disjoint files. A split like
   this has exactly one way to silently break: the aggregate drifts from what
   the pre-split code produced (a family module claims the wrong op_id, or two
   families both claim the same op_id and shadow each other in the merge). These
@@ -33,7 +33,7 @@ invariants (aggregate == per-family union, families disjoint) are unaffected.
 
 T3a-batch2 update: 4 more entity ops (create_spline/create_dimension_aligned/
 create_dimension_radial/create_dimension_diametric) were already native-
-REACHABLE (measure/reachable_matrix.jsonl: registry_status=implemented,
+REACHABLE (lab/measure/reachable_matrix.jsonl: registry_status=implemented,
 class=REACHABLE) but had no patch_ops.WRITE_OP_MAP entry at all -- this is the
 first patch-level wiring for these four. Oracle extended accordingly; same
 invariants unaffected.
@@ -51,7 +51,7 @@ success with a geometrically-empty MLINE -- see m08g_handlers.inc). Oracle
 extended accordingly; same invariants unaffected.
 
 w3-dimarc update: create_dimension_arc (write.entity.dim.arc, AcDbArcDimension)
-was already native-REACHABLE (measure/reachable_matrix.jsonl) but had no
+was already native-REACHABLE (lab/measure/reachable_matrix.jsonl) but had no
 patch_ops.WRITE_OP_MAP entry -- same two-part gap (patch_ops wiring +
 collectModelSpaceGraph read branch) as every T3a-batch* dimension subtype
 above. Oracle extended accordingly; same invariants unaffected.
@@ -71,13 +71,13 @@ every T3a-batch*/w3-dimarc/w3-ang2 dimension subtype above. Oracle extended
 accordingly; same invariants unaffected.
 
 w3-mleader update: create_mleader (write.entity.mleader, AcDbMLeader) was
-already native-REACHABLE (measure/reachable_matrix.jsonl) but had no
+already native-REACHABLE (lab/measure/reachable_matrix.jsonl) but had no
 patch_ops.WRITE_OP_MAP entry -- same two-part gap (patch_ops wiring +
 collectModelSpaceGraph read branch) as create_leader before it. Oracle
 extended accordingly; same invariants unaffected.
 
 w3-poly2d update: create_polyline2d (write.entity.polyline2d) was already
-native-REACHABLE (measure/reachable_matrix.jsonl) but had no patch_ops.
+native-REACHABLE (lab/measure/reachable_matrix.jsonl) but had no patch_ops.
 WRITE_OP_MAP entry -- UNLIKE every prior batch above, it needed NO NEW
 collectModelSpaceGraph read branch at all: write.entity.polyline2d is an
 alias for write.entity.polyline in m08g_handlers.inc (same AcDbPolyline/
@@ -85,7 +85,7 @@ LWPOLYLINE code path, already read). Oracle extended accordingly; same
 invariants unaffected.
 
 w3-poly3d update: create_polyline3d (write.entity.polyline3d, AcDb3d
-Polyline) was already native-REACHABLE (measure/reachable_matrix.jsonl) but
+Polyline) was already native-REACHABLE (lab/measure/reachable_matrix.jsonl) but
 had no patch_ops.WRITE_OP_MAP entry -- like w3-poly2d, needed NO NEW
 collectModelSpaceGraph read branch (AcDb3dPolyline's read branch pre-dates
 any wired create op for it, T3a). Oracle extended accordingly; same
@@ -101,13 +101,13 @@ read-branch extension (AcDb2dPolyline's pre-existing branch only emitted bare
 accordingly; same invariants unaffected.
 
 w3-pmesh update: create_polygonmesh (write.entity.polygonmesh, AcDbPolygon
-Mesh) was already native-REACHABLE (measure/reachable_matrix.jsonl) but had
+Mesh) was already native-REACHABLE (lab/measure/reachable_matrix.jsonl) but had
 NEITHER a patch_ops.WRITE_OP_MAP entry NOR a collectModelSpaceGraph read
 branch (unlike w3-poly2d/w3-poly3d, AcDbPolygonMesh had never been read
 before this batch). Oracle extended accordingly; same invariants unaffected.
 
 w3-pfmesh update: create_polyfacemesh (write.entity.polyfacemesh, AcDbPoly
-FaceMesh) was already native-REACHABLE (measure/reachable_matrix.jsonl) but
+FaceMesh) was already native-REACHABLE (lab/measure/reachable_matrix.jsonl) but
 had NEITHER a patch_ops.WRITE_OP_MAP entry NOR a collectModelSpaceGraph read
 branch -- same two-part gap as w3-pmesh just above. A live create-only probe
 (direct patch_engine.apply_staged call) de-risked the attended-only trap
@@ -145,7 +145,7 @@ prior batch above which each closed a two-part gap on an already-native-
 REACHABLE op. Mirrors create_layer's upsert shape (D-class TABLES tier) for
 the DIMSTYLE symbol table instead of LAYER, writing a representative 10-
 DIMVAR subset of AcDbDimStyleTableRecord's ~70 dimension variables (see
-tools/patch_ops/tables.py's module docstring for the exact set and the
+lab/patch_ops/tables.py's module docstring for the exact set and the
 unwritten-DIMVAR gap). Oracle extended accordingly; same invariants
 unaffected.
 
@@ -177,7 +177,7 @@ Record) gains its first-ever patch_ops wiring -- another brand-new op, same
 shape as w3-dimstyle just above. Mirrors create_layer/create_dimstyle's
 upsert contract for the LINETYPE symbol table, writing name/description
 (comments) plus a simple dash-only pattern (dash_lengths); complex-linetype
-shape/text embedding is an unwritten gap (see tools/patch_ops/tables.py's
+shape/text embedding is an unwritten gap (see lab/patch_ops/tables.py's
 module docstring). Oracle extended accordingly; same invariants unaffected.
 
 p8-simple2 update: create_face3d/create_solid2d/create_trace (write.entity.
@@ -196,7 +196,7 @@ create_dimstyle/create_linetype's upsert contract for the TEXTSTYLE symbol
 table, writing font/bigfont file references plus height/width_factor/
 oblique_angle and the is_shape_file/is_vertical state flags; setFont()'s
 Windows-typeface path and priorSize() are an unwritten gap (see
-tools/patch_ops/tables.py's module docstring). Oracle extended accordingly;
+lab/patch_ops/tables.py's module docstring). Oracle extended accordingly;
 same invariants unaffected.
 
 p2-blockapp update: patch_ops.blocks gains its first-ever wiring (previously
@@ -223,22 +223,15 @@ implemented -- see WaveS0's build_log.md (runs/waveS0_asmprobe) for the live
 accoreconsole probe that found this and config/operations.v2.json for the
 reconcile. Unlike every prior single-kind batch, non-degeneracy here is
 certified by a B6 gate (AcBr bind + status_code==0 + analytic-invariant
-tolerance match) rather than an IR-echo diff -- see tools/asm_probe_driver.py.
+tolerance match) rather than an IR-echo diff -- see lab/asm_probe_driver.py.
 create_body remains wired but CREATED_DEGENERATE (AcBr cannot bind an empty
 AcDbBody; a genuine C++ content-setting gap, not a wiring gap). Oracle
 extended accordingly; same invariants unaffected.
 """
 from __future__ import annotations
 
-import os
-import sys
 import unittest
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 # The pre-split NATIVE_WRITE_OP_MAP, pinned as a literal oracle (set_layer
 # corrected per CADOS F8/H-5; 8 new entries added per WAVE-1 TIER-1 T1 -- see

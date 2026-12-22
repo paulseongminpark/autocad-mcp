@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unit tests for tools/roundtrip_runs_index.py."""
+"""Unit tests for lab/roundtrip_runs_index.py."""
 from __future__ import annotations
 
 import importlib
 import json
 import os
-import sys
 
 import pytest
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_TOOLS_DIR = os.path.normpath(os.path.join(_THIS_DIR, "..", "..", "tools"))
-if _TOOLS_DIR not in sys.path:
-    sys.path.insert(0, _TOOLS_DIR)
 
 rri = importlib.import_module("roundtrip_runs_index")
 

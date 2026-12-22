@@ -51,10 +51,10 @@ like every ARIADNE_NATIVE_JOB op (registry rows in `config/operations.v2.json`,
 - `inspect.database.dxf_in` / `transform.database.save_as` / `acdb.database.create`
   — native AcDbDatabase lifecycle ops (m08c/m08e dispatch) prove the plumbing.
 - `families/m08g_handlers.inc` / `m08h_handlers.inc` — 26 entity-kind native
-  write handlers whose arg-building logic (`tools/patch_ops/`) the bulk op
+  write handlers whose arg-building logic (`lab/patch_ops/`) the bulk op
   reuses **in-process** (same JSON arg shapes, no per-op job files).
 - native AcDbWipeout builder (commit `f4603fe`).
-- `tools/ir_builder.py` kind mapping (`_NATIVE_CLASS_TO_DXF_KIND`) — the
+- `lab/ir_builder.py` kind mapping (`_NATIVE_CLASS_TO_DXF_KIND`) — the
   authoritative IR-kind ↔ native-class table to invert.
 - #39 batch lane — the fallback/partial-failure story and the `_QSAVE` +
   marker + timeout-kill lifetime guard to copy.

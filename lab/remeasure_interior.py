@@ -25,17 +25,15 @@ import argparse
 import hashlib
 import json
 import os
-import sys
 from typing import Any, Dict, List, Optional
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from places import ROOT
 
 import blockdef_diff
 import ir_to_patch
 
 _INPUT_ENCODING = "utf-8-sig"
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_REPO_ROOT = os.path.dirname(_THIS_DIR)
+_REPO_ROOT = str(ROOT)
 
 
 def _load_json(path: str) -> Dict[str, Any]:

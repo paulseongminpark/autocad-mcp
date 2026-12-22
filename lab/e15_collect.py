@@ -14,9 +14,8 @@ import json
 import math
 from collections import Counter, defaultdict
 from itertools import combinations
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from places import ROOT
 V1_DIR = ROOT / "tools" / "e2" / "data" / "e1" / "annot_v1"
 OUT_DIR = ROOT / "runs" / "e1" / "annot_v1"
 RAW_DIR = V1_DIR / "raw"

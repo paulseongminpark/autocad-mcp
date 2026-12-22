@@ -2,17 +2,12 @@
 """Anonymous block-definition capture tests."""
 from __future__ import annotations
 
-import os
 import re
-import sys
 import unittest
 from pathlib import Path
 
-_THIS = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(os.path.dirname(_THIS))
-for _p in (_REPO, os.path.join(_REPO, "tools")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from places import ROOT
+_REPO = str(ROOT)
 
 from ir_builder import build_ir_from_database_graph  # noqa: E402
 

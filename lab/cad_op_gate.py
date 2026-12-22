@@ -135,7 +135,7 @@ Public API:
     gate_field_mutation(pre_ir, handle, field_path, new_value, ...) -> dict
     combine_results(results) -> dict
 
-Run ``python tools/cad_op_gate.py`` for a synthetic self-demo (PASS/FAIL).
+Run ``python lab/cad_op_gate.py`` for a synthetic self-demo (PASS/FAIL).
 """
 from __future__ import annotations
 
@@ -150,7 +150,6 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 # Paths / constants
 # --------------------------------------------------------------------------- #
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 
 SCHEMA_ID = "ariadne.cad_op_gate.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -234,8 +233,6 @@ def load_ir(path) -> Dict[str, Any]:
 
 
 def _import_optional(module_name: str):
-    if _THIS_DIR not in sys.path:
-        sys.path.insert(0, _THIS_DIR)
     try:
         return __import__(module_name)
     except Exception:  # pragma: no cover - defensive; sibling truly absent
@@ -737,7 +734,7 @@ def check_utf8_fidelity(value: Any) -> Dict[str, Any]:
     """Walk every string leaf in ``value`` (an IR dict, a diff dict, or any
     JSON-shaped structure) and assert UTF-8 fidelity: no U+FFFD replacement
     char (proof of a real decode loss upstream -- see
-    ``tests/unit/test_non_ascii_fidelity.py``'s established convention) and a
+    ``lab/tests/test_non_ascii_fidelity.py``'s established convention) and a
     lossless ``encode('utf-8').decode('utf-8')`` round trip for every string.
     """
     replacement_offenders: List[str] = []
@@ -834,7 +831,7 @@ def check_original_unchanged(path: str, fingerprint: Mapping[str, Any]) -> Dict[
 
 
 # --------------------------------------------------------------------------- #
-# CROSS-ORACLE leg (F1.5, tools/cross_oracle.py -- already merged)
+# CROSS-ORACLE leg (F1.5, lab/cross_oracle.py -- already merged)
 # --------------------------------------------------------------------------- #
 # cross_oracle's OWN exit-code enum (0 ok / 2 unavailable / 3 not_certified /
 # 4 tripwire / 7 disagreement) is already a strict SUBSET of this module's own

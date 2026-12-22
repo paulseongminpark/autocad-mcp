@@ -60,10 +60,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-_THIS_DIR = Path(__file__).resolve().parent
-ROUTER_HOME = _THIS_DIR.parent
-if str(_THIS_DIR) not in sys.path:
-    sys.path.insert(0, str(_THIS_DIR))
+from places import ROOT
+ROUTER_HOME = ROOT
 
 import cadctl  # noqa: E402  (sibling; registry_explain + run_operation + inspect)
 from operation_provenance import (  # noqa: E402

@@ -65,12 +65,12 @@ Public API:
     run_live_probe(dwg_path, out_dir, tol=DEFAULT_TOLERANCE, cad=None) -> dict  # LIVE end-to-end
 
 CLI:
-    python tools/extractor_noise_floor.py
+    python lab/extractor_noise_floor.py
         -- inline self-test (two independent copies of ir_builder's fixture IR;
            no DWG / runtime needed)
-    python tools/extractor_noise_floor.py --dwg <p> --out <dir> [--tol T]
+    python lab/extractor_noise_floor.py --dwg <p> --out <dir> [--tol T]
         -- LIVE: extract <p> twice via cadctl.Cad.inspect, then measure
-    python tools/extractor_noise_floor.py --ir-a <a.json> --ir-b <b.json> [--tol T] [--out <dir>]
+    python lab/extractor_noise_floor.py --ir-a <a.json> --ir-b <b.json> [--tol T] [--out <dir>]
         -- OFFLINE: measure against two already-extracted dwg_graph_ir.json files
 
 Exit codes: 0=PASS, 1=FAIL (an assert was violated), 2=bad usage,
@@ -84,8 +84,8 @@ import os
 import sys
 from typing import Any, Dict, List, Optional
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_ROUTER_HOME = os.path.dirname(_THIS_DIR)
+from places import ROOT
+_ROUTER_HOME = str(ROOT)
 
 NOISE_FLOOR_SCHEMA_ID = "ariadne.extractor_noise_floor.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -114,8 +114,6 @@ def _import_optional(module_name: str):
     sibling module that is not on disk / not importable degrades the dependent
     feature to ``not_implemented`` instead of raising at import time.
     """
-    if _THIS_DIR not in sys.path:
-        sys.path.insert(0, _THIS_DIR)
     try:
         return __import__(module_name)
     except Exception:  # pragma: no cover - defensive; sibling truly absent
