@@ -16,6 +16,11 @@
     "config/autocad_native_arx_operation_catalog.json",
     "config/autocad_router_capabilities.json"
   ],
+  "evidence_archive": {
+    "git_tag": "reports-20261222",
+    "path_prefix": "reports/",
+    "note": "Paths that start with reports/ refer to this git tag, not to the working tree: git show reports-20261222:<path>"
+  },
   "host_class_crosswalk": {
     "_comment": "WHERE (execution_host_class) vs WHAT (engine_tier) are different axes. Per engine_tier: ordered cheapest-host-first host_eligibility + whether a managed handler exists.",
     "by_engine_tier": {
