@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using AutocadMcp.Host;
@@ -19,6 +20,25 @@ public class PrebuiltTests
         var registry = Operations.Load(Repository.At("config", "operations.json")).All.Where(o => o.Status == "implemented").ToArray();
         Assert.Empty(made.Except(registry.Select(o => o.Id)));
         Assert.Empty(registry.Where(o => o.Tool is null && o.Script is null).Select(o => o.Id).Except(made));
+    }
+
+    [Fact]
+    public void Everything_prebuilt_was_built_together_from_the_sources_that_are_here()
+    {
+        string[] files = [Repository.At("prebuilt", "autocad-mcp.exe"), .. ((string[])["2025", "2027"]).SelectMany(year => Engines.Select(name => Repository.At("prebuilt", year, name)))];
+        Assert.SkipUnless(files.All(File.Exists), "prebuilt is not complete");
+        var version = Assert.Single(files.Select(file => FileVersionInfo.GetVersionInfo(file).ProductVersion).Distinct());
+        Assert.SkipWhen(Git("rev-parse", "--is-shallow-repository") == "true", "a shallow clone does not know the commit prebuilt was built from");
+        Assert.Equal("", Git("diff", "--name-only", version!.Split('+')[1], "HEAD", "--", "src", "Directory.Build.props", "Directory.Packages.props", "global.json"));
+    }
+
+    static string Git(params string[] args)
+    {
+        using var git = Process.Start(new ProcessStartInfo("git", ["-C", Repository.Root, .. args]) { RedirectStandardOutput = true, RedirectStandardError = true })!;
+        var (said, wrong) = (git.StandardOutput.ReadToEnd(), git.StandardError.ReadToEnd());
+        git.WaitForExit();
+        Assert.True(git.ExitCode == 0, wrong);
+        return said.Trim();
     }
 
     static List<string> Declared(string file)

@@ -17,6 +17,7 @@ function Copy-ByReading([string[]]$From, [string]$Into) {
   foreach ($file in Get-Item $From) { [IO.File]::WriteAllBytes((Join-Path $Into $file.Name), [IO.File]::ReadAllBytes($file)) }
 }
 
+$commit = "-p:SourceRevisionId=$(& git -C $PSScriptRoot rev-parse HEAD)"
 $source = "$PSScriptRoot\src"
 $prebuilt = "$PSScriptRoot\prebuilt"
 $of = "-p:AcadDir=$($AutoCAD.TrimEnd('\'))"
@@ -33,13 +34,12 @@ if ($made.AcadYear -eq '2027' -and -not $EngineOnly) {
   else { Write-Warning "$ObjectARX is missing: AutocadMcp.Objects.dbx stays as it is" }
 }
 
-Invoke-Checked { dotnet build "$source\AutocadMcp.Engine.Ui" -c Release $of -nologo -v quiet }
+Invoke-Checked { dotnet build "$source\AutocadMcp.Engine.Ui" -c Release $of $commit -nologo -v quiet }
 Copy-ByReading "$($made.TargetDir)*.dll" $engine
 
 if (-not $EngineOnly) {
   $published = "$source\AutocadMcp.Host\bin\publish"
-  $commit = & git -C $PSScriptRoot rev-parse HEAD
-  Invoke-Checked { dotnet publish "$source\AutocadMcp.Host" -c Release -o $published "-p:SourceRevisionId=$commit" -nologo -v quiet }
+  Invoke-Checked { dotnet publish "$source\AutocadMcp.Host" -c Release -o $published $commit -nologo -v quiet }
   Copy-ByReading "$published\autocad-mcp.exe", "$published\e_sqlite3.dll" $prebuilt
 }
 Get-ChildItem $engine, $prebuilt -File | Format-Table Length, FullName -AutoSize
