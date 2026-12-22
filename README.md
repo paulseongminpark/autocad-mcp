@@ -88,3 +88,5 @@ python -m pytest tests -q
 ```
 
 첫 줄은 AutoCAD 없이 되는 검사이고, `--` 뒤를 빼면 AutoCAD를 켜는 검사까지 합니다. 둘째 줄은 `requirements-ci.txt`의 패키지가 필요합니다.
+
+엔진 둘의 답은 `dotnet run --project tests/AutocadMcp.Compare -c Release -- --old <폴더> --new <폴더>`로 비교합니다. `--window`를 붙이면 창이 있어야 되는 사례를 AutoCAD 창에서 비교하고, 그 창은 따로 만든 프로필을 써서 쓰던 설정을 그대로 둡니다.
