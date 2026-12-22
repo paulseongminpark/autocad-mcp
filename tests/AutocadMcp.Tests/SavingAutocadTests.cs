@@ -36,7 +36,7 @@ public sealed class SavingAutocadTests(LiveEngine live) : IClassFixture<LiveEngi
         if (!MeasuredDifferently.Contains(fixture))
             Assert.All(Box(now["database"]!["extents"]!).Zip(Box(now["database"]!["extents_stored"]!)), v => Assert.Equal(v.First, v.Second, 6));
         foreach (var side in (JsonObject[])[was, now]) side["database"]!.AsObject().Remove("extents_stored");
-        Assert.True(JsonNode.DeepEquals(was, now));
+        Assert.Null(Trees.Difference(was, now));
     }
 
     [Fact]

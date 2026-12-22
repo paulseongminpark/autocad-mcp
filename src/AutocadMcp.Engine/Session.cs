@@ -101,6 +101,7 @@ public static class Session
         HostApplicationServices.WorkingDatabase = db;
         try
         {
+            if (side is not null) MissingFonts.AlignTextsAsAutocadDoesOnOpening(side);
             var opened = clock.Elapsed.TotalMilliseconds;
             System.Exception? failure = null;
             var done = 0;

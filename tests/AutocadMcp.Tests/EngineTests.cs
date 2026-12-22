@@ -11,21 +11,25 @@ public sealed class LiveEngine
     public LiveEngine()
     {
         var home = new Home(Repository.Root, Path.Combine(Folder, "local"));
-        Services = new(home, new Consoles(home, seats: 1, rest: TimeSpan.FromSeconds(10)));
+        Services = new(home, new Consoles(home, seats: 2, rest: TimeSpan.FromSeconds(10)));
     }
 
     public string Blank => Repository.At("tests", "fixtures", "blank_seed.dwg");
 
-    public async Task<JsonObject> Run(string drawing, string? saved, params Step[] steps)
+    public Task<JsonObject> Run(string drawing, string? saved, params Step[] steps) => Run(new Order(drawing, steps, saved));
+
+    public async Task<JsonObject> Run(Order order)
     {
         try { _ = Services.Home.Autocad.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
-        return (await Services.Engine.Run(new Order(drawing, steps, saved), TestContext.Current.CancellationToken)).Body;
+        return (await Services.Engine.Run(order, TestContext.Current.CancellationToken)).Body;
     }
 
-    public async Task<JsonObject> Did(string drawing, string? saved, params Step[] steps)
+    public Task<JsonObject> Did(string drawing, string? saved, params Step[] steps) => Did(new Order(drawing, steps, saved));
+
+    public async Task<JsonObject> Did(Order order)
     {
-        var body = await Run(drawing, saved, steps);
+        var body = await Run(order);
         Assert.True((string?)body["status"] == "ok", body.ToJsonString());
         return body;
     }
