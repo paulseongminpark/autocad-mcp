@@ -90,13 +90,9 @@ static class RuntimeClasses
         return new { declared = true, name, registered_in_dict = registered, derived_from_acrxobject = derived, unregistered_after = !CustomObjects.Registered(name) };
     }
 
-    [Op("extend.protocol.attach", "Attach a temporary protocol to the record class, find it there and detach it")]
-    static object Attach(Job job, string name = "AutocadMcpAttachX") => Exchange(name);
-
-    [Op("extend.protocol.detach", "Attach a temporary protocol to the record class and check that detaching removes it")]
-    static object Detach(Job job, string name = "AutocadMcpDetachX") => Exchange(name);
-
-    static object Exchange(string name)
+    [Op("extend.protocol.attach", "Attach a temporary protocol to the record class, find it there, and check that detaching removes it")]
+    [Op("extend.protocol.detach", "Attach a temporary protocol to the record class, find it there, and check that detaching removes it")]
+    static object Exchange(Job job, string name = "AutocadMcpProtocol")
     {
         var host = CustomObjects.Record;
         using var protocol = new RuntimeClass(name, typeof(RXObject));

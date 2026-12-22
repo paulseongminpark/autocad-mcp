@@ -1279,6 +1279,10 @@
    {
     "at": "step\\d\\.result\\.service",
     "why": "C++는 지울 줄 몰라 이름 뒤에 시각을 붙여 부를 때마다 새 서비스를 남긴다. C#은 준 이름 그대로 등록하고 지운다"
+   },
+   {
+    "at": "step1",
+    "why": "C++는 같은 이름을 15 ms 안에 두 번 등록하면 AutoCAD를 치명적 오류(중복된 서비스 이름)로 죽인다"
    }
   ]
  },
@@ -1576,7 +1580,7 @@
   "dwg": "blank",
   "differs": [
    {
-    "at": "drawing\\.objects\\.(1F|1924[BC])",
+    "at": "drawing\\.objects\\.(1F|279)",
     "why": "C++는 시험 개체를 모델 공간에 붙였다가 지워 지운 흔적을 남긴다. C#은 transaction을 취소해 도면을 그대로 둔다"
    }
   ]
@@ -2163,13 +2167,7 @@
   "op": "extend.customclass.create",
   "args": {
    "size": "big"
-  },
-  "differs": [
-   {
-    "at": "step0\\.(status|result|error_code)|drawing\\..*",
-    "why": "C++는 모양이 틀린 인자를 기본값으로 두고 도면을 먼저 바꾼 뒤에 INVALID_ARGUMENT를 낸다. C#은 도면을 바꾸기 전에 거절한다"
-   }
-  ]
+  }
  },
  {
   "name": "blank",
@@ -2217,6 +2215,12 @@
   "op": "inspect.customclass.count",
   "args": {},
   "dwg": "blank"
+ },
+ {
+  "name": "native",
+  "op": "inspect.customclass.count",
+  "args": {},
+  "dwg": "native"
  },
  {
   "name": "after_two",
@@ -2317,13 +2321,7 @@
   "op": "extend.customobject.create",
   "args": {
    "value": "five"
-  },
-  "differs": [
-   {
-    "at": "step0\\.(status|result|error_code)|drawing\\..*",
-    "why": "C++는 모양이 틀린 인자를 기본값으로 두고 도면을 먼저 바꾼 뒤에 INVALID_ARGUMENT를 낸다. C#은 도면을 바꾸기 전에 거절한다"
-   }
-  ]
+  }
  },
  {
   "name": "blank",
@@ -2378,6 +2376,12 @@
   "name": "empty",
   "op": "inspect.customobject.count",
   "args": {}
+ },
+ {
+  "name": "native",
+  "op": "inspect.customobject.count",
+  "args": {},
+  "dwg": "native"
  },
  {
   "name": "after_two",

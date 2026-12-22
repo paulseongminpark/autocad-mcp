@@ -86,12 +86,8 @@ static class CustomRecords
     }
 
     [Op("extend.customobject.filer_dwgout", "Send a trial record through its DWG writer and reader and compare the value")]
-    static object DwgOut(Job job, int value = 4242) => ThroughDwg(value);
-
     [Op("extend.customobject.filer_dwgin", "Send a trial record through its DWG writer and reader and compare the value")]
-    static object DwgIn(Job job, int value = 4242) => ThroughDwg(value);
-
-    static object ThroughDwg(int value) => Try(value, (side, record) =>
+    static object ThroughDwg(Job job, int value = 4242) => Try(value, (side, record) =>
     {
         var clone = Clone(side, record);
         return new { source_value = value, clone_status = 0, clone_produced = true, clone_opened = true, clone_is_autocad_mcprecord = clone.GetRXClass() == CustomObjects.Record, roundtrip_ok = Read(clone) == value, filer_path = "dwg" };

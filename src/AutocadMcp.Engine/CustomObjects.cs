@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
@@ -36,8 +37,18 @@ public static unsafe class CustomObjects
     {
         if (Registered(ProbeName)) return null;
         if (!File.Exists(ModulePath)) return new("OBJECTS_MODULE_MISSING", $"{ModulePath} does not exist; run src/AutocadMcp.Objects/build.ps1 and build the engine again");
-        try { SystemObjects.DynamicLinker.LoadModule(ModulePath, false, false); return null; }
+        try { LoadTrusted(); return null; }
         catch (InvalidOperationException) { return new("OBJECTS_MODULE_REFUSED", $"AutoCAD cannot load {ModulePath}; it is broken or was built for another AutoCAD version"); }
+    }
+
+    static void LoadTrusted()
+    {
+        const string setting = "TRUSTEDPATHS";
+        var folder = Path.GetDirectoryName(ModulePath);
+        var others = string.Join(';', ((string)Application.GetSystemVariable(setting)).Split(';').Where(path => !path.Equals(folder, StringComparison.OrdinalIgnoreCase)));
+        Application.SetSystemVariable(setting, $"{others};{folder}");
+        try { SystemObjects.DynamicLinker.LoadModule(ModulePath, false, false); }
+        finally { Application.SetSystemVariable(setting, others); }
     }
 
     public static bool IsProbe(RXObject on) => on.GetRXClass().Name == ProbeName;
