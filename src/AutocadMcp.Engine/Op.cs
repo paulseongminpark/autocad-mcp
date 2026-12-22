@@ -36,6 +36,7 @@ public sealed class Op
 {
     static readonly HashSet<string> Reserved = ["schema", "operation", "args", "write_mode", "host_mode", "job_id", "request_id"];
     static readonly Dictionary<string, Op> Known = Load(typeof(Op).Assembly);
+    static readonly JsonElement None = JsonElement.Parse("{}");
 
     readonly MethodInfo method;
     readonly Argument[] arguments;
@@ -67,7 +68,7 @@ public sealed class Op
 
     public object? Run(Job job, JsonElement request)
     {
-        var args = request.TryGetProperty("args", out var a) && a.ValueKind == JsonValueKind.Object ? a : request;
+        var args = request.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? None : request.TryGetProperty("args", out var a) && a.ValueKind == JsonValueKind.Object ? a : request;
         var unknown = args.EnumerateObject().Select(p => p.Name).Where(n => !Reserved.Contains(n) && !arguments.Any(x => x.Answers(n))).ToArray();
         if (unknown.Length > 0)
             throw new OpError("INVALID_ARGUMENT", $"unknown argument {string.Join(", ", unknown)}; {Declared.Id} takes {(arguments.Length == 0 ? "no arguments" : string.Join(", ", arguments.Select(x => x.Name)))}");

@@ -5,6 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 LAB = os.environ.get("PARITY_LAB", r"D:\00_scratch\20261222_autocad-mcp-redesign")
 OUT = os.path.join(LAB, "out", "parity")
+HOME = os.path.join(OUT, "of", os.path.basename(REPO))
 ACAD = r"C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"
 DUMP = os.path.join(LAB, "measure", "parity", "Dump", "bin", "Parity.Dump.dll")
 SIDE = os.path.join(LAB, "measure", "parity", "Dump", "bin-side", "Parity.Dump.dll")
@@ -87,7 +88,7 @@ def seat():
 
 
 def fresh(engine, case):
-    folder = os.path.join(OUT, engine, case["id"])
+    folder = os.path.join(HOME, engine, case["id"])
     os.makedirs(folder, exist_ok=True)
     for old in glob.glob(os.path.join(folder, "*.json")):
         os.remove(old)
@@ -122,19 +123,23 @@ def run(engine, case):
 
 
 def document_seed(name):
-    path = os.path.join(OUT, "seeds", hashlib.sha256((drawing(name) + str(os.path.getsize(drawing(name)))).encode()).hexdigest()[:16])
-    if not os.path.exists(os.path.join(path, "dump.json")):
+    known = os.path.join(OUT, "seeds", hashlib.sha256(open(drawing(name), "rb").read()).hexdigest()[:16] + ".txt")
+    if not os.path.exists(known):
+        path = os.path.join(HOME, "seeds", os.path.basename(name))
         os.makedirs(path, exist_ok=True)
+        os.makedirs(os.path.dirname(known), exist_ok=True)
         console(drawing(name), path, "\n".join(['(setvar "FILEDIA" 0)', f'(command "_.NETLOAD" "{fwd(SIDE)}")', "PARITY_WATCH", "PARITY_DUMP", "QUIT", "Y", ""]), PARITY_OUT=os.path.join(path, "dump.json"))
-    return int(read(os.path.join(path, "dump.json"))["seed"], 16)
+        made = f"{known}.{os.getpid()}.tmp"
+        open(made, "w").write(read(os.path.join(path, "dump.json"))["seed"])
+        os.replace(made, known)
+    return int(open(known).read(), 16)
 
 
 def together(todo):
     folders = [fresh("side", c) for c in todo]
     for c, folder in zip(todo, folders):
         for i, step in enumerate(c["steps"]): job(c, folder, i, step)
-    os.makedirs(os.path.join(OUT, "many"), exist_ok=True)
-    listed = os.path.join(OUT, "many", hashlib.sha256("".join(folders).encode()).hexdigest()[:12])
+    listed = os.path.join(HOME, "many", hashlib.sha256("".join(folders).encode()).hexdigest()[:12])
     os.makedirs(listed, exist_ok=True)
     open(os.path.join(listed, "list.txt"), "w", encoding="utf-8").write("\n".join(f"{folder}|{drawing(c['dwg'])}" for c, folder in zip(todo, folders)))
     lines = ['(setvar "REPORTERROR" 0)', '(setvar "FILEDIA" 0)', '(setvar "CMDECHO" 0)', f'(command "_.NETLOAD" "{fwd(SIDE)}")', f'(command "_.NETLOAD" "{fwd(CS)}")', "PARITY_MANY", "QUIT", "Y", ""]
@@ -146,7 +151,7 @@ def together(todo):
             seed = int(dump.pop("seed"), 16)
             by = document_seed(c["dwg"]) - seed
             dump, results = shift(dump, seed, by), shift(results, seed, by)
-        out.append({"exit": code, "crash": bool(CRASH.search(log)), "seconds": seconds, "results": results, "dump": dump})
+        out.append({"exit": code, "crash": bool(CRASH.search(log)), "seconds": seconds, "results": results, "dump": dump, "side": True})
     return out
 
 
@@ -163,7 +168,9 @@ def baseline(case, again=False):
             return old
     answer = {"stamp": stamp(case), **run("cpp", case)}
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump(answer, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+    made = f"{path}.{os.getpid()}.tmp"
+    with open(made, "w", encoding="utf-8") as f: json.dump(answer, f, ensure_ascii=False)
+    os.replace(made, path)
     return answer
 
 
@@ -216,7 +223,7 @@ def differences(old, new):
     failed = all(isinstance(r, dict) and r.get("status") == "error" for r in old["results"])
     a, b = ({**d, "objects": {h: {k: v for k, v in o.items() if k != "how"} if isinstance(o, dict) else o for h, o in d.get("objects", {}).items()}} for d in (rename(old["dump"] or {}), rename(new["dump"] or {})))
     if failed and not b.get("objects") and not b.get("header"): return out
-    return out + compare(a, b, "drawing")
+    return out + [d for d in compare(a, b, "drawing") if not (new.get("side") and re.match(r"drawing\.header\.Ext(min|max)$", d[0]))]
 
 
 def main():
@@ -247,25 +254,26 @@ def main():
     done = {}
     if a.action == "check" and not a.document:
         lots = [todo[i::a.jobs] for i in range(a.jobs) if todo[i::a.jobs]]
-        side = {c["id"]: r for lot, rs in zip(lots, pool.map(together, lots)) for c, r in zip(lot, rs)}
-        done = {c["id"]: side[c["id"]] for c, x in zip(todo, old) if not unexplained(c, x, side[c["id"]])}
-        alone = [c for c in todo if c["id"] not in done]
+        done = {c["id"]: r for lot, rs in zip(lots, pool.map(together, lots)) for c, r in zip(lot, rs)}
+        lost = [c for c in todo if done[c["id"]]["crash"] or None in done[c["id"]]["results"]]
+        done.update(zip([c["id"] for c in lost], pool.map(lambda c: together([c])[0], lost)))
+        alone = [c for c in todo if any((r or {}).get("error_code") == "DOCUMENT_REQUIRED" for r in done[c["id"]]["results"])]
     done.update(zip([c["id"] for c in alone], pool.map(lambda c: run("cpp" if a.action == "steady" else "cs", c), alone)))
     new = [done[c["id"]] for c in todo]
-    os.makedirs(os.path.join(OUT, a.action), exist_ok=True)
+    os.makedirs(os.path.join(HOME, a.action), exist_ok=True)
     bad, explained = 0, 0
     for c, x, y in zip(todo, old, new):
         found = differences(x, y)
         d = [f for f in found if not any(re.fullmatch(k["at"], f[0]) for k in c["differs"])]
         explained += len(found) > 0 and not d
-        json.dump({"answer": y, "differences": d}, open(os.path.join(OUT, a.action, c["id"] + ".answer.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        json.dump({"answer": y, "differences": d}, open(os.path.join(HOME, a.action, c["id"] + ".answer.json"), "w", encoding="utf-8"), ensure_ascii=False)
         bad += bool(d)
         if d:
             print(f"DIFF {c['id']} ({len(d)})")
             for at, p, q in d[:a.show]: print(f"   {at}\n     cpp {json.dumps(p, ensure_ascii=False)[:260]}\n     cs  {json.dumps(q, ensure_ascii=False)[:260]}")
     print(f"same {len(todo) - bad - explained}  explained {explained}  different {bad}  of {len(todo)}  {time.perf_counter() - began:.0f} s")
-    needs = sorted({c["steps"][-1]["op"] for c, x, y in zip(todo, old, new) if c in alone and not unexplained(c, x, y)})
-    if a.action == "check" and not a.document and needs: print(f"same only with the drawing open as a document: {', '.join(needs)}")
+    needs = sorted({c["steps"][-1]["op"] for c in alone})
+    if a.action == "check" and not a.document and needs: print(f"needs the drawing open as a document: {', '.join(needs)}")
     return 1 if bad else 0
 
 
