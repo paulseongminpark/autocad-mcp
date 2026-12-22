@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -34,7 +33,7 @@ public static class Reading
         if (!File.Exists(dwg)) return Blocked("input DWG not found");
         long bytes;
         string before;
-        try { (bytes, before) = (new FileInfo(dwg).Length, await Hash(dwg, call.Stop)); }
+        try { (bytes, before) = (new FileInfo(dwg).Length, await Digest.OfFileAsync(dwg, call.Stop)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Blocked($"input DWG cannot be read: {e.Message}"); }
         var input = new JsonObject { ["original_path"] = dwg, ["byte_size"] = bytes, ["sha256"] = before };
         Json.Save(Job(input), read.Job);
@@ -47,7 +46,7 @@ public static class Reading
         var graph = File.Exists(read.Native) ? new GraphAnswer(await File.ReadAllBytesAsync(read.Native, call.Stop)) : null;
         if (graph is not { HasEntities: true }) return await Failed(code ?? "ROUTE_NONZERO_EXIT", message ?? "the engine gave no drawing data", answer.Console);
 
-        var rehash = Hash(dwg, call.Stop);
+        var rehash = Digest.OfFileAsync(dwg, call.Stop);
         var native = Task.Run(() => Native(graph, code, message, read.Native));
         var built = Build(graph, new Origin(dwg, bytes, before, Now(), Producer(answer.By)), read.Ir);
         await native;
@@ -95,7 +94,7 @@ public static class Reading
         async Task<JsonObject> Failed(string code, string message, string? log)
         {
             File.Delete(read.Native);
-            var after = await Hash(dwg, call.Stop);
+            var after = await Digest.OfFileAsync(dwg, call.Stop);
             var failed = Result("error", read);
             failed["error"] = new JsonObject { ["code"] = code, ["message"] = message, ["retryable"] = false, ["details"] = new JsonObject { ["stdout_ref"] = read.Output } };
             failed["original"] = Original(before, after);
@@ -215,10 +214,4 @@ public static class Reading
     }
 
     public static string Now() => DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffffzzz");
-
-    static async Task<string> Hash(string path, CancellationToken stop)
-    {
-        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20, FileOptions.SequentialScan);
-        return Convert.ToHexStringLower(await SHA256.HashDataAsync(file, stop));
-    }
 }

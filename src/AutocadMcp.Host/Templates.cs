@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -83,7 +82,7 @@ public static class Templates
         try { (tokens, args) = template.Render(slots, Copy); }
         catch (TemplateRefusal e) { return Fail("blocked", e.Code, e.Message, details: e.Details); }
 
-        var before = Sha256(drawing);
+        var before = Digest.OfFile(drawing);
         var copy = Copy();
         File.Copy(drawing, copy);
         File.SetAttributes(copy, FileAttributes.Normal);
@@ -100,7 +99,7 @@ public static class Templates
 
         var log = Path.Combine(Folder(), "console.log");
         await File.WriteAllTextAsync(log, played.Output, call.Stop);
-        var after = Sha256(drawing);
+        var after = Digest.OfFile(drawing);
         var verdict = TemplateConsole.Judge(template, played.Output, mark);
 
         report["executed"] = true;
@@ -139,10 +138,4 @@ public static class Templates
 
     static JsonObject Error(string code, string message, bool retryable = false, JsonObject? details = null) =>
         new() { ["code"] = code, ["message"] = message, ["retryable"] = retryable, ["details"] = details?.DeepClone() ?? new JsonObject() };
-
-    static string Sha256(string path)
-    {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        return Convert.ToHexStringLower(SHA256.HashData(file));
-    }
 }

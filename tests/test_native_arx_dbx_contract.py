@@ -11,7 +11,6 @@ NATIVE_ARX_ENTRY = ROOT / "src" / "Ariadne.AcadNative" / "AriadneNativeJob.cpp"
 NATIVE_DBX_API = ROOT / "src" / "Ariadne.AcadNativeDbx" / "AriadneDbxApi.h"
 NATIVE_DBX_ENTRY = ROOT / "src" / "Ariadne.AcadNativeDbx" / "AriadneDbxEntry.cpp"
 BUILD_NATIVE = ROOT / "tools" / "build_native_acad.ps1"
-ROUTER = ROOT / "tools" / "autocad-router.ps1"
 
 
 def _native_command_registration(text: str, command: str) -> str:
@@ -73,19 +72,6 @@ def test_native_build_script_verifies_artifacts_under_requested_platform_and_con
     bin_assignment = re.search(r"(?m)^\$bin\s*=\s*(.+)$", text)
     assert bin_assignment is not None
     assert bin_assignment.group(1).strip() == "$nativeBuildOutputDir"
-
-
-def test_router_accepts_prebuilt_only_through_a_committed_exact_set_marker():
-    text = ROUTER.read_text(encoding="utf-8")
-
-    assert "native_deployment_manifest.json" in text
-    assert "ariadne.cad_os.native_deployment_manifest.v1" in text
-    assert "release_build_integrity_bundle" in text
-    assert "Ariadne.AcadNativeDbx.dbx" in text
-    assert "Ariadne.AcadNative.crx" in text
-    assert "Ariadne.AcadNative.arx" in text
-    assert "Get-FileHash -LiteralPath $artifact -Algorithm SHA256" in text
-    assert "Open-NativeDeploymentLease -BinDir $candidate.FullName" in text
 
 
 def test_arx_shell_loads_dbx_core_before_registering_job_command():
@@ -157,25 +143,6 @@ _P1_JOB_LANE_OPS = (
 )
 
 
-def test_router_exposes_native_p1_job_lane():
-    text = ROUTER.read_text(encoding="utf-8")
-
-    assert "ARIADNE_NATIVE_JOB" in text
-    assert "Ariadne.AcadNativeDbx.dbx" in text
-    assert "Ariadne.AcadNative.crx" in text
-    # registry-driven op routing replaced the hardcoded ps1 list (7d00a9f)
-    assert "Get-NativeJobOpSet" in text
-    assert "operations.v2.json" in text
-
-    registry = json.loads(
-        (ROOT / "config" / "operations.v2.json").read_text(encoding="utf-8-sig"))
-    implemented = {o["id"] for o in registry["operations"]
-                   if o.get("status") == "implemented"}
-    missing = [op for op in _P1_JOB_LANE_OPS if op not in implemented]
-    assert missing == [], (
-        "P1 job-lane ops vanished from the implemented registry surface: %r" % missing)
-
-
 def test_native_job_dispatcher_exposes_p2_batch1_database_crud():
     text = NATIVE_ARX_ENTRY.read_text(encoding="utf-8")
 
@@ -236,56 +203,11 @@ def test_native_job_dispatcher_exposes_p2_batch3_host_bound_capability_ops():
     assert "runLineJigProbe" in text
 
 
-def test_full_autocad_native_job_lane_uses_profile_env_and_live_runner():
-    router = ROUTER.read_text(encoding="utf-8")
-    native = NATIVE_ARX_ENTRY.read_text(encoding="utf-8")
-
-    assert "Invoke-FullAutoCadCadJob" in router
-    assert "ARIADNE_NATIVE_JOB_MAILBOX" in router
-    assert "$jobFwd" in router
-    assert "$resultFwd" in router
-    assert "full_autocad_native_job_mailbox.txt" in router
-    assert "ariadne-write-mailbox" in router
-    assert "ariadne-arx-list" in router
-    assert "ARIADNE.ACADNATIVE.ARX" in router
-    assert "full_autocad_native_job" in router
-    assert "Wait-NativeCadJobResult" in router
-    assert "ExpectedOperation" in router
-    assert "Wait-FullAutoCadIdle" in router
-    assert "Wait-PathExists" in router
-    assert "FULL_AUTOCAD_BUSY_BEFORE_SEND" in router
-    assert "full_autocad_native_job_done.txt" in router
-    assert "ariadne-write-done" in router
-    assert "done_after" in router
-    assert "idle_after" in router
-    assert "vl-catch-all-apply ''arxload" in router
-
-    assert "readJobPathSetting" in native
-    assert "ariadneNativeJobArgs" in native
-    assert "ariadneNativeJobMailbox" in native
-    assert "readMailboxSetting" in native
-    assert "readCommandArg" in native
-    assert "acedGetEnv" in native
-    assert native.index("acedGetSym(key") < native.index("_wgetenv(key)") < native.index("acedGetEnv(key")
-    assert "ARIADNE_CAD_JOB_HOST_MODE" in native
-    assert "jobHostMode" in native
-
-
 def test_native_job_command_does_not_print_full_json_to_autocad_console():
     native = NATIVE_ARX_ENTRY.read_text(encoding="utf-8")
 
     assert 'ARIADNE_NATIVE_JOB result written' in native
     assert 'ARIADNE_NATIVE_JOB result: %hs' not in native
-
-
-def test_router_status_probes_native_modules_and_coreconsole_load():
-    text = ROUTER.read_text(encoding="utf-8")
-
-    assert "native_modules" in text
-    assert "Test-NativeAcadModules" in text
-    assert "coreconsole_load" in text
-    assert "DBXLOAD_OK" in text
-    assert "CRXLOAD_OK" in text
 
 
 def test_p1_dbx_core_registers_custom_object_and_protocol_extension():

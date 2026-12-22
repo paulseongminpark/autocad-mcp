@@ -121,7 +121,7 @@ sealed class MembershipRun(IEngine engine, string folder, string drawing, string
         return Seen(path);
     }
 
-    static Evidence Seen(string path) => new(path, PatchFolder.Hash(path));
+    static Evidence Seen(string path) => new(path, Digest.OfFile(path));
 
     static JsonObject By(Answer answer) => new()
     {

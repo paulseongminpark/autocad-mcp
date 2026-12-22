@@ -226,7 +226,7 @@ public class PatchRunTests
         JsonNode? seen = null;
         bench.Parts = bench.Parts with { Check = (_, run, _, _, _) => { seen = Json.ReadObject(Path.Combine(run, "journal.json"))["original"]; return new() { ["status"] = "fail" }; } };
         var result = await bench.Apply(Make(Line));
-        Assert.Equal(PatchFolder.Hash(bench.Drawing), (string?)seen!["sha256_before"]);
+        Assert.Equal(Digest.OfFile(bench.Drawing), (string?)seen!["sha256_before"]);
         Assert.Equal((string?)seen["sha256_before"], (string?)seen["sha256_after"]);
         Assert.Equal(("ok", "fail"), (Status(result), (string?)result["validation_status"]));
     }
@@ -344,11 +344,11 @@ public class PatchRunTests
     {
         var bench = new PatchBench();
         await bench.Apply(Make(Line));
-        var old = PatchFolder.Hash(bench.Output);
+        var old = Digest.OfFile(bench.Output);
         var result = await bench.Apply(Make(Line + "," + Line), """{"enabled":true,"resume":false}""");
         Assert.Equal("ok", Status(result));
         Assert.Equal(2, bench.Entities().Count);
-        Assert.Contains(old, Directory.GetFiles(bench.Out, "staged_output.*.dwg").Select(PatchFolder.Hash));
+        Assert.Contains(old, Directory.GetFiles(bench.Out, "staged_output.*.dwg").Select(Digest.OfFile));
     }
 
     [Fact]

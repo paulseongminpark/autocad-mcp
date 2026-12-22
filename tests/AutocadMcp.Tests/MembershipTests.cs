@@ -106,9 +106,9 @@ public sealed class MembershipTests : IDisposable
             ("source", Dwg), ("staged_dwg", (string)binding["staged_path"]!), ("native_job_out", (string)binding["native_job_out_path"]!),
             ("attended_final_receipt", (string)binding["attended_final_receipt"]!["path"]!), ("native_build_manifest", (string)binding["native_build_manifest"]!["path"]!),
             ("binding", At("display_membership_binding.json")), ("observation_oracle", At("target_population_oracle.json"))
-        }) Assert.Equal(PatchFolder.Hash(path), (string?)hashes[key]);
+        }) Assert.Equal(Digest.OfFile(path), (string?)hashes[key]);
         foreach (var evidence in Json.ReadObject(At("target_population_oracle.json"))["evidence"]!.AsArray())
-            Assert.Equal(PatchFolder.Hash((string)evidence!["path"]!), (string?)evidence["sha256"]);
+            Assert.Equal(Digest.OfFile((string)evidence!["path"]!), (string?)evidence["sha256"]);
     }
 
     [Fact]

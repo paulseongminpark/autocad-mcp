@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AutocadMcp.Ir;
@@ -42,8 +41,8 @@ public sealed record PatchFolder(string Root)
         }
         if (Kept(Journal)?["applied"] is not JsonObject finished) return (null, "it holds a staged_output.dwg without the record of how it was made");
         if (Digest.Of(patch) != (string?)finished["patch_sha256"]) return (null, "it holds the result of a different patch");
-        if (!File.Exists(drawing) || Hash(drawing) != (string?)finished["original_sha256"]) return (null, "it holds the result for a drawing with other content");
-        if (Hash(Output) != (string?)finished["output_sha256"]) return (null, "its staged_output.dwg was changed after it was saved");
+        if (!File.Exists(drawing) || Digest.OfFile(drawing) != (string?)finished["original_sha256"]) return (null, "it holds the result for a drawing with other content");
+        if (Digest.OfFile(Output) != (string?)finished["output_sha256"]) return (null, "its staged_output.dwg was changed after it was saved");
         return ((JsonObject)finished.DeepClone(), null);
     }
 
@@ -51,11 +50,5 @@ public sealed record PatchFolder(string Root)
     {
         try { return File.Exists(file) ? Json.Parse(File.ReadAllText(file)) : null; }
         catch (JsonException) { return null; }
-    }
-
-    public static string Hash(string file)
-    {
-        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20);
-        return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 }
