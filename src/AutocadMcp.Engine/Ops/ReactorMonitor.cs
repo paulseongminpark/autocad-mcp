@@ -20,7 +20,6 @@ sealed unsafe class ReactorMonitor(string reactorClass, Func<nint> publisher, in
     nint reactor;
 
     public bool Attached { get; private set; }
-    public object this[string key] => seen[key];
     public IReadOnlyDictionary<string, object> Seen => seen;
 
     public void Reset()
