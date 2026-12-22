@@ -33,10 +33,10 @@ sealed class Seat(string folder, SafeFileHandle log) : IDisposable
 
     public Process Serve(Home home, string pipe, string? drawing, TimeSpan idle)
     {
-        var engine = home.Autocad.Unpack(home.Local).Replace('\\', '/');
+        var engine = home.Autocad.Engine.Unpack(home.Local).Replace('\\', '/');
         return Start(home, [
             $"(setvar \"TRUSTEDPATHS\" \"{engine}\")",
-            $"(command \"_.NETLOAD\" \"{engine}/{home.Autocad.Maker.Engine}\")",
+            $"(command \"_.NETLOAD\" \"{engine}/{EngineFiles.Name}\")",
             $"(setq AUTOCAD_MCP_PIPE \"{pipe}\" AUTOCAD_MCP_IDLE \"{(int)idle.TotalSeconds}\")",
             "AUTOCAD_MCP_SERVE",
             "QUIT",

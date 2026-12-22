@@ -47,12 +47,12 @@ public sealed class WindowEngine(Home home, IWindow window)
 
     Task Send(params string[] commands)
     {
-        var engine = Slashed(home.Autocad.Unpack(home.Local));
+        var engine = Slashed(home.Engines.For(window).Unpack(home.Local));
         string[] load =
         [
             "(setq autocad-mcp-picked (cadr (ssgetfirst)) autocad-mcp-trusted (getvar \"TRUSTEDPATHS\") autocad-mcp-loaded (getcname \"CADAGENT_PUMP\"))",
             $"(if (not autocad-mcp-loaded) (setvar \"TRUSTEDPATHS\" (strcat autocad-mcp-trusted \";{engine}\")))",
-            $"(if (not autocad-mcp-loaded) (command \"_.NETLOAD\" \"{engine}/{home.Autocad.Maker.Engine}\"))",
+            $"(if (not autocad-mcp-loaded) (command \"_.NETLOAD\" \"{engine}/{EngineFiles.Name}\"))",
             "(if (not autocad-mcp-loaded) (setvar \"TRUSTEDPATHS\" autocad-mcp-trusted))",
             "(if autocad-mcp-picked (sssetfirst nil autocad-mcp-picked))"
         ];

@@ -16,7 +16,7 @@ public sealed class ConsolesTests
         get
         {
             var home = Home.Find();
-            try { _ = home.Autocad.Version; }
+            try { _ = home.Autocad.Engine.Version; }
             catch (EngineFailure e) { Assert.Skip(e.Message); }
             return home;
         }

@@ -221,7 +221,7 @@ public sealed class MembershipTests : IDisposable
     public async Task A_real_console_finds_a_real_line()
     {
         var home = Home.Find();
-        try { _ = home.Autocad.Version; }
+        try { _ = home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
         var here = new Home(home.Root, Directory.CreateTempSubdirectory("autocad-mcp-").FullName);
         var engine = new Consoles(here);

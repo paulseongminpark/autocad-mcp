@@ -6,8 +6,6 @@ namespace AutocadMcp.Host;
 
 public static class Status
 {
-    const string EngineFile = "AutocadMcp.Engine.dll";
-
     public static readonly Tool[] Tools =
     [
         new("cad.status", "Versions, available operations and the state of this installation. Does not start AutoCAD.",
@@ -54,7 +52,7 @@ public static class Status
         string?[] missing =
         [
             (string?)autocad["reason"],
-            (bool)engine["present"]! ? null : $"no {EngineFile} under {Path.Combine(home.Root, "prebuilt")}",
+            (bool)engine["present"]! ? null : $"no {EngineFiles.Name} under {Path.Combine(home.Root, "prebuilt")}",
             (bool)coverage["consistent"]! ? null : "the operation registry is inconsistent"
         ];
         if (missing.OfType<string>().ToArray() is { Length: > 0 } reasons)
@@ -111,20 +109,16 @@ public static class Status
 
     static (JsonObject Autocad, JsonObject Engine) Installed(Home home)
     {
-        var prebuilt = Path.Combine(home.Root, "prebuilt");
-        var carrying = Directory.Exists(prebuilt)
-            ? Directory.GetDirectories(prebuilt).Where(year => File.Exists(Path.Combine(year, EngineFile))).Order(StringComparer.Ordinal).LastOrDefault()
-            : null;
+        var engine = home.Engines.Newest;
         JsonObject autocad;
-        Autocad? found = null;
         try
         {
-            found = home.Autocad;
-            autocad = new JsonObject { ["found"] = true, ["console"] = found.Console };
+            var found = home.Autocad;
+            engine = found.Engine.Present ? found.Engine : null;
+            autocad = new JsonObject { ["found"] = true, ["console"] = found.Console, ["year"] = Installation.YearOf(found.At.Release), ["release"] = found.At.Release.ToString(2) };
         }
         catch (EngineFailure e) { autocad = new JsonObject { ["found"] = false, ["reason"] = e.Message }; }
-        var version = carrying is null ? null : (found ?? new Autocad("", carrying)).Version;
-        return (autocad, new JsonObject { ["present"] = carrying is not null, ["version"] = version });
+        return (autocad, new JsonObject { ["present"] = engine is not null, ["year"] = engine?.Year, ["version"] = engine?.Version });
     }
 
     static string? Built() =>

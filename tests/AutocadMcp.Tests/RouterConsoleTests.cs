@@ -15,7 +15,7 @@ public sealed class RouterConsoleTests
     public RouterConsoleTests()
     {
         var home = new Home(Home.Find().Root, folder);
-        try { _ = home.Autocad.Version; }
+        try { _ = home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
         services = new(home, new Consoles(home, rest: TimeSpan.FromSeconds(10)));
     }

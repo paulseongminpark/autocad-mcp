@@ -35,7 +35,7 @@ public sealed class PatchCompareAutocadTests
     {
         var folder = Directory.CreateTempSubdirectory("autocad-mcp-patch-").FullName;
         var home = new Home(Home.Find().Root, folder);
-        try { _ = home.Autocad.Version; }
+        try { _ = home.Autocad.Engine.Version; }
         catch (EngineFailure e) { Assert.Skip(e.Message); }
         var services = new Services(home, new Consoles(home));
         var drawing = Path.Combine(folder, "blank.dwg");
