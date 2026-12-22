@@ -95,21 +95,23 @@ static class Constraints
     {
         var targets = Targets(job, targetHandle, targetHandle2);
         FullSubentityPath[] paths = [.. targets.SelectMany(id => AssocDependencies.Subentities(job.Open<Entity>(id), SubentityType.Edge).Select(s => new FullSubentityPath([id], s)))];
+        if (paths.Length == 0) throw new OpError("CONSTRAINT_CREATE_FAILED", "these entities have no edges that constraints can hold");
         var group = OpenOrCreate(job, groupHandle, Block(targets[0]));
-        Try("CONSTRAINT_CREATE_FAILED", () =>
+        var found = Try("CONSTRAINT_CREATE_FAILED", () =>
         {
             foreach (var path in paths) Constrain(group, path);
+            var before = group.Constraints.Length;
             group.AutoConstrain(paths, new Tolerance(1e-6, 1e-6), null);
-            return paths;
+            return group.Constraints.Length - before;
         });
-        return Made(job, group, paths.Length);
+        return Made(job, group, paths.Length, found > 0);
     }
 
     static ObjectId[] Targets(Job job, string first, string second, string missing = "TARGET_NOT_FOUND") =>
         second.Length == 0 ? [job.Id(first, missing)] : [job.Id(first, missing), job.Id(second, missing)];
 
-    static object Made(Job job, Assoc2dConstraintGroup group, int paths) =>
-        new { created = true, errorstatus = 0, group_handle = group.Handle, path_count = paths, evaluated = Evaluate(job, "CONSTRAINT_CREATE_FAILED"), constraint_count = group.Constraints.Length };
+    static object Made(Job job, Assoc2dConstraintGroup group, int paths, bool created = true) =>
+        new { created, errorstatus = 0, group_handle = group.Handle, path_count = paths, evaluated = Evaluate(job, "CONSTRAINT_CREATE_FAILED"), constraint_count = group.Constraints.Length };
 
     [Op("define.constraint.dimensional.distance", "Fix the length of one entity, or the distance between two, at its present value. Lines are measured across, circles and arcs from their centre", Writes = true)]
     static object Distance(Job job, [Also("handle")] string targetHandle, string targetHandle2 = "", [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "") =>
