@@ -1,7 +1,19 @@
 [
- {
-  "name": "empty",
-  "op": "inspect.database.graph",
-  "args": {}
- }
+ {"name": "empty", "op": "inspect.database.graph", "args": {}},
+ {"name": "blank", "op": "inspect.database.graph", "args": {}, "dwg": "blank"},
+ {"name": "native", "op": "inspect.database.graph", "args": {}, "dwg": "native", "differs": [{"at": "step0\\.result\\.database\\.extents\\.ext(min|max)\\[[012]\\]", "why": "AutoCAD가 도면을 문서로 열 때 범위를 다시 잰다. 옆 데이터베이스는 파일 헤더에 적힌 값을 그대로 보인다"}, {"at": "step0\\.result\\.xrecords\\[0\\]\\.items\\[[01]\\]\\.value", "why": "AutoCAD가 도면을 문서로 열 때 ACAD_CIP_PREVIOUS_PRODUCT_INFO의 제품 이름과 연도를 지운다. 옆 데이터베이스는 파일에 적힌 값을 그대로 보인다"}]},
+ {"name": "array", "op": "inspect.database.graph", "args": {}, "dwg": "array", "differs": [{"at": "step0\\.result\\.xrecords\\[0\\]\\.items\\[[01]\\]\\.value", "why": "AutoCAD가 도면을 문서로 열 때 ACAD_CIP_PREVIOUS_PRODUCT_INFO의 제품 이름과 연도를 지운다. 옆 데이터베이스는 파일에 적힌 값을 그대로 보인다"}, {"at": "drawing\\.objects\\.1919D", "why": "문서로 열면 명령이 끝날 때 AutoCAD가 연관 네트워크를 다시 셈하며 건드린다. 이 연산이 바꾼 것이 아니다"}]},
+ {"name": "binary_xdata", "op": "inspect.database.graph", "args": {}, "dwg": "xdata_1004_binary_24bytes.dwg", "differs": [{"at": "step0\\.result\\.database\\.extents\\.ext(min|max)\\[[012]\\]", "why": "AutoCAD가 도면을 문서로 열 때 범위를 다시 잰다. 옆 데이터베이스는 파일 헤더에 적힌 값을 그대로 보인다"}, {"at": "step0\\.result\\.xrecords\\[0\\]\\.items\\[[01]\\]\\.value", "why": "AutoCAD가 도면을 문서로 열 때 ACAD_CIP_PREVIOUS_PRODUCT_INFO의 제품 이름과 연도를 지운다. 옆 데이터베이스는 파일에 적힌 값을 그대로 보인다"}]},
+ {"name": "kinds", "op": "inspect.database.graph", "args": {}, "dwg": "graph_kinds.dwg"},
+ {"name": "broken", "op": "inspect.database.graph", "args": {}, "dwg": "graph_broken.dwg"},
+ {"name": "xrefs", "op": "inspect.database.graph", "args": {}, "dwg": "graph_xrefs.dwg", "differs": [{"at": "step0\\.result\\.xrefs\\[3\\]\\.status", "why": "C++는 파일을 찾지 못한 xref도 resolved라고 답한다. C#은 not_found"}, {"at": "drawing\\.objects\\.[0-9A-F]+", "why": "xref를 푸는 일을 문서에서는 AutoCAD가 열 때 하고 옆 데이터베이스에서는 이 연산이 한다. xref의 기호표를 합친 흔적이다. Drawing.Open이 풀게 되면 지운다"}]},
+ {"name": "unknown_argument", "op": "inspect.database.graph", "args": {"layer": "0"}, "dwg": "blank", "differs": [{"at": "step0\\.(status|error_code|result)", "why": "C++는 모르는 인자를 말없이 무시하고 도면 전체를 답한다. C#은 INVALID_ARGUMENT"}]},
+ {"name": "empty", "op": "inspect.database.summary", "args": {}},
+ {"name": "blank", "op": "inspect.database.summary", "args": {}, "dwg": "blank"},
+ {"name": "native", "op": "inspect.database.summary", "args": {}, "dwg": "native"},
+ {"name": "array", "op": "inspect.database.summary", "args": {}, "dwg": "array", "differs": [{"at": "drawing\\.objects\\.1919D", "why": "문서로 열면 명령이 끝날 때 AutoCAD가 연관 네트워크를 다시 셈하며 건드린다. 이 연산이 바꾼 것이 아니다"}]},
+ {"name": "kinds", "op": "inspect.database.summary", "args": {}, "dwg": "graph_kinds.dwg"},
+ {"name": "broken", "op": "inspect.database.summary", "args": {}, "dwg": "graph_broken.dwg"},
+ {"name": "xrefs", "op": "inspect.database.summary", "args": {}, "dwg": "graph_xrefs.dwg", "differs": [{"at": "drawing\\.objects\\.[0-9A-F]+", "why": "xref를 푸는 일을 문서에서는 AutoCAD가 열 때 하고 옆 데이터베이스에서는 이 연산이 한다. xref의 기호표를 합친 흔적이다. Drawing.Open이 풀게 되면 지운다"}]},
+ {"name": "unknown_argument", "op": "inspect.database.summary", "args": {"layer": "0"}, "dwg": "blank", "differs": [{"at": "step0\\.(status|error_code|result)", "why": "C++는 모르는 인자를 말없이 무시하고 도면 전체를 답한다. C#은 INVALID_ARGUMENT"}]}
 ]

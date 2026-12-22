@@ -8,12 +8,6 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Probe
 {
-    [Op("write.entity.line", "Create a line", Writes = true)]
-    static object Line(Job job, Point3d start, Point3d end, string layer = "") => job.Create(new Line(start, end), layer, new { start, end });
-
-    [Op("write.entity.point", "Create a point", Writes = true)]
-    static object Point(Job job, Point3d position, string layer = "") => job.Create(new DBPoint(position), layer);
-
     [Op("write.dimstyle.create", "Create or update a dimension style", Writes = true)]
     static object DimStyle(Job job, string name = "AUTOCAD_MCP_DIMSTYLE", [Rest(typeof(DimStyleTableRecord), "Dim")] Dictionary<PropertyInfo, JsonElement>? vars = null)
     {

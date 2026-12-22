@@ -1,0 +1,38 @@
+using Autodesk.AutoCAD.DatabaseServices;
+using AcadException = Autodesk.AutoCAD.Runtime.Exception;
+
+namespace AutocadMcp.Engine.Ops;
+
+public static class ObjectReading
+{
+    extension(Job job)
+    {
+        public Database Resolved()
+        {
+            if (job.Host == "side_database") job.Db.ResolveXrefs(false, true);
+            return job.Db;
+        }
+    }
+
+    extension(ObjectId id)
+    {
+        public T? Read<T>() where T : DBObject
+        {
+            if (id.IsNull) return null;
+            try
+            {
+                var found = id.Open(OpenMode.ForRead);
+                if (found is T wanted) return wanted;
+                found.Dispose();
+            }
+            catch (AcadException) { }
+            return null;
+        }
+    }
+
+    public static bool Ask<T>(Func<T> read, out T value)
+    {
+        try { value = read(); return true; }
+        catch (AcadException) { value = default!; return false; }
+    }
+}
