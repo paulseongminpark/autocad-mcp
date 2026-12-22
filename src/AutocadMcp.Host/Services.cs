@@ -19,6 +19,17 @@ public sealed record Answer(JsonObject Body, string Console, double Milliseconds
     public bool Ok => (string?)Body["status"] == "ok";
 }
 
+public sealed record Script(string Drawing, IReadOnlyList<string> Lines)
+{
+    public bool Writes { get; init; }
+    public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(2);
+}
+
+public sealed record Played(int? ExitCode, string Output, double Milliseconds)
+{
+    public bool TimedOut => ExitCode is null;
+}
+
 public sealed class EngineFailure(string code, string message, string? log = null) : Exception(message)
 {
     public string Code => code;
@@ -28,6 +39,7 @@ public sealed class EngineFailure(string code, string message, string? log = nul
 public interface IEngine
 {
     Task<Answer> Run(Order order, CancellationToken stop);
+    Task<Played> Play(Script script, CancellationToken stop);
 }
 
 public sealed class Services(Home home, IEngine engine)

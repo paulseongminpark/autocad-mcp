@@ -60,7 +60,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                     else
                     {
                         var name = (order.AsDocument ? $"{family}document." : mine) + seat.Name;
-                        starting = (seat.Start(home, name, order.AsDocument ? Path.GetFullPath(order.Drawing!) : null, idle), name);
+                        starting = (seat.Serve(home, name, order.AsDocument ? Path.GetFullPath(order.Drawing!) : null, idle), name);
                         waited.Restart();
                     }
                 }
@@ -83,7 +83,41 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                     }
     }
 
-    string Log(string pipe) => Seat.Log(home, pipe[(pipe.LastIndexOf('.') + 1)..]);
+    public async Task<Played> Play(Script script, CancellationToken stop)
+    {
+        if (!File.Exists(script.Drawing)) throw new EngineFailure("DRAWING_NOT_FOUND", $"no drawing at {script.Drawing}");
+        Seat? taken;
+        while ((taken = Seat.Take(home, most)) is null)
+        {
+            await Vacate("", stop);
+            await Task.Delay(Pause, stop);
+        }
+        using var seat = taken;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        limit.CancelAfter(script.Limit);
+        var clock = Stopwatch.StartNew();
+        string[] opened = ["/i", Path.GetFullPath(script.Drawing)];
+        using var process = seat.Start(home, script.Lines, script.Writes ? opened : [.. opened, "/readonly"]);
+        int? code = null;
+        try
+        {
+            await process.WaitForExitAsync(limit.Token);
+            code = process.ExitCode;
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill();
+            await process.WaitForExitAsync(CancellationToken.None);
+            stop.ThrowIfCancellationRequested();
+        }
+        return new(code, Seat.Log(home, seat.Name), Math.Round(clock.Elapsed.TotalMilliseconds, 1));
+    }
+
+    string Log(string pipe)
+    {
+        var text = Seat.Log(home, pipe[(pipe.LastIndexOf('.') + 1)..]);
+        return text[Math.Max(0, text.Length - 1500)..];
+    }
 
     static string[] Pipes(string start) => [.. Directory.GetFiles(@"\\.\pipe\", start + "*").Select(p => p[@"\\.\pipe\".Length..])];
 

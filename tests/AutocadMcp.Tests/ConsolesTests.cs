@@ -142,4 +142,32 @@ public sealed class ConsolesTests
         Assert.Equal("DRAWING_NOT_FOUND", failure.Code);
         Assert.False(Directory.Exists(Path.Combine(folder, "consoles")));
     }
+
+    [Fact]
+    public async Task A_script_runs_on_the_drawing_and_its_output_comes_back()
+    {
+        var drawing = Drawing();
+        var before = File.ReadAllBytes(drawing);
+        var played = await new Consoles(Here()).Play(new Script(drawing, ["(princ (strcat \"\\n도면=\" (getvar \"DWGNAME\")))", "_.LINE", "0,0", "5,5", "", "QUIT", "Y"]), Stop);
+        Assert.Equal(0, played.ExitCode);
+        Assert.Contains("도면=도면 하나.dwg", played.Output);
+        Assert.Equal(before, File.ReadAllBytes(drawing));
+    }
+
+    [Fact]
+    public async Task A_script_that_writes_saves_its_drawing()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here());
+        var played = await consoles.Play(new Script(drawing, ["_.LINE", "0,0", "5,5", "", "_.QSAVE", "QUIT"]) { Writes = true }, Stop);
+        Assert.Equal(0, played.ExitCode);
+        Assert.Equal(2, (int)(await consoles.Run(Draw(drawing), Stop)).Body["steps"]![0]!["result"]!["modelspace_entities_after"]!);
+    }
+
+    [Fact]
+    public async Task A_script_past_its_limit_is_ended()
+    {
+        var played = await new Consoles(Here()).Play(new Script(Drawing(), ["(while T (setq a 1))"]) { Limit = TimeSpan.FromSeconds(8) }, Stop);
+        Assert.True(played.TimedOut);
+    }
 }
