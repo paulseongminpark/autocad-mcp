@@ -6,6 +6,7 @@ namespace AutocadMcp.Engine.Ops;
 static class Dictionaries
 {
     public const string Own = "AUTOCAD_MCP_NATIVE";
+    const string Former = "ARIADNE_NATIVE";
 
     [Op("write.xrecord.set", "Store a text under a key of a named dictionary, as an xrecord", Writes = true)]
     static object SetRecord(Job job, string key, string value = "", string dictionary = Own) =>
@@ -19,6 +20,7 @@ static class Dictionaries
     static object GetRecord(Job job, string key, string dictionary = Own)
     {
         Tables.Given(key);
+        if (dictionary == Own && !Holds(job, Own, key) && Holds(job, Former, key)) dictionary = Former;
         var named = Named(job, dictionary);
         var found = named?.Contains(key) == true;
         if (found && job.Tr.GetObject(named!.GetAt(key), OpenMode.ForRead) is not Xrecord)
@@ -94,6 +96,8 @@ static class Dictionaries
         named.SetAt(key, record);
         job.Tr.AddNewlyCreatedDBObject(record, true);
     }
+
+    static bool Holds(Job job, string dictionary, string key) => Named(job, dictionary)?.Contains(key) == true;
 
     static bool IsRecord(ObjectId id) => id.ObjectClass.Name == "AcDbXrecord";
 
