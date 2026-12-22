@@ -23,7 +23,7 @@ public static class Session
     {
         var request = JsonElement.Parse(File.ReadAllBytes(input));
         return new Step(request.GetProperty("operation").GetString()!, request);
-    }) is null;
+    }, new()) is null;
 
     public static void Serve(string name, TimeSpan idle)
     {
@@ -102,11 +102,12 @@ public static class Session
         {
             var opened = clock.Elapsed.TotalMilliseconds;
             System.Exception? failure = null;
+            var trail = new Trail();
             w.WriteStartArray("steps");
             foreach (var step in order.Steps ?? [])
             {
                 w.WriteStartObject();
-                failure = (step.Answer is null ? Run(step, db, w) : Filed(step, db, w)) ?? failure;
+                failure = (step.Answer is null ? Run(step, db, w, trail) : Filed(step, db, w, trail)) ?? failure;
                 w.WriteEndObject();
                 if (failure is not null && order.SaveAs is not null) break;
             }
@@ -126,9 +127,9 @@ public static class Session
         finally { HostApplicationServices.WorkingDatabase = before; }
     }
 
-    static System.Exception? Filed(Step step, Database db, Utf8JsonWriter w)
+    static System.Exception? Filed(Step step, Database db, Utf8JsonWriter w, Trail trail)
     {
-        var failure = Filed(step.Answer!, db, () => step);
+        var failure = Filed(step.Answer!, db, () => step, trail);
         w.WriteString("operation", step.Operation);
         w.WriteString("answer", step.Answer);
         w.WriteNumber("bytes", new FileInfo(step.Answer!).Length);
@@ -137,7 +138,7 @@ public static class Session
         return null;
     }
 
-    static System.Exception? Filed(string output, Database db, Func<Step> step)
+    static System.Exception? Filed(string output, Database db, Func<Step> step, Trail trail)
     {
         using var file = File.Create(output);
         return Reply(file, w =>
@@ -145,20 +146,21 @@ public static class Session
             var asked = step();
             w.WriteString("schema", ResultSchema);
             w.WriteString("engine", "autocad_dotnet");
-            return Run(asked, db, w);
+            return Run(asked, db, w, trail);
         });
     }
 
-    static System.Exception? Run(Step step, Database db, Utf8JsonWriter w)
+    static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail)
     {
         w.WriteString("operation", step.Operation);
+        byte[]? result = null;
         try
         {
             var op = Op.Find(step.Operation);
             var host = Host(db);
             op.Admit(host);
             using var tr = db.TransactionManager.StartTransaction();
-            Result(w, op.Run(new Job(db, tr, host), step.Args));
+            result = Result(w, op.Run(new Job(db, tr, host), trail.Fill(step.Args)));
             tr.Commit();
             w.WriteString("status", "ok");
             return null;
@@ -166,23 +168,25 @@ public static class Session
         catch (Broken) { throw; }
         catch (System.Exception e)
         {
-            Result(w, (e as OpError)?.Result);
+            result = Result(w, (e as OpError)?.Result);
             return Fault(w, e);
         }
+        finally { trail.Add(step.Answer is null ? result : null); }
     }
 
-    static void Result(Utf8JsonWriter w, object? result)
+    static byte[]? Result(Utf8JsonWriter w, object? result)
     {
-        if (result is null) return;
+        if (result is null) return null;
         if (result is Action<Utf8JsonWriter> stream)
         {
             w.WritePropertyName("result");
             try { stream(w); } catch (System.Exception e) { throw new Broken(e); }
-            return;
+            return null;
         }
         var text = JsonSerializer.SerializeToUtf8Bytes(result, result.GetType(), Wire.Options);
         w.WritePropertyName("result");
         w.WriteRawValue(text, true);
+        return text;
     }
 
     static string Host(Database db) =>

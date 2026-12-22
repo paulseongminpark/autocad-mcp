@@ -58,7 +58,8 @@ public static class LivePump
         serving = Serving,
         start_command = "CADAGENT_PUMP",
         stop_via = new { stop = true },
-        supported_ops = Op.All.Where(o => !o.Declared.Writes).Select(o => o.Declared.Id).Order(),
+        supported_ops = Op.All.Where(o => !o.Declared.Writes && o.Declared.Id.StartsWith("live.")).Select(o => o.Declared.Id).Order(),
+        reading_ops = Op.All.Count(o => !o.Declared.Writes),
         write_policy = "read_only"
     }, Wire.Options));
 
