@@ -27,6 +27,7 @@ public sealed class RegistryTests : IDisposable
     [Theory]
     [InlineData("""{"id":"a.b","family":"a","status":"blocked","summary":"s","write_mode":"read"}""", 0)]
     [InlineData("""{"id":"a.b","family":"a","status":"implemented","summary":"s","write_mode":"read","tool":"cad.gone"}""", 0)]
+    [InlineData("""{"id":"a.b","family":"a","status":"implemented","summary":"s","write_mode":"read","script":"lab/gone.py"}""", 0)]
     [InlineData("""{"id":"a.b","family":"a","status":"planned","summary":"s","write_mode":"read"}""", 1)]
     public async Task A_registry_that_contradicts_itself_is_reported(string operation, int unknown)
     {

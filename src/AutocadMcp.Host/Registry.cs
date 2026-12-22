@@ -17,9 +17,9 @@ public static class Registry
         ], List, Listed: false)
     ];
 
-    public static JsonObject Coverage(Operations operations)
+    public static JsonObject Coverage(Home home)
     {
-        var all = operations.All;
+        var all = home.Operations.All;
         return new JsonObject
         {
             ["operation_count"] = all.Count,
@@ -28,21 +28,22 @@ public static class Registry
             ["computed_by_family"] = Tally(all.Select(o => o.Family)),
             ["computed_by_needs"] = Tally(all.Select(o => o.Needs)),
             ["unknown_count"] = all.Count(o => o.Status is not ("implemented" or "blocked")),
-            ["consistent"] = all.All(Consistent)
+            ["consistent"] = all.All(o => Consistent(o, home))
         };
     }
 
-    static bool Consistent(Operation o) =>
+    static bool Consistent(Operation o, Home home) =>
         o.Status is "implemented" or "blocked"
         && (o.Status != "blocked" || !string.IsNullOrEmpty(o.Reason))
-        && (o.Tool is null || AutocadMcp.Host.Tools.Find(o.Tool) is not null);
+        && (o.Tool is null || AutocadMcp.Host.Tools.Find(o.Tool) is not null)
+        && (o.Script is null || File.Exists(Path.Combine(home.Root, o.Script)));
 
     static Task<JsonObject> Totals(Call call)
     {
         var home = call.Services.Home;
         var answer = Answer("registry_coverage", "ok");
         answer["registry_schema"] = Format(home);
-        foreach (var (key, value) in Coverage(home.Operations)) answer[key] = value?.DeepClone();
+        foreach (var (key, value) in Coverage(home)) answer[key] = value?.DeepClone();
         return Task.FromResult(answer);
     }
 
@@ -107,6 +108,7 @@ public static class Registry
         var row = new JsonObject { ["id"] = operation.Id, ["family"] = operation.Family, ["status"] = operation.Status, ["write_mode"] = operation.Mode };
         if (operation.Needs != "database") row["needs"] = operation.Needs;
         if (operation.Tool is { } tool) row["tool"] = tool;
+        if (operation.Script is { } script) row["script"] = script;
         if (summarized) row["summary"] = operation.Summary;
         return row;
     }

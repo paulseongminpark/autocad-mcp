@@ -12,6 +12,7 @@ public sealed class Operation(JsonObject record)
     public string Summary => (string)record["summary"]!;
     public string? Reason => (string?)record["reason"];
     public string? Tool => (string?)record["tool"];
+    public string? Script => (string?)record["script"];
     public string Needs => (string?)record["needs"] ?? "database";
     public string Mode => (string)record["write_mode"]!;
     public string[] Modes { get; } = [(string)record["write_mode"]!, .. record["also"]?.AsArray().Select(m => (string)m!) ?? []];
