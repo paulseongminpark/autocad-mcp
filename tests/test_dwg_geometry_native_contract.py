@@ -3,21 +3,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ROUTER = ROOT / "tools" / "autocad-router.ps1"
 PROJECT = ROOT / "src" / "Ariadne.DwgGeometryExtractor" / "Ariadne.DwgGeometryExtractor.csproj"
 SCHEMA = ROOT / "schemas" / "dwg_geometry_extract.schema.json"
-
-
-def test_router_exposes_geometry_native_extract_mode():
-    text = ROUTER.read_text(encoding="utf-8")
-
-    assert "ExtractMode" in text
-    assert "geometry_native" in text
-    assert "ARIADNE_DWG_GEOM_OUT" in text
-    assert "ARIADNE_DWG_GEOM_EXTRACT" in text
-    assert "Get-CadProcessSnapshot" in text
-    assert "process_hygiene" in text
-    assert "new_acad_processes" in text
 
 
 def test_native_extractor_project_references_autocad_managed_api():

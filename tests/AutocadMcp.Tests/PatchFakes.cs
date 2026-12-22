@@ -43,7 +43,7 @@ sealed class FakeEngine : IEngine
         if (!ok || order.SaveAs is not { } file) return body;
         if (File.Exists(file)) return Fault("OUTPUT_EXISTS", file);
         File.WriteAllText(file, drawing.ToJsonString());
-        body["saved"] = new JsonObject { ["path"] = file, ["bytes"] = new FileInfo(file).Length, ["sha256"] = PatchFolder.Hash(file) };
+        body["saved"] = new JsonObject { ["path"] = file, ["bytes"] = new FileInfo(file).Length, ["sha256"] = Digest.OfFile(file) };
         return body;
     }
 

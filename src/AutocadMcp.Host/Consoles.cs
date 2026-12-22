@@ -13,7 +13,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
 
     public async Task<Answer> Run(Order order, CancellationToken stop)
     {
-        if (!File.Exists(order.Drawing)) throw new EngineFailure("DRAWING_NOT_FOUND", $"no drawing at {order.Drawing}");
+        if (order.Drawing is null ? order.AsDocument : !File.Exists(order.Drawing)) throw new EngineFailure("DRAWING_NOT_FOUND", $"no drawing at {order.Drawing}");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
         limit.CancelAfter(order.Limit);
         try

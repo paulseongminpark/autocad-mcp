@@ -1,0 +1,271 @@
+{
+ "schema": "autocad_mcp.native_job_result.v1",
+ "engine": "autocad_dotnet",
+ "operation": "e2.inspect.xclip_membership",
+ "result": {
+  "schema": "autocad_mcp.e2.native_xclip_membership_raw.v1",
+  "oracle_method": "xclip_polygon_segment_intersection",
+  "geometry_scope": "linear_segments_v1",
+  "host_mode": "side_database",
+  "native_membership_resolved": true,
+  "measurement_granularity": "source_segment_instance",
+  "camera_extent_applied": false,
+  "layer_visibility_applied": true,
+  "entity_visibility_applied": true,
+  "root_def_handle": "1F",
+  "target_layers": [
+   "X-평면도(기본형)$0$W1",
+   "X-평면도(기본형)$0$W2"
+  ],
+  "unresolved_xrefs": [],
+  "layer_summary": [
+   {
+    "layer": "X-평면도(기본형)$0$W1",
+    "native_source_entity_templates": 1618,
+    "expected_source_segments": 6094,
+    "native_visible_source_segments": 4,
+    "clipped_away_source_segments": 6090,
+    "excluded_curved_source_segments": 0,
+    "excluded_degenerate_source_segments": 0,
+    "excluded_unsupported_entity_templates": 0
+   },
+   {
+    "layer": "X-평면도(기본형)$0$W2",
+    "native_source_entity_templates": 1000,
+    "expected_source_segments": 3742,
+    "native_visible_source_segments": 2,
+    "clipped_away_source_segments": 3740,
+    "excluded_curved_source_segments": 0,
+    "excluded_degenerate_source_segments": 0,
+    "excluded_unsupported_entity_templates": 0
+   }
+  ],
+  "records": [
+   {
+    "root_def_handle": "1F",
+    "source_def_handle": "1F08",
+    "source_entity_handle": "1FE0",
+    "source_layer": "X-평면도(기본형)$0$W1",
+    "lineage_path": [
+     {
+      "source_def_handle": "1F",
+      "insert_entity_handle": "8468",
+      "target_def_handle": "3AA",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "3AA",
+      "insert_entity_handle": "410",
+      "target_def_handle": "1F08",
+      "array_row_index": 0,
+      "array_col_index": 0
+     }
+    ],
+    "active_xclip_handles": [
+     "8468"
+    ],
+    "subentity_ordinal": 0,
+    "clip_fragment_ordinal": 0,
+    "p0_world": [
+     55423.829644239566,
+     27230.20660285052
+    ],
+    "p1_world": [
+     55423.829644239566,
+     27380.20660285052
+    ]
+   },
+   {
+    "root_def_handle": "1F",
+    "source_def_handle": "1F08",
+    "source_entity_handle": "2060",
+    "source_layer": "X-평면도(기본형)$0$W1",
+    "lineage_path": [
+     {
+      "source_def_handle": "1F",
+      "insert_entity_handle": "8468",
+      "target_def_handle": "3AA",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "3AA",
+      "insert_entity_handle": "410",
+      "target_def_handle": "1F08",
+      "array_row_index": 0,
+      "array_col_index": 0
+     }
+    ],
+    "active_xclip_handles": [
+     "8468"
+    ],
+    "subentity_ordinal": 0,
+    "clip_fragment_ordinal": 0,
+    "p0_world": [
+     55278.829644239566,
+     31145.20660285052
+    ],
+    "p1_world": [
+     55278.829644239566,
+     31395.20660285052
+    ]
+   },
+   {
+    "root_def_handle": "1F",
+    "source_def_handle": "3402",
+    "source_entity_handle": "3407",
+    "source_layer": "X-평면도(기본형)$0$W1",
+    "lineage_path": [
+     {
+      "source_def_handle": "1F",
+      "insert_entity_handle": "8468",
+      "target_def_handle": "3AA",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "3AA",
+      "insert_entity_handle": "40F",
+      "target_def_handle": "21E5",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "21E5",
+      "insert_entity_handle": "2202",
+      "target_def_handle": "3402",
+      "array_row_index": 0,
+      "array_col_index": 0
+     }
+    ],
+    "active_xclip_handles": [
+     "8468"
+    ],
+    "subentity_ordinal": 0,
+    "clip_fragment_ordinal": 0,
+    "p0_world": [
+     44048.8296442384,
+     27410.206602850463
+    ],
+    "p1_world": [
+     44058.8296442384,
+     27410.206602850463
+    ]
+   },
+   {
+    "root_def_handle": "1F",
+    "source_def_handle": "3402",
+    "source_entity_handle": "3407",
+    "source_layer": "X-평면도(기본형)$0$W1",
+    "lineage_path": [
+     {
+      "source_def_handle": "1F",
+      "insert_entity_handle": "8468",
+      "target_def_handle": "3AA",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "3AA",
+      "insert_entity_handle": "410",
+      "target_def_handle": "1F08",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "1F08",
+      "insert_entity_handle": "20EB",
+      "target_def_handle": "3402",
+      "array_row_index": 0,
+      "array_col_index": 0
+     }
+    ],
+    "active_xclip_handles": [
+     "8468"
+    ],
+    "subentity_ordinal": 1,
+    "clip_fragment_ordinal": 0,
+    "p0_world": [
+     44438.829644239566,
+     32970.20660285052
+    ],
+    "p1_world": [
+     44438.829644239566,
+     32520.20660285052
+    ]
+   },
+   {
+    "root_def_handle": "1F",
+    "source_def_handle": "1F08",
+    "source_entity_handle": "1F0C",
+    "source_layer": "X-평면도(기본형)$0$W2",
+    "lineage_path": [
+     {
+      "source_def_handle": "1F",
+      "insert_entity_handle": "8468",
+      "target_def_handle": "3AA",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "3AA",
+      "insert_entity_handle": "410",
+      "target_def_handle": "1F08",
+      "array_row_index": 0,
+      "array_col_index": 0
+     }
+    ],
+    "active_xclip_handles": [
+     "8468"
+    ],
+    "subentity_ordinal": 0,
+    "clip_fragment_ordinal": 0,
+    "p0_world": [
+     57278.829644239566,
+     34105.20660285049
+    ],
+    "p1_world": [
+     57278.829644239624,
+     34730.206602850434
+    ]
+   },
+   {
+    "root_def_handle": "1F",
+    "source_def_handle": "1F08",
+    "source_entity_handle": "2079",
+    "source_layer": "X-평면도(기본형)$0$W2",
+    "lineage_path": [
+     {
+      "source_def_handle": "1F",
+      "insert_entity_handle": "8468",
+      "target_def_handle": "3AA",
+      "array_row_index": 0,
+      "array_col_index": 0
+     },
+     {
+      "source_def_handle": "3AA",
+      "insert_entity_handle": "410",
+      "target_def_handle": "1F08",
+      "array_row_index": 0,
+      "array_col_index": 0
+     }
+    ],
+    "active_xclip_handles": [
+     "8468"
+    ],
+    "subentity_ordinal": 0,
+    "clip_fragment_ordinal": 0,
+    "p0_world": [
+     57418.82964423852,
+     33775.20660285014
+    ],
+    "p1_world": [
+     57418.82964424143,
+     32845.206602850056
+    ]
+   }
+  ]
+ },
+ "status": "ok"
+}

@@ -30,7 +30,7 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         if (!answer.Ok || done < steps.Count || !File.Exists(file)) return Broken((string?)answer.Body?["error_code"], (string?)answer.Body?["error"] ?? "it saved no drawing", done);
         return (new()
         {
-            ["patch_sha256"] = Digest.Of(patch.Given), ["original_sha256"] = hash, ["output_sha256"] = PatchFolder.Hash(file), ["saved_as"] = file,
+            ["patch_sha256"] = Digest.Of(patch.Given), ["original_sha256"] = hash, ["output_sha256"] = Digest.OfFile(file), ["saved_as"] = file,
             ["operations"] = new JsonArray([.. steps.Zip(results).Select(p => Applied(p.First, p.Second!["result"]))])
         }, null);
     }

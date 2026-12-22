@@ -35,7 +35,7 @@ public sealed class OpError(string code, string message, object? result = null) 
 public sealed class Op
 {
     static readonly HashSet<string> Reserved = ["schema", "operation", "args", "write_mode", "host_mode", "job_id", "request_id"];
-    static readonly Dictionary<string, Op> Known = new(Load(typeof(Op).Assembly).Concat(Screen.Module is { } ui ? Load(ui) : []));
+    static readonly Dictionary<string, Op> Known = Load(typeof(Op).Assembly.GetTypes().Concat(Screen.Types()));
     static readonly JsonElement None = JsonElement.Parse("{}");
 
     readonly MethodInfo method;
@@ -51,20 +51,18 @@ public sealed class Op
         arguments = [.. method.GetParameters().Skip(1).Select(p => new Argument(p))];
     }
 
-    static Dictionary<string, Op> Load(Assembly assembly) => assembly.GetTypes()
+    static Dictionary<string, Op> Load(IEnumerable<Type> types) => types
         .Where(t => t is { IsAbstract: true, IsSealed: true })
         .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
         .SelectMany(m => m.GetCustomAttributes<OpAttribute>().Select(a => new Op(a, m)))
         .ToDictionary(o => o.Declared.Id);
 
-    public static Op Find(string id) => Known.TryGetValue(id, out var op) ? op
-        : Screen.Holds(id) ? throw new OpError("HOST_UNAVAILABLE", $"{id} needs the full AutoCAD window")
-        : throw new OpError("OPERATION_NOT_IMPLEMENTED", $"operation '{id}' is not implemented");
+    public static Op Find(string id) => Known.TryGetValue(id, out var op) ? op : throw new OpError("OPERATION_NOT_IMPLEMENTED", $"operation '{id}' is not implemented");
 
     public void Admit(string host)
     {
+        if (Declared.Needs == Needs.Window && !Screen.Here) throw new OpError("HOST_UNAVAILABLE", $"{Declared.Id} needs the full AutoCAD window");
         if (Declared.Needs != Needs.Database && host == "side_database") throw new OpError("DOCUMENT_REQUIRED", $"{Declared.Id} works on an open document, not on a side database");
-        if (Declared.Needs == Needs.Window && host != "full_autocad") throw new OpError("HOST_UNAVAILABLE", $"{Declared.Id} needs the full AutoCAD window");
     }
 
     public object? Run(Job job, JsonElement request)

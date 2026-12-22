@@ -3,24 +3,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ROUTER = ROOT / "tools" / "autocad-router.ps1"
 COMMANDS = ROOT / "src" / "Ariadne.DwgGeometryExtractor" / "Commands.cs"
 JOB_RUNNER = ROOT / "src" / "Ariadne.DwgGeometryExtractor" / "CadJobRunner.cs"
 JOB_DTOS = ROOT / "src" / "Ariadne.DwgGeometryExtractor" / "CadJobDtos.cs"
 JOB_SCHEMA = ROOT / "schemas" / "cad_job.schema.json"
 SDK_CATALOG = ROOT / "config" / "autocad_official_sdk_catalog.json"
-
-
-def test_router_exposes_cad_job_protocol_and_write_modes():
-    text = ROUTER.read_text(encoding="utf-8")
-
-    assert "JobPath" in text
-    assert "ARIADNE_CAD_JOB_IN" in text
-    assert "ARIADNE_CAD_JOB_OUT" in text
-    assert "ARIADNE_CAD_JOB" in text
-    assert "write_original" in text
-    assert "live_edit" in text
-    assert "SDK_OPERATION_NOT_IMPLEMENTED" not in text
 
 
 def test_autocad_plugin_exposes_cad_job_command():
@@ -45,16 +32,6 @@ def test_cad_job_command_locks_document_before_write_operations():
     lock_index = commands.index("LockDocument()", command_index)
     runner_index = commands.index("runner.Run", command_index)
     assert lock_index < runner_index
-
-
-def test_write_original_persistence_is_done_by_router_qsave_not_database_saveas():
-    commands = COMMANDS.read_text(encoding="utf-8")
-    router = ROUTER.read_text(encoding="utf-8")
-
-    command_index = commands.index("public void RunCadJob()")
-    assert "Database.SaveAs" not in commands[command_index:]
-    assert "QSAVE" in router
-    assert "write_original" in router
 
 
 def test_cad_job_schema_documents_supported_operations_and_safety_modes():

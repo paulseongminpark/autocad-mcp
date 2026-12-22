@@ -7,11 +7,10 @@ namespace AutocadMcp.Ir;
 
 public static class Anchors
 {
-    public const string App = "AUTOCAD_MCP_ANCHOR";
     public const string Header = "ANCHOR1";
     public const int Version = 1;
 
-    static readonly string[] Accepted = [App, "ARIADNE_ANCHOR"];
+    static readonly string[] Accepted = [Names.Anchor, Names.OldAnchor];
     static readonly UTF8Encoding Utf8 = new(false, true);
 
     public static JsonObject Get(JsonElement ir, string handle)
