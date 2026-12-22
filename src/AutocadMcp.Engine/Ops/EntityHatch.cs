@@ -1,4 +1,3 @@
-using System.Reflection;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
@@ -106,22 +105,18 @@ public sealed partial class EntityWriter
                 }
     }
 
-    static readonly Lazy<Type> polygon = new(() => Assembly.Load("AcMPolygonMGD").GetType("Autodesk.AutoCAD.DatabaseServices.MPolygon", true)!);
-
     void Polygon(Entity e)
     {
-        dynamic x = DisposableWrapper.Create(polygon.Value, e.UnmanagedObject, false);
-        double elevation = x.Elevation;
-        int count = x.NumMPolygonLoops;
-        w.Put("kind", "mpolygon").Put("pattern_name", (string)x.PatternName).Put("elevation", elevation).Put("normal", (Vector3d)x.Normal).Put("loop_count", count);
+        var x = (MPolygon)DisposableWrapper.Create(typeof(MPolygon), e.UnmanagedObject, false);
+        w.Put("kind", "mpolygon").Put("pattern_name", x.PatternName).Put("elevation", x.Elevation).Put("normal", x.Normal).Put("loop_count", x.NumMPolygonLoops);
         using var _ = w.List("loops");
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < x.NumMPolygonLoops; i++)
             using (w.Object())
             {
                 w.Put("index", i);
                 using (w.List("vertices"))
                     foreach (BulgeVertex v in x.GetMPolygonLoopAt(i))
-                        using (w.Object()) w.Put("point", v.Vertex.X, v.Vertex.Y, elevation).Put("bulge", v.Bulge);
+                        using (w.Object()) w.Put("point", v.Vertex.X, v.Vertex.Y, x.Elevation).Put("bulge", v.Bulge);
             }
     }
 }

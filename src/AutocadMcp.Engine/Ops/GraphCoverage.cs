@@ -16,16 +16,16 @@ sealed class GraphCoverage
         "database", "symbol_tables", "block_table_records", "block_definitions", "layouts", "xrefs", "dictionaries", "extension_dictionaries", "xrecords", "xdata", "hatch_loops"];
 
     readonly Dictionary<string, int> counts = Counted.ToDictionary(name => name, _ => 0);
-    readonly List<Handle> broken = [];
+    readonly List<Handle> drawn = [], defined = [];
 
     public bool Whole { get; private set; } = true;
     public int this[string name] { get => counts[name]; set => counts[name] = value; }
 
     public void Missing() => Whole = false;
-    public void Missing(Handle entity)
+    public void Missing(Handle entity, bool inBlock)
     {
         Whole = false;
-        broken.Add(entity);
+        (inBlock ? defined : drawn).Add(entity);
     }
 
     public void Write(Utf8JsonWriter w)
@@ -38,7 +38,7 @@ sealed class GraphCoverage
             foreach (var (name, count) in counts) w.Put(name, count);
         w.Put("sections_present", Present);
         using (w.List("incomplete_entities"))
-            foreach (var handle in broken) w.Add(handle);
+            foreach (var handle in drawn.Concat(defined)) w.Add(handle);
         w.Put("sections_skipped", ["groups", "materials", "plot_settings"]);
     }
 }

@@ -1,16 +1,17 @@
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine.Ops;
 
 static class GraphHeader
 {
-    public static void Write(Utf8JsonWriter w, Database db)
+    public static void Write(Utf8JsonWriter w, Database db, Extents3d? shown)
     {
         using var _ = w.Object("database");
-        w.Put("insbase", db.Insbase);
-        using (w.Object("extents")) w.Put("extmin", db.Extmin).Put("extmax", db.Extmax);
+        w.Put("insbase", db.OwnInsbase());
+        Range(w, "extents", shown?.MinPoint ?? new(1e20, 1e20, 1e20), shown?.MaxPoint ?? new(-1e20, -1e20, -1e20));
+        Range(w, "extents_stored", db.Extmin, db.Extmax);
         using (w.Object("units"))
             w.Put("insunits", (int)db.Insunits).Put("linear_units", db.Lunits).Put("angular_units", db.Aunits).Put("linear_precision", db.Luprec).Put("angular_precision", db.Auprec);
         using (w.Object("header_vars"))
@@ -20,7 +21,7 @@ static class GraphHeader
                 .Put("FILLMODE", db.Fillmode).Put("PLINEGEN", db.Plinegen).Put("INSUNITS", (int)db.Insunits).Put("MIRRTEXT", db.Mirrtext)
                 .Put("ATTMODE", db.Attmode).Put("PDMODE", db.Pdmode).Put("PDSIZE", db.Pdsize);
             foreach (var name in (string[])["WIPEOUTFRAME", "IMAGEFRAME", "FRAME"])
-                if (Stored(db, name) is { } value) w.Put(name, value);
+                if (db.Variable(name) is { } value) w.Put(name, value);
         }
         using (w.Object("modelspace_realized_extent_receipt"))
             w.Put("status", "BLOCKED").Put("reason_code", "NATIVE_EXACT_POPULATION_EXTENT_NOT_IMPLEMENTED")
@@ -28,24 +29,8 @@ static class GraphHeader
                 .Put("off_frozen_included_without_reading_style", true).Put("xref_mode", "none");
     }
 
-    static int? Stored(Database db, string name)
+    static void Range(Utf8JsonWriter w, string name, Point3d low, Point3d high)
     {
-        using var named = db.NamedObjectsDictionaryId.Read<DBDictionary>();
-        if (named?.Contains("AcDbVariableDictionary") != true) return null;
-        using var variables = named.GetAt("AcDbVariableDictionary").Read<DBDictionary>();
-        if (variables?.Contains(name) != true) return null;
-        var text = Fields(variables.GetAt(name)).FirstOrDefault(v => v.TypeCode == (short)DxfCode.Text).Value as string;
-        return text is null ? null : int.TryParse(text, out var value) ? value : 0;
+        using (w.Object(name)) w.Put("extmin", low).Put("extmax", high);
     }
-
-    static unsafe TypedValue[] Fields(ObjectId id)
-    {
-        var name = stackalloc long[2];
-        if (acdbGetAdsName(name, id) != 0 || acdbEntGet(name) is not (not 0 and var chain)) return [];
-        using var data = ResultBuffer.Create(chain, true);
-        return data.AsArray();
-    }
-
-    [DllImport("acdb26.dll", EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z")] static extern unsafe int acdbGetAdsName(long* name, ObjectId id);
-    [DllImport("accore.dll")] static extern unsafe nint acdbEntGet(long* name);
 }
