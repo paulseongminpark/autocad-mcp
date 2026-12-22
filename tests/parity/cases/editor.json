@@ -1771,6 +1771,10 @@
    {
     "at": "step0\\.result\\.(api|source)",
     "why": "관리형 모듈은 accoremgd.dll이 MDI를 아는 모듈로 등록하므로 등록하는 자리와 부르는 함수가 다르다"
+   },
+   {
+    "at": "step0\\.result\\.host_mode",
+    "why": "이 연산은 문서가 없어도 되어 옆 데이터베이스에서도 돈다. 그때 host_mode는 C++에 없던 side_database다"
    }
   ]
  },

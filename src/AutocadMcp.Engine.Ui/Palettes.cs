@@ -120,7 +120,7 @@ static class Palettes
         window.TitleBarLocation = bar;
         window.Opacity = layout.Opacity;
         window.AutoRollUp = layout.AutoRollUp;
-        window.RolledUp = layout.RolledUp;
+        if (layout.RolledUp) window.RolledUp = true;
         window.Visible = layout.Visible;
         return Show(board);
     }
