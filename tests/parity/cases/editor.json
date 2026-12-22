@@ -2,12 +2,49 @@
  {
   "name": "empty",
   "op": "doc.current",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
+ },
+ {
+  "name": "blank",
+  "op": "doc.current",
+  "args": {},
+  "dwg": "blank",
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "doc.lock",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
+ },
+ {
+  "name": "execute",
+  "op": "doc.lock",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.document_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -15,9 +52,99 @@
   "args": {}
  },
  {
+  "name": "template",
+  "op": "doc.new",
+  "args": {
+   "template_path": "acadiso.dwt"
+  }
+ },
+ {
+  "name": "execute",
+  "op": "doc.new",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_default",
+  "op": "doc.new",
+  "args": {
+   "execute": true
+  },
+  "host": "full"
+ },
+ {
+  "name": "full_template",
+  "op": "doc.new",
+  "args": {
+   "execute": true,
+   "template_path": "acadiso.dwt"
+  },
+  "host": "full"
+ },
+ {
   "name": "empty",
   "op": "doc.syncopen",
   "args": {}
+ },
+ {
+  "name": "path",
+  "op": "doc.syncopen",
+  "args": {
+   "dwg_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "execute",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true,
+   "dwg_path": "$FIXTURES/blank_seed.dwg"
+  }
+ },
+ {
+  "name": "full_open",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true,
+   "dwg_path": "$FIXTURES/assoc_array_seed.dwg"
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0\\.result\\.acedSyncFileOpen_status",
+    "why": "C++가 쓰는 acedSyncFileOpen은 창이 여럿인 AutoCAD에서 eNotApplicable만 돌려주고 도면을 열지 않는데도 ok로 답한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_path",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 열 파일이 없는데도 ok로 답한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing_file",
+  "op": "doc.syncopen",
+  "args": {
+   "execute": true,
+   "dwg_path": "$OUT/none.dwg"
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 열지 못하고도 ok로 답한다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -25,44 +152,586 @@
   "args": {}
  },
  {
+  "name": "while_counting",
+  "steps": [
+   {
+    "op": "live.reactor.enable",
+    "args": {}
+   },
+   {
+    "op": "editor.react.events",
+    "args": {}
+   },
+   {
+    "op": "live.reactor.disable",
+    "args": {}
+   },
+   {
+    "op": "editor.react.events",
+    "args": {}
+   }
+  ]
+ },
+ {
   "name": "empty",
   "op": "input.get.angle",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.angle",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.angle",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.angle",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.angle",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "45"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.corner",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.corner",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.corner",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.corner",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.corner",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "9,8"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.dist",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
  },
  {
-  "name": "empty",
-  "op": "input.get.int",
-  "args": {}
+  "name": "prompt",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
  },
  {
-  "name": "empty",
-  "op": "input.get.keyword",
-  "args": {}
+  "name": "execute",
+  "op": "input.get.dist",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.dist",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.dist",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.dist",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "12.5"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.point",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.point",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "point",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1.5,
+    2.5,
+    3.5
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "p",
+   "base": {
+    "x": -1,
+    "y": 2,
+    "z": 0.5
+   }
+  }
+ },
+ {
+  "name": "flat",
+  "op": "input.get.point",
+  "args": {
+   "prompt": "p",
+   "point": [
+    10,
+    20
+   ]
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "input.get.point",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.point",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.point",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "input.get.int",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.int",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.int",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.int",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.int",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "7"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.real",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.real",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.real",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.real",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.real",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "2.75"
+  ]
  },
  {
   "name": "empty",
   "op": "input.get.string",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.string",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.string",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.string",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.string",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "hello world"
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "input.get.keyword",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "input.get.keyword",
+  "args": {
+   "prompt": "\nPick \"it\": "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "input.get.keyword",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_prompt",
+  "op": "input.get.keyword",
+  "args": {
+   "prompt": 5
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "input.get.keyword",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: "
+  },
+  "host": "full",
+  "answers": [
+   "No"
+  ]
+ },
+ {
+  "name": "keywords",
+  "op": "input.get.keyword",
+  "args": {
+   "keywords": "Left Right",
+   "prompt": "p"
+  }
+ },
+ {
+  "name": "full_keywords",
+  "op": "input.get.keyword",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "keywords": "Left Right"
+  },
+  "host": "full",
+  "answers": [
+   "Right"
+  ]
  },
  {
   "name": "empty",
@@ -70,24 +739,123 @@
   "args": {}
  },
  {
-  "name": "empty",
-  "op": "interact.inputcontext.react",
-  "args": {}
+  "name": "all",
+  "op": "input.initget.constrain",
+  "args": {
+   "bits": 7,
+   "keywords": "Left Right"
+  }
  },
  {
-  "name": "empty",
-  "op": "interact.inputpoint.filter",
-  "args": {}
+  "name": "execute",
+  "op": "input.initget.constrain",
+  "args": {
+   "bits": 1,
+   "keywords": "Left Right",
+   "execute": true
+  }
  },
  {
-  "name": "empty",
-  "op": "interact.inputpoint.monitor",
-  "args": {}
+  "name": "execute_defaults",
+  "op": "input.initget.constrain",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_then_point",
+  "steps": [
+   {
+    "op": "input.initget.constrain",
+    "args": {
+     "bits": 1,
+     "keywords": "Left Right",
+     "execute": true
+    }
+   },
+   {
+    "op": "input.get.point",
+    "args": {
+     "execute": true,
+     "prompt": "\nq: "
+    }
+   }
+  ],
+  "host": "full",
+  "answers": [
+   "Right"
+  ],
+  "differs": [
+   {
+    "at": "step1\\.result\\.(status_name|string_value)",
+    "why": "C++는 사용자가 고른 키워드를 읽지 않고 상태 이름도 UNKNOWN으로 적는다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "interact.jig.acquire",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "point",
+  "op": "interact.jig.acquire",
+  "args": {
+   "prompt": "p",
+   "point": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "interact.jig.acquire",
+  "args": {
+   "prompt": "p",
+   "base": [
+    4,
+    5
+   ]
+  }
+ },
+ {
+  "name": "execute",
+  "op": "interact.jig.acquire",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "wrong_point",
+  "op": "interact.jig.acquire",
+  "args": {
+   "point": "here"
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "interact.jig.acquire",
+  "args": {
+   "execute": true,
+   "prompt": "\nq: ",
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ]
  },
  {
   "name": "empty",
@@ -95,49 +863,319 @@
   "args": {}
  },
  {
+  "name": "point",
+  "op": "interact.jig.run",
+  "args": {
+   "point": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "base",
+  "op": "interact.jig.run",
+  "args": {
+   "base": {
+    "x": 4,
+    "y": 5
+   }
+  }
+ },
+ {
+  "name": "execute",
+  "op": "interact.jig.run",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_answer",
+  "op": "interact.jig.run",
+  "args": {
+   "execute": true,
+   "point": [
+    1,
+    1,
+    0
+   ]
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ]
+ },
+ {
   "name": "empty",
-  "op": "prompt.alert",
+  "op": "interact.inputcontext.react",
   "args": {}
+ },
+ {
+  "name": "execute",
+  "op": "interact.inputcontext.react",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 붙였다가 곧바로 떼기만 하고 execute를 버려 사건을 하나도 받지 못한다. C#은 점을 하나 묻는 동안 붙여 두므로 완전한 AutoCAD가 필요하다"
+   }
+  ]
+ },
+ {
+  "name": "full_execute",
+  "op": "interact.inputcontext.react",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(monitor_events|filter_events|context_begins|context_ends)",
+    "why": "C++는 묻지 않아 언제나 0이다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "interact.inputpoint.filter",
+  "args": {}
+ },
+ {
+  "name": "execute",
+  "op": "interact.inputpoint.filter",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 붙였다가 곧바로 떼기만 하고 execute를 버려 사건을 하나도 받지 못한다. C#은 점을 하나 묻는 동안 붙여 두므로 완전한 AutoCAD가 필요하다"
+   }
+  ]
+ },
+ {
+  "name": "full_execute",
+  "op": "interact.inputpoint.filter",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(monitor_events|filter_events|context_begins|context_ends)",
+    "why": "C++는 묻지 않아 언제나 0이다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "interact.inputpoint.monitor",
+  "args": {}
+ },
+ {
+  "name": "execute",
+  "op": "interact.inputpoint.monitor",
+  "args": {
+   "execute": true
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 붙였다가 곧바로 떼기만 하고 execute를 버려 사건을 하나도 받지 못한다. C#은 점을 하나 묻는 동안 붙여 두므로 완전한 AutoCAD가 필요하다"
+   }
+  ]
+ },
+ {
+  "name": "full_execute",
+  "op": "interact.inputpoint.monitor",
+  "args": {
+   "execute": true
+  },
+  "host": "full",
+  "answers": [
+   "3,4,0"
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(monitor_events|filter_events|context_begins|context_ends)",
+    "why": "C++는 묻지 않아 언제나 0이다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "prompt.print",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.text",
+    "why": "기본 글에서 옛 작업 번호 M08N을 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "text",
+  "op": "prompt.print",
+  "args": {
+   "text": "A&B '외벽' 6\" {0} %s"
+  }
+ },
+ {
+  "name": "empty",
+  "op": "prompt.alert",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.text",
+    "why": "기본 글에서 옛 작업 번호 M08N을 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "text",
+  "op": "prompt.alert",
+  "args": {
+   "text": "외벽 확인"
+  }
+ },
+ {
+  "name": "execute",
+  "op": "prompt.alert",
+  "args": {
+   "execute": true
+  }
+ },
+ {
+  "name": "full_execute",
+  "op": "prompt.alert",
+  "args": {
+   "execute": true,
+   "text": "close me"
+  },
+  "host": "full"
  },
  {
   "name": "empty",
   "op": "select.entity.pick",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
+ },
+ {
+  "name": "prompt",
+  "op": "select.entity.pick",
+  "args": {
+   "prompt": "\nPick: "
+  }
+ },
+ {
+  "name": "execute",
+  "op": "select.entity.pick",
+  "args": {
+   "execute": true
+  }
  },
  {
   "name": "empty",
   "op": "select.nentity.pick",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.prompt",
+    "why": "기본 물음 글에 옛 작업 번호 M08N이 들어 있어 무엇을 묻는지 말하는 글로 바꿨다"
+   }
+  ]
  },
  {
-  "name": "empty",
-  "op": "select.pickfirst.get",
-  "args": {}
+  "name": "prompt",
+  "op": "select.nentity.pick",
+  "args": {
+   "prompt": "\nPick: "
+  }
  },
  {
-  "name": "empty",
-  "op": "select.pickfirst.set",
-  "args": {}
+  "name": "execute",
+  "op": "select.nentity.pick",
+  "args": {
+   "execute": true
+  }
  },
  {
-  "name": "empty",
-  "op": "select.ss.addremove",
-  "args": {}
+  "name": "full_answer",
+  "steps": [
+   {
+    "op": "write.entity.line",
+    "args": {
+     "start": [
+      0,
+      0,
+      0
+     ],
+     "end": [
+      10,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "op": "select.entity.pick",
+    "args": {
+     "execute": true,
+     "prompt": "\nq: "
+    }
+   }
+  ],
+  "host": "full",
+  "answers": [
+   "5,0"
+  ],
+  "dwg": "blank"
  },
  {
-  "name": "empty",
-  "op": "select.ss.count",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "select.ss.free",
-  "args": {}
+  "name": "full_answer",
+  "steps": [
+   {
+    "op": "write.entity.line",
+    "args": {
+     "start": [
+      0,
+      0,
+      0
+     ],
+     "end": [
+      10,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "op": "select.nentity.pick",
+    "args": {
+     "execute": true,
+     "prompt": "\nq: "
+    }
+   }
+  ],
+  "host": "full",
+  "answers": [
+   "5,0"
+  ],
+  "dwg": "blank"
  },
  {
   "name": "empty",
@@ -145,29 +1183,522 @@
   "args": {}
  },
  {
+  "name": "line",
+  "op": "select.ssget.interactive",
+  "args": {
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "dxf_name",
+  "op": "select.ssget.interactive",
+  "args": {
+   "dxf_name": "LWPOLYLINE,CIRCLE"
+  }
+ },
+ {
+  "name": "none",
+  "op": "select.ssget.interactive",
+  "args": {
+   "entity_type": "NOSUCH"
+  }
+ },
+ {
+  "name": "x",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "X",
+   "entity_type": "INSERT"
+  }
+ },
+ {
+  "name": "x_contract",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_X",
+   "execute": false,
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "window_contract",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_W"
+  }
+ },
+ {
+  "name": "window_execute",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_W",
+   "execute": true
+  }
+ },
+ {
+  "name": "blank",
+  "op": "select.ssget.interactive",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "wrong_mode",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": 3
+  }
+ },
+ {
+  "name": "full_window",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_C",
+   "execute": true,
+   "points": [
+    [
+     -1000000,
+     -1000000
+    ],
+    [
+     1000000,
+     1000000
+    ]
+   ],
+   "entity_type": "LINE"
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0\\.result\\.(status_code|status_name|selection_set.*|emitted_handles)",
+    "why": "C++는 창의 두 점을 받지 않아 이 방식으로는 언제나 실패한다"
+   }
+  ]
+ },
+ {
+  "name": "full_last",
+  "op": "select.ssget.interactive",
+  "args": {
+   "mode": "_L",
+   "execute": true
+  },
+  "host": "full"
+ },
+ {
   "name": "empty",
   "op": "select.ssget.preview",
   "args": {}
  },
  {
+  "name": "line",
+  "op": "select.ssget.preview",
+  "args": {
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "dxf_name",
+  "op": "select.ssget.preview",
+  "args": {
+   "dxf_name": "LWPOLYLINE,CIRCLE"
+  }
+ },
+ {
+  "name": "none",
+  "op": "select.ssget.preview",
+  "args": {
+   "entity_type": "NOSUCH"
+  }
+ },
+ {
+  "name": "x",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "X",
+   "entity_type": "INSERT"
+  }
+ },
+ {
+  "name": "x_contract",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_X",
+   "execute": false,
+   "entity_type": "LINE"
+  }
+ },
+ {
+  "name": "window_contract",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_W"
+  }
+ },
+ {
+  "name": "window_execute",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_W",
+   "execute": true
+  }
+ },
+ {
+  "name": "blank",
+  "op": "select.ssget.preview",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "wrong_mode",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": 3
+  }
+ },
+ {
+  "name": "full_window",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_C",
+   "execute": true,
+   "points": [
+    [
+     -1000000,
+     -1000000
+    ],
+    [
+     1000000,
+     1000000
+    ]
+   ],
+   "entity_type": "LINE"
+  },
+  "host": "full",
+  "differs": [
+   {
+    "at": "step0\\.result\\.(status_code|status_name|selection_set.*|emitted_handles)",
+    "why": "C++는 창의 두 점을 받지 않아 이 방식으로는 언제나 실패한다"
+   }
+  ]
+ },
+ {
+  "name": "full_last",
+  "op": "select.ssget.preview",
+  "args": {
+   "mode": "_L",
+   "execute": true
+  },
+  "host": "full"
+ },
+ {
+  "name": "empty",
+  "op": "select.pickfirst.get",
+  "args": {}
+ },
+ {
+  "name": "full_set_then_get",
+  "steps": [
+   {
+    "op": "select.pickfirst.set",
+    "args": {}
+   },
+   {
+    "op": "select.pickfirst.get",
+    "args": {}
+   }
+  ],
+  "host": "full"
+ },
+ {
+  "name": "empty",
+  "op": "select.pickfirst.set",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.pickfirst.set",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.pickfirst.set",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.pickfirst.set",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.addremove",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.ss.addremove",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.ss.addremove",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.ss.addremove",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.count",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.ss.count",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.ss.count",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.ss.count",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "select.ss.free",
+  "args": {}
+ },
+ {
+  "name": "no_entity",
+  "op": "select.ss.free",
+  "args": {},
+  "dwg": "blank"
+ },
+ {
+  "name": "handles",
+  "op": "select.ss.free",
+  "args": {
+   "handles": [
+    "191E3",
+    "191CF",
+    "11935"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(first_handle|count_after_add|selection_set\\..*|emitted_handles)",
+    "why": "C++는 handles를 버리고 언제나 모형 공간의 첫 개체만 고른다"
+   }
+  ]
+ },
+ {
+  "name": "bad_handle",
+  "op": "select.ss.free",
+  "args": {
+   "handles": [
+    "FFFFFF"
+   ]
+  },
+  "differs": [
+   {
+    "at": "step0.*",
+    "why": "C++는 handles를 버린다. C#은 없는 핸들이면 ENTITY_NOT_FOUND를 낸다"
+   }
+  ]
+ },
+ {
   "name": "empty",
   "op": "command.register.define",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "command.register.define",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.ads.register_symbol",
-  "args": {}
+  "op": "editor.command.register",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "editor.command.register",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.app.accessor",
-  "args": {}
+  "op": "module.command.register_auto",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "module.command.register_auto",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.class.register_object",
+  "op": "module.command.register_manual",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "session",
+  "op": "module.command.register_manual",
+  "args": {
+   "session": true
+  },
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "editor.command.unregister",
   "args": {}
+ },
+ {
+  "name": "after_register",
+  "steps": [
+   {
+    "op": "editor.command.register",
+    "args": {}
+   },
+   {
+    "op": "editor.command.unregister",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.(group|command)",
+    "why": "옛 작업 번호 M08N을 뺐고, 지울 때 엔진의 명령이 딸려 가지 않게 무리 이름을 따로 두었다"
+   }
+  ]
  },
  {
   "name": "empty",
@@ -176,212 +1707,3574 @@
  },
  {
   "name": "empty",
-  "op": "module.command.register_auto",
-  "args": {}
- },
- {
-  "name": "empty",
-  "op": "module.command.register_manual",
-  "args": {}
- },
- {
-  "name": "empty",
   "op": "module.command.stack_handle",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.stack_ptr",
+    "why": "메모리 주소는 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.group_count",
+    "why": "C++는 세지 않고 언제나 0을 적는다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "module.register_mdi",
-  "args": {}
+  "op": "module.ads.register_symbol",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.symbol",
+    "why": "옛 작업 번호 M08N을 뺐다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "module.register_service",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.service",
+    "why": "옛 작업 번호 M08N을 뺐다"
+   }
+  ]
+ },
+ {
+  "name": "twice",
+  "steps": [
+   {
+    "op": "module.register_service",
+    "args": {}
+   },
+   {
+    "op": "module.register_service",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "step0\\.result\\.service",
+    "why": "옛 작업 번호 M08N을 뺐다"
+   },
+   {
+    "at": "step1|drawing.*",
+    "why": "C++는 같은 이름을 두 번 등록해 AutoCAD를 죽인다. C#은 이미 있으면 다시 등록하지 않는다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "editor.command.register",
-  "args": {}
+  "op": "module.app.accessor",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.hinstance",
+    "why": "모듈이 실린 주소는 실행마다 다르다"
+   },
+   {
+    "at": "step0\\.result\\.module_name",
+    "why": "엔진 모듈의 이름이 바뀌었다"
+   },
+   {
+    "at": "step0\\.result\\.app_ptr",
+    "why": "C++는 구하지 않고 언제나 0을 적는다. C#은 AutoCAD 실행 파일의 모듈 핸들을 적는다"
+   }
+  ]
  },
  {
   "name": "empty",
-  "op": "editor.command.unregister",
-  "args": {}
+  "op": "module.register_mdi",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.(api|source)",
+    "why": "관리형 모듈은 accoremgd.dll이 MDI를 아는 모듈로 등록하므로 등록하는 자리와 부르는 함수가 다르다"
+   },
+   {
+    "at": "step0\\.result\\.host_mode",
+    "why": "이 연산은 문서가 없어도 되어 옆 데이터베이스에서도 돈다. 그때 host_mode는 C++에 없던 side_database다"
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "op": "module.class.register_object",
+  "args": {},
+  "differs": [
+   {
+    "at": "step0\\.result\\.custom_class",
+    "why": "C++는 DBX의 AriadneProbe가 있는지만 본다. C#은 실행 시간 클래스를 직접 등록하고 찾아본 뒤 지운다"
+   },
+   {
+    "at": "step0\\.result\\.(property_count|protocol_available|registered_by_dbx_core)",
+    "why": "DBX 사용자 클래스가 없어졌다. 속성과 protocol은 custom 갈래의 연산이 다룬다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.menu.add_item",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.menu.context",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.menu.menubar_get",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.palette.add_palette",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.palette.create",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.palette.create_dockable",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.palette.dock",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.palette.persist",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.palette.style",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.statusbar.add_pane",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.statusbar.context_menu",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.statusbar.get",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.statusbar.pane",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.statusbar.pane_config",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.statusbar.remove_pane",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.add_tool",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.catalog_item_props",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.catalog_manager",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.create",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.export",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.global_init",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.group_activate",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.group_create",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.refresh",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.scheme_create",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.scheme_register",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.stocktool_find",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.tool_set_command",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.window_get",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpalette.window_show",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpaletteset.add_palette",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.toolpaletteset.show",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.tray.add_item",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.tray.item_config",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  },
  {
   "name": "empty",
   "op": "editor.tray.remove",
-  "args": {}
+  "args": {},
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "with_args",
+  "op": "editor.palette.create",
+  "args": {
+   "name": "MCP",
+   "text": "hello"
+  },
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "with_args",
+  "op": "editor.tray.add_item",
+  "args": {
+   "name": "MCP"
+  },
+  "differs": [
+   {
+    "at": "step0(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_titles",
+  "op": "editor.menu.menubar_get",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": true
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {}
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_one_menu",
+  "op": "editor.menu.menubar_get",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": true
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "menu": "파일"
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_such_menu",
+  "op": "editor.menu.menubar_get",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": true
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "menu": "no such menu"
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_on_bar",
+  "op": "editor.menu.add_item",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": true
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item"
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {}
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_in_menu",
+  "op": "editor.menu.add_item",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": true
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item",
+     "menu": "파일",
+     "index": 0,
+     "help": "MCP help"
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "menu": "파일"
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_twice",
+  "op": "editor.menu.add_item",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": true
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item"
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item"
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_remove_missing",
+  "op": "editor.menu.add_item",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": true
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP none",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bar_hidden",
+  "op": "editor.menu.add_item",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.menubar_get",
+    "args": {
+     "show": false
+    }
+   },
+   {
+    "op": "editor.menu.add_item",
+    "args": {
+     "text": "MCP item"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_default",
+  "op": "editor.menu.context",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.context",
+    "args": {
+     "title": "MCP menu",
+     "items": [
+      "One",
+      "Two"
+     ]
+    }
+   },
+   {
+    "op": "editor.menu.context",
+    "args": {
+     "title": "MCP menu",
+     "remove": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_for_lines",
+  "op": "editor.menu.context",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.context",
+    "args": {
+     "title": "MCP line",
+     "items": [
+      "One"
+     ],
+     "object_class": "AcDbLine"
+    }
+   },
+   {
+    "op": "editor.menu.context",
+    "args": {
+     "title": "MCP line",
+     "remove": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_class",
+  "op": "editor.menu.context",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.context",
+    "args": {
+     "title": "MCP bad",
+     "items": [
+      "One"
+     ],
+     "object_class": "AcDbNothing"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_list",
+  "op": "editor.menu.context",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.menu.context",
+    "args": {
+     "title": "MCP menu"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_floating",
+  "op": "editor.palette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_docked",
+  "op": "editor.palette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "dock": "right",
+     "width": 260,
+     "height": 500
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_dock",
+  "op": "editor.palette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "dock": "middle"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_twice",
+  "op": "editor.palette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_close_missing",
+  "op": "editor.palette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP none",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_two_sides",
+  "op": "editor.palette.create_dockable",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create_dockable",
+    "args": {
+     "name": "MCP dock",
+     "sides": [
+      "left",
+      "right"
+     ],
+     "x": 300,
+     "y": 250,
+     "width": 320,
+     "height": 360
+    }
+   },
+   {
+    "op": "editor.palette.create_dockable",
+    "args": {
+     "name": "MCP dock",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_side",
+  "op": "editor.palette.create_dockable",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create_dockable",
+    "args": {
+     "name": "MCP dock",
+     "sides": [
+      "up"
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_second",
+  "op": "editor.palette.add_palette",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.add_palette",
+    "args": {
+     "set": "MCP set",
+     "name": "Two",
+     "text": "second",
+     "buttons": [
+      "Go"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.add_palette",
+    "args": {
+     "set": "MCP set",
+     "name": "MCP set"
+    }
+   },
+   {
+    "op": "editor.palette.add_palette",
+    "args": {
+     "set": "MCP set",
+     "name": "Two",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_behind",
+  "op": "editor.palette.add_palette",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.add_palette",
+    "args": {
+     "set": "MCP set",
+     "name": "Two",
+     "activate": false
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_again",
+  "op": "editor.palette.add_palette",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.add_palette",
+    "args": {
+     "set": "MCP set",
+     "name": "MCP set",
+     "text": "other"
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_panel",
+  "op": "editor.palette.add_palette",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.add_palette",
+    "args": {
+     "set": "MCP set",
+     "name": "None",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_set",
+  "op": "editor.palette.add_palette",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.add_palette",
+    "args": {
+     "set": "MCP none",
+     "name": "Two"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_sides",
+  "op": "editor.palette.dock",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.dock",
+    "args": {
+     "set": "MCP set",
+     "side": "left"
+    }
+   },
+   {
+    "op": "editor.palette.dock",
+    "args": {
+     "set": "MCP set",
+     "side": "none"
+    }
+   },
+   {
+    "op": "editor.palette.dock",
+    "args": {
+     "set": "MCP set",
+     "allowed": [
+      "left"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_set",
+  "op": "editor.palette.dock",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.dock",
+    "args": {
+     "set": "MCP none",
+     "side": "left"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_all",
+  "op": "editor.palette.style",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "title": "New title",
+     "opacity": 70,
+     "title_bar": "right",
+     "style": [
+      "show_close_button",
+      "name_editable"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "auto_roll_up": true,
+     "rolled_up": true
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "auto_roll_up": false,
+     "rolled_up": false,
+     "visible": false
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_opacity",
+  "op": "editor.palette.style",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "opacity": 5
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_style",
+  "op": "editor.palette.style",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.style",
+    "args": {
+     "set": "MCP set",
+     "style": [
+      "shiny"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_round_trip",
+  "op": "editor.palette.persist",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "text": "hello",
+     "buttons": [
+      "Yes",
+      "No"
+     ]
+    }
+   },
+   {
+    "op": "editor.palette.persist",
+    "args": {
+     "set": "MCP set",
+     "path": "$OUT/set.json"
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   },
+   {
+    "op": "editor.palette.persist",
+    "args": {
+     "path": "$OUT/set.json",
+     "restore": true
+    }
+   },
+   {
+    "op": "editor.palette.create",
+    "args": {
+     "name": "MCP set",
+     "close": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_file",
+  "op": "editor.palette.persist",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.palette.persist",
+    "args": {
+     "path": "$OUT/none.json",
+     "restore": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_list",
+  "op": "editor.statusbar.get",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.get",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_last",
+  "op": "editor.statusbar.add_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP"
+    }
+   },
+   {
+    "op": "editor.statusbar.get",
+    "args": {}
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_first",
+  "op": "editor.statusbar.add_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP",
+     "tool_tip": "tip",
+     "index": 0,
+     "style": "pop_out",
+     "min_width": 60,
+     "max_width": 120
+    }
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_twice",
+  "op": "editor.statusbar.add_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP"
+    }
+   },
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP"
+    }
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_style",
+  "op": "editor.statusbar.add_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP",
+     "style": "round"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_icon_file",
+  "op": "editor.statusbar.add_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP",
+     "icon": "$OUT/none.ico"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_each_kind",
+  "op": "editor.statusbar.pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.pane",
+    "args": {
+     "kind": "pane",
+     "name": "MCP pane",
+     "text": "MCP",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.statusbar.pane",
+    "args": {
+     "kind": "menu_item",
+     "name": "MCP pane",
+     "text": "One"
+    }
+   },
+   {
+    "op": "editor.statusbar.pane",
+    "args": {
+     "kind": "menu_item",
+     "name": "MCP pane",
+     "text": "Two"
+    }
+   },
+   {
+    "op": "editor.statusbar.pane",
+    "args": {
+     "kind": "tray",
+     "name": "MCP tray",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.tray.remove",
+    "args": {
+     "name": "MCP tray"
+    }
+   },
+   {
+    "op": "editor.statusbar.pane",
+    "args": {
+     "kind": "menu_item",
+     "name": "MCP pane",
+     "text": "Three"
+    }
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_kind",
+  "op": "editor.statusbar.pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.pane",
+    "args": {
+     "kind": "window",
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_all",
+  "op": "editor.statusbar.pane_config",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP"
+    }
+   },
+   {
+    "op": "editor.statusbar.pane_config",
+    "args": {
+     "name": "MCP pane",
+     "text": "New",
+     "tool_tip": "new tip",
+     "style": "normal",
+     "min_width": 80,
+     "max_width": 160,
+     "enabled": false
+    }
+   },
+   {
+    "op": "editor.statusbar.pane_config",
+    "args": {
+     "name": "MCP pane",
+     "visible": false
+    }
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.statusbar.pane_config",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.pane_config",
+    "args": {
+     "name": "MCP none",
+     "text": "x"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_set_and_clear",
+  "op": "editor.statusbar.context_menu",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP"
+    }
+   },
+   {
+    "op": "editor.statusbar.context_menu",
+    "args": {
+     "name": "MCP pane",
+     "items": [
+      "One",
+      "Two"
+     ]
+    }
+   },
+   {
+    "op": "editor.statusbar.context_menu",
+    "args": {
+     "name": "MCP pane",
+     "items": []
+    }
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_shown",
+  "op": "editor.statusbar.context_menu",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP"
+    }
+   },
+   {
+    "op": "editor.statusbar.context_menu",
+    "args": {
+     "name": "MCP pane",
+     "items": [
+      "One"
+     ],
+     "show": true
+    }
+   },
+   {
+    "op": "editor.statusbar.context_menu",
+    "args": {
+     "name": "MCP pane",
+     "items": []
+    }
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP pane"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.statusbar.context_menu",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.context_menu",
+    "args": {
+     "name": "MCP none",
+     "items": [
+      "One"
+     ]
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_all",
+  "op": "editor.statusbar.remove_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane",
+     "text": "MCP"
+    }
+   },
+   {
+    "op": "editor.statusbar.add_pane",
+    "args": {
+     "name": "MCP pane 2",
+     "text": "MCP2"
+    }
+   },
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "all": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_name",
+  "op": "editor.statusbar.remove_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.statusbar.remove_pane",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.statusbar.remove_pane",
+    "args": {
+     "name": "MCP none"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_default_icon",
+  "op": "editor.tray.add_item",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.add_item",
+    "args": {
+     "name": "MCP tray",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.statusbar.get",
+    "args": {}
+   },
+   {
+    "op": "editor.tray.remove",
+    "args": {
+     "name": "MCP tray"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_icon_file",
+  "op": "editor.tray.add_item",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.add_item",
+    "args": {
+     "name": "MCP tray",
+     "icon": "$OUT/none.ico"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_notify",
+  "op": "editor.tray.item_config",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.add_item",
+    "args": {
+     "name": "MCP tray",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.tray.item_config",
+    "args": {
+     "name": "MCP tray",
+     "title": "MCP",
+     "text": "hello",
+     "link_text": "more",
+     "link": "https://www.autodesk.com",
+     "sign": "warning"
+    }
+   },
+   {
+    "op": "editor.tray.item_config",
+    "args": {
+     "name": "MCP tray",
+     "close_notifications": true
+    }
+   },
+   {
+    "op": "editor.tray.remove",
+    "args": {
+     "name": "MCP tray"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_plain",
+  "op": "editor.tray.item_config",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.add_item",
+    "args": {
+     "name": "MCP tray",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.tray.item_config",
+    "args": {
+     "name": "MCP tray",
+     "tool_tip": "new",
+     "enabled": false,
+     "visible": false
+    }
+   },
+   {
+    "op": "editor.tray.remove",
+    "args": {
+     "name": "MCP tray"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_link",
+  "op": "editor.tray.item_config",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.add_item",
+    "args": {
+     "name": "MCP tray",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.tray.item_config",
+    "args": {
+     "name": "MCP tray",
+     "title": "MCP",
+     "link": "file:///C:/Windows/notepad.exe"
+    }
+   },
+   {
+    "op": "editor.tray.remove",
+    "args": {
+     "name": "MCP tray"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.tray.item_config",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.item_config",
+    "args": {
+     "name": "MCP none"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_all",
+  "op": "editor.tray.remove",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.add_item",
+    "args": {
+     "name": "MCP tray",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.tray.remove",
+    "args": {
+     "all": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_name",
+  "op": "editor.tray.remove",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.remove",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.tray.remove",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.tray.remove",
+    "args": {
+     "name": "MCP none"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_ready",
+  "op": "editor.toolpalette.global_init",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.global_init",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_show_hide",
+  "op": "editor.toolpalette.window_show",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_open",
+  "op": "editor.toolpalette.window_get",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.window_get",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_own_scheme",
+  "op": "editor.toolpalette.window_get",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_create",
+    "args": {
+     "scheme": "MCP scheme",
+     "name": "MCP window"
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_get",
+    "args": {
+     "scheme": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme",
+     "remove": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_scheme",
+  "op": "editor.toolpalette.window_get",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_get",
+    "args": {
+     "scheme": "MCP none"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_add_remove",
+  "op": "editor.toolpalette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_get",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_get",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_twice",
+  "op": "editor.toolpalette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_remove_missing",
+  "op": "editor.toolpalette.create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP none",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_list",
+  "op": "editor.toolpalette.catalog_manager",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.catalog_manager",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_one",
+  "op": "editor.toolpalette.catalog_manager",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.catalog_manager",
+    "args": {
+     "item": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.toolpalette.catalog_manager",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.catalog_manager",
+    "args": {
+     "item": "MCP none"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_change",
+  "op": "editor.toolpalette.catalog_item_props",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.catalog_item_props",
+    "args": {
+     "item": "MCP tab",
+     "description": "made by a test",
+     "tool_tip": "tip"
+    }
+   },
+   {
+    "op": "editor.toolpalette.catalog_item_props",
+    "args": {
+     "item": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_all",
+  "op": "editor.toolpalette.stocktool_find",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.stocktool_find",
+    "args": {}
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_by_id",
+  "op": "editor.toolpalette.stocktool_find",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.stocktool_find",
+    "args": {
+     "find": "C9AB9290-FC5A-458B-AEB4-BDF9BE6A5E55"
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_add_remove",
+  "op": "editor.toolpalette.add_tool",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.add_tool",
+    "args": {
+     "palette": "MCP tab",
+     "name": "MCP tool",
+     "stock_tool": "C9AB9290-FC5A-458B-AEB4-BDF9BE6A5E55",
+     "description": "block tool"
+    }
+   },
+   {
+    "op": "editor.toolpalette.add_tool",
+    "args": {
+     "palette": "MCP tab",
+     "name": "MCP tool",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_stock",
+  "op": "editor.toolpalette.add_tool",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.add_tool",
+    "args": {
+     "palette": "MCP tab",
+     "name": "MCP tool"
+    }
+   },
+   {
+    "op": "editor.toolpalette.add_tool",
+    "args": {
+     "palette": "MCP tab",
+     "name": "MCP tool",
+     "stock_tool": "none"
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_types",
+  "op": "editor.toolpalette.tool_set_command",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.add_tool",
+    "args": {
+     "palette": "MCP tab",
+     "name": "MCP tool",
+     "stock_tool": "C9AB9290-FC5A-458B-AEB4-BDF9BE6A5E55",
+     "description": "block tool"
+    }
+   },
+   {
+    "op": "editor.toolpalette.tool_set_command",
+    "args": {
+     "tool": "MCP tool",
+     "type": "separator"
+    }
+   },
+   {
+    "op": "editor.toolpalette.tool_set_command",
+    "args": {
+     "tool": "MCP tool",
+     "type": "flyout",
+     "flyout": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.tool_set_command",
+    "args": {
+     "tool": "MCP tool",
+     "type": "normal",
+     "flyout": false,
+     "stock_tool": "C9AB9290-FC5A-458B-AEB4-BDF9BE6A5E55"
+    }
+   },
+   {
+    "op": "editor.toolpalette.tool_set_command",
+    "args": {
+     "tool": "MCP tool",
+     "type": "odd"
+    }
+   },
+   {
+    "op": "editor.toolpalette.add_tool",
+    "args": {
+     "palette": "MCP tab",
+     "name": "MCP tool",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_round_trip",
+  "op": "editor.toolpalette.export",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.export",
+    "args": {
+     "path": "$OUT/mcp.xtp",
+     "palettes": [
+      "MCP tab"
+     ]
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.export",
+    "args": {
+     "path": "$OUT/mcp.xtp",
+     "import": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_refusals",
+  "op": "editor.toolpalette.export",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.export",
+    "args": {
+     "path": "$OUT/mcp.txt"
+    }
+   },
+   {
+    "op": "editor.toolpalette.export",
+    "args": {
+     "path": "$OUT/none.xtp",
+     "import": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.export",
+    "args": {
+     "path": "$OUT/x.xtp",
+     "palettes": [
+      "MCP none"
+     ]
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_all",
+  "op": "editor.toolpalette.refresh",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.refresh",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.refresh",
+    "args": {
+     "scope": "auto"
+    }
+   },
+   {
+    "op": "editor.toolpalette.refresh",
+    "args": {
+     "state": "save",
+     "key": 7
+    }
+   },
+   {
+    "op": "editor.toolpalette.refresh",
+    "args": {
+     "state": "restore",
+     "key": 7
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_bad_state",
+  "op": "editor.toolpalette.refresh",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.refresh",
+    "args": {
+     "state": "blink"
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_nested",
+  "op": "editor.toolpalette.group_create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.group_create",
+    "args": {
+     "name": "MCP group",
+     "palettes": [
+      "MCP tab"
+     ]
+    }
+   },
+   {
+    "op": "editor.toolpalette.group_create",
+    "args": {
+     "name": "MCP inner",
+     "parent": "MCP group"
+    }
+   },
+   {
+    "op": "editor.toolpalette.group_create",
+    "args": {
+     "name": "MCP group",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_refusals",
+  "op": "editor.toolpalette.group_create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.group_create",
+    "args": {
+     "name": "MCP group",
+     "palettes": [
+      "MCP none"
+     ]
+    }
+   },
+   {
+    "op": "editor.toolpalette.group_create",
+    "args": {
+     "name": "MCP none",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_one_then_all",
+  "op": "editor.toolpalette.group_activate",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.group_create",
+    "args": {
+     "name": "MCP group",
+     "palettes": [
+      "MCP tab"
+     ]
+    }
+   },
+   {
+    "op": "editor.toolpalette.group_activate",
+    "args": {
+     "name": "MCP group"
+    }
+   },
+   {
+    "op": "editor.toolpalette.group_activate",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.group_create",
+    "args": {
+     "name": "MCP group",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.toolpalette.group_activate",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.group_activate",
+    "args": {
+     "name": "MCP none"
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_add_remove",
+  "op": "editor.toolpalette.scheme_register",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme",
+     "remove": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_window",
+  "op": "editor.toolpalette.scheme_create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_create",
+    "args": {
+     "scheme": "MCP scheme",
+     "name": "MCP window"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_create",
+    "args": {
+     "scheme": "MCP scheme",
+     "name": "MCP window"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_create",
+    "args": {
+     "scheme": "MCP scheme",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme",
+     "remove": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_no_name",
+  "op": "editor.toolpalette.scheme_create",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_create",
+    "args": {
+     "scheme": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme",
+     "remove": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_out_and_in",
+  "op": "editor.toolpaletteset.add_palette",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpaletteset.add_palette",
+    "args": {
+     "palette": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpaletteset.add_palette",
+    "args": {
+     "palette": "MCP tab",
+     "index": 0
+    }
+   },
+   {
+    "op": "editor.toolpaletteset.add_palette",
+    "args": {
+     "palette": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_missing",
+  "op": "editor.toolpaletteset.add_palette",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpaletteset.add_palette",
+    "args": {
+     "palette": "MCP none"
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_tab",
+  "op": "editor.toolpaletteset.show",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {}
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpaletteset.show",
+    "args": {
+     "palette": "MCP tab"
+    }
+   },
+   {
+    "op": "editor.toolpaletteset.show",
+    "args": {
+     "visible": false
+    }
+   },
+   {
+    "op": "editor.toolpalette.create",
+    "args": {
+     "name": "MCP tab",
+     "remove": true
+    }
+   },
+   {
+    "op": "editor.toolpalette.window_show",
+    "args": {
+     "visible": false
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
+ },
+ {
+  "name": "full_own_scheme",
+  "op": "editor.toolpaletteset.show",
+  "host": "full",
+  "steps": [
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_create",
+    "args": {
+     "scheme": "MCP scheme",
+     "name": "MCP window"
+    }
+   },
+   {
+    "op": "editor.toolpaletteset.show",
+    "args": {
+     "scheme": "MCP scheme"
+    }
+   },
+   {
+    "op": "editor.toolpaletteset.show",
+    "args": {
+     "scheme": "MCP scheme",
+     "visible": false
+    }
+   },
+   {
+    "op": "editor.toolpalette.scheme_register",
+    "args": {
+     "name": "MCP scheme",
+     "remove": true
+    }
+   }
+  ],
+  "differs": [
+   {
+    "at": "(step\\d+|drawing)(\\..*)?",
+    "why": "C++는 아무 일도 하지 않고 정해진 글을 ok로 답한다. C#은 전체 AutoCAD에서 실제로 하고, 콘솔에서는 HOST_UNAVAILABLE로 거절한다"
+   }
+  ]
  }
 ]
