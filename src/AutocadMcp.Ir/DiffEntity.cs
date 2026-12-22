@@ -1,0 +1,85 @@
+using System.Text;
+using System.Text.Json;
+
+namespace AutocadMcp.Ir;
+
+readonly record struct DiffEntity(string? Handle, JsonElement DxfName, JsonElement Layer, JsonElement Space, JsonElement Bbox, JsonElement Geometry, JsonElement Xdata)
+{
+    public string Order => Handle ?? "";
+
+    public static DiffEntity Read(JsonElement record)
+    {
+        string? handle = null;
+        JsonElement dxf = default, layer = default, space = default, bbox = default, geometry = default, xdata = default;
+        foreach (var property in record.EnumerateObject())
+        {
+            if (property.NameEquals("handle")) handle = property.Value.Str();
+            else if (property.NameEquals("dxf_name")) dxf = property.Value;
+            else if (property.NameEquals("layer")) layer = property.Value;
+            else if (property.NameEquals("space")) space = property.Value;
+            else if (property.NameEquals("bbox")) bbox = property.Value;
+            else if (property.NameEquals("geometry")) geometry = property.Value;
+            else if (property.NameEquals("xdata")) xdata = property.Value;
+        }
+        return new DiffEntity(handle, dxf, layer, space, bbox, geometry, xdata);
+    }
+
+    public JsonElement Field(string name) => name switch
+    {
+        "bbox" => Bbox,
+        "dxf_name" => DxfName,
+        "geometry" => Geometry,
+        "layer" => Layer,
+        _ => Xdata
+    };
+
+    public static List<string> Changes(in DiffEntity before, in DiffEntity after)
+    {
+        var changed = new List<string>();
+        if (!DiffValues.Same(before.Bbox, after.Bbox)) changed.Add("bbox");
+        if (!DiffValues.Same(before.DxfName, after.DxfName)) changed.Add("dxf_name");
+        if (!DiffValues.Same(before.Geometry, after.Geometry))
+        {
+            changed.Add("geometry");
+            changed.AddRange(GeometryKeys(before.Geometry, after.Geometry));
+        }
+        if (!DiffValues.Same(before.Layer, after.Layer)) changed.Add("layer");
+        if (!DiffValues.Same(before.Xdata, after.Xdata) && !Applications(before.Xdata, true).SequenceEqual(Applications(after.Xdata, true))) changed.Add("xdata");
+        return changed;
+    }
+
+    public static List<(string App, string Rows)> Applications(JsonElement xdata, bool everyNumberReal = false)
+    {
+        if (xdata.ValueKind is not JsonValueKind.Array) return [];
+        var text = new StringBuilder();
+        return [.. xdata.EnumerateArray().Where(block => block.ValueKind is JsonValueKind.Object).Select(block =>
+        {
+            var app = block.Get("app");
+            var rows = block.Get("rows");
+            if (rows.Absent()) rows = block.Get("items");
+            text.Clear();
+            if (rows.ValueKind is JsonValueKind.Array) DiffValues.Canonical(text, rows, everyNumberReal);
+            else text.Append("[]");
+            return (App: app.Str() ?? (app.Absent() ? "None" : app.GetRawText()), Rows: text.ToString());
+        }).OrderBy(b => b.App + "'", StringComparer.Ordinal).ThenBy(b => b.Rows, StringComparer.Ordinal)];
+    }
+
+    static IEnumerable<string> GeometryKeys(JsonElement before, JsonElement after)
+    {
+        if (before.ValueKind is not JsonValueKind.Object || after.ValueKind is not JsonValueKind.Object) return [];
+        return before.EnumerateObject().Concat(after.EnumerateObject()).Select(p => p.Name).Distinct()
+            .Where(k => !DiffValues.Same(before.Get(k), after.Get(k)))
+            .Select(k => "geometry." + k)
+            .Order(StringComparer.Ordinal);
+    }
+}
+
+sealed record DiffPair(string Handle, DiffEntity Before, DiffEntity After, List<string> Changed);
+
+sealed class DiffJoin
+{
+    public List<DiffEntity> Added { get; } = [];
+    public List<DiffEntity> Removed { get; } = [];
+    public List<DiffPair> Modified { get; } = [];
+    public int Unchanged { get; set; }
+}
