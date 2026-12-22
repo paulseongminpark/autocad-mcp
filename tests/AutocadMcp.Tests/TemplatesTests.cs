@@ -45,6 +45,19 @@ public sealed class TemplatesTests
 
     static JsonNode Check(JsonObject report, int at = 0) => report["result"]!["result"]!["postconditions"]![at]!;
 
+    [Theory]
+    [InlineData("A-벽_1", null)]
+    [InlineData("A*", "VALIDATION_ERROR")]
+    [InlineData("", "VALIDATION_ERROR")]
+    [InlineData("A B", "VALIDATION_ERROR")]
+    [InlineData("A\"", "INJECTION_REJECTED")]
+    public void A_name_token_is_letters_digits_and_dashes(string given, string? refusal)
+    {
+        var slot = TemplateSlot.Read("layer", Json.ParseObject("""{"type":"name_token"}"""));
+        if (refusal is null) Assert.Equal(given, slot.Token(given));
+        else Assert.Equal(refusal, Assert.Throws<TemplateRefusal>(() => slot.Token(given)).Code);
+    }
+
     [Fact]
     public async Task A_template_that_confirms_is_ok_and_runs_on_a_copy()
     {

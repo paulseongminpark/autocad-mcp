@@ -13,7 +13,7 @@ public sealed class TemplateRefusal(string code, string message, JsonObject? det
     public static TemplateRefusal Registry(string message) => new("INVALID_TEMPLATE_REGISTRY", message);
 }
 
-public enum SlotType { Choice, Whole, Number, Point, Handle, Copy }
+public enum SlotType { Choice, Whole, Number, Point, Name, Handle, Copy }
 
 public sealed partial record TemplateSlot(string Name, SlotType Type, string[] Values, double Min, double Max, JsonNode? Default)
 {
@@ -27,6 +27,7 @@ public sealed partial record TemplateSlot(string Name, SlotType Type, string[] V
             "int_range" => SlotType.Whole,
             "float_range" => SlotType.Number,
             "point2" => SlotType.Point,
+            "name_token" => SlotType.Name,
             "handle" => SlotType.Handle,
             "staged_path" => SlotType.Copy,
             var other => throw TemplateRefusal.Registry($"slot '{name}' declares unknown type '{other}'")
@@ -44,6 +45,7 @@ public sealed partial record TemplateSlot(string Name, SlotType Type, string[] V
         SlotType.Whole => Whole(value),
         SlotType.Number => Real(Number(value)),
         SlotType.Point => Point(Text(value)),
+        SlotType.Name => Symbol().IsMatch(Text(value)) ? Text(value) : throw Invalid($"value {Shown(value)} is not a name of letters, digits, - and _"),
         SlotType.Handle => Entity().IsMatch(Text(value)) ? $"(handent \"{Text(value)}\")" : throw Invalid($"value {Shown(value)} is not an entity handle"),
         _ => throw Invalid("is filled by the engine with this run's copy; do not give it")
     };
@@ -97,6 +99,9 @@ public sealed partial record TemplateSlot(string Name, SlotType Type, string[] V
 
     [GeneratedRegex(@"^\s*[+-]?[0-9]+\s*$")]
     private static partial Regex Integer();
+
+    [GeneratedRegex(@"\A[\p{L}\p{N}_-]{1,255}\z")]
+    private static partial Regex Symbol();
 
     [GeneratedRegex(@"\A[0-9A-Fa-f]{1,16}\z")]
     private static partial Regex Entity();
