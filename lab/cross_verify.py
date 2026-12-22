@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -11,8 +12,8 @@ from typing import Any, Dict, Iterable, List, Optional
 
 import places
 
+import autocad_mcp_exe as exe
 import cadctl
-import run_route
 
 
 LIBREDWG_KIND_MAP: Dict[str, str] = {
@@ -170,6 +171,14 @@ def _load_ir_summary(dwg_path: str, *, ir_path: Optional[str], out_dir: str) -> 
     }
 
 
+def read_with_libredwg(dwg_path: str, run_dir: str, libredwg_bin: Optional[str]) -> Dict[str, Any]:
+    given = {"AUTOCAD_MCP_RUNS": os.path.abspath(run_dir), **({"AUTOCAD_MCP_LIBREDWG": libredwg_bin} if libredwg_bin else {})}
+    done = subprocess.run([*exe.command(), "router", "-Action", "run", "-Intent", "libredwg", "-InputPath", os.path.abspath(dwg_path)],
+                          capture_output=True, env={**exe.environment(), **given})
+    answer = json.loads(done.stdout)
+    return (answer.get("execution") or {}).get("engine_output") or {"status": "unavailable", "detail": answer.get("status")}
+
+
 def cross_verify_dwg(
     dwg_path: str,
     *,
@@ -179,11 +188,7 @@ def cross_verify_dwg(
 ) -> Dict[str, Any]:
     run_dir = out_dir or tempfile.mkdtemp(prefix="cross_verify_")
     os.makedirs(run_dir, exist_ok=True)
-    sidecar = run_route.run_libredwg_sidecar(
-        input_path=dwg_path,
-        run_root=run_dir,
-        libredwg_bin=libredwg_bin,
-    )
+    sidecar = read_with_libredwg(dwg_path, run_dir, libredwg_bin)
     if sidecar.get("status") != "ok":
         return {
             "status": sidecar.get("status", "error"),
@@ -219,7 +224,6 @@ def cross_verify_dwg(
             "run_dir": sidecar.get("run_dir"),
             "json_output": sidecar.get("json_output"),
             "dxf_output": sidecar.get("dxf_output"),
-            "license_boundary": sidecar.get("license_boundary"),
         },
     }
     verdict_path = os.path.join(run_dir, "cross_verify_verdict.json")

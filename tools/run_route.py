@@ -25,11 +25,9 @@ Usage:
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 from importlib import metadata
 
 PROBES_AT_ONCE = 6
@@ -64,128 +62,6 @@ def need_input(path, route):
 def unavailable(route, tool, err):
     emit({"route": route, "status": "unavailable",
           "missing_tool": tool, "import_error": err}, 3)
-
-
-def _router_runs_dir():
-    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "runs"))
-
-
-def _libredwg_search_dirs(libredwg_bin=None):
-    dirs = []
-    if libredwg_bin:
-        dirs.append(libredwg_bin)
-    dirs.extend([
-        os.environ.get("ARIADNE_LIBREDWG_BIN_DIR"),
-        r"D:\10_data\25_toolkits\libredwg\bin",
-        r"C:\msys64\mingw64\bin",
-        r"C:\msys64\ucrt64\bin",
-    ])
-    return [d for d in dirs if d]
-
-
-def _find_cli(names, search_dirs):
-    for d in search_dirs:
-        for name in names:
-            candidate = os.path.join(d, name)
-            if os.path.exists(candidate):
-                return candidate
-    for name in names:
-        found = shutil.which(name)
-        if found:
-            return found
-    return None
-
-
-def resolve_libredwg_tools(libredwg_bin=None):
-    search_dirs = _libredwg_search_dirs(libredwg_bin)
-    return {
-        "dwgread": _find_cli(["dwgread.exe", "dwgread"], search_dirs),
-        "dwg2dxf": _find_cli(["dwg2dxf.exe", "dwg2dxf"], search_dirs),
-        "search_dirs": search_dirs,
-    }
-
-
-def _summarize_process(name, cmd, proc):
-    return {
-        "name": name,
-        "command": cmd,
-        "exit_code": proc.returncode,
-        "stdout_tail": "\n".join((proc.stdout or "").splitlines()[-20:]),
-        "stderr_tail": "\n".join((proc.stderr or "").splitlines()[-20:]),
-    }
-
-
-def _run_libredwg_command(name, cmd, runner):
-    proc = runner(cmd, capture_output=True, text=True, timeout=120,
-                  check=False)
-    return _summarize_process(name, cmd, proc)
-
-
-def run_libredwg_sidecar(input_path, run_root=None, libredwg_bin=None,
-                         runner=subprocess.run, stamp=None):
-    route = "dwg_libredwg_sidecar"
-    if not input_path:
-        return {"route": route, "status": "error",
-                "error": "input_required",
-                "detail": f"{route} requires --input <file>"}
-    if not os.path.exists(input_path):
-        return {"route": route, "status": "error",
-                "error": "input_not_found", "detail": input_path}
-
-    tools = resolve_libredwg_tools(libredwg_bin)
-    if not tools["dwgread"]:
-        return {"route": route, "status": "unavailable",
-                "missing_tool": "dwgread",
-                "detail": "LibreDWG dwgread CLI not found in sidecar bin, "
-                          "ARIADNE_LIBREDWG_BIN_DIR, known MSYS2 paths, or PATH.",
-                "searched": tools["search_dirs"]}
-
-    if stamp is None:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    run_root = run_root or _router_runs_dir()
-    run_dir = os.path.join(run_root, f"{route}_{stamp}")
-    os.makedirs(run_dir, exist_ok=True)
-
-    json_out = os.path.join(run_dir, "libredwg_extract.json")
-    dxf_out = os.path.join(run_dir, "libredwg_export.dxf")
-    commands = []
-    commands.append(_run_libredwg_command(
-        "dwgread_json",
-        [tools["dwgread"], "-O", "JSON", "-o", json_out, input_path],
-        runner))
-    if commands[-1]["exit_code"] != 0:
-        return {"route": route, "status": "error",
-                "error": "libredwg_json_failed",
-                "input": input_path, "run_dir": run_dir,
-                "sidecar_process": True,
-                "tool_paths": {k: v for k, v in tools.items() if k != "search_dirs"},
-                "commands": commands}
-
-    commands.append(_run_libredwg_command(
-        "dwgread_dxf",
-        [tools["dwgread"], "-O", "DXF", "-o", dxf_out, input_path],
-        runner))
-    if commands[-1]["exit_code"] != 0:
-        return {"route": route, "status": "error",
-                "error": "libredwg_dxf_failed",
-                "input": input_path, "run_dir": run_dir,
-                "sidecar_process": True,
-                "tool_paths": {k: v for k, v in tools.items() if k != "search_dirs"},
-                "commands": commands,
-                "json_output": json_out,
-                "json_exists": os.path.exists(json_out)}
-
-    return {"route": route, "status": "ok",
-            "input": input_path,
-            "run_dir": run_dir,
-            "sidecar_process": True,
-            "license_boundary": "GPL LibreDWG invoked as a separate CLI process; no import/link.",
-            "tool_paths": {k: v for k, v in tools.items() if k != "search_dirs"},
-            "commands": commands,
-            "json_output": json_out,
-            "json_exists": os.path.exists(json_out),
-            "dxf_output": dxf_out,
-            "dxf_exists": os.path.exists(dxf_out)}
 
 
 # --- per-route implementations -------------------------------------------------

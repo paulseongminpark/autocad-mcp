@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import json
-import tempfile
-from pathlib import Path
 
 import pytest
 
@@ -124,29 +122,12 @@ def test_build_verdict_reports_total_kind_and_layer_deltas():
     ]
 
 
-@pytest.mark.skipif(
-    not Path(r"D:\10_data\20_vendor\libredwg\bin\dwgread.exe").exists(),
-    reason="LibreDWG sidecar unavailable on this machine",
-)
-def test_cross_verify_live_fixture_against_real_arx_ir():
-    # the repo's OWN canonical fixture (sha eac5d4b1..., the frozen native_sample):
-    # an earlier revision pointed at a w5_gates WORKTREE copy of the same file,
-    # which vanished when that scratch worktree was cleaned -- machine-local
-    # scratch paths are not durable test inputs.
-    fixture = ROOT / "tests" / "fixtures" / "native_sample.dwg"
-    if not fixture.exists():
-        pytest.skip("canonical native_sample.dwg fixture not present")
-    ir_path = Path(r"D:\dev\.build\cados_plan\runs\t1_cert\pre_shared\dwg_graph_ir.json")
-    if not ir_path.exists():
-        pytest.skip("real ARX IR artifact not present")
-
-    with tempfile.TemporaryDirectory() as td:
-        verdict = cv.cross_verify_dwg(
-            str(fixture),
-            ir_path=str(ir_path),
-            out_dir=td,
-            libredwg_bin=r"D:\10_data\20_vendor\libredwg\bin",
-        )
+def test_two_readers_count_the_same_drawing(tmp_path):
+    if not cv.cadctl.Cad().status()["autocad"]["found"]:
+        pytest.skip("AutoCAD is not installed")
+    verdict = cv.cross_verify_dwg(str(ROOT / "tests" / "fixtures" / "native_sample.dwg"), out_dir=str(tmp_path))
+    if verdict["status"] == "unavailable":
+        pytest.skip("dwgread is not installed")
 
     assert verdict["status"] == "ok"
     assert verdict["agree"] is True
