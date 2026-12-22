@@ -9,26 +9,21 @@ using Autodesk.AutoCAD.DatabaseServices;
 namespace AutocadMcp.Engine;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record Step(string Operation, JsonElement Args = default);
+public sealed record Step(string Operation, JsonElement Args = default, string? Answer = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, string? Answer = null, bool Stop = false);
+public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, bool Stop = false);
 
 public static class Session
 {
+    const long Enough = 2L << 30;
     public const string ResultSchema = "autocad_mcp.native_job_result.v1";
 
-    public static bool Single(string input, string output, Database db)
+    public static bool Single(string input, string output, Database db) => Filed(output, db, () =>
     {
-        using var file = File.Create(output);
-        return Reply(file, w =>
-        {
-            using var request = JsonDocument.Parse(File.ReadAllBytes(input));
-            w.WriteString("schema", ResultSchema);
-            w.WriteString("engine", "autocad_dotnet");
-            return Run(new Step(request.RootElement.GetProperty("operation").GetString()!, request.RootElement), db, w);
-        });
-    }
+        var request = JsonElement.Parse(File.ReadAllBytes(input));
+        return new Step(request.GetProperty("operation").GetString()!, request);
+    }, new()) is null;
 
     public static void Serve(string name, TimeSpan idle)
     {
@@ -44,6 +39,7 @@ public static class Session
                     using var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 1 << 16, true);
                     while (reader.ReadLine() is { } line)
                         if (Answer(line, pipe)) return;
+                    if (Environment.WorkingSet > Enough) return;
                 }
                 catch (OperationCanceledException) { return; }
                 catch (IOException) { }
@@ -67,19 +63,16 @@ public static class Session
             var order = JsonSerializer.Deserialize<Order>(line, Wire.Options)!;
             admit?.Invoke(order);
             stop = order.Stop;
-            if (stop) return Close(w, true);
-            if (order.Answer is null) return Run(order, w);
-            using var file = File.Create(order.Answer);
-            var ok = Reply(file, x => Run(order, x));
-            w.WriteString("answer", order.Answer);
-            return Close(w, ok);
+            if (!stop) return Run(order, w);
+            w.WriteString("status", "ok");
+            return null;
         });
         answer.WriteByte((byte)'\n');
         answer.WriteTo(to);
         return stop;
     }
 
-    static bool Reply(Stream to, Func<Utf8JsonWriter, bool> body)
+    static System.Exception? Reply(Stream to, Func<Utf8JsonWriter, System.Exception?> body)
     {
         try { return Write(body); }
         catch (System.Exception e)
@@ -88,17 +81,17 @@ public static class Session
             return Write(w => Fault(w, e));
         }
 
-        bool Write(Func<Utf8JsonWriter, bool> content)
+        System.Exception? Write(Func<Utf8JsonWriter, System.Exception?> content)
         {
             using var w = Wire.Writer(to);
             w.WriteStartObject();
-            var ok = content(w);
+            var failure = content(w);
             w.WriteEndObject();
-            return ok;
+            return failure;
         }
     }
 
-    static bool Run(Order order, Utf8JsonWriter w)
+    static System.Exception? Run(Order order, Utf8JsonWriter w)
     {
         var clock = Stopwatch.StartNew();
         var before = HostApplicationServices.WorkingDatabase;
@@ -108,17 +101,19 @@ public static class Session
         try
         {
             var opened = clock.Elapsed.TotalMilliseconds;
-            var ok = true;
+            System.Exception? failure = null;
+            var trail = new Trail();
             w.WriteStartArray("steps");
             foreach (var step in order.Steps ?? [])
             {
                 w.WriteStartObject();
-                ok &= Run(step, db, w);
+                failure = (step.Answer is null ? Run(step, db, w, trail) : Filed(step, db, w, trail)) ?? failure;
                 w.WriteEndObject();
+                if (failure is not null && order.SaveAs is not null) break;
             }
             w.WriteEndArray();
             var ran = clock.Elapsed.TotalMilliseconds;
-            if (order.SaveAs is not null && ok)
+            if (failure is null && order.SaveAs is not null)
             {
                 if (side is not null) Followers.EvaluateFields(side);
                 w.WritePropertyName("saved");
@@ -127,14 +122,39 @@ public static class Session
             w.WriteNumber("open_ms", Math.Round(opened, 1));
             w.WriteNumber("run_ms", Math.Round(ran - opened, 1));
             w.WriteNumber("save_ms", Math.Round(clock.Elapsed.TotalMilliseconds - ran, 1));
-            return Close(w, ok);
+            w.WriteString("status", failure is null ? "ok" : "error");
+            return failure;
         }
         finally { HostApplicationServices.WorkingDatabase = before; }
     }
 
-    static bool Run(Step step, Database db, Utf8JsonWriter w)
+    static System.Exception? Filed(Step step, Database db, Utf8JsonWriter w, Trail trail)
+    {
+        var failure = Filed(step.Answer!, db, () => step, trail);
+        w.WriteString("operation", step.Operation);
+        w.WriteString("answer", step.Answer);
+        w.WriteNumber("bytes", new FileInfo(step.Answer!).Length);
+        if (failure is not null) return Fault(w, failure);
+        w.WriteString("status", "ok");
+        return null;
+    }
+
+    static System.Exception? Filed(string output, Database db, Func<Step> step, Trail trail)
+    {
+        using var file = File.Create(output);
+        return Reply(file, w =>
+        {
+            var asked = step();
+            w.WriteString("schema", ResultSchema);
+            w.WriteString("engine", "autocad_dotnet");
+            return Run(asked, db, w, trail);
+        });
+    }
+
+    static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail)
     {
         w.WriteString("operation", step.Operation);
+        byte[]? result = null;
         try
         {
             var op = Op.Find(step.Operation);
@@ -143,51 +163,48 @@ public static class Session
             using var followers = op.Declared.Writes && host == "side_database" ? new Followers(db) : null;
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                Result(w, op.Run(new Job(db, tr, host), step.Args));
+                result = Result(w, op.Run(new Job(db, tr, host), trail.Fill(step.Args)));
                 tr.Commit();
             }
             followers?.Update();
-            return Close(w, true);
+            w.WriteString("status", "ok");
+            return null;
         }
         catch (Broken) { throw; }
         catch (System.Exception e)
         {
-            Result(w, (e as OpError)?.Result);
+            result = Result(w, (e as OpError)?.Result);
             return Fault(w, e);
         }
+        finally { trail.Add(step.Answer is null ? result : null); }
     }
 
-    static void Result(Utf8JsonWriter w, object? result)
+    static byte[]? Result(Utf8JsonWriter w, object? result)
     {
-        if (result is null) return;
+        if (result is null) return null;
         if (result is Action<Utf8JsonWriter> stream)
         {
             w.WritePropertyName("result");
             try { stream(w); } catch (System.Exception e) { throw new Broken(e); }
-            return;
+            return null;
         }
         var text = JsonSerializer.SerializeToUtf8Bytes(result, result.GetType(), Wire.Options);
         w.WritePropertyName("result");
         w.WriteRawValue(text, true);
+        return text;
     }
 
     static string Host(Database db) =>
         Application.DocumentManager.MdiActiveDocument?.Database != db ? "side_database"
         : Path.GetFileNameWithoutExtension(Environment.ProcessPath) is { } name && name.Equals("acad", StringComparison.OrdinalIgnoreCase) ? "full_autocad" : "coreconsole";
 
-    static bool Close(Utf8JsonWriter w, bool ok)
-    {
-        w.WriteString("status", ok ? "ok" : "error");
-        return ok;
-    }
-
-    static bool Fault(Utf8JsonWriter w, System.Exception e)
+    static System.Exception Fault(Utf8JsonWriter w, System.Exception e)
     {
         var cause = e is Broken ? e.InnerException! : e;
         w.WriteString("status", "error");
         w.WriteString("error_code", cause switch { OpError o => o.Code, Autodesk.AutoCAD.Runtime.Exception a => a.ErrorStatus.ToString(), _ => cause.GetType().Name });
         w.WriteString("error", cause.Message);
-        return false;
+        return e;
     }
 
     sealed class Broken(System.Exception cause) : System.Exception(cause.Message, cause);
