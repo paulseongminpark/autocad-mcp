@@ -134,6 +134,7 @@ public sealed class RouterDrawingTests
         };
         var (code, told) = await bench.Run("-InputPath", drawing, "-Script", script, "-ScriptTimeoutMs", "5000");
         Assert.Equal((0, "custom_script_ran", "b | c | d | e | f | g"), (code, (string)told["status"]!, (string)told["stdout_tail"]!));
+        Assert.StartsWith("a", File.ReadAllText((string)told["stdout_file"]!));
         Assert.Equal(["LAYER", "M", "벽", ""], bench.Scripts[0].Lines);
         Assert.Equal((true, TimeSpan.FromSeconds(5)), (bench.Scripts[0].Writes, bench.Scripts[0].Limit));
         Assert.Equal("saved", File.ReadAllText((string)told["staged_input"]!));

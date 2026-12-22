@@ -17,7 +17,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         var script = Path.Combine(folder, "job.scr");
         File.Copy(asked.Script, script);
         var told = new JsonObject { ["mode"] = "custom_script", ["staged_input"] = copy, ["script"] = script };
-        try { return Told(await Play(copy, [], stop), "custom_script", told); }
+        try { return Told(await Play(copy, [], stop), "custom_script", folder, told); }
         catch (EngineFailure e) { return Failed(e, "custom_script", told); }
     }
 
@@ -44,7 +44,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
                     told["save_command_issued"] = true;
                     told["backup"] = backup;
                 }
-                return Told(played, "write_original_script", told);
+                return Told(played, "write_original_script", folder, told);
             }
             finally { original.PutAside(copy); }
         }
@@ -92,10 +92,13 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         return new(-3, told);
     }
 
-    static Executed Told(Played played, string name, JsonObject told)
+    static Executed Told(Played played, string name, string folder, JsonObject told)
     {
+        var output = Path.Combine(folder, "accoreconsole_stdout.txt");
+        File.WriteAllText(output, played.Output);
         told["status"] = $"{name}_{played.ExitCode switch { 0 => "ran", null => "timed_out", _ => "failed" }}";
         told["stdout_tail"] = Tail(played.Output);
+        told["stdout_file"] = output;
         return new(played.ExitCode ?? -2, told);
     }
 }

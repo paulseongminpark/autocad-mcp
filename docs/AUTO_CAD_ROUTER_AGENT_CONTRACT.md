@@ -44,7 +44,7 @@ Without `-Script`, `-Operation` or `-JobPath`, the router lists the entities of 
 autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\work\job.json -WriteMode write_copy
 ```
 
-`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept.
+`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept. Everything the console printed is in the file named by `stdout_file`.
 
 `-WriteMode` decides what happens to the result:
 
