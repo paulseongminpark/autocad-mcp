@@ -35,7 +35,7 @@ Five requirements (R1-5):
                                     trusting a remembered/hardcoded id.
 
 KNOWN LIMITATION (R4, honestly documented, out of this probe's fileset to fix):
-  ir_builder.build_ir_from_database_graph's native_full extraction does not
+  The IR does not
   decode AcDb3dSolid B-rep geometry -- bbox comes back [] and geometry comes
   back {"kind": "solid"} with no vertices/volume for dxf_name "3DSOLID". So the
   R4 "changed" assertion is anchored on the native booleanOper errorstatus (a
@@ -253,7 +253,7 @@ def assert_boolean_changed(op_result: dict, entities_before: list, entities_afte
         "checks": checks,
         "geometry_diff_available": False,
         "geometry_diff_reason": (
-            "ir_builder.build_ir_from_database_graph does not decode AcDb3dSolid B-rep "
+            "the IR does not decode AcDb3dSolid B-rep "
             "geometry (bbox/volume come back empty for dxf_name '3DSOLID'); this assertion "
             "is anchored on the native booleanOper errorstatus plus structural invariants, "
             "not an IR geometry diff -- see module docstring KNOWN LIMITATION."

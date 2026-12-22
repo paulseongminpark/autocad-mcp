@@ -36,6 +36,7 @@ public class BuilderTests
     [InlineData("blank")]
     [InlineData("xrefs")]
     [InlineData("awkward")]
+    [InlineData("rare")]
     public void The_record_holds_what_the_python_reader_made(string name)
     {
         var (ir, _, _) = Drawn.Build(Drawn.Engine(name));

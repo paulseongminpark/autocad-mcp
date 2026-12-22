@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Hermetic E212 Phase A contract tests for the native graph producer and IR schema.
-
-These tests intentionally do not need AutoCAD. They pin the C++ producer seam that a
-native build exercises and the profile-specific schema union. Live ObjectARX validation
-is a separate, environment-gated receipt.
-"""
 from __future__ import annotations
 
 import copy
@@ -26,11 +20,7 @@ _SCHEMA = os.path.join(_REPO, "schemas", "dwg_graph_ir.v1.schema.json")
 _PROFILE = "autocad_mcp.dwg_graph_ir.e212_native_scene_v2"
 _NUMERIC_CONTRACT = "binary64_max_digits10;row_major;column_vector;right_handed"
 _SOURCE_SHA256 = "a" * 64
-_SOURCE_META = {
-    "dwg_path": "staged.dwg",
-    "format": "dwg",
-    "sha256": _SOURCE_SHA256,
-}
+_SCENE = os.path.join(os.path.dirname(__file__), "fixtures", "native_scene_v2.json")
 _TRANSFORM_CONVENTION = (
     "row_major; q=M@[x,y,z,1]; definition_to_immediate_owner; "
     "btr_origin_included_once"
@@ -143,115 +133,15 @@ def _entity(handle, class_name, dxf_name, kind, geometry):
     return entity
 
 
-def _native_profile_graph():
-    static_semantics = {
-        "mode": "STATIC_SINGLE",
-        "row_count": 1,
-        "column_count": 1,
-        "row_spacing": 0.0,
-        "column_spacing": 0.0,
-        "dynamic_evaluated_btr_handle": None,
-        "xclip": "NONE",
-        "xref_source_sha256": None,
-    }
-    minsert_semantics = {
-        **static_semantics,
-        "mode": "MINSERT",
-        "row_count": 2,
-        "column_count": 3,
-        "row_spacing": 4.0,
-        "column_spacing": 5.0,
-    }
-    return {
-        "producer_profile": _PROFILE,
-        "profile_version": "1.0.0",
-        "numeric_contract": _NUMERIC_CONTRACT,
-        "modelspace_entities": 2,
-        "paperspace_entities": 0,
-        "database": {
-            "insbase": [0.0, 0.0, 0.0],
-            "extents": {"extmin": [0.0, 0.0, 0.0], "extmax": [1.0, 1.0, 1.0]},
-            "units": {"insunits": 4},
-            "header_vars": {},
-            "modelspace_realized_extent_receipt": copy.deepcopy(_BLOCKED_RECEIPT),
-        },
-        "symbol_tables": {"layers": []},
-        "block_table_records": [
-            {"handle": "1F", "name": "*Model_Space", "is_layout": True,
-             "is_anonymous": False, "is_xref": False,
-             "origin": [0.0, 0.0, 0.0], "entity_count": 2},
-            {"handle": "A0", "name": "OUTER", "is_layout": False,
-             "is_anonymous": False, "is_xref": False,
-             "origin": [0.0, 0.0, 0.0], "entity_count": 1},
-            {"handle": "B0", "name": "INNER", "is_layout": False,
-             "is_anonymous": False, "is_xref": False,
-             "origin": [0.0, 0.0, 0.0], "entity_count": 0},
-        ],
-        "entities": [
-            {
-                "handle": "20", "dxf_name": "AcDbArc",
-                "owner_handle": "1F", "space": "model", "layer": "0",
-                "center": [0.0, 0.0, 0.0], "radius": 1.0,
-                "start_angle": 0.0, "end_angle": 1.0,
-                "normal": [0.0, 0.0, 1.0],
-                "coordinates_frame": "immediate_owner",
-                "plane_basis_owner": copy.deepcopy(_PLANE),
-                "legacy_polyline_type": None,
-            },
-            {
-                "handle": "21", "dxf_name": "AcDbBlockReference",
-                "owner_handle": "1F", "space": "model", "layer": "0",
-                "block_name": "OUTER", "block_record_handle": "A0",
-                "position": [1.0, 2.0, 3.0], "scale": [1.0, 1.0, 1.0],
-                "rotation": 0.0, "normal": [0.0, 0.0, 1.0],
-                "definition_to_owner_transform": list(_IDENTITY_4X4),
-                "transform_convention": _TRANSFORM_CONVENTION,
-                "instance_semantics": static_semantics,
-            },
-        ],
-        "block_definitions": [
-            {
-                "handle": "A0", "name": "OUTER",
-                "origin": [0.0, 0.0, 0.0], "entity_count": 1,
-                "def_entities": [
-                    {
-                        "handle": "31", "dxf_name": "AcDbMInsertBlock",
-                        "layer": "0", "block_name": "INNER",
-                        "block_record_handle": "B0",
-                        "position": [0.0, 0.0, 0.0],
-                        "scale": [1.0, 1.0, 1.0], "rotation": 0.0,
-                        "normal": [0.0, 0.0, 1.0],
-                        "definition_to_owner_transform": list(_IDENTITY_4X4),
-                        "transform_convention": _TRANSFORM_CONVENTION,
-                        "instance_semantics": minsert_semantics,
-                    }
-                ],
-            },
-            {
-                "handle": "B0", "name": "INNER",
-                "origin": [0.0, 0.0, 0.0], "entity_count": 0,
-                "def_entities": [],
-            },
-        ],
-        "layouts": [{
-            "name": "Model",
-            "block_table_record_handle": "1F",
-        }],
-        "coverage": {
-            "population_entities": "implemented",
-            "proxy_objects": "partial",
-            "sections_present": ["entities", "database", "block_definitions"],
-            "sections_skipped": [],
-        },
-    }
+def _scene():
+    with open(_SCENE, encoding="utf-8") as stream:
+        return json.load(stream)
 
 
-class TestBuilderProfilePropagation(unittest.TestCase):
+class TestSceneProfile(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import ir_builder
-        cls.ir = ir_builder.build_ir_from_database_graph(
-            _native_profile_graph(), _SOURCE_META)
+        cls.ir = _scene()
 
     def test_raw_profile_version_maps_to_one_normalized_name(self):
         self.assertEqual(self.ir["producer_profile"], _PROFILE)
@@ -319,25 +209,28 @@ class TestBuilderProfilePropagation(unittest.TestCase):
         self.assertIn("xref_source_sha256", semantics)
         self.assertIsNone(semantics["xref_source_sha256"])
 
-    def test_vertex_count_is_preserved_and_mismatch_fails_conformance(self):
+    def test_a_vertex_count_mismatch_fails_conformance(self):
         import ir_builder
-        graph = _native_profile_graph()
-        graph["modelspace_entities"] = 3
-        graph["block_table_records"][0]["entity_count"] = 3
-        graph["entities"].append({
-            "handle": "22", "dxf_name": "AcDbPolyline",
-            "owner_handle": "1F", "space": "model", "layer": "0",
-            "vertex_count": 1, "closed": False,
+        ir = _scene()
+        polyline = copy.deepcopy(ir["entities"][0])
+        polyline.update({"class": "AcDbPolyline", "dxf_name": "LWPOLYLINE", "handle": "22"})
+        polyline["geometry"] = {
+            "kind": "lwpolyline", "vertex_count": 1, "closed": False,
             "vertices": [{"point": [0.0, 0.0, 0.0], "bulge": 0.0}],
             "elevation": 0.0, "normal": [0.0, 0.0, 1.0],
             "coordinates_frame": "immediate_owner",
             "plane_basis_owner": copy.deepcopy(_PLANE),
             "legacy_polyline_type": None,
-        })
-        ir = ir_builder.build_ir_from_database_graph(
-            graph, _SOURCE_META)
-        polyline = next(item for item in ir["entities"] if item["handle"] == "22")
-        self.assertEqual(polyline["geometry"]["vertex_count"], 1)
+        }
+        ir["entities"].append(polyline)
+        diagnostics = ir["diagnostics"]
+        diagnostics["entity_count"] = diagnostics["realized_entity_count"] = 3
+        diagnostics["entities_by_type"]["LWPOLYLINE"] = 1
+        diagnostics["coverage"]["modelspace_count_from_native"] = 3
+        diagnostics["coverage"]["realized_entity_count"] = 3
+        for header in ir["symbol_tables"]["block_table_records"]:
+            if header["handle"] == "1F":
+                header["entity_count"] = 3
         ok, _, errors = ir_builder.validate_ir(ir)
         self.assertTrue(ok, errors)
 
@@ -371,64 +264,25 @@ class TestBuilderProfilePropagation(unittest.TestCase):
         self.assertIsNone(
             projections["31"]["instance_semantics"]["xref_source_sha256"])
 
-    def test_unknown_closed_semantics_survive_for_fail_closed_validation(self):
+    def test_values_outside_the_closed_semantics_are_rejected(self):
         import ir_builder
-        graph = _native_profile_graph()
-        graph["entities"][0]["plane_basis_owner"]["future_basis_rule"] = True
-        graph["entities"][1]["instance_semantics"]["future_instance_rule"] = True
-        ir = ir_builder.build_ir_from_database_graph(
-            graph, _SOURCE_META)
-        entities = {item["handle"]: item for item in ir["entities"]}
-        self.assertTrue(
-            entities["20"]["geometry"]["plane_basis_owner"]["future_basis_rule"])
-        self.assertTrue(
-            entities["21"]["geometry"]["instance_semantics"]["future_instance_rule"])
-        if jsonschema is not None:
-            self.assertTrue(list(
-                jsonschema.Draft7Validator(_load_schema()).iter_errors(ir)))
-
-    def test_fractional_instance_count_is_not_truncated(self):
-        import ir_builder
-        graph = _native_profile_graph()
-        graph["entities"][1]["instance_semantics"]["row_count"] = 1.5
-        ir = ir_builder.build_ir_from_database_graph(
-            graph, _SOURCE_META)
-        semantics = ir["entities"][1]["geometry"]["instance_semantics"]
-        self.assertEqual(semantics["row_count"], 1.5)
-        if jsonschema is not None:
-            self.assertTrue(list(
-                jsonschema.Draft7Validator(_load_schema()).iter_errors(ir)))
-
-    def test_numeric_strings_in_profile_fields_are_not_sanitized(self):
-        import ir_builder
-        graph = _native_profile_graph()
-        graph["entities"][0]["plane_basis_owner"]["origin"][0] = "0"
-        graph["entities"][1]["definition_to_owner_transform"][0] = "1"
-        graph["entities"][1]["instance_semantics"]["row_count"] = "1"
-        ir = ir_builder.build_ir_from_database_graph(
-            graph, _SOURCE_META)
-        entities = {item["handle"]: item for item in ir["entities"]}
-        self.assertEqual(
-            entities["20"]["geometry"]["plane_basis_owner"]["origin"][0], "0")
-        self.assertEqual(
-            entities["21"]["geometry"]["definition_to_owner_transform"][0], "1")
-        self.assertEqual(
-            entities["21"]["geometry"]["instance_semantics"]["row_count"], "1")
-        ok, _, _ = ir_builder.validate_ir(ir)
-        self.assertFalse(ok)
-
-    def test_numeric_insert_target_is_preserved_and_rejected(self):
-        import ir_builder
-        graph = _native_profile_graph()
-        graph["entities"][1]["block_record_handle"] = 279
-        ir = ir_builder.build_ir_from_database_graph(
-            graph, _SOURCE_META)
-        entity = ir["entities"][1]
-        self.assertEqual(entity["geometry"]["block_record_handle"], 279)
-        self.assertEqual(entity["block_record_handle"], "279")
-        ok, _, errors = ir_builder.validate_ir(ir)
-        self.assertFalse(ok)
-        self.assertTrue(errors)
+        for place, field, value in (
+                ((0, "plane_basis_owner"), "future_basis_rule", True),
+                ((0, "plane_basis_owner", "origin"), 0, "0"),
+                ((1, "instance_semantics"), "future_instance_rule", True),
+                ((1, "instance_semantics"), "row_count", 1.5),
+                ((1, "instance_semantics"), "row_count", "1"),
+                ((1, "definition_to_owner_transform"), 0, "1"),
+                ((1,), "block_record_handle", 279)):
+            with self.subTest(place=place, field=field, value=value):
+                ir = _scene()
+                spot = ir["entities"][place[0]]["geometry"]
+                for step in place[1:]:
+                    spot = spot[step]
+                spot[field] = value
+                ok, _, errors = ir_builder.validate_ir(ir)
+                self.assertFalse(ok)
+                self.assertTrue(errors)
 
     def test_profile_fails_closed_when_jsonschema_is_unavailable(self):
         import ir_builder
@@ -682,7 +536,6 @@ class TestProfileSchema(unittest.TestCase):
                 self.assertInvalid(malformed)
 
     def test_profile_requires_complete_scene_envelope_and_btr_definition_headers(self):
-        import ir_builder
         for root_key in (
                 "ir_version", "coverage_level", "block_definitions",
                 "block_references", "xrefs", "layouts"):
@@ -694,8 +547,7 @@ class TestProfileSchema(unittest.TestCase):
         del missing_btrs["symbol_tables"]["block_table_records"]
         self.assertInvalid(missing_btrs)
 
-        built = ir_builder.build_ir_from_database_graph(
-            _native_profile_graph(), _SOURCE_META)
+        built = _scene()
         for required_field in (
                 "handle", "name", "is_layout", "is_anonymous", "is_xref",
                 "origin", "entity_count"):

@@ -30,7 +30,7 @@ from envelopes import ran
 
 try:
     import jsonschema
-except ImportError:  # optional, matches lab/tests/test_dwg_graph_ir_schema.py
+except ImportError:
     jsonschema = None
 
 _REGISTRY = _ROOT / "config" / "operations.json"

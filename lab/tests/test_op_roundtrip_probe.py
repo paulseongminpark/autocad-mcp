@@ -942,7 +942,7 @@ class TestProbeRoundtrip(unittest.TestCase):
     def test_matching_dimension_roundtrip_is_exit_0(self):
         # end-to-end wiring for the T3a dimension ground-truth builder. The
         # actual read-back may ALSO carry dim_block_handle/dim_block_name
-        # (top-level, per ir_builder.py's _entity_from_native) -- those must
+        # (top-level) -- those must
         # never affect the geometry-basis roundtrip diff.
         # dim_line_point is the CANONICALIZED value (re-anchored at
         # xLine2Point, see _rotated_dimension_line_point), not a raw echo of

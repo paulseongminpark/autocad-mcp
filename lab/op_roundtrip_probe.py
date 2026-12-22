@@ -485,7 +485,7 @@ def _expect_create_dimension(args: Dict[str, Any]) -> Dict[str, Any]:
     # counter (*D1, *D2, ...), a function of the live drawing's PRE-EXISTING
     # block count, not of this op's own args -- asserting it here would
     # violate expected_ir_for_op's "ground truth from args alone, never a
-    # live read" contract. ir_builder.py's _entity_from_native surfaces it as
+    # live read" contract. The IR carries it as
     # a top-level field OUTSIDE "geometry" for exactly this reason: it must
     # never enter this P-gate's geometry-basis fingerprint (cad_diff.py's
     # comparison_basis="geometry" only ever looks at entity["geometry"]).
@@ -642,7 +642,7 @@ def _expect_create_dimension_ordinate(args: Dict[str, Any]) -> Dict[str, Any]:
     # exactly like _rotated_dimension_measurement.
     #
     # origin is NOT asserted: not a write.entity.dim.ordinate ctor arg at all
-    # (see ir_builder.py/_entity_from_native's top-level "origin" field and
+    # (see the IR's top-level "origin" field and
     # NativeJob.cpp's AcDbOrdinateDimension branch) -- extracted by the
     # reader for completeness but kept outside this op's own-args contract.
     defining_point = _point_to_list(args["defining_point"])
@@ -3547,7 +3547,7 @@ def probe_insert_attributes_roundtrip(
     ]
     # each def_entities[] record's type-specific fields (tag/prompt/text/...)
     # live directly on its "geometry" dict (same shape entities[] uses -- see
-    # ir_builder.py's _entity_from_native); "tag" is also _tagged_record_diff's
+    # the IR); "tag" is also _tagged_record_diff's
     # join key, so no extra bookkeeping is needed to carry it across.
     actual_attdefs = [e.get("geometry") or {} for e in def_entities
                       if isinstance(e, dict) and (e.get("geometry") or {}).get("tag")]

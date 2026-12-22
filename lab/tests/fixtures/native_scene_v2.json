@@ -1,0 +1,582 @@
+{
+ "schema": "autocad_mcp.dwg_graph_ir.v1",
+ "ir_version": "1.1.0",
+ "coverage_level": "native_full",
+ "source": {
+  "dwg_path": "fixture.dwg",
+  "original_path": "fixture.dwg",
+  "dwg_name": "fixture.dwg",
+  "format": "dwg",
+  "byte_size": 7,
+  "sha256": "abababababababababababababababababababababababababababababababab",
+  "extracted_at": "2026-12-22T00:00:00.000000+00:00",
+  "producer": {},
+  "extractor": "native_objectarx",
+  "engine_tier": "native_arx"
+ },
+ "database": {
+  "insbase": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "extents": {
+   "extmin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "extmax": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "units": {
+   "insunits": 4
+  },
+  "header_vars": {},
+  "modelspace_realized_extent_receipt": {
+   "status": "BLOCKED",
+   "reason_code": "NATIVE_EXACT_POPULATION_EXTENT_NOT_IMPLEMENTED",
+   "algorithm_id": "cadagent.e212_native_scene_v2.extent.unavailable.v1",
+   "block_expanded": false,
+   "paper_included": false,
+   "off_frozen_included_without_reading_style": true,
+   "xref_mode": "none"
+  }
+ },
+ "symbol_tables": {
+  "layers": [],
+  "linetypes": [],
+  "text_styles": [],
+  "dim_styles": [],
+  "viewports": [],
+  "app_ids": [],
+  "ucs": [],
+  "views": [],
+  "block_table_records": [
+   {
+    "handle": "1F",
+    "name": "*Model_Space",
+    "is_layout": true,
+    "is_anonymous": false,
+    "is_xref": false,
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "entity_count": 2
+   },
+   {
+    "handle": "A0",
+    "name": "OUTER",
+    "is_layout": false,
+    "is_anonymous": false,
+    "is_xref": false,
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "entity_count": 1
+   },
+   {
+    "handle": "B0",
+    "name": "INNER",
+    "is_layout": false,
+    "is_anonymous": false,
+    "is_xref": false,
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "entity_count": 0
+   }
+  ]
+ },
+ "block_definitions": [
+  {
+   "handle": "A0",
+   "name": "OUTER",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "entity_count": 1,
+   "def_entities": [
+    {
+     "handle": "31",
+     "class": "AcDbMInsertBlock",
+     "dxf_name": "INSERT",
+     "owner_handle": "A0",
+     "space": "block",
+     "layer": "0",
+     "bbox": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "geometry": {
+      "kind": "block_reference",
+      "block_name": "INNER",
+      "block_record_handle": "B0",
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "rotation": 0.0,
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "definition_to_owner_transform": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "transform": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "transform_convention": "row_major; q=M@[x,y,z,1]; definition_to_immediate_owner; btr_origin_included_once",
+      "instance_semantics": {
+       "mode": "MINSERT",
+       "row_count": 2,
+       "column_count": 3,
+       "row_spacing": 4.0,
+       "column_spacing": 5.0,
+       "dynamic_evaluated_btr_handle": null,
+       "xclip": "NONE",
+       "xref_source_sha256": null
+      },
+      "effective_name": "INNER"
+     },
+     "source": {
+      "extractor": "native_objectarx",
+      "engine_tier": "native_arx",
+      "route": "dwg_truth_autocad",
+      "decoded": true
+     },
+     "block_record_handle": "B0",
+     "stable_id": "sha256:8493a3fedc94ba56ec0c32a2279bc355bdbc8526bb8a83175bf55a777aadafef",
+     "stable_id_ordinal": 0
+    }
+   ]
+  },
+  {
+   "handle": "B0",
+   "name": "INNER",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "entity_count": 0,
+   "def_entities": []
+  }
+ ],
+ "block_references": [
+  {
+   "handle": "21",
+   "owner_handle": "1F",
+   "space": "model",
+   "layer": "0",
+   "block_name": "OUTER",
+   "block_record_handle": "A0",
+   "insertion_point": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rotation": 0.0,
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "definition_to_owner_transform": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "transform_convention": "row_major; q=M@[x,y,z,1]; definition_to_immediate_owner; btr_origin_included_once",
+   "instance_semantics": {
+    "mode": "STATIC_SINGLE",
+    "row_count": 1,
+    "column_count": 1,
+    "row_spacing": 0.0,
+    "column_spacing": 0.0,
+    "dynamic_evaluated_btr_handle": null,
+    "xclip": "NONE",
+    "xref_source_sha256": null
+   }
+  },
+  {
+   "handle": "31",
+   "owner_handle": "A0",
+   "space": "block",
+   "layer": "0",
+   "block_name": "INNER",
+   "block_record_handle": "B0",
+   "insertion_point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rotation": 0.0,
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "definition_to_owner_transform": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "transform_convention": "row_major; q=M@[x,y,z,1]; definition_to_immediate_owner; btr_origin_included_once",
+   "instance_semantics": {
+    "mode": "MINSERT",
+    "row_count": 2,
+    "column_count": 3,
+    "row_spacing": 4.0,
+    "column_spacing": 5.0,
+    "dynamic_evaluated_btr_handle": null,
+    "xclip": "NONE",
+    "xref_source_sha256": null
+   }
+  }
+ ],
+ "xrefs": [],
+ "dictionaries": [],
+ "extension_dictionaries": [],
+ "xrecords": [],
+ "layouts": [
+  {
+   "name": "Model",
+   "block_table_record_handle": "1F"
+  }
+ ],
+ "entities": [
+  {
+   "handle": "20",
+   "class": "AcDbArc",
+   "dxf_name": "ARC",
+   "owner_handle": "1F",
+   "space": "model",
+   "layout": "Model",
+   "layer": "0",
+   "bbox": [
+    -1.0,
+    -1.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "geometry": {
+    "kind": "arc",
+    "center": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "radius": 1.0,
+    "start_angle": 0.0,
+    "end_angle": 1.0,
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "coordinates_frame": "immediate_owner",
+    "plane_basis_owner": {
+     "origin": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "y_axis": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "handedness": "x_cross_y_equals_normal",
+     "positive_angle": "x_toward_y_radians"
+    },
+    "legacy_polyline_type": null
+   },
+   "source": {
+    "extractor": "native_objectarx",
+    "engine_tier": "native_arx",
+    "route": "dwg_truth_autocad",
+    "decoded": true
+   },
+   "stable_id": "sha256:af7792a34fffc96734e26df669cd35237ea43e66c8ad853b90d0973529c75604",
+   "stable_id_ordinal": 0
+  },
+  {
+   "handle": "21",
+   "class": "AcDbBlockReference",
+   "dxf_name": "INSERT",
+   "owner_handle": "1F",
+   "space": "model",
+   "layout": "Model",
+   "layer": "0",
+   "bbox": [
+    1.0,
+    2.0,
+    3.0,
+    1.0,
+    2.0,
+    3.0
+   ],
+   "geometry": {
+    "kind": "block_reference",
+    "block_name": "OUTER",
+    "block_record_handle": "A0",
+    "position": [
+     1.0,
+     2.0,
+     3.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "rotation": 0.0,
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "definition_to_owner_transform": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "transform": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "transform_convention": "row_major; q=M@[x,y,z,1]; definition_to_immediate_owner; btr_origin_included_once",
+    "instance_semantics": {
+     "mode": "STATIC_SINGLE",
+     "row_count": 1,
+     "column_count": 1,
+     "row_spacing": 0.0,
+     "column_spacing": 0.0,
+     "dynamic_evaluated_btr_handle": null,
+     "xclip": "NONE",
+     "xref_source_sha256": null
+    },
+    "effective_name": "OUTER"
+   },
+   "source": {
+    "extractor": "native_objectarx",
+    "engine_tier": "native_arx",
+    "route": "dwg_truth_autocad",
+    "decoded": true
+   },
+   "block_record_handle": "A0",
+   "stable_id": "sha256:8476c1042bfb7cc09eb46016e63d4124adfe088abfcfe69649ae36b92693a082",
+   "stable_id_ordinal": 0
+  }
+ ],
+ "diagnostics": {
+  "entity_count": 2,
+  "count_scope": "modelspace",
+  "realized_entity_count": 2,
+  "entities_by_type": {
+   "ARC": 1,
+   "INSERT": 1
+  },
+  "warnings": [],
+  "errors": [],
+  "coverage": {
+   "modelspace_count_from_native": 2,
+   "paperspace_count_from_native": 0,
+   "realized_entity_count": 2,
+   "match": true,
+   "sections_present": [
+    "entities",
+    "entities",
+    "database",
+    "block_definitions"
+   ],
+   "sections_skipped": [],
+   "section_status": {
+    "population_entities": "implemented",
+    "layers": "implemented",
+    "linetypes": "implemented",
+    "text_styles": "implemented",
+    "dim_styles": "implemented",
+    "ucs": "implemented",
+    "views": "implemented",
+    "viewports": "implemented",
+    "block_table_records": "implemented",
+    "block_definitions": "implemented",
+    "layouts": "implemented",
+    "xrefs": "implemented",
+    "dictionaries": "implemented",
+    "xrecords": "implemented",
+    "xdata": "implemented",
+    "extension_dictionaries": "implemented",
+    "hatch_loops": "implemented",
+    "proxy_objects": "partial"
+   },
+   "counts": {
+    "layers": 1,
+    "linetypes": 3,
+    "text_styles": 2,
+    "dim_styles": 2,
+    "viewports": 1,
+    "app_ids": 7,
+    "ucs": 0,
+    "views": 0,
+    "block_table_records": 3,
+    "block_definitions": 0,
+    "layouts": 3,
+    "xrefs": 0,
+    "dictionary_entries": 15,
+    "xrecords": 1,
+    "xrecord_items": 3,
+    "xdata_blocks": 0,
+    "xdata_items": 0,
+    "extension_dictionaries": 0,
+    "extension_dictionary_entries": 0,
+    "extension_xrecords": 0,
+    "extension_xrecord_items": 0,
+    "hatch_loops": 0,
+    "hatch_loop_vertices": 0
+   },
+   "proxy_or_undecoded_count": 0,
+   "incomplete_entities": []
+  },
+  "engines": [
+   {
+    "extractor": "native_objectarx",
+    "engine_tier": "native_arx",
+    "entity_count": 2
+   }
+  ]
+ },
+ "producer_profile": "autocad_mcp.dwg_graph_ir.e212_native_scene_v2",
+ "producer_profile_version": "1.0.0",
+ "numeric_contract": "binary64_max_digits10;row_major;column_vector;right_handed"
+}

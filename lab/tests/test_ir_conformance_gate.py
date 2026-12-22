@@ -174,20 +174,11 @@ class TestDiffWriteGate(unittest.TestCase):
 
 
 class TestKindCoverageGuard(unittest.TestCase):
-    """Every geometry.kind the native reader can emit is admitted by the schema
-    enum (F-C1-1 defect-B recurrence guard)."""
-
-    def test_native_kinds_subset_of_schema_enum(self):
+    def test_extract_kinds_are_in_the_schema(self):
         import ir_builder
         schema = _load_json(os.path.join(_SCHEMAS, "dwg_graph_ir.v1.schema.json"))
         enum = set(schema["$defs"]["geometry"]["properties"]["kind"]["enum"])
-        native_kinds = {v[1] for v in ir_builder._NATIVE_CLASS_TO_DXF_KIND.values()}
-        extract_kinds = set(ir_builder._EXTRACT_KIND_TO_IR_KIND.values())
-        missing = (native_kinds | extract_kinds) - enum
-        self.assertEqual(
-            missing, set(),
-            "geometry.kind(s) emitted by the builder but NOT in the schema enum "
-            "(the F-C1-1 defect-B class): %s" % sorted(missing))
+        self.assertEqual(set(ir_builder._EXTRACT_KIND_TO_IR_KIND.values()) - enum, set())
 
 
 class TestStructuralFallbackHardening(unittest.TestCase):

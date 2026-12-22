@@ -16,7 +16,7 @@
     "path": "runs/dwg_truth_autocad_cad_job_20260622_012807/native_cad_job_result.json",
     "result_object_key": "result",
     "modelspace_entities": 21747,
-    "consumed_by": "ir_builder.build_ir_from_database_graph"
+    "consumed_by": "AutocadMcp.Ir.Builder.Build"
   },
   "m06_fixtures": {
     "native_full_ir": {
