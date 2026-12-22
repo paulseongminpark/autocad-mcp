@@ -8,6 +8,7 @@
  {"name": "broken", "op": "inspect.database.graph", "args": {}, "dwg": "graph_broken.dwg"},
  {"name": "shown", "op": "inspect.database.graph", "args": {}, "dwg": "graph_shown.dwg"},
  {"name": "xrefs", "op": "inspect.database.graph", "args": {}, "dwg": "graph_xrefs.dwg", "differs": [{"at": "step0\\.result\\.database\\.extents\\.ext(min|max)\\[1\\]", "why": "AutoCAD는 30도 돌린 블록을 안의 선 하나하나로 잰다. C#은 GeometricExtents와 같이 블록 상자를 돌려서 잰다"}, {"at": "step0\\.result\\.database\\.extents\\.extmax\\[0\\]", "why": "AutoCAD는 글자를 글꼴의 글자 칸으로 잰다. C#은 글자의 GeometricExtents로 잰다"}, {"at": "step0\\.result\\.xrefs\\[3\\]\\.status", "why": "C++는 파일을 찾지 못한 xref도 resolved라고 답한다. C#은 not_found"}, {"at": "drawing\\.objects\\.[0-9A-F]+", "why": "xref를 푸는 일을 문서에서는 AutoCAD가 열 때 하고 옆 데이터베이스에서는 이 연산이 한다. xref의 기호표를 합친 흔적이다. Drawing.Open이 풀게 되면 지운다"}]},
+ {"name": "probe", "op": "inspect.database.graph", "dwg": "blank", "steps": [{"op": "extend.customclass.create", "args": {"center": {"x": 1, "y": 2, "z": 3}, "size": 4}}, {"op": "inspect.database.graph"}]},
  {"name": "unknown_argument", "op": "inspect.database.graph", "args": {"layer": "0"}, "dwg": "blank", "differs": [{"at": "step0\\.(status|error_code|result)", "why": "C++는 모르는 인자를 말없이 무시하고 도면 전체를 답한다. C#은 INVALID_ARGUMENT"}]},
  {"name": "empty", "op": "inspect.database.summary", "args": {}},
  {"name": "blank", "op": "inspect.database.summary", "args": {}, "dwg": "blank"},
@@ -16,5 +17,6 @@
  {"name": "kinds", "op": "inspect.database.summary", "args": {}, "dwg": "graph_kinds.dwg"},
  {"name": "broken", "op": "inspect.database.summary", "args": {}, "dwg": "graph_broken.dwg"},
  {"name": "xrefs", "op": "inspect.database.summary", "args": {}, "dwg": "graph_xrefs.dwg", "differs": [{"at": "drawing\\.objects\\.[0-9A-F]+", "why": "xref를 푸는 일을 문서에서는 AutoCAD가 열 때 하고 옆 데이터베이스에서는 이 연산이 한다. xref의 기호표를 합친 흔적이다. Drawing.Open이 풀게 되면 지운다"}]},
+ {"name": "probe", "op": "inspect.database.summary", "dwg": "blank", "steps": [{"op": "extend.customclass.create", "args": {"center": {"x": 1, "y": 2, "z": 3}, "size": 4}}, {"op": "inspect.database.summary"}]},
  {"name": "unknown_argument", "op": "inspect.database.summary", "args": {"layer": "0"}, "dwg": "blank", "differs": [{"at": "step0\\.(status|error_code|result)", "why": "C++는 모르는 인자를 말없이 무시하고 도면 전체를 답한다. C#은 INVALID_ARGUMENT"}]}
 ]
