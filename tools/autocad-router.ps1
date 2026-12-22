@@ -621,6 +621,7 @@ function Get-CadJobJigPointLine {
 
 $script:_NativeJobOpSet = $null
 $script:_ReadOnlyJobOpSet = @{}
+$script:_RegisteredJobOpSet = @{}
 $script:_NativeJobOpSetCacheKey = $null
 
 function Get-NativeJobOpSet {
@@ -654,7 +655,9 @@ function Get-NativeJobOpSet {
       $reg = Get-Content -LiteralPath $regPath -Raw -Encoding UTF8 | ConvertFrom-Json
       $set = @{}
       $readOnly = @{}
+      $registered = @{}
       foreach ($op in $reg.operations) {
+        $registered[[string]$op.id] = $true
         if ((@($op.write_level.allowed_write_modes) -join ',') -eq 'read') { $readOnly[[string]$op.id] = $true }
         $lane = if ($op.handler) { $op.handler.router_lane } else { $null }
         if ($lane -eq 'ARIADNE_NATIVE_JOB') {
@@ -665,6 +668,7 @@ function Get-NativeJobOpSet {
       $fiAfter = Get-Item -LiteralPath $regPath -ErrorAction SilentlyContinue
       $script:_NativeJobOpSetCacheKey = if ($fiAfter) { '{0}:{1}' -f $fiAfter.LastWriteTimeUtc.Ticks, $fiAfter.Length } else { $cacheKey }
       $script:_ReadOnlyJobOpSet = $readOnly
+      $script:_RegisteredJobOpSet = $registered
       $script:_NativeJobOpSet = $set
       return $set
     }
@@ -694,6 +698,12 @@ function Test-ReadOnlyCadJobOperation {
   if ([string]::IsNullOrWhiteSpace($OperationName)) { return $false }
   $null = Get-NativeJobOpSet
   return [bool]$script:_ReadOnlyJobOpSet.ContainsKey($OperationName)
+}
+
+function Test-RegisteredCadJobOperation {
+  param([string]$OperationName)
+  $null = Get-NativeJobOpSet
+  return [bool]$script:_RegisteredJobOpSet.ContainsKey($OperationName)
 }
 
 $script:_ExecutionHostClassMap = $null
@@ -752,10 +762,7 @@ function Test-CadJobRequiresAttendedHost {
   # 'full_autocad' -- i.e. it has no dbx/coreconsole/arx_adapter alternative and can only
   # run inside an already-open, interactive AutoCAD session (e.g. live.jig.point_probe,
   # which drives AcEdJig prompts on a live document). Everything else is headless-eligible
-  # via Invoke-CadJobRoute regardless of write_mode. Unknown/unregistered operations default
-  # to headless (false): Invoke-CadJobRoute has always been the general-purpose fallback
-  # for arbitrary job ids (its own NETLOAD path handles ops outside the native-job set), so
-  # an unresolvable op id is no worse off after this change than before it.
+  # via Invoke-CadJobRoute regardless of write_mode.
   param([string]$OperationName)
   if ([string]::IsNullOrWhiteSpace($OperationName)) { return $false }
   try {
@@ -1230,6 +1237,40 @@ function New-CadJobEngineOutput {
     }
   }
   return $output
+}
+
+function New-CadJobRefusal {
+  param(
+    [string]$Status,
+    [int]$EngineExitCode,
+    [AllowNull()][object]$OperationName,
+    [string]$Detail
+  )
+  [ordered]@{
+    engine_exit_code = $EngineExitCode
+    engine_output = New-CadJobEngineOutput `
+      -Status $Status `
+      -EngineExitCode $EngineExitCode `
+      -Executed $false `
+      -OperationName $OperationName `
+      -EffectiveWriteMode (Get-EffectiveDwgWriteMode) `
+      -RequestInput $InputPath `
+      -SaveCommandIssued $false `
+      -Additional ([ordered]@{ detail = $Detail })
+  }
+}
+
+function Get-CadJobRefusal {
+  $requested = @($Operation)
+  if (-not [string]::IsNullOrWhiteSpace($JobPath) -and (Test-Path -LiteralPath $JobPath)) {
+    $requested += Get-CadJobOperation -Path $JobPath
+  }
+  foreach ($name in $requested) {
+    if (-not [string]::IsNullOrWhiteSpace($name) -and -not (Test-RegisteredCadJobOperation -OperationName $name)) {
+      return New-CadJobRefusal -Status 'OPERATION_UNKNOWN' -EngineExitCode -18 -OperationName $name `
+        -Detail "Operation '$name' is not in the operation registry."
+    }
+  }
 }
 
 function New-FullAutoCadCadJobEngineOutput {
@@ -2439,7 +2480,11 @@ try {
     # full_autocad override) is routed to the attended COM-attach branch. See build_log.md
     # Lane G (root cause) / Lane I (fix).
     $jobRequiresAttendedHost = $false
+    $refusal = $null
     if ($hasJob) {
+      $refusal = Get-CadJobRefusal
+    }
+    if ($hasJob -and -not $refusal) {
       $jobOpId = if (-not [string]::IsNullOrWhiteSpace($Operation)) {
         $Operation
       }
@@ -2451,7 +2496,10 @@ try {
       }
       $jobRequiresAttendedHost = Test-CadJobRequiresAttendedHost -OperationName $jobOpId
     }
-    if (
+    if ($refusal) {
+      $exec = $refusal
+    }
+    elseif (
       ($HostMode -eq 'full_autocad' -or $jobRequiresAttendedHost) -and $hasJob
     ) {
       $stamp = (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '_p' + $PID + '_' + (Get-Random -Maximum 9999).ToString('D4')  # collision-proof: second-granularity stamps let CONCURRENT pipelines claim the SAME staging dir (measured: R4j b149 ran on a foreign 37KB drawing staged by another process in the same second)
