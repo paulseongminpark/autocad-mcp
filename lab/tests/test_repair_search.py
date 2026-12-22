@@ -22,7 +22,7 @@ def _entity(handle: str, dxf_name: str, kind: str, *, layer: str = "0", **geomet
 
 
 def _ir(*block_defs):
-    return {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
 
 
 def _block(name: str, *entities):

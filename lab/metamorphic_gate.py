@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import blockdef_diff
 
-SCHEMA_ID = "ariadne.metamorphic_gate.v1"
+SCHEMA_ID = "autocad_mcp.metamorphic_gate.v1"
 
 # Geometry field -> coordinate shape. Used by translate_ir; unknown fields are
 # left untouched. "base" lives inside pattern_definitions rows (see translator).

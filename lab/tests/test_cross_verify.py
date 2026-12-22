@@ -56,7 +56,7 @@ def _mini_libredwg_doc():
 
 def _mini_ir():
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [
             {"dxf_name": "LINE", "geometry": {"kind": "line"}, "layer": "0"},
             {"dxf_name": "TEXT", "geometry": {"kind": "text"}, "layer": "A-WALL"},

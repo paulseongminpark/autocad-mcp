@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.dim_gate_fixture.v1",
+ "schema": "autocad_mcp.dim_gate_fixture.v1",
  "source": "runs/e2e_1dwg_R4h_interior_20260709/census/dwg_graph_ir.json (1.dwg census, R4h)",
  "dimensions": [
   {

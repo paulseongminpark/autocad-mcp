@@ -105,7 +105,7 @@ class TestDwgGraphIrAcceptsFixture(unittest.TestCase):
         ir = ir_builder.make_fixture_ir()
         # Structural truths that hold regardless of jsonschema availability: the
         # fixture IS the IR the schema is supposed to describe.
-        self.assertEqual(ir.get("schema"), "ariadne.dwg_graph_ir.v1")
+        self.assertEqual(ir.get("schema"), "autocad_mcp.dwg_graph_ir.v1")
         self.assertIsInstance(ir.get("entities"), list)
         self.assertEqual(
             ir["diagnostics"]["entity_count"], len(ir["entities"]),

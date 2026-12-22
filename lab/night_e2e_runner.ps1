@@ -1,5 +1,5 @@
 # night_e2e_runner.ps1 -- detached overnight E2E roundtrip chain (2026-07-08).
-# Registered loop: see D:\dev\_ariadne\docs\v3\v3-build\loop-fragments\claude_code_e2e-roundtrip-night.yaml
+# Registered loop: see D:\dev\_autocad_mcp\docs\v3\v3-build\loop-fragments\claude_code_e2e-roundtrip-night.yaml
 #
 # Discipline (octorun skill):
 #  - disk-first reporting: every stage transition lands in night_state.json (atomic
@@ -33,7 +33,7 @@ $script:Stages = [System.Collections.Generic.List[object]]::new()
 function Write-State([string]$Overall = 'running') {
   $script:Seq += 1
   $doc = [ordered]@{
-    schema = 'ariadne.night_run_state.v1'; night_id = $NightId; seq = $script:Seq
+    schema = 'autocad_mcp.night_run_state.v1'; night_id = $NightId; seq = $script:Seq
     pid = $PID; updated_at = (Get-Date -Format o); overall = $Overall
     stages = $script:Stages
   }
@@ -173,7 +173,7 @@ if ($s4.status -eq 'success') {
 # ---------- S6: corpus census sweep (R4 anti-overfitting stage, read-only lane) ----------
 $s6 = Start-Stage 'S6_corpus_census'
 $dwgList = Join-Path $NightDir 'corpus_dwgs.txt'
-$corpus = @(Get-ChildItem 'D:\dev\.build\*.dwg', 'D:\dev\_ariadne\alm\build\*.dwg' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName -Unique)
+$corpus = @(Get-ChildItem 'D:\dev\.build\*.dwg', 'D:\dev\_autocad_mcp\alm\build\*.dwg' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName -Unique)
 if ($corpus.Count -gt 0) {
   $corpus | Set-Content -LiteralPath $dwgList -Encoding utf8
   $code = Invoke-Py @('lab\roundtrip_corpus_sweep.py', '--dwg-list', $dwgList,

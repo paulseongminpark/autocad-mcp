@@ -14,7 +14,7 @@ from places import ROOT
 import blockdef_diff
 import cad_diff
 
-SCHEMA_ID = "ariadne.modified_composition.v1"
+SCHEMA_ID = "autocad_mcp.modified_composition.v1"
 _INPUT_ENCODING = "utf-8-sig"
 
 DEFAULT_CENSUS_IR = (

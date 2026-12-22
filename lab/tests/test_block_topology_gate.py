@@ -145,16 +145,16 @@ def test_name_map_normalizes_anonymous_block_refs():
     ir_b = {
         "block_definitions": [
             {
-                "name": "ARIADNE_ANON_U172",
+                "name": "AUTOCAD_MCP_ANON_U172",
                 "def_entities": [
-                    _block_reference("ARIADNE_ANON_U9", [0.0, 0.0, 0.0]),
+                    _block_reference("AUTOCAD_MCP_ANON_U9", [0.0, 0.0, 0.0]),
                 ],
             },
-            {"name": "ARIADNE_ANON_U9", "def_entities": []},
+            {"name": "AUTOCAD_MCP_ANON_U9", "def_entities": []},
         ],
-        "entities": [_block_reference("ARIADNE_ANON_U172", [0.0, 0.0, 0.0])],
+        "entities": [_block_reference("AUTOCAD_MCP_ANON_U172", [0.0, 0.0, 0.0])],
     }
-    name_map = {"*U172": "ARIADNE_ANON_U172", "*U9": "ARIADNE_ANON_U9"}
+    name_map = {"*U172": "AUTOCAD_MCP_ANON_U172", "*U9": "AUTOCAD_MCP_ANON_U9"}
 
     report = compare_block_topology(
         extract_block_topology(ir_a, name_map=name_map),

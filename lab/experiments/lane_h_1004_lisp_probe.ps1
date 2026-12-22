@@ -68,10 +68,9 @@ if ($shaBefore -ne $ExpectedSha) {
 }
 
 function Resolve-AcadEngine {
-  # Miniature duplicate of autocad-router.ps1's Resolve-AcadEnginePath.
-  # Deliberately NOT dot-sourcing the production router (isolation).
-  if (-not [string]::IsNullOrWhiteSpace($env:ARIADNE_ACAD_ENGINE_PATH) -and (Test-Path -LiteralPath $env:ARIADNE_ACAD_ENGINE_PATH)) {
-    return $env:ARIADNE_ACAD_ENGINE_PATH
+  if ($env:AUTOCAD_MCP_AUTOCAD) {
+    $given = Join-Path $env:AUTOCAD_MCP_AUTOCAD 'accoreconsole.exe'
+    if (Test-Path -LiteralPath $given) { return $given }
   }
   $bases = @($env:ProgramW6432, ${env:ProgramFiles}, 'C:\Program Files') |
     Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ 'Autodesk')) } |
@@ -134,18 +133,18 @@ function Invoke-Stage {
   $lispLines = @(
     '(defun c:LANEHWRITE (/ outfile e ed xdata res rb)',
     "  (setq outfile (open `"$writeResultTxt`" `"w`"))",
-    '  (regapp "ARIADNELANEH")',
+    '  (regapp "AUTOCAD_MCPLANEH")',
     '  (entmake (list (cons 0 "LINE") (cons 10 (list 0.0 0.0 0.0)) (cons 11 (list 10.0 0.0 0.0))))',
     '  (setq e (entlast))',
     '  (write-line (strcat "TARGET_HANDLE=" (cdr (assoc 5 (entget e)))) outfile)',
     '  (setq ed (entget e))',
-    "  (setq xdata (list -3 (list `"ARIADNELANEH`" (cons 1000 `"$markerValue`")$xdataTailForm)))",
+    "  (setq xdata (list -3 (list `"AUTOCAD_MCPLANEH`" (cons 1000 `"$markerValue`")$xdataTailForm)))",
     '  (setq res (vl-catch-all-apply (function entmod) (list (append ed (list xdata)))))',
     '  (if (vl-catch-all-error-p res)',
     '    (write-line (strcat "ENTMOD_ERROR=" (vl-catch-all-error-message res)) outfile)',
     '    (write-line (strcat "ENTMOD_RESULT=" (if res "SUCCESS" "NIL_REJECTED")) outfile)',
     '  )',
-    '  (setq rb (vl-catch-all-apply (function entget) (list e (list "ARIADNELANEH"))))',
+    '  (setq rb (vl-catch-all-apply (function entget) (list e (list "AUTOCAD_MCPLANEH"))))',
     '  (if (vl-catch-all-error-p rb)',
     '    (write-line (strcat "INSESSION_READBACK_ERROR=" (vl-catch-all-error-message rb)) outfile)',
     '    (write-line (strcat "INSESSION_READBACK=" (vl-prin1-to-string rb)) outfile)',
@@ -183,7 +182,7 @@ function Invoke-Stage {
       '  (if (null e)',
       '    (write-line "HANDENT_FAILED=entity not found by handle" outfile)',
       '    (progn',
-      '      (setq rb (vl-catch-all-apply (function entget) (list e (list "ARIADNELANEH"))))',
+      '      (setq rb (vl-catch-all-apply (function entget) (list e (list "AUTOCAD_MCPLANEH"))))',
       '      (if (vl-catch-all-error-p rb)',
       '        (write-line (strcat "REOPEN_READBACK_ERROR=" (vl-catch-all-error-message rb)) outfile)',
       '        (write-line (strcat "REOPEN_READBACK=" (vl-prin1-to-string rb)) outfile)',
@@ -229,7 +228,7 @@ $results += Invoke-Stage -StageName 'stageC_control_1000' -Xdata1004LispForm '' 
 
 $shaAfter = Get-Sha256Hex -Path $Fixture
 $summary = [ordered]@{
-  schema                = 'ariadne.lane_h_1004_lisp_probe.v1'
+  schema                = 'autocad_mcp.lane_h_1004_lisp_probe.v1'
   fixture               = $Fixture
   fixture_sha256_before = $shaBefore
   fixture_sha256_after  = $shaAfter

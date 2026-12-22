@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.validation_report.v1",
-  "title": "Ariadne Validation Report v1",
+  "$id": "autocad_mcp.validation_report.v1",
+  "title": "Validation Report v1",
   "description": "Result of validating a drawing/extraction/patch against a set of gates. The canonical home of the entity-count truth gate (e.g. extracted entities[] length == asserted modelspace_count == cross-engine count). status is the overall verdict; gates[] is the per-gate breakdown where each gate carries its own pass/fail plus expected/actual evidence so a failure is never silent. errors[]/warnings[] aggregate issues; artifacts[] references supporting files. additionalProperties true for extension.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "validation_id", "status", "gates", "errors", "warnings", "artifacts"],
   "properties": {
-    "schema": { "type": "string", "const": "ariadne.validation_report.v1" },
+    "schema": { "type": "string", "const": "autocad_mcp.validation_report.v1" },
     "validation_id": { "type": "string", "minLength": 1 },
     "subject_ref": {
       "type": "object",

@@ -21,7 +21,7 @@ def _entity(handle: str, dxf_name: str, kind: str, *, layer: str = "0", **geomet
 
 
 def _ir(*block_defs):
-    return {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
 
 
 def _block(name: str, *entities):
@@ -40,7 +40,7 @@ def test_identical_defs_yield_full_diff0_and_fraction_one():
 
     report = blockdef_diff.diff_block_definitions(ir, copy.deepcopy(ir))
 
-    assert report["schema"] == "ariadne.blockdef_diff.v1"
+    assert report["schema"] == "autocad_mcp.blockdef_diff.v1"
     assert report["totals"]["diff0_total"] == 2
     assert report["totals"]["interior_diff0_fraction"] == 1.0
     assert _per_def(report, "*U172")["diff0"] == 1

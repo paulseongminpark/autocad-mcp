@@ -1812,7 +1812,7 @@
   "differs": [
    {
     "at": "step0\\.result\\.custom_class",
-    "why": "C++는 DBX의 AriadneProbe가 있는지만 본다. C#은 실행 시간 클래스를 직접 등록하고 찾아본 뒤 지운다"
+    "why": "C++는 DBX의 AutocadMcpProbe가 있는지만 본다. C#은 실행 시간 클래스를 직접 등록하고 찾아본 뒤 지운다"
    },
    {
     "at": "step0\\.result\\.(property_count|protocol_available|registered_by_dbx_core)",

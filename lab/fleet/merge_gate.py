@@ -60,7 +60,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Mapping, Optional, Sequence
 
-SCHEMA = "ariadne.cados.merge_gate.v1"
+SCHEMA = "autocad_mcp.cados.merge_gate.v1"
 
 
 class MergeConflictError(Exception):

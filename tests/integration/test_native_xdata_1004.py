@@ -83,7 +83,7 @@ class TestNativeXdata1004(unittest.TestCase):
             envelope = cadctl.Cad().inspect(
                 str(FIXTURE), out_dir, mode="rich", include_rich=True
             )
-            self.assertEqual(envelope.get("schema"), "ariadne.cadctl.inspect.v1")
+            self.assertEqual(envelope.get("schema"), "autocad_mcp.cadctl.inspect.v1")
             self.assertEqual(envelope.get("status"), "ok", envelope.get("reason"))
             ir_path = Path(str(envelope.get("dwg_graph_ir") or ""))
             self.assertTrue(ir_path.is_file())

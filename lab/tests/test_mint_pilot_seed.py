@@ -43,7 +43,7 @@ def _synthetic_ir(*, entity_count: int, block_definitions: int,
                   block_references: int, symbol_tables: dict,
                   xrefs=0, dictionaries=1, extension_dictionaries=1,
                   xrecords=2, layouts=3, entity_types=None) -> dict:
-    """Build a small ariadne.dwg_graph_ir.v1 (rich)-shaped document at the
+    """Build a small autocad_mcp.dwg_graph_ir.v1 (rich)-shaped document at the
     EXACT counts requested, mirroring the real field names/shape captured live
     against D:\\dev\\.build\\test.dws (see mint_pilot_seed.PRE_CLEAR_REFERENCE)."""
     entity_types = entity_types or {"LINE": entity_count}
@@ -53,7 +53,7 @@ def _synthetic_ir(*, entity_count: int, block_definitions: int,
             entities.append({"handle": f"{dxf_name}{i}", "dxf_name": dxf_name, "space": "model"})
     assert len(entities) == entity_count
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"path": "staged.dwg", "sha256": "deadbeef", "byte_size": 123},
         "symbol_tables": {k: [{"name": f"{k}{i}"} for i in range(n)] for k, n in symbol_tables.items()},
@@ -141,7 +141,7 @@ class FakeCad:
         out_dir_p.mkdir(parents=True, exist_ok=True)
         ir_path = out_dir_p / "dwg_graph_ir.json"
         ir_path.write_text(json.dumps(ir, ensure_ascii=False), encoding="utf-8")
-        return {"schema": "ariadne.cadctl.inspect.v1", "status": "ok",
+        return {"schema": "autocad_mcp.cadctl.inspect.v1", "status": "ok",
                 "operation": "inspect.database.graph", "dwg_graph_ir": str(ir_path),
                 "entity_count": len(ir.get("entities") or [])}
 
@@ -152,7 +152,7 @@ class FakeCad:
         if op_id == mps.ERASE_MODELSPACE_OP_ID:
             if not self.erase_executed:
                 # Mirrors cadctl.Cad._run_op_refusal exactly (real shape: not_found).
-                return {"schema": "ariadne.cadctl.run_operation.v1", "operation": op_id,
+                return {"schema": "autocad_mcp.cadctl.run_operation.v1", "operation": op_id,
                         "status": "not_found", "executed": False,
                         "registry_operation_status": None,
                         "reason": f"operation '{op_id}' is not in the operation registry"}
@@ -171,7 +171,7 @@ class FakeCad:
                 return self._execution_envelope(
                     op_id, write_mode, dwg_path, dest, self.save_receipt,
                 )
-            return {"schema": "ariadne.cadctl.run_operation.v1", "operation": op_id,
+            return {"schema": "autocad_mcp.cadctl.run_operation.v1", "operation": op_id,
                     "executed": True, "status": self.save_as_status,
                     "reason": "simulated save_as failure"}
         raise AssertionError(f"unexpected op_id in FakeCad.run_operation: {op_id}")

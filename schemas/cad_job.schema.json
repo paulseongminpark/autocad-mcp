@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Ariadne AutoCAD SDK Job",
+  "title": "AutoCAD SDK Job",
   "type": "object",
   "additionalProperties": true,
   "required": ["operation"],
   "properties": {
     "schema": {
       "type": "string",
-      "const": "ariadne.autocad_sdk_job.v1"
+      "const": "autocad_mcp.autocad_sdk_job.v1"
     },
     "operation": {
       "type": "string",
@@ -176,7 +176,7 @@
             "type": "object",
             "required": ["key", "value"],
             "properties": {
-              "dictionary": { "type": "string", "default": "ARIADNE" },
+              "dictionary": { "type": "string", "default": "AUTOCAD_MCP" },
               "key": { "type": "string", "minLength": 1 },
               "value": {}
             }
@@ -194,7 +194,7 @@
             "type": "object",
             "required": ["key"],
             "properties": {
-              "dictionary": { "type": "string", "default": "ARIADNE_NATIVE" },
+              "dictionary": { "type": "string", "default": "AUTOCAD_MCP_NATIVE" },
               "key": { "type": "string", "minLength": 1 }
             }
           }

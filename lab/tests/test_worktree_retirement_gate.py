@@ -92,7 +92,7 @@ def test_cli_passes_for_clean_unlocked_worktree_after_head_is_merged(tmp_path: P
 
     assert proc.returncode == 0, proc.stderr
     receipt = json.loads(proc.stdout)
-    assert receipt["schema"] == "ariadne.cados.worktree_retirement.v1"
+    assert receipt["schema"] == "autocad_mcp.cados.worktree_retirement.v1"
     assert receipt["status"] == "PASS"
     assert receipt["eligible_for_removal"] is True
     assert receipt["reason_codes"] == []

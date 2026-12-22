@@ -4,7 +4,7 @@
 Normalize a ``dwg_geometry_extract.v1`` payload (the output of the
 ``dwg_truth_autocad`` router route: a flat list of entities shaped
 ``{handle, object_id, type, layer, geometry}`` plus ``summary.modelspace_count``)
-into the engine-neutral ``ariadne.dwg_graph_ir.v1`` graph IR
+into the engine-neutral ``autocad_mcp.dwg_graph_ir.v1`` graph IR
 (see schemas/dwg_graph_ir.v1.schema.json).
 
 Stdlib only (Python 3.12). The catalog/config JSON on this box is BOM-prefixed,
@@ -37,9 +37,9 @@ try:
 except Exception:  # pragma: no cover - local fallback keeps the builder standalone
     VPORT_MANAGED_FIELDS = ("center", "height", "width")
 
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 IR_PRODUCER_VERSION = "1.1.0"
-E212_NATIVE_SCENE_PROFILE = "ariadne.dwg_graph_ir.e212_native_scene_v2"
+E212_NATIVE_SCENE_PROFILE = "autocad_mcp.dwg_graph_ir.e212_native_scene_v2"
 STABLE_ID_FLOAT_EPSILON = 1e-6
 
 _STABLE_ID_EXCLUDED_ENTITY_FIELDS = frozenset((
@@ -655,7 +655,7 @@ def build_ir_from_extract(extract: dict, summary: dict | None, source_meta: dict
             byte_size, sha256, extractor, engine_tier, route, ...).
 
     Returns:
-        dict conforming to ariadne.dwg_graph_ir.v1. The truth gate
+        dict conforming to autocad_mcp.dwg_graph_ir.v1. The truth gate
         (entity_count == len(entities)) holds by construction; the
         summary cross-check populates diagnostics.coverage + warnings.
     """
@@ -815,7 +815,7 @@ _NATIVE_CLASS_TO_DXF_KIND = {
     # entry at all -- geometry.kind fell through to "unsupported" (WaveS0
     # finding G1/G3). AcDbNurbSurface DERIVES from AcDbSurface but this dict
     # is keyed on the native reader's own most-derived dxf_name string (see
-    # collectEntitiesFromBlock's cast-order comment in AriadneNativeJob.cpp),
+    # collectEntitiesFromBlock's cast-order comment in NativeJob.cpp),
     # not a cast chain, so no ordering hazard here -- both keys are exact,
     # disjoint string matches.
     # LIVE-VERIFIED CORRECTION (same wave): AcDbSurface is an ABSTRACT
@@ -1320,7 +1320,7 @@ def _entity_from_native(raw: dict, source_block: dict) -> dict:
     # whatever bbox the native side emitted and ALWAYS falling back to
     # deriving one from geometry points. Harmless for every pre-existing
     # entity kind (none of them ever emitted a native "bbox" key -- verified:
-    # AriadneNativeJob.cpp's bboxJsonField, added this wave for the 5 ASM/
+    # NativeJob.cpp's bboxJsonField, added this wave for the 5 ASM/
     # solids classes, is the ONLY "bbox" JSON emitter in the whole native
     # codebase), but it silently zeroed out the S8 cast branches' bbox for
     # solid3d/surface/nurbsurface/region/body -- those kinds have no start/
@@ -1460,7 +1460,7 @@ def build_ir_from_database_graph(graph_result: dict, source_meta: dict) -> dict:
         source_meta: provenance (dwg_path, original_path, byte_size, sha256, ...).
 
     Returns:
-        dict conforming to ariadne.dwg_graph_ir.v1 at coverage_level
+        dict conforming to autocad_mcp.dwg_graph_ir.v1 at coverage_level
         "native_full". Truth gate (entity_count == len(entities)) holds by
         construction; native coverage flags are carried into diagnostics.coverage.
     """
@@ -1676,7 +1676,7 @@ def make_fixture_ir() -> dict:
     internally consistent so the truth gate and the summary cross-check pass.
     """
     fake_extract = {
-        "schema": "ariadne.dwg_geometry_extract.v1",
+        "schema": "autocad_mcp.dwg_geometry_extract.v1",
         "route": "dwg_truth_autocad",
         "extractor": "fixture_synthetic",
         "status": "ok",

@@ -82,10 +82,10 @@ if ($steps.Count -eq 0) {
   throw "CAD batch contains no steps: $BatchPath"
 }
 
-$mutexName = 'Global\AriadneCadJobBatchHarness'
+$mutexName = 'Global\AutocadMcpCadJobBatchHarness'
 $mutex = [System.Threading.Mutex]::new($false, $mutexName)
 $hasMutex = $false
-$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('ariadne_cad_job_batch_' + [System.Guid]::NewGuid().ToString('N'))
+$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('autocad_mcp_cad_job_batch_' + [System.Guid]::NewGuid().ToString('N'))
 
 try {
   $hasMutex = $mutex.WaitOne([System.TimeSpan]::FromSeconds($LockTimeoutSeconds))

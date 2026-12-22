@@ -771,7 +771,7 @@ def build_records_patch(census_ir: Dict[str, Any], target_dwg: Dict[str, Any], p
             count += 1
         per_table_requested[cls["label"]] = count
     patch = {
-        "schema": "ariadne.cad_patch.v1",
+        "schema": "autocad_mcp.cad_patch.v1",
         "patch_id": patch_id,
         "title": "table-record regen from census IR (%d ops)" % len(operations),
         "source_agent": "full_roundtrip_capstone",
@@ -1028,7 +1028,7 @@ def run_census_with_vacuous_retry(dwg_path: str, out_dir: str,
     """run_census plus a fail-closed vacuous-extraction guard.
 
     Measured failure (runs/e2e_1dwg_R3_full_20260708, 2026-07-08): an
-    accoreconsole double-script race executed ARIADNE_NATIVE_JOB after the
+    accoreconsole double-script race executed AUTOCAD_MCP_NATIVE_JOB after the
     first script instance's QUIT had discarded the drawing, so the native job
     inspected a blank default document and reported 0 entities / 0 block
     definitions with empty errors -- structurally valid, semantically vacuous
@@ -1297,7 +1297,7 @@ def interior_gate_report(census_ir, post_ir, *, anon_remap=None,
     totals = interior.get("totals") or {}
     fraction = totals.get("interior_diff0_fraction")
     gate = {
-        "schema": "ariadne.interior_gate.v1",
+        "schema": "autocad_mcp.interior_gate.v1",
         "fraction": fraction,
         "baseline": baseline,
         "baseline_source": baseline_source,

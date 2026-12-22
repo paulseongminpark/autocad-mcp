@@ -86,8 +86,8 @@ from typing import Any, Dict, List, Optional
 from places import ROOT
 _ROUTER_HOME = str(ROOT)
 
-NOISE_FLOOR_SCHEMA_ID = "ariadne.extractor_noise_floor.v1"
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+NOISE_FLOOR_SCHEMA_ID = "autocad_mcp.extractor_noise_floor.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 
 # On this box the catalog/config/IR JSON may carry a UTF-8 BOM; json.load on the
 # cp949 locale needs utf-8-sig to decode it. Writes are plain UTF-8.
@@ -464,7 +464,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         prog="extractor_noise_floor.py",
         description="F11 WAVE-0 blocker: measure the extractor's run-to-run "
                     "noise floor and assert it against the geometry tolerance "
-                    "(emits ariadne.extractor_noise_floor.v1).")
+                    "(emits autocad_mcp.extractor_noise_floor.v1).")
     ap.add_argument("--dwg", default=None,
                     help="LIVE mode: DWG path, extracted twice via cadctl.Cad.inspect")
     ap.add_argument("--out", default=None,

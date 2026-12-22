@@ -10,7 +10,7 @@ MAP_BYTES = 65536
 
 
 def _root() -> str:
-    return os.environ.get("ARIADNE_ACAD_PROFILE_ROOT") or r"Software\Autodesk\AutoCAD"
+    return os.environ.get("AUTOCAD_MCP_ACAD_PROFILE_ROOT") or r"Software\Autodesk\AutoCAD"
 
 
 def _subkeys(path: str) -> list[str]:

@@ -16,8 +16,8 @@ from typing import Any
 
 from places import LAB
 CAPSTONE_SCRIPT = LAB / "full_roundtrip_capstone.py"
-SWEEP_PLAN_SCHEMA = "ariadne.roundtrip_sweep_plan.v1"
-CENSUS_SUMMARY_SCHEMA = "ariadne.roundtrip_corpus_census.v1"
+SWEEP_PLAN_SCHEMA = "autocad_mcp.roundtrip_sweep_plan.v1"
+CENSUS_SUMMARY_SCHEMA = "autocad_mcp.roundtrip_corpus_census.v1"
 SWEEP_PLAN_FILE = "sweep_plan.json"
 SWEEP_RESULTS_FILE = "sweep_results.json"
 CENSUS_SUMMARY_JSON = "corpus_census_summary.json"

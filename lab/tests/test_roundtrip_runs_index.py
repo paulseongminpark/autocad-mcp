@@ -60,7 +60,7 @@ def fixture_runs_root(tmp_path):
 def test_build_index_rows_sha16_sort_and_parse_error(fixture_runs_root):
     index = rri.build_index(str(fixture_runs_root))
 
-    assert index["schema"] == "ariadne.roundtrip_runs_index.v1"
+    assert index["schema"] == "autocad_mcp.roundtrip_runs_index.v1"
     assert index["generated_from"] == os.path.abspath(str(fixture_runs_root))
     assert len(index["runs"]) == 2
 
@@ -138,7 +138,7 @@ def test_main_writes_json_and_markdown_outputs(fixture_runs_root, tmp_path):
     assert out_md.is_file()
 
     written = json.loads(out_json.read_text(encoding="utf-8"))
-    assert written["schema"] == "ariadne.roundtrip_runs_index.v1"
+    assert written["schema"] == "autocad_mcp.roundtrip_runs_index.v1"
     assert len(written["runs"]) == 2
 
     md = out_md.read_text(encoding="utf-8")

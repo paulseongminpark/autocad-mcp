@@ -13,7 +13,7 @@ Two commands use it. Each is also an MCP tool.
 
 ```json
 {
-  "schema": "ariadne.cad_patch.v1",
+  "schema": "autocad_mcp.cad_patch.v1",
   "patch_id": "line-1",
   "target_dwg": { "staged_path": "staged.dwg" },
   "operations": [

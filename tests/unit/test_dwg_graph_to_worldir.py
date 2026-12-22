@@ -49,7 +49,7 @@ def _insert(handle, target, position, *, owner="1F", space="model", scale=(1, 1,
 
 def _rich_ir():
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": "a" * 64, "dwg_name": "origin_fixture.dwg"},
         "symbol_tables": {

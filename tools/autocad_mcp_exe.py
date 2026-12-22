@@ -3,7 +3,7 @@ import os
 import subprocess
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCHEMA = "ariadne."
+SCHEMA = "autocad_mcp."
 
 
 def command():

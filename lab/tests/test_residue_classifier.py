@@ -12,7 +12,7 @@ import residue_classifier as rc  # noqa: E402
 def _diff(by_kind, fraction=0.95):
     """Build an interior_diff.json-shaped dict. by_kind maps kind -> (a, b)."""
     return {
-        "schema": "ariadne.interior_diff.v1",
+        "schema": "autocad_mcp.interior_diff.v1",
         "totals": {"interior_diff0_fraction": fraction},
         "by_kind_gap": {k: {"a_count": a, "b_count": b} for k, (a, b) in by_kind.items()},
     }

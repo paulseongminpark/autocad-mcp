@@ -15,7 +15,7 @@ family slug (e.g. `brep_solids.json`).
   "fixtures": {
     "<op.id>": {
       "args": { "...": "valid args exercising a NON-DEGENERATE path" },
-      "evidence": "src/Ariadne.AcadNative/families/<file>.inc (<op>: <arg keys> — <symbol>)"
+      "evidence": "the C++ engine's <file>.inc (<op>: <arg keys> — <symbol>)"
     }
   }
 }
@@ -32,7 +32,7 @@ a fragment must be harvested from the fixture's build manifest
 ## Authoring rules (hard — a fixture that violates these fails the probe gate)
 
 1. **Never guess args.** Harvest every key from the handler's own arg-key reads
-   — read `src/Ariadne.AcadNative/families/<family>.inc` (or `AriadneNativeJob.cpp`)
+   — read `the C++ engine's <family>.inc` (or `NativeJob.cpp`)
    and cite the exact read in `evidence`. A blind-guess fixture is rejected.
 2. **Non-degeneracy.** The args must drive a code path that DIFFERS from the
    handler's empty-arg (`{}`) defaults — otherwise it games the RUNNABLE

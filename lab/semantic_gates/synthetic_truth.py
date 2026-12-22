@@ -85,7 +85,7 @@ def make_dim_ir(n_dims: int, seed_offset: int = 0) -> Dict[str, Any]:
         )
 
     return {
-        "schema": "ariadne.synthetic_dim_truth.v1",
+        "schema": "autocad_mcp.synthetic_dim_truth.v1",
         "dimensions": dimensions,
         "anchor_geometry": anchor_geometry,
     }

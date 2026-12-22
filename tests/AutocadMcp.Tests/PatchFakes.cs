@@ -154,7 +154,7 @@ static class PatchTexts
     public const string Line = """{"step_id":"line","operation":"create_line","args":{"start":[0,0,0],"end":[5,0,0],"layer":"0"}}""";
 
     public static JsonObject Make(string operations, string after = Grows, string before = "[]", string policy = """{"staged_copy":true,"write_mode":"write_copy"}""") => Json.ParseObject(
-        $$"""{"schema":"ariadne.cad_patch.v1","patch_id":"case","target_dwg":{"staged_path":"staged.dwg"},"operations":[{{operations}}],"preconditions":{{before}},"postconditions":{{after}},"policy":{{policy}}}""");
+        $$"""{"schema":"autocad_mcp.cad_patch.v1","patch_id":"case","target_dwg":{"staged_path":"staged.dwg"},"operations":[{{operations}}],"preconditions":{{before}},"postconditions":{{after}},"policy":{{policy}}}""");
 
     public static JsonObject Recorded(string name) => Json.ReadObject(Repository.Data("patch", $"{name}.json"));
 }

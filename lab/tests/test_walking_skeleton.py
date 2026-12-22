@@ -84,7 +84,7 @@ class TestWalkingSkeleton(unittest.TestCase):
                          "validate envelope status not ok: %r" % payload.get("status"))
         # The deterministic report must be embedded and carry the truth gate.
         report = payload["report"]
-        self.assertEqual(report["schema"], "ariadne.validation_report.v1")
+        self.assertEqual(report["schema"], "autocad_mcp.validation_report.v1")
         count_gate = next(g for g in report["gates"]
                           if g["id"] == "entity_count_consistency")
         self.assertEqual(count_gate["status"], "pass")

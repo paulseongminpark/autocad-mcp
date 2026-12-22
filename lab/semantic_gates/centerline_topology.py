@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 
-CENTERLINE_TOPOLOGY_GATE_SCHEMA_ID = "ariadne.centerline_topology_gate.v1"
+CENTERLINE_TOPOLOGY_GATE_SCHEMA_ID = "autocad_mcp.centerline_topology_gate.v1"
 MODELSPACE_OWNER = "__modelspace__"
 _JSON_ENCODING = "utf-8-sig"
 _ROUND_DIGITS = 6
@@ -323,7 +323,7 @@ def extract_centerline_topology(
 
     ``name_map`` aliases census block names onto their post-side names so a
     census anonymous block (``*U132``/``*D295``) pairs with its rebuilt
-    counterpart (``ARIADNE_ANON_U132``/``...D295``), mirroring the convention in
+    counterpart (``AUTOCAD_MCP_ANON_U132``/``...D295``), mirroring the convention in
     ``block_topology.py``. The modelspace bucket is never in the map.
     """
     mapping = name_map or {}

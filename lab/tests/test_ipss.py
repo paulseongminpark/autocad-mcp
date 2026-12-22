@@ -30,7 +30,7 @@ def test_each_registered_mutation_is_naive_pass_and_semantically_convicted(mutat
 def test_run_ipss_overall_status_ok():
     report = ipss.run_ipss()
 
-    assert report["schema"] == "ariadne.ipss.v1"
+    assert report["schema"] == "autocad_mcp.ipss.v1"
     assert report["status"] == "ok"
     assert [case["mutation"] for case in report["cases"]] == list(ipss.MUTATIONS)
     assert all(case["naive_status"] == "ok" and case["guilty"] for case in report["cases"])

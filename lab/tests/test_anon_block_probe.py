@@ -53,7 +53,7 @@ class TestSetMath(unittest.TestCase):
             "block_definitions": [{"name": "A"}],
         }
         result = probe.analyze(ir)
-        self.assertEqual(result["schema"], "ariadne.anon_block_probe.v1")
+        self.assertEqual(result["schema"], "autocad_mcp.anon_block_probe.v1")
         self.assertEqual(result["defined_names"], ["A"])
         self.assertEqual(result["referenced_names"], {"A": 1, "B": 1})
         self.assertEqual(set(result["undefined"]), {"B"})
@@ -199,7 +199,7 @@ class TestCli(unittest.TestCase):
             self.assertEqual(rc, 0)
             with open(out_json, encoding="utf-8") as fh:
                 data = json.load(fh)
-            self.assertEqual(data["schema"], "ariadne.anon_block_probe.v1")
+            self.assertEqual(data["schema"], "autocad_mcp.anon_block_probe.v1")
             self.assertIn("*U172", data["undefined"])
             with open(out_md, encoding="utf-8") as fh:
                 md_text = fh.read()

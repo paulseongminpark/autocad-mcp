@@ -33,15 +33,15 @@ import corpus_batch  # noqa: E402
 from patch_ops import NATIVE_WRITE_OP_MAP
 
 ENVELOPE_FILE = "write_probe_envelope.json"
-ENVELOPE_SCHEMA = "ariadne.corpus_write_probe.result.v1"
+ENVELOPE_SCHEMA = "autocad_mcp.corpus_write_probe.result.v1"
 DEFAULT_PATCH_OP = "create_layer"
-PROBE_LAYER_PREFIX = "ARIADNE_WPROBE_"
+PROBE_LAYER_PREFIX = "AUTOCAD_MCP_WPROBE_"
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
 EXIT_SAFETY = 2
 
-PATCH_SCHEMA_ID = "ariadne.cad_patch.v1"
+PATCH_SCHEMA_ID = "autocad_mcp.cad_patch.v1"
 
 SAFETY_ERROR_CLASSES = frozenset({"sha_mismatch", "safety_refusal", "unsupported_op"})
 

@@ -21,7 +21,7 @@ def _entity(handle: str, dxf_name: str, kind: str, *, layer: str = "0", **geomet
 
 
 def _ir(*block_defs):
-    return {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
 
 
 def _block(name: str, *entities):
@@ -90,7 +90,7 @@ def test_hatch_phase_carrier_pair_is_equivariant_with_diff0():
 
     report = metamorphic_gate.measure_equivariance_report(ir_a, ir_b)
 
-    assert report["schema"] == "ariadne.metamorphic_gate.v1"
+    assert report["schema"] == "autocad_mcp.metamorphic_gate.v1"
     assert report["equivariant"] is True
     assert report["baseline"]["diff0_total"] == 1
     for verdict in report["verdicts"]:

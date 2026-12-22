@@ -98,7 +98,7 @@ class TestNativeInspectIntegration(unittest.TestCase):
             env = self.cad.inspect(original, out_dir, mode="graph")
 
             # The envelope must always be a recognized, truthful status.
-            self.assertEqual(env.get("schema"), "ariadne.cadctl.inspect.v1")
+            self.assertEqual(env.get("schema"), "autocad_mcp.cadctl.inspect.v1")
             self.assertIn(
                 env.get("status"), _TRUTHFUL_STATUSES,
                 "inspect returned a non-truthful status: %r (reason=%r)"
@@ -122,7 +122,7 @@ class TestNativeInspectIntegration(unittest.TestCase):
                                 "ok inspect but IR missing: %r" % ir_path)
                 import ir_builder
                 ir = ir_builder.load_ir(ir_path)
-                self.assertEqual(ir.get("schema"), "ariadne.dwg_graph_ir.v1")
+                self.assertEqual(ir.get("schema"), "autocad_mcp.dwg_graph_ir.v1")
                 self.assertEqual(
                     ir["diagnostics"]["entity_count"], len(ir["entities"]),
                     "native IR violates the entity-count truth gate",

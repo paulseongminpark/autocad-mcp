@@ -892,7 +892,7 @@ def verify_probe(
             reason="The counts-only route has no qualified probe validator yet.",
         )
 
-    if probe_output.get("schema") != "ariadne.dwg_graph_ir.v1":
+    if probe_output.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1"):
         return _transition(
             base,
             NEEDS_BUILD,

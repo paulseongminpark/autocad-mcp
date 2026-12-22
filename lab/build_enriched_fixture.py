@@ -86,7 +86,7 @@ _CHAIN = [
               "values": [{"code": 1000, "value": "p3b-tail-enriched"},
                           {"code": 1040, "value": 42.5}]}},
     {"ref": "layerstate", "op": "write.layerstate.save",
-     "args": {"name": "ARIADNE_P3B_TAIL_LS", "description": "P3b tail enriched fixture layer state",
+     "args": {"name": "AUTOCAD_MCP_P3B_TAIL_LS", "description": "P3b tail enriched fixture layer state",
               "mask": ["all"], "overwrite": 1}},
     {"ref": "assoc_action", "op": "define.assocaction.create", "args": {}},
 ]
@@ -235,7 +235,7 @@ def run_chain(source: str) -> int:
     with open(_OUT_DWG + ".sha256", "w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"{sha}  {os.path.basename(_OUT_DWG)}\n")
     manifest = {
-        "schema": "ariadne.p3b.enriched_fixture_manifest.v1",
+        "schema": "autocad_mcp.p3b.enriched_fixture_manifest.v1",
         "source_fixture": os.path.relpath(source, _REPO),
         "source_sha256": _sha256(source),
         "output_fixture": os.path.relpath(_OUT_DWG, _REPO),

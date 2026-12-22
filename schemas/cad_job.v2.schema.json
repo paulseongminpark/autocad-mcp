@@ -1,15 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.autocad_sdk_job.v2",
-  "title": "Ariadne AutoCAD SDK Job v2",
-  "description": "v2 job-request contract. AUTHORED ALONGSIDE v1 (schemas/cad_job.schema.json, ariadne.autocad_sdk_job.v1) which remains frozen at exactly 29 operations and unchanged. v2 is additive: it keeps the v1 semantics (operation + write_mode + args), and adds a structured target, an explicit policy block (write_mode/dry_run), idempotency, the originating agent, and an output_mode (summary|graph|ir). The v2 operation field is OPEN (no inline 29-enum) and is validated against the operation registry (config/operations.v2.json, schema schemas/operation_registry.v2.schema.json) at runtime rather than by a frozen enum, so adding catalogued ops does not require a schema edit. The 18 v1 per-operation arg if/then rules for the wired ops are carried over verbatim below for the operations that remain wired. additionalProperties true so richer callers may attach context.",
+  "$id": "autocad_mcp.autocad_sdk_job.v2",
+  "title": "AutoCAD SDK Job v2",
+  "description": "v2 job-request contract. AUTHORED ALONGSIDE v1 (schemas/cad_job.schema.json, autocad_mcp.autocad_sdk_job.v1) which remains frozen at exactly 29 operations and unchanged. v2 is additive: it keeps the v1 semantics (operation + write_mode + args), and adds a structured target, an explicit policy block (write_mode/dry_run), idempotency, the originating agent, and an output_mode (summary|graph|ir). The v2 operation field is OPEN (no inline 29-enum) and is validated against the operation registry (config/operations.v2.json, schema schemas/operation_registry.v2.schema.json) at runtime rather than by a frozen enum, so adding catalogued ops does not require a schema edit. The 18 v1 per-operation arg if/then rules for the wired ops are carried over verbatim below for the operations that remain wired. additionalProperties true so richer callers may attach context.",
   "type": "object",
   "additionalProperties": true,
   "required": ["operation"],
   "properties": {
     "schema": {
       "type": "string",
-      "const": "ariadne.autocad_sdk_job.v2"
+      "const": "autocad_mcp.autocad_sdk_job.v2"
     },
     "operation": {
       "type": "string",
@@ -91,7 +91,7 @@
       "type": "string",
       "default": "summary",
       "enum": ["summary", "graph", "ir"],
-      "description": "Shape of the returned result payload. summary = compact operation result + diagnostics (default). graph = result plus a graph/lineage projection of affected handles. ir = result plus a full ariadne.dwg_graph_ir.v1 document of the (post-operation) drawing/scope. The chosen mode determines which result refs the v2 result carries (result_ref / ir_ref)."
+      "description": "Shape of the returned result payload. summary = compact operation result + diagnostics (default). graph = result plus a graph/lineage projection of affected handles. ir = result plus a full autocad_mcp.dwg_graph_ir.v1 document of the (post-operation) drawing/scope. The chosen mode determines which result refs the v2 result carries (result_ref / ir_ref)."
     },
     "args": {
       "type": "object",
@@ -214,7 +214,7 @@
             "type": "object",
             "required": ["key", "value"],
             "properties": {
-              "dictionary": { "type": "string", "default": "ARIADNE" },
+              "dictionary": { "type": "string", "default": "AUTOCAD_MCP" },
               "key": { "type": "string", "minLength": 1 },
               "value": {}
             }
@@ -230,7 +230,7 @@
             "type": "object",
             "required": ["key"],
             "properties": {
-              "dictionary": { "type": "string", "default": "ARIADNE_NATIVE" },
+              "dictionary": { "type": "string", "default": "AUTOCAD_MCP_NATIVE" },
               "key": { "type": "string", "minLength": 1 }
             }
           }

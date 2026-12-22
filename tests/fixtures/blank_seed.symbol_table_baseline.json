@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.blank_seed_symbol_table_baseline.v1",
+  "schema": "autocad_mcp.blank_seed_symbol_table_baseline.v1",
   "generated_at": "2026-07-05T21:21:25.408459+00:00",
   "source_dwg": "tests/fixtures/blank_seed.dwg",
   "source_dwg_sha256": "5724f4ce3ec9daf8ac6f35ec9fc7ed1f30781ff37db32648e505ebcce0df33b6",

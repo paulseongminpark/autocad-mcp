@@ -3,7 +3,7 @@
   "fixtures": {
     "write.entity.hatch": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "vertices": [
           {"x": 0.0, "y": 0.0, "z": 0.0},
           {"x": 10.0, "y": 0.0, "z": 0.0},
@@ -15,32 +15,32 @@
     },
     "write.entity.leader": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "vertices": [
           {"x": 0.0, "y": 0.0, "z": 0.0},
           {"x": 5.0, "y": 5.0, "z": 0.0},
           {"x": 10.0, "y": 5.0, "z": 0.0}
         ],
-        "text": "ARIADNE_LEADER_PROBE",
+        "text": "AUTOCAD_MCP_LEADER_PROBE",
         "height": 2.5
       },
       "evidence": "m08h_handlers.inc (write.entity.leader, line 251: layer via jsonFindString(job,\"layer\"); text via jsonFindString(job,\"text\"); vertices (fallback points) via m08hReadPointArray3d reading {x,y,z} objects, requires >=2; height via jsonFindNumber(job,\"height\"))"
     },
     "write.entity.mleader": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "vertices": [
           {"x": 0.0, "y": 0.0, "z": 0.0},
           {"x": 8.0, "y": 8.0, "z": 0.0}
         ],
-        "text": "ARIADNE_MLEADER_PROBE",
+        "text": "AUTOCAD_MCP_MLEADER_PROBE",
         "height": 3.0
       },
       "evidence": "m08h_handlers.inc (write.entity.mleader, line 310: layer via jsonFindString(job,\"layer\"); text via jsonFindString(job,\"text\"); vertices (fallback points) via m08hReadPointArray3d reading {x,y,z} objects, requires >=2; height via jsonFindNumber(job,\"height\"))"
     },
     "write.entity.polyfacemesh": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "points": [
           {"x": 0.0, "y": 0.0, "z": 0.0},
           {"x": 10.0, "y": 0.0, "z": 0.0},

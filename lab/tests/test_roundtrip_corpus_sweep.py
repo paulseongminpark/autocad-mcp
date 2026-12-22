@@ -48,7 +48,7 @@ def test_build_sweep_plan_two_entries(tmp_path):
 
     plan = rcs.build_sweep_plan([str(dwg_a.resolve()), str(dwg_b.resolve())], str(out_root), python_exe=python_exe)
 
-    assert plan["schema"] == "ariadne.roundtrip_sweep_plan.v1"
+    assert plan["schema"] == "autocad_mcp.roundtrip_sweep_plan.v1"
     assert len(plan["entries"]) == 2
 
     first = plan["entries"][0]
@@ -97,7 +97,7 @@ def test_plan_only_writes_sweep_plan(tmp_path):
     plan_path = out_root / "sweep_plan.json"
     assert plan_path.is_file()
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    assert plan["schema"] == "ariadne.roundtrip_sweep_plan.v1"
+    assert plan["schema"] == "autocad_mcp.roundtrip_sweep_plan.v1"
     assert len(plan["entries"]) == 2
     assert plan["entries"][0]["out_dir"].endswith("001_one")
     assert plan["entries"][1]["out_dir"].endswith("002_two")
@@ -138,7 +138,7 @@ def test_aggregate_census_two_fixtures_and_missing(tmp_path):
     (out_b / "census_report.json").write_text(json.dumps(report_b), encoding="utf-8")
 
     plan = {
-        "schema": "ariadne.roundtrip_sweep_plan.v1",
+        "schema": "autocad_mcp.roundtrip_sweep_plan.v1",
         "entries": [
             {"dwg": dwg_a, "out_dir": str(out_a)},
             {"dwg": dwg_b, "out_dir": str(out_b)},
@@ -149,7 +149,7 @@ def test_aggregate_census_two_fixtures_and_missing(tmp_path):
 
     summary = rcs.aggregate_census(str(tmp_path))
 
-    assert summary["schema"] == "ariadne.roundtrip_corpus_census.v1"
+    assert summary["schema"] == "autocad_mcp.roundtrip_corpus_census.v1"
     assert summary["totals"] == {
         "drawings": 3,
         "census_ok": 2,

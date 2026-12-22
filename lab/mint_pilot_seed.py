@@ -60,8 +60,8 @@ FIXTURES_DIR = ROUTER_HOME / "fixtures"
 
 from operation_provenance import ExecutionReceiptError, parse_execution_receipt
 
-SCHEMA_ID = "ariadne.mint_pilot_seed.v1"
-BASELINE_SCHEMA_ID = "ariadne.pilot_cleared_seed_baseline.v1"
+SCHEMA_ID = "autocad_mcp.mint_pilot_seed.v1"
+BASELINE_SCHEMA_ID = "autocad_mcp.pilot_cleared_seed_baseline.v1"
 
 # The literal F4b source, located under D:\dev\.build per the task ("locate one
 # under the repo/build"): a real production drawing, NOT a repo-committed
@@ -81,7 +81,7 @@ def _fixture_publication_lock():
     lock_key = hashlib.sha256(
         os.path.normcase(str(FIXTURE_PATH.resolve())).encode("utf-8")
     ).hexdigest()
-    lock_root = Path(tempfile.gettempdir()) / "ariadne-mint-locks"
+    lock_root = Path(tempfile.gettempdir()) / "autocad-mcp-mint-locks"
     lock_root.mkdir(parents=True, exist_ok=True)
     lock_path = lock_root / f"{lock_key}.lock"
     handle = lock_path.open("a+b", buffering=0)
@@ -261,7 +261,7 @@ def extract_symbol_table_counts(ir: dict) -> dict:
 
 
 def extract_baseline_counts(ir: dict) -> dict:
-    """Pull the F4b-pinned counts out of an ariadne.dwg_graph_ir.v1 (rich) document."""
+    """Pull the F4b-pinned counts out of an autocad_mcp.dwg_graph_ir.v1 (rich) document."""
     entities = ir.get("entities") or []
     by_type: dict = {}
     for ent in entities:

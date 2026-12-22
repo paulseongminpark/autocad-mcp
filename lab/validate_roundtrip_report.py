@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Validate ariadne.roundtrip_report.v1 documents against the schema of record."""
+"""Validate autocad_mcp.roundtrip_report.v1 documents against the schema of record."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +13,7 @@ from places import LAB
 _SCHEMA_PATH = os.path.join(LAB, "schemas", "roundtrip_report.v1.schema.json")
 _JSON_ENCODING = "utf-8-sig"
 
-REPORT_SCHEMA_ID = "ariadne.roundtrip_report.v1"
+REPORT_SCHEMA_ID = "autocad_mcp.roundtrip_report.v1"
 _KIND_STATUSES = frozenset({"PASS", "FAIL", "VACUOUS"})
 _JUDGMENTS = frozenset({"harmless", "harmful", "unreviewed"})
 _CEILING_KEYS = (
@@ -233,7 +233,7 @@ def load_report(path: str) -> Any:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Validate ariadne.roundtrip_report.v1 JSON documents."
+        description="Validate autocad_mcp.roundtrip_report.v1 JSON documents."
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     validate_parser = subparsers.add_parser("validate", help="Validate a report JSON file.")

@@ -13,7 +13,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "ariadne.dwg_geometry_extract.v1"
+      "const": "autocad_mcp.dwg_geometry_extract.v1"
     },
     "route": {
       "const": "dwg_truth_autocad"

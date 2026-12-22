@@ -51,7 +51,7 @@ class TestLiveNativeFullIr(unittest.TestCase):
         self.ir = ir_builder.load_ir(_LIVE_IR)
 
     def test_schema_and_coverage_level(self):
-        self.assertEqual(self.ir.get("schema"), "ariadne.dwg_graph_ir.v1")
+        self.assertEqual(self.ir.get("schema"), "autocad_mcp.dwg_graph_ir.v1")
         self.assertEqual(self.ir.get("coverage_level"), "native_full",
                          "live IR is not native_full")
 

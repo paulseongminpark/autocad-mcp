@@ -95,7 +95,7 @@ class TestComputeDiffShape(unittest.TestCase):
         self.diff = cad_diff.compute_diff(pre, post)
 
     def test_schema_and_basis(self):
-        self.assertEqual(self.diff["schema"], "ariadne.cad_diff.v1")
+        self.assertEqual(self.diff["schema"], "autocad_mcp.cad_diff.v1")
         self.assertEqual(self.diff["diagnostics"]["comparison_basis"], "handle")
         # diff_id is a content hash (deterministic), present + non-empty.
         self.assertTrue(self.diff.get("diff_id"))

@@ -97,7 +97,7 @@ def _resolve_dwgread_bin(libredwg_bin_dir: Optional[str] = None) -> Optional[str
                         return str(candidate)
             return None
 
-    env_bin = os.environ.get("ARIADNE_LIBREDWG_BIN_DIR")
+    env_bin = os.environ.get("AUTOCAD_MCP_LIBREDWG")
     if env_bin:
         search.append(env_bin)
 
@@ -279,7 +279,7 @@ def verify_cross_engine(
         return {
             "ok": True,
             "status": "not_available",
-            "reason": "libredwg dwgread binary not found in libredwg_bin_dir or ARIADNE_LIBREDWG_BIN_DIR",
+            "reason": "libredwg dwgread binary not found in libredwg_bin_dir or AUTOCAD_MCP_LIBREDWG",
             "libredwg": {
                 "entities": 0,
                 "layers": [],

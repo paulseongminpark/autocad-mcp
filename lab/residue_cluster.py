@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cluster block-interior residuals from an ariadne.blockdef_diff.v1 report.
+"""Cluster block-interior residuals from an autocad_mcp.blockdef_diff.v1 report.
 
 Groups per_def rows that still mismatch after diff0 matching into
 mechanical signature buckets (def-name family, dominant missing-side
@@ -16,12 +16,12 @@ import re
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
-SCHEMA_ID = "ariadne.blockdef_diff.v1"
+SCHEMA_ID = "autocad_mcp.blockdef_diff.v1"
 
 _ANON_PREFIX_RE = re.compile(r"^\*([A-Za-z]+)\d*")
 
 FAMILY_TEXT = {
-    "anon_dimension": "anon dimension-block family (*D / ARIADNE_ANON_D)",
+    "anon_dimension": "anon dimension-block family (*D / AUTOCAD_MCP_ANON_D)",
     "anon_other": "anon non-dimension block family (*U/other anon prefix)",
     "dynamic_instance": "dynamic-block anonymous-instance family ($N suffix)",
     "named": "named block family",
@@ -43,7 +43,7 @@ def classify_family(name: str, b_name: Optional[str] = None) -> str:
         m = _ANON_PREFIX_RE.match(cand)
         if m:
             return "anon_dimension" if m.group(1).upper() == "D" else "anon_other"
-        if cand.startswith("ARIADNE_ANON_D"):
+        if cand.startswith("AUTOCAD_MCP_ANON_D"):
             return "anon_dimension"
     for cand in (name, b_name):
         if cand and "$" in cand:

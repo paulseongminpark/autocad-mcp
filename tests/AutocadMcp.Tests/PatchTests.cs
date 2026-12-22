@@ -54,7 +54,7 @@ public class PatchTests
     public void A_missing_field_is_named(string field, string error) => Assert.Contains(error, Errors(Without(field)));
 
     [Theory]
-    [InlineData("schema", "\"other.v1\"", "schema must be 'ariadne.cad_patch.v1' (got \"other.v1\")")]
+    [InlineData("schema", "\"other.v1\"", "schema must be 'autocad_mcp.cad_patch.v1' (got \"other.v1\")")]
     [InlineData("patch_id", "7", "patch_id must be a string")]
     [InlineData("patch_id", "\"  \"", "patch_id must be a non-empty string")]
     [InlineData("target_dwg", "[]", "target_dwg must be an object")]

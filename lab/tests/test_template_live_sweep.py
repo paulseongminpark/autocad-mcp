@@ -172,7 +172,7 @@ def test_live_path_monkeypatch_cadctl(monkeypatch, tmp_path):
                 "dwg": dwg,
             })
             return {
-                "schema": "ariadne.cadctl.run_command_template.v1",
+                "schema": "autocad_mcp.cadctl.run_command_template.v1",
                 "template_id": template_id,
                 "status": "ok",
                 "executed": True,

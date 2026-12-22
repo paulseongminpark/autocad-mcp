@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.cad_diff.v1",
+ "schema": "autocad_mcp.cad_diff.v1",
  "diff_id": "diff-440af050be56d967",
  "before_ref": {
   "kind": "ir",

@@ -151,8 +151,8 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 # --------------------------------------------------------------------------- #
 
 
-SCHEMA_ID = "ariadne.cad_op_gate.v1"
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+SCHEMA_ID = "autocad_mcp.cad_op_gate.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 
 # BOM-tolerant: JSON on this box (config/status/IR) may carry a UTF-8 BOM.
 _JSON_ENCODING = "utf-8-sig"

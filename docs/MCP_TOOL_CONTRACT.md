@@ -7,7 +7,7 @@
 Every call returns the same JSON twice, as text and in `structuredContent`:
 
 ```json
-{ "ok": true, "result": { "schema": "ariadne.cadctl.query.v1", "status": "error", "reason": "not authorized" } }
+{ "ok": true, "result": { "schema": "autocad_mcp.cadctl.query.v1", "status": "error", "reason": "not authorized" } }
 ```
 
 `ok: true` means only that the tool ran and has an answer. Whether the work was done is in `result.status`, as in this refused SQL statement. The usual values:

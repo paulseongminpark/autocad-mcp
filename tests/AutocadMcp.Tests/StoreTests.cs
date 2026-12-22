@@ -46,7 +46,7 @@ public class StoreTests
         using var work = new Workspace();
         var ir = work.Copy("ir.json", "dwg_graph_ir.json");
         var found = await StoreData.Call("cad.query_entities", new JsonObject { ["ir_path"] = ir, ["sql"] = "select handle, layer from entities order by handle limit 2" });
-        Assert.Equal("ariadne.cadctl.query.v1", (string?)found["schema"]);
+        Assert.Equal("autocad_mcp.cadctl.query.v1", (string?)found["schema"]);
         Assert.Equal("ok", (string?)found["status"]);
         Assert.Equal("""["handle","layer"]""", found["columns"]!.ToJsonString());
         Assert.Equal("""[["2A7","0"],["2A8","A-WALL"]]""", found["rows"]!.ToJsonString());
@@ -195,7 +195,7 @@ public class StoreTests
     {
         using var work = new Workspace();
         var found = await StoreData.Call("cad.get_entity", new JsonObject { ["ir"] = work.Copy("ir.json"), ["handle"] = "2A7" });
-        Assert.Equal("ariadne.cadctl.get_entity.v1", (string?)found["schema"]);
+        Assert.Equal("autocad_mcp.cadctl.get_entity.v1", (string?)found["schema"]);
         Assert.Equal("ok", (string?)found["status"]);
         Assert.Equal("2A7", (string?)found["handle"]);
         Assert.Equal(1, (int)found["row_count"]!);

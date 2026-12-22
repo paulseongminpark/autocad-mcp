@@ -19,7 +19,7 @@ def _block(name: str, count: int):
 
 def _diff(*rows):
     return {
-        "schema": "ariadne.blockdef_diff.v1",
+        "schema": "autocad_mcp.blockdef_diff.v1",
         "per_def": list(rows),
         "totals": {"a_entity_total": sum(row["a_total"] for row in rows)},
     }
@@ -42,7 +42,7 @@ def _by_name(report, name: str):
 
 def test_population_forensics_transitions_and_fallback_diagnostics():
     census = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "block_definitions": [
             _block("A", 1),
             _block("B", 2),
@@ -62,7 +62,7 @@ def test_population_forensics_transitions_and_fallback_diagnostics():
 
     report = population_forensics.build_report(census, diff_a, diff_b, "old", "new")
 
-    assert report["schema"] == "ariadne.population_forensics.v1"
+    assert report["schema"] == "autocad_mcp.population_forensics.v1"
     assert _by_name(report, "A")["transition"] == "healed"
     assert _by_name(report, "B")["transition"] == "dirty_both"
     assert _by_name(report, "C")["transition"] == "a_only"
@@ -76,7 +76,7 @@ def test_population_forensics_transitions_and_fallback_diagnostics():
 
 def test_name_matches_take_precedence_over_count_fallback():
     census = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "block_definitions": [
             _block("A", 1),
             _block("B", 2),

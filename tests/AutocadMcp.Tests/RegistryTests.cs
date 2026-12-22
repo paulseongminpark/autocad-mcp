@@ -13,7 +13,7 @@ public sealed class RegistryTests : IDisposable
     public async Task The_totals_count_the_operations_by_family_status_and_need()
     {
         var answer = await box.Call("cad.registry_status");
-        Assert.Equal("ariadne.cadctl.registry_coverage.v1", (string?)answer["schema"]);
+        Assert.Equal("autocad_mcp.cadctl.registry_coverage.v1", (string?)answer["schema"]);
         Assert.Equal("ok", (string?)answer["status"]);
         Assert.Equal(4, (int)answer["operation_count"]!);
         Assert.Equal(3, (int)answer["wired_count"]!);
@@ -44,7 +44,7 @@ public sealed class RegistryTests : IDisposable
     public async Task One_operation_is_explained_with_its_arguments_and_needs(string name)
     {
         var answer = await box.Call("cad.registry_explain", new JsonObject { [name] = "modify.move" });
-        Assert.Equal("ariadne.cadctl.registry_explain.v1", (string?)answer["schema"]);
+        Assert.Equal("autocad_mcp.cadctl.registry_explain.v1", (string?)answer["schema"]);
         Assert.Equal("ok", (string?)answer["status"]);
         Assert.Equal("modify.move", (string?)answer["operation"]);
         Assert.Equal("implemented", (string?)answer["registry_operation_status"]);

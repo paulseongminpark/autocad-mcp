@@ -29,7 +29,7 @@ def _line_entity(handle: str, start, end, layer: str = "0") -> dict:
 def _write_ir(path: Path, entities: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": entities,
         "diagnostics": {"entity_count": len(entities)},
     }, indent=2), encoding="utf-8")
@@ -56,7 +56,7 @@ def test_plan_only_writes_exact_command(tmp_path: Path):
 
     assert exit_code == 0
     plan = json.loads((out_dir / "idempotence_plan.json").read_text(encoding="utf-8"))
-    assert plan["schema"] == "ariadne.roundtrip_idempotence_plan.v1"
+    assert plan["schema"] == "autocad_mcp.roundtrip_idempotence_plan.v1"
     assert plan["gen1_run_dir"] == str(gen1.resolve())
     assert plan["gen2_cmd"] == [
         "py-custom",
@@ -88,7 +88,7 @@ def test_build_idempotence_report_detects_fixed_point(tmp_path: Path):
 
     report = rti.build_idempotence_report(str(gen1_ir), str(gen2_ir))
 
-    assert report["schema"] == "ariadne.roundtrip_idempotence.v1"
+    assert report["schema"] == "autocad_mcp.roundtrip_idempotence.v1"
     assert report["entities"] == {
         "diff0": True,
         "removed": 0,
@@ -97,11 +97,11 @@ def test_build_idempotence_report_detects_fixed_point(tmp_path: Path):
         "total": 0,
     }
     # blockdef_diff is an optional sibling: absent -> 'unavailable'; present (it
-    # is now a repo tool) -> a real ariadne.blockdef_diff.v1 result. Both are
+    # is now a repo tool) -> a real autocad_mcp.blockdef_diff.v1 result. Both are
     # fixed-point-compatible here (no block definitions in either IR).
     interiors = report["interiors"]
     if interiors != "unavailable":
-        assert interiors["schema"] == "ariadne.blockdef_diff.v1"
+        assert interiors["schema"] == "autocad_mcp.blockdef_diff.v1"
         assert interiors["totals"]["a_entity_total"] == 0
     assert report["fixed_point"] is True
 

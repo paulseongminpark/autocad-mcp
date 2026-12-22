@@ -33,7 +33,7 @@ def _block_def(name: str, def_entities):
 
 def test_section_coverage_counts_pct_and_missing_lists():
     ir_a = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [
             _entity("E1", xdata=[{"app": "APP", "items": [{"code": 1000, "value": "v"}]}]),
             _entity("E2"),
@@ -54,7 +54,7 @@ def test_section_coverage_counts_pct_and_missing_lists():
         "extension_dictionaries": [{}],
     }
     ir_b = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [
             _entity("E1", xdata=[{"app": "APP", "items": [{"code": 1000, "value": "v"}]}]),
             _entity("E2"),
@@ -102,7 +102,7 @@ def test_section_coverage_counts_pct_and_missing_lists():
 
 def test_section_coverage_tolerates_absent_sections():
     ir_a = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [_entity("E1")],
         "block_definitions": None,
         "symbol_tables": None,
@@ -111,7 +111,7 @@ def test_section_coverage_tolerates_absent_sections():
         "xrecords": [],
         "extension_dictionaries": None,
     }
-    ir_b = {"schema": "ariadne.dwg_graph_ir.v1"}
+    ir_b = {"schema": "autocad_mcp.dwg_graph_ir.v1"}
 
     report = isc.section_coverage(ir_a, ir_b)
 
@@ -144,8 +144,8 @@ def test_missing_def_names_sample_caps_at_20_and_keeps_anonymous_names():
     b_defs = [_block_def("*U00", []), _block_def("N00", [])]
 
     report = isc.section_coverage(
-        {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": a_defs},
-        {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": b_defs},
+        {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": a_defs},
+        {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": b_defs},
     )
 
     sample = report["sections"]["block_definitions"]["missing_def_names_sample"]
@@ -162,9 +162,9 @@ def test_main_writes_json_and_md_and_missing_file_exits_3():
         md_out = os.path.join(tmp, "out.md")
 
         with open(a_path, "w", encoding="utf-8") as fh:
-            json.dump({"schema": "ariadne.dwg_graph_ir.v1", "entities": [_entity("E1")]}, fh)
+            json.dump({"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": [_entity("E1")]}, fh)
         with open(b_path, "w", encoding="utf-8") as fh:
-            json.dump({"schema": "ariadne.dwg_graph_ir.v1", "entities": []}, fh)
+            json.dump({"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": []}, fh)
 
         rc = isc.main([a_path, b_path, "--out-json", json_out, "--out-md", md_out])
         assert rc == 0

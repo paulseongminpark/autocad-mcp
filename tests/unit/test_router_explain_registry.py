@@ -30,7 +30,7 @@ class TestRouterExplainRegistry(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = json.loads(proc.stdout)
-        self.assertEqual(out.get("schema"), "ariadne.autocad_router_operation_explain.v1")
+        self.assertEqual(out.get("schema"), "autocad_mcp.autocad_router_operation_explain.v1")
         self.assertEqual(out.get("operation"), "inspect.database.graph")
         self.assertEqual(out.get("registry_operation_status"), "implemented")
         self.assertEqual((out.get("record") or {}).get("id"), "inspect.database.graph")

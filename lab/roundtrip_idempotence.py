@@ -14,8 +14,8 @@ from places import ROOT
 _REPO_ROOT = ROOT
 
 _JSON_ENCODING = "utf-8-sig"
-PLAN_SCHEMA = "ariadne.roundtrip_idempotence_plan.v1"
-REPORT_SCHEMA = "ariadne.roundtrip_idempotence.v1"
+PLAN_SCHEMA = "autocad_mcp.roundtrip_idempotence_plan.v1"
+REPORT_SCHEMA = "autocad_mcp.roundtrip_idempotence.v1"
 
 
 def _read_json(path: Path) -> Dict[str, Any]:
@@ -80,10 +80,10 @@ def _interiors_diff0(result: Any) -> bool:
     if result == "unavailable":
         return True
     if isinstance(result, dict):
-        # ariadne.blockdef_diff.v1: fixed point iff both sides carry the same
+        # autocad_mcp.blockdef_diff.v1: fixed point iff both sides carry the same
         # definitions and every def-entity matched (0 defs on both sides is a
         # vacuously-true fixed point: nothing to drift).
-        if result.get("schema") == "ariadne.blockdef_diff.v1":
+        if result.get("schema") == "autocad_mcp.blockdef_diff.v1":
             totals = result.get("totals") or {}
             same_defs = totals.get("a_def_count") == totals.get("b_def_count")
             a_total = totals.get("a_entity_total")

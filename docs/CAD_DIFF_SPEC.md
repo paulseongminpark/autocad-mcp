@@ -24,7 +24,7 @@ An entity is `modified` when one of these differs: `layer`, `dxf_name`, `bbox`, 
 
 ```json
 {
-  "schema": "ariadne.cad_diff.v1",
+  "schema": "autocad_mcp.cad_diff.v1",
   "diff_id": "diff-9b6d91858478eb58",
   "changed_handles": [
     { "handle": "340", "change": "removed", "dxf_name": "POINT", "layer": "0" },

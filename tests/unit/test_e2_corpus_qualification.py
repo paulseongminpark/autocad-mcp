@@ -36,7 +36,7 @@ def _native(path: Path, source_hash: str, entity_count: int) -> None:
     _write_json(
         path,
         {
-            "schema": "ariadne.dwg_graph_ir.v1",
+            "schema": "autocad_mcp.dwg_graph_ir.v1",
             "coverage_level": "native_full",
             "source": {"sha256": source_hash},
             "database": {"units": {"insunits": 4}},
@@ -59,7 +59,7 @@ def _native(path: Path, source_hash: str, entity_count: int) -> None:
     _write_json(
         path.parent / "validation_report.json",
         {
-            "schema": "ariadne.validation_report.v1",
+            "schema": "autocad_mcp.validation_report.v1",
             "validation_id": f"fixture-{source_hash[:8]}",
             "status": "pass",
             "summary": {

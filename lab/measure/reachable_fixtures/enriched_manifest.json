@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.p3b.enriched_fixture_manifest.v1",
+  "schema": "autocad_mcp.p3b.enriched_fixture_manifest.v1",
   "source_fixture": "tests\\fixtures\\native_sample.dwg",
   "source_sha256": "eac5d4b13d67d89106e503321412539df7b39b8a7f4e44c033448e9295fe3f76",
   "output_fixture": "tests\\fixtures\\enriched_seed_20260716.dwg",
@@ -207,7 +207,7 @@
       "ref": "layerstate",
       "op": "write.layerstate.save",
       "args": {
-        "name": "ARIADNE_P3B_TAIL_LS",
+        "name": "AUTOCAD_MCP_P3B_TAIL_LS",
         "description": "P3b tail enriched fixture layer state",
         "mask": [
           "all"

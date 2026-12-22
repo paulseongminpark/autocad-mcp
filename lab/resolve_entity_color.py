@@ -124,8 +124,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = ap.parse_args(argv)
 
     ir = _load(args.ir)
-    if ir.get("schema") != "ariadne.dwg_graph_ir.v1":
-        sys.stderr.write("warning: unexpected schema %r (expected ariadne.dwg_graph_ir.v1)\n"
+    if ir.get("schema") != "autocad_mcp.dwg_graph_ir.v1":
+        sys.stderr.write("warning: unexpected schema %r (expected autocad_mcp.dwg_graph_ir.v1)\n"
                          % ir.get("schema"))
     resolve_bylayer_color(ir)
 

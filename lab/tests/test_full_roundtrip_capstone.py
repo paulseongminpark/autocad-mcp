@@ -420,10 +420,10 @@ def test_isolate_regenerated_entities_against_real_op_roundtrip_probe():
     # Real module, real cad_diff -- a non-blank pre_ir (simulating regen
     # directly onto the production drawing's own staged copy) with one
     # extra handle in post_ir must isolate exactly that one new entity.
-    pre_ir = {"schema": "ariadne.dwg_graph_ir.v1", "entities": [
+    pre_ir = {"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": [
         {"handle": "10", "dxf_name": "LINE", "layer": "0", "geometry": {"kind": "line"}},
     ]}
-    post_ir = {"schema": "ariadne.dwg_graph_ir.v1", "entities": [
+    post_ir = {"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": [
         {"handle": "10", "dxf_name": "LINE", "layer": "0", "geometry": {"kind": "line"}},
         {"handle": "20", "dxf_name": "CIRCLE", "layer": "0", "geometry": {"kind": "circle", "radius": 5}},
     ]}

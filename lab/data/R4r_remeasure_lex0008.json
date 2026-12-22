@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.blockdef_diff.v1",
+ "schema": "autocad_mcp.blockdef_diff.v1",
  "per_def": [
   {
    "name": "*U103",
@@ -10,7 +10,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U103"
+   "b_name": "AUTOCAD_MCP_ANON_U103"
   },
   {
    "name": "*U104",
@@ -21,7 +21,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U104"
+   "b_name": "AUTOCAD_MCP_ANON_U104"
   },
   {
    "name": "*U105",
@@ -32,7 +32,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U105"
+   "b_name": "AUTOCAD_MCP_ANON_U105"
   },
   {
    "name": "*U106",
@@ -43,7 +43,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U106"
+   "b_name": "AUTOCAD_MCP_ANON_U106"
   },
   {
    "name": "*U107",
@@ -54,7 +54,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U107"
+   "b_name": "AUTOCAD_MCP_ANON_U107"
   },
   {
    "name": "*U108",
@@ -65,7 +65,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U108"
+   "b_name": "AUTOCAD_MCP_ANON_U108"
   },
   {
    "name": "*U109",
@@ -76,7 +76,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U109"
+   "b_name": "AUTOCAD_MCP_ANON_U109"
   },
   {
    "name": "*U110",
@@ -87,7 +87,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U110"
+   "b_name": "AUTOCAD_MCP_ANON_U110"
   },
   {
    "name": "*U111",
@@ -98,7 +98,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U111"
+   "b_name": "AUTOCAD_MCP_ANON_U111"
   },
   {
    "name": "*U112",
@@ -109,7 +109,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U112"
+   "b_name": "AUTOCAD_MCP_ANON_U112"
   },
   {
    "name": "*U113",
@@ -120,7 +120,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U113"
+   "b_name": "AUTOCAD_MCP_ANON_U113"
   },
   {
    "name": "*U114",
@@ -131,7 +131,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U114"
+   "b_name": "AUTOCAD_MCP_ANON_U114"
   },
   {
    "name": "*U115",
@@ -142,7 +142,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U115"
+   "b_name": "AUTOCAD_MCP_ANON_U115"
   },
   {
    "name": "*U116",
@@ -153,7 +153,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U116"
+   "b_name": "AUTOCAD_MCP_ANON_U116"
   },
   {
    "name": "*U117",
@@ -164,7 +164,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U117"
+   "b_name": "AUTOCAD_MCP_ANON_U117"
   },
   {
    "name": "*U118",
@@ -175,7 +175,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U118"
+   "b_name": "AUTOCAD_MCP_ANON_U118"
   },
   {
    "name": "*U119",
@@ -186,7 +186,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U119"
+   "b_name": "AUTOCAD_MCP_ANON_U119"
   },
   {
    "name": "*U120",
@@ -197,7 +197,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U120"
+   "b_name": "AUTOCAD_MCP_ANON_U120"
   },
   {
    "name": "*U121",
@@ -208,7 +208,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U121"
+   "b_name": "AUTOCAD_MCP_ANON_U121"
   },
   {
    "name": "*U122",
@@ -219,7 +219,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U122"
+   "b_name": "AUTOCAD_MCP_ANON_U122"
   },
   {
    "name": "*U123",
@@ -230,7 +230,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U123"
+   "b_name": "AUTOCAD_MCP_ANON_U123"
   },
   {
    "name": "*U124",
@@ -241,7 +241,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U124"
+   "b_name": "AUTOCAD_MCP_ANON_U124"
   },
   {
    "name": "*U125",
@@ -252,7 +252,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U125"
+   "b_name": "AUTOCAD_MCP_ANON_U125"
   },
   {
    "name": "*U126",
@@ -263,7 +263,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U126"
+   "b_name": "AUTOCAD_MCP_ANON_U126"
   },
   {
    "name": "*U127",
@@ -274,7 +274,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U127"
+   "b_name": "AUTOCAD_MCP_ANON_U127"
   },
   {
    "name": "*U128",
@@ -285,7 +285,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U128"
+   "b_name": "AUTOCAD_MCP_ANON_U128"
   },
   {
    "name": "*U129",
@@ -296,7 +296,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U129"
+   "b_name": "AUTOCAD_MCP_ANON_U129"
   },
   {
    "name": "*U130",
@@ -307,7 +307,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U130"
+   "b_name": "AUTOCAD_MCP_ANON_U130"
   },
   {
    "name": "*U131",
@@ -318,7 +318,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U131"
+   "b_name": "AUTOCAD_MCP_ANON_U131"
   },
   {
    "name": "*U132",
@@ -329,7 +329,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U132"
+   "b_name": "AUTOCAD_MCP_ANON_U132"
   },
   {
    "name": "*U133",
@@ -340,7 +340,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U133"
+   "b_name": "AUTOCAD_MCP_ANON_U133"
   },
   {
    "name": "*U134",
@@ -351,7 +351,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U134"
+   "b_name": "AUTOCAD_MCP_ANON_U134"
   },
   {
    "name": "*U135",
@@ -362,7 +362,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U135"
+   "b_name": "AUTOCAD_MCP_ANON_U135"
   },
   {
    "name": "*U136",
@@ -373,7 +373,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U136"
+   "b_name": "AUTOCAD_MCP_ANON_U136"
   },
   {
    "name": "*U137",
@@ -384,7 +384,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U137"
+   "b_name": "AUTOCAD_MCP_ANON_U137"
   },
   {
    "name": "*U138",
@@ -395,7 +395,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U138"
+   "b_name": "AUTOCAD_MCP_ANON_U138"
   },
   {
    "name": "*U139",
@@ -406,7 +406,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U139"
+   "b_name": "AUTOCAD_MCP_ANON_U139"
   },
   {
    "name": "*U140",
@@ -417,7 +417,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U140"
+   "b_name": "AUTOCAD_MCP_ANON_U140"
   },
   {
    "name": "*U141",
@@ -428,7 +428,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U141"
+   "b_name": "AUTOCAD_MCP_ANON_U141"
   },
   {
    "name": "*U142",
@@ -439,7 +439,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U142"
+   "b_name": "AUTOCAD_MCP_ANON_U142"
   },
   {
    "name": "*U144",
@@ -450,7 +450,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U144"
+   "b_name": "AUTOCAD_MCP_ANON_U144"
   },
   {
    "name": "*U145",
@@ -461,7 +461,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U145"
+   "b_name": "AUTOCAD_MCP_ANON_U145"
   },
   {
    "name": "*U146",
@@ -472,7 +472,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U146"
+   "b_name": "AUTOCAD_MCP_ANON_U146"
   },
   {
    "name": "*U147",
@@ -483,7 +483,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U147"
+   "b_name": "AUTOCAD_MCP_ANON_U147"
   },
   {
    "name": "*U148",
@@ -494,7 +494,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U148"
+   "b_name": "AUTOCAD_MCP_ANON_U148"
   },
   {
    "name": "*U149",
@@ -505,7 +505,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U149"
+   "b_name": "AUTOCAD_MCP_ANON_U149"
   },
   {
    "name": "*U150",
@@ -516,7 +516,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U150"
+   "b_name": "AUTOCAD_MCP_ANON_U150"
   },
   {
    "name": "*U151",
@@ -527,7 +527,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U151"
+   "b_name": "AUTOCAD_MCP_ANON_U151"
   },
   {
    "name": "*U152",
@@ -538,7 +538,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U152"
+   "b_name": "AUTOCAD_MCP_ANON_U152"
   },
   {
    "name": "*U155",
@@ -549,7 +549,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U155"
+   "b_name": "AUTOCAD_MCP_ANON_U155"
   },
   {
    "name": "*U156",
@@ -560,7 +560,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U156"
+   "b_name": "AUTOCAD_MCP_ANON_U156"
   },
   {
    "name": "*U157",
@@ -571,7 +571,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U157"
+   "b_name": "AUTOCAD_MCP_ANON_U157"
   },
   {
    "name": "*U158",
@@ -582,7 +582,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U158"
+   "b_name": "AUTOCAD_MCP_ANON_U158"
   },
   {
    "name": "*U159",
@@ -593,7 +593,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U159"
+   "b_name": "AUTOCAD_MCP_ANON_U159"
   },
   {
    "name": "*U160",
@@ -604,7 +604,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U160"
+   "b_name": "AUTOCAD_MCP_ANON_U160"
   },
   {
    "name": "*U161",
@@ -615,7 +615,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U161"
+   "b_name": "AUTOCAD_MCP_ANON_U161"
   },
   {
    "name": "*U162",
@@ -626,7 +626,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U162"
+   "b_name": "AUTOCAD_MCP_ANON_U162"
   },
   {
    "name": "*U163",
@@ -637,7 +637,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U163"
+   "b_name": "AUTOCAD_MCP_ANON_U163"
   },
   {
    "name": "*U164",
@@ -648,7 +648,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U164"
+   "b_name": "AUTOCAD_MCP_ANON_U164"
   },
   {
    "name": "*U165",
@@ -659,7 +659,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U165"
+   "b_name": "AUTOCAD_MCP_ANON_U165"
   },
   {
    "name": "*U166",
@@ -670,7 +670,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U166"
+   "b_name": "AUTOCAD_MCP_ANON_U166"
   },
   {
    "name": "*U167",
@@ -681,7 +681,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U167"
+   "b_name": "AUTOCAD_MCP_ANON_U167"
   },
   {
    "name": "*U168",
@@ -692,7 +692,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U168"
+   "b_name": "AUTOCAD_MCP_ANON_U168"
   },
   {
    "name": "*U169",
@@ -703,7 +703,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U169"
+   "b_name": "AUTOCAD_MCP_ANON_U169"
   },
   {
    "name": "*U170",
@@ -714,7 +714,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U170"
+   "b_name": "AUTOCAD_MCP_ANON_U170"
   },
   {
    "name": "*U171",
@@ -725,7 +725,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U171"
+   "b_name": "AUTOCAD_MCP_ANON_U171"
   },
   {
    "name": "*U172",
@@ -736,7 +736,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U172"
+   "b_name": "AUTOCAD_MCP_ANON_U172"
   },
   {
    "name": "*U173",
@@ -747,7 +747,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U173"
+   "b_name": "AUTOCAD_MCP_ANON_U173"
   },
   {
    "name": "*U174",
@@ -758,7 +758,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U174"
+   "b_name": "AUTOCAD_MCP_ANON_U174"
   },
   {
    "name": "*U175",
@@ -769,7 +769,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U175"
+   "b_name": "AUTOCAD_MCP_ANON_U175"
   },
   {
    "name": "*U176",
@@ -780,7 +780,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U176"
+   "b_name": "AUTOCAD_MCP_ANON_U176"
   },
   {
    "name": "*U177",
@@ -791,7 +791,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U177"
+   "b_name": "AUTOCAD_MCP_ANON_U177"
   },
   {
    "name": "*U179",
@@ -802,7 +802,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U179"
+   "b_name": "AUTOCAD_MCP_ANON_U179"
   },
   {
    "name": "*U180",
@@ -813,7 +813,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U180"
+   "b_name": "AUTOCAD_MCP_ANON_U180"
   },
   {
    "name": "*U181",
@@ -824,7 +824,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U181"
+   "b_name": "AUTOCAD_MCP_ANON_U181"
   },
   {
    "name": "*U183",
@@ -835,7 +835,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U183"
+   "b_name": "AUTOCAD_MCP_ANON_U183"
   },
   {
    "name": "*U184",
@@ -846,7 +846,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U184"
+   "b_name": "AUTOCAD_MCP_ANON_U184"
   },
   {
    "name": "*U185",
@@ -857,7 +857,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U185"
+   "b_name": "AUTOCAD_MCP_ANON_U185"
   },
   {
    "name": "*U186",
@@ -868,7 +868,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U186"
+   "b_name": "AUTOCAD_MCP_ANON_U186"
   },
   {
    "name": "*U187",
@@ -879,7 +879,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U187"
+   "b_name": "AUTOCAD_MCP_ANON_U187"
   },
   {
    "name": "*U188",
@@ -890,7 +890,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U188"
+   "b_name": "AUTOCAD_MCP_ANON_U188"
   },
   {
    "name": "*U189",
@@ -901,7 +901,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U189"
+   "b_name": "AUTOCAD_MCP_ANON_U189"
   },
   {
    "name": "*U191",
@@ -912,7 +912,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U191"
+   "b_name": "AUTOCAD_MCP_ANON_U191"
   },
   {
    "name": "*U192",
@@ -923,7 +923,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U192"
+   "b_name": "AUTOCAD_MCP_ANON_U192"
   },
   {
    "name": "*U193",
@@ -934,7 +934,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U193"
+   "b_name": "AUTOCAD_MCP_ANON_U193"
   },
   {
    "name": "*U194",
@@ -945,7 +945,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U194"
+   "b_name": "AUTOCAD_MCP_ANON_U194"
   },
   {
    "name": "*U195",
@@ -956,7 +956,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U195"
+   "b_name": "AUTOCAD_MCP_ANON_U195"
   },
   {
    "name": "*U196",
@@ -967,7 +967,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U196"
+   "b_name": "AUTOCAD_MCP_ANON_U196"
   },
   {
    "name": "*U197",
@@ -978,7 +978,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U197"
+   "b_name": "AUTOCAD_MCP_ANON_U197"
   },
   {
    "name": "*U199",
@@ -989,7 +989,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U199"
+   "b_name": "AUTOCAD_MCP_ANON_U199"
   },
   {
    "name": "*U200",
@@ -1000,7 +1000,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U200"
+   "b_name": "AUTOCAD_MCP_ANON_U200"
   },
   {
    "name": "*U201",
@@ -1011,7 +1011,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U201"
+   "b_name": "AUTOCAD_MCP_ANON_U201"
   },
   {
    "name": "*U202",
@@ -1022,7 +1022,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U202"
+   "b_name": "AUTOCAD_MCP_ANON_U202"
   },
   {
    "name": "*U232",
@@ -1033,7 +1033,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U232"
+   "b_name": "AUTOCAD_MCP_ANON_U232"
   },
   {
    "name": "*U236",
@@ -1044,7 +1044,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U236"
+   "b_name": "AUTOCAD_MCP_ANON_U236"
   },
   {
    "name": "*U237",
@@ -1055,7 +1055,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U237"
+   "b_name": "AUTOCAD_MCP_ANON_U237"
   },
   {
    "name": "*U238",
@@ -1066,7 +1066,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U238"
+   "b_name": "AUTOCAD_MCP_ANON_U238"
   },
   {
    "name": "*U239",
@@ -1077,7 +1077,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U239"
+   "b_name": "AUTOCAD_MCP_ANON_U239"
   },
   {
    "name": "*U240",
@@ -1088,7 +1088,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U240"
+   "b_name": "AUTOCAD_MCP_ANON_U240"
   },
   {
    "name": "*U241",
@@ -1099,7 +1099,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U241"
+   "b_name": "AUTOCAD_MCP_ANON_U241"
   },
   {
    "name": "*U272",
@@ -1110,7 +1110,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U272"
+   "b_name": "AUTOCAD_MCP_ANON_U272"
   },
   {
    "name": "*U273",
@@ -1121,7 +1121,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U273"
+   "b_name": "AUTOCAD_MCP_ANON_U273"
   },
   {
    "name": "*U274",
@@ -1132,7 +1132,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U274"
+   "b_name": "AUTOCAD_MCP_ANON_U274"
   },
   {
    "name": "*U275",
@@ -1143,7 +1143,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U275"
+   "b_name": "AUTOCAD_MCP_ANON_U275"
   },
   {
    "name": "*U278",
@@ -1154,7 +1154,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U278"
+   "b_name": "AUTOCAD_MCP_ANON_U278"
   },
   {
    "name": "*U279",
@@ -1165,7 +1165,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U279"
+   "b_name": "AUTOCAD_MCP_ANON_U279"
   },
   {
    "name": "*U280",
@@ -1176,7 +1176,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U280"
+   "b_name": "AUTOCAD_MCP_ANON_U280"
   },
   {
    "name": "*U281",
@@ -1187,7 +1187,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U281"
+   "b_name": "AUTOCAD_MCP_ANON_U281"
   },
   {
    "name": "*U282",
@@ -1198,7 +1198,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U282"
+   "b_name": "AUTOCAD_MCP_ANON_U282"
   },
   {
    "name": "*U283",
@@ -1209,7 +1209,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U283"
+   "b_name": "AUTOCAD_MCP_ANON_U283"
   },
   {
    "name": "*U290",
@@ -1220,7 +1220,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U290"
+   "b_name": "AUTOCAD_MCP_ANON_U290"
   },
   {
    "name": "*U45",
@@ -1231,7 +1231,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U45"
+   "b_name": "AUTOCAD_MCP_ANON_U45"
   },
   {
    "name": "*U47",
@@ -1242,7 +1242,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U47"
+   "b_name": "AUTOCAD_MCP_ANON_U47"
   },
   {
    "name": "*U48",
@@ -1253,7 +1253,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U48"
+   "b_name": "AUTOCAD_MCP_ANON_U48"
   },
   {
    "name": "*U49",
@@ -1264,7 +1264,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U49"
+   "b_name": "AUTOCAD_MCP_ANON_U49"
   },
   {
    "name": "*U50",
@@ -1275,7 +1275,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U50"
+   "b_name": "AUTOCAD_MCP_ANON_U50"
   },
   {
    "name": "*U51",
@@ -1286,7 +1286,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U51"
+   "b_name": "AUTOCAD_MCP_ANON_U51"
   },
   {
    "name": "*U52",
@@ -1297,7 +1297,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U52"
+   "b_name": "AUTOCAD_MCP_ANON_U52"
   },
   {
    "name": "*U53",
@@ -1308,7 +1308,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U53"
+   "b_name": "AUTOCAD_MCP_ANON_U53"
   },
   {
    "name": "*U54",
@@ -1319,7 +1319,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U54"
+   "b_name": "AUTOCAD_MCP_ANON_U54"
   },
   {
    "name": "*U55",
@@ -1330,7 +1330,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U55"
+   "b_name": "AUTOCAD_MCP_ANON_U55"
   },
   {
    "name": "*U56",
@@ -1341,7 +1341,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U56"
+   "b_name": "AUTOCAD_MCP_ANON_U56"
   },
   {
    "name": "*U57",
@@ -1352,7 +1352,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U57"
+   "b_name": "AUTOCAD_MCP_ANON_U57"
   },
   {
    "name": "*U58",
@@ -1363,7 +1363,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U58"
+   "b_name": "AUTOCAD_MCP_ANON_U58"
   },
   {
    "name": "*U59",
@@ -1374,7 +1374,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U59"
+   "b_name": "AUTOCAD_MCP_ANON_U59"
   },
   {
    "name": "*U60",
@@ -1385,7 +1385,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U60"
+   "b_name": "AUTOCAD_MCP_ANON_U60"
   },
   {
    "name": "*U61",
@@ -1396,7 +1396,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U61"
+   "b_name": "AUTOCAD_MCP_ANON_U61"
   },
   {
    "name": "*U62",
@@ -1407,7 +1407,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U62"
+   "b_name": "AUTOCAD_MCP_ANON_U62"
   },
   {
    "name": "*U63",
@@ -1418,7 +1418,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U63"
+   "b_name": "AUTOCAD_MCP_ANON_U63"
   },
   {
    "name": "*U64",
@@ -1429,7 +1429,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U64"
+   "b_name": "AUTOCAD_MCP_ANON_U64"
   },
   {
    "name": "*U67",
@@ -1440,7 +1440,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U67"
+   "b_name": "AUTOCAD_MCP_ANON_U67"
   },
   {
    "name": "*U68",
@@ -1451,7 +1451,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U68"
+   "b_name": "AUTOCAD_MCP_ANON_U68"
   },
   {
    "name": "*U70",
@@ -1462,7 +1462,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U70"
+   "b_name": "AUTOCAD_MCP_ANON_U70"
   },
   {
    "name": "*U71",
@@ -1473,7 +1473,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U71"
+   "b_name": "AUTOCAD_MCP_ANON_U71"
   },
   {
    "name": "*U72",
@@ -1484,7 +1484,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U72"
+   "b_name": "AUTOCAD_MCP_ANON_U72"
   },
   {
    "name": "*U73",
@@ -1495,7 +1495,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U73"
+   "b_name": "AUTOCAD_MCP_ANON_U73"
   },
   {
    "name": "*U74",
@@ -1506,7 +1506,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U74"
+   "b_name": "AUTOCAD_MCP_ANON_U74"
   },
   {
    "name": "*U75",
@@ -1517,7 +1517,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U75"
+   "b_name": "AUTOCAD_MCP_ANON_U75"
   },
   {
    "name": "*U76",
@@ -1528,7 +1528,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U76"
+   "b_name": "AUTOCAD_MCP_ANON_U76"
   },
   {
    "name": "*U77",
@@ -1539,7 +1539,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U77"
+   "b_name": "AUTOCAD_MCP_ANON_U77"
   },
   {
    "name": "*U79",
@@ -1550,7 +1550,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U79"
+   "b_name": "AUTOCAD_MCP_ANON_U79"
   },
   {
    "name": "*U81",
@@ -1561,7 +1561,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U81"
+   "b_name": "AUTOCAD_MCP_ANON_U81"
   },
   {
    "name": "*U82",
@@ -1572,7 +1572,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U82"
+   "b_name": "AUTOCAD_MCP_ANON_U82"
   },
   {
    "name": "*U83",
@@ -1583,7 +1583,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U83"
+   "b_name": "AUTOCAD_MCP_ANON_U83"
   },
   {
    "name": "*U84",
@@ -1594,7 +1594,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U84"
+   "b_name": "AUTOCAD_MCP_ANON_U84"
   },
   {
    "name": "*U85",
@@ -1605,7 +1605,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U85"
+   "b_name": "AUTOCAD_MCP_ANON_U85"
   },
   {
    "name": "*U86",
@@ -1616,7 +1616,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U86"
+   "b_name": "AUTOCAD_MCP_ANON_U86"
   },
   {
    "name": "*U87",
@@ -1627,7 +1627,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U87"
+   "b_name": "AUTOCAD_MCP_ANON_U87"
   },
   {
    "name": "*U88",
@@ -1638,7 +1638,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U88"
+   "b_name": "AUTOCAD_MCP_ANON_U88"
   },
   {
    "name": "*U89",
@@ -1649,7 +1649,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U89"
+   "b_name": "AUTOCAD_MCP_ANON_U89"
   },
   {
    "name": "*U90",
@@ -1660,7 +1660,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U90"
+   "b_name": "AUTOCAD_MCP_ANON_U90"
   },
   {
    "name": "*U91",
@@ -1671,7 +1671,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U91"
+   "b_name": "AUTOCAD_MCP_ANON_U91"
   },
   {
    "name": "*U92",
@@ -1682,7 +1682,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U92"
+   "b_name": "AUTOCAD_MCP_ANON_U92"
   },
   {
    "name": "*U93",
@@ -1693,7 +1693,7 @@
    "added": 0,
    "modified": 0,
    "missing_side": null,
-   "b_name": "ARIADNE_ANON_U93"
+   "b_name": "AUTOCAD_MCP_ANON_U93"
   },
   {
    "name": "C",

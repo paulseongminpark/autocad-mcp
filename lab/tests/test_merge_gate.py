@@ -276,7 +276,7 @@ def test_cli_check_ok_exit_zero(tmp_path):
 
     assert proc.returncode == 0, proc.stderr
     out = json.loads(proc.stdout)
-    assert out["schema"] == "ariadne.cados.merge_gate.v1"
+    assert out["schema"] == "autocad_mcp.cados.merge_gate.v1"
     assert out["status"] == "ok"
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unit tests for ariadne.roundtrip_report.v1 schema + validate_roundtrip_report."""
+"""Unit tests for autocad_mcp.roundtrip_report.v1 schema + validate_roundtrip_report."""
 from __future__ import annotations
 
 import builtins
@@ -19,7 +19,7 @@ import validate_roundtrip_report as vrr
 def _valid_report() -> dict:
     """R1b2-era roundtrip report shape built by hand for schema conformance."""
     return {
-        "schema": "ariadne.roundtrip_report.v1",
+        "schema": "autocad_mcp.roundtrip_report.v1",
         "run_dir": r"D:\runs\R1b2_capstone",
         "source": {
             "original_path": r"D:\fixtures\input.dwg",
@@ -154,7 +154,7 @@ class TestRoundtripReportSchema(unittest.TestCase):
 
     def test_wrong_schema_id_rejected(self):
         doc = _valid_report()
-        doc["schema"] = "ariadne.roundtrip_report.v0"
+        doc["schema"] = "autocad_mcp.roundtrip_report.v0"
         errors = vrr.validate_report_doc(doc)
         self.assertTrue(errors)
         joined = " ".join(errors).lower()
@@ -212,7 +212,7 @@ class TestRoundtripReportSchema(unittest.TestCase):
             with open(good_path, "w", encoding="utf-8") as fh:
                 json.dump(doc, fh)
             bad = copy.deepcopy(doc)
-            bad["schema"] = "ariadne.roundtrip_report.v0"
+            bad["schema"] = "autocad_mcp.roundtrip_report.v0"
             with open(bad_path, "w", encoding="utf-8") as fh:
                 json.dump(bad, fh)
 

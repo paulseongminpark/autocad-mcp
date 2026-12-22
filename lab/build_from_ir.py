@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Regenerate a DXF drawing from an ``ariadne.dwg_graph_ir.v1`` IR document.
+"""Regenerate a DXF drawing from an ``autocad_mcp.dwg_graph_ir.v1`` IR document.
 
 WHY this exists
 ---------------
@@ -458,7 +458,7 @@ def _h_circle(ctx, space, ent, g, attr):
 
 def _h_ellipse(ctx, space, ent, g, attr):
     # The ELLIPSE entity's major_axis is the full center->major-endpoint vector
-    # (AriadneNativeJob.cpp restores the major radius onto it); radius_ratio is
+    # (NativeJob.cpp restores the major radius onto it); radius_ratio is
     # minor/major. This is NOT the hatch-edge convention -- see _edge_ellipse.
     major = _p3(g.get("major_axis"), (1.0, 0.0, 0.0))
     ratio = _num(g.get("radius_ratio"), 1.0) or 1.0
@@ -877,7 +877,7 @@ def _edge_ellipse(ctx, path, edge) -> bool:
         collapsed a radius-5000 arc to radius 1, and the missing ratio defaulted
         to 1.0, turning every ellipse into a circle.
       * ``ellipse`` carries a full-length ``major`` and an explicit ``ratio``
-        (the WCS-degree emit in AriadneNativeJob.cpp).
+        (the WCS-degree emit in NativeJob.cpp).
 
     Both are normalized here so the dialect cannot leak into the geometry.
     """
@@ -1107,7 +1107,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
     """Rebuild a DXF drawing from ``ir``; return ``(Drawing, BuildReport)``.
 
     Args:
-        ir: a ``ariadne.dwg_graph_ir.v1`` document (``lab/ir_builder.py``).
+        ir: a ``autocad_mcp.dwg_graph_ir.v1`` document (``lab/ir_builder.py``).
         out_path: when given, the rebuilt DXF is written there.
         inline_block_dims: see the module docstring (#51). Default OFF keeps the
             ``*D`` anonymous block definitions intact.

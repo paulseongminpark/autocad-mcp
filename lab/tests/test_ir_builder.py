@@ -30,7 +30,7 @@ def _fake_extract(summary_count):
     (3) or disagree (e.g. 4) with the realized entity count.
     """
     return {
-        "schema": "ariadne.dwg_geometry_extract.v1",
+        "schema": "autocad_mcp.dwg_geometry_extract.v1",
         "route": "dwg_truth_autocad",
         "extractor": "test_synthetic",
         "status": "ok",
@@ -76,7 +76,7 @@ class TestBuildIrMapping(unittest.TestCase):
         )
 
     def test_ir_is_well_formed_and_schema_tagged(self):
-        self.assertEqual(self.ir.get("schema"), "ariadne.dwg_graph_ir.v1")
+        self.assertEqual(self.ir.get("schema"), "autocad_mcp.dwg_graph_ir.v1")
         self.assertEqual(self.ir.get("coverage_level"), "geometry_only")
         self.assertIsInstance(self.ir.get("entities"), list)
         # Producer's own validator must accept its output.

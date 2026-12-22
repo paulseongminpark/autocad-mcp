@@ -24,7 +24,7 @@ def _block(name: str, *entities):
 
 
 def _ir(*block_defs):
-    return {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
 
 
 def test_line_endpoint_mismatch_is_bucketed_by_end_field():
@@ -33,7 +33,7 @@ def test_line_endpoint_mismatch_is_bucketed_by_end_field():
 
     report = rtr.residue_tail_report(ir_a, ir_b)
 
-    assert report["schema"] == "ariadne.residue_tail.v1"
+    assert report["schema"] == "autocad_mcp.residue_tail.v1"
     assert report["by_field_combo"] == {"end": 1}
     assert report["by_kind"] == {"LINE": 1}
     assert report["unmatched"] == {"a": 0, "b": 0}

@@ -16,7 +16,7 @@ except ImportError:  # pragma: no cover - non-Windows fallback
     winreg = None  # type: ignore[assignment]
 
 
-SCHEMA = "ariadne.sheetset.read.v1"
+SCHEMA = "autocad_mcp.sheetset.read.v1"
 DEFAULT_PROGID = "AcSmComponents.AcSmSheetSetMgr"
 DEFAULT_VERSIONED_PROGID = "AcSmComponents.AcSmSheetSetMgr.26"
 DEFAULT_AUTOCAD_DIR = r"C:\Program Files\Autodesk\AutoCAD 2027"

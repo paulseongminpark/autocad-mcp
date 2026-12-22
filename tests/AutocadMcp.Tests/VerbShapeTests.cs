@@ -17,12 +17,12 @@ public sealed class VerbShapeTests : IDisposable
         box.Write("평면/dwg_graph_ir.json", "{}");
         var (exit, answer) = await box.Command("validate", new() { ["ir"] = At("평면/dwg_graph_ir.json") });
         Assert.Equal(0, exit);
-        Assert.Equal("ariadne.cadctl.validate.v1", (string?)answer["schema"]);
+        Assert.Equal("autocad_mcp.cadctl.validate.v1", (string?)answer["schema"]);
         Assert.Equal("ok", (string?)answer["status"]);
-        Assert.Equal("ariadne.validation_report.v1", (string?)answer["report"]!["schema"]);
+        Assert.Equal("autocad_mcp.validation_report.v1", (string?)answer["report"]!["schema"]);
         Assert.Contains(answer["report"]!["artifacts"]!.AsArray(), a => (string?)a!["kind"] == "run_dir");
         var bare = await box.Call("cad.validate_ir", new JsonObject { ["ir"] = At("평면/dwg_graph_ir.json") });
-        Assert.Equal("ariadne.validation_report.v1", (string?)bare["schema"]);
+        Assert.Equal("autocad_mcp.validation_report.v1", (string?)bare["schema"]);
         Assert.DoesNotContain(bare["artifacts"]!.AsArray(), a => (string?)a!["kind"] == "run_dir");
     }
 
@@ -49,7 +49,7 @@ public sealed class VerbShapeTests : IDisposable
     {
         var (exit, answer) = await box.Command("diff", new() { ["pre_ir"] = "a.json" });
         Assert.Equal((0, "blocked"), (exit, (string?)answer["status"]));
-        Assert.Equal("ariadne.cad_diff.v1", (string?)answer["schema"]);
+        Assert.Equal("autocad_mcp.cad_diff.v1", (string?)answer["schema"]);
         Assert.Equal("missing required args: post_ir", await box.Refused("cad.diff_before_after", new() { ["pre_ir"] = "a.json" }));
     }
 
@@ -80,7 +80,7 @@ public sealed class VerbShapeTests : IDisposable
     {
         var (exit, answer) = await box.Command("patch dry-run", []);
         Assert.Equal((0, "rejected"), (exit, (string?)answer["status"]));
-        Assert.Equal("ariadne.cad_patch.dry_run.v1", (string?)answer["schema"]);
+        Assert.Equal("autocad_mcp.cad_patch.dry_run.v1", (string?)answer["schema"]);
         Assert.Equal("missing required args: patch", await box.Refused("cad.patch_dry_run", []));
     }
 

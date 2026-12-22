@@ -109,7 +109,7 @@ from operation_provenance import (  # noqa: E402
 OPERATIONS = ROUTER_HOME / "config" / "operations.json"
 DEFAULT_DWG = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
 DEFAULT_OUT = LAB / "measure" / "reachable_matrix.jsonl"
-MATRIX_SCHEMA = "ariadne.cados.reachable_matrix_row.v1"
+MATRIX_SCHEMA = "autocad_mcp.cados.reachable_matrix_row.v1"
 DEFAULT_TIMEOUT_SEC = 120.0
 
 # Worker-subprocess exit codes (the isolation wrapper; see _spawn_worker).
@@ -207,8 +207,8 @@ def _policy_note(op: dict, cls: str) -> str:
 # Each entry is evidence-grounded: harvested from an existing, already-used
 # job fixture (test_native/job_*.json), the v2 job schema's per-op if/then arg
 # rules (schemas/cad_job.v2.schema.json), or the C++ handler's own arg-key
-# reads (src/Ariadne.AcadNative/families/m08g_handlers.inc / m08h_handlers.inc /
-# AriadneNativeJob.cpp) -- never a blind guess. The remaining intentional gaps
+# reads (the C++ engine's m08g_handlers.inc / m08h_handlers.inc /
+# NativeJob.cpp) -- never a blind guess. The remaining intentional gaps
 # are ops whose handler reads no meaningful caller args in this single-call
 # harness, `write.entity.body` (degenerate by construction), and externally
 # dependent rows such as `write.entity.region`.
@@ -228,27 +228,27 @@ def _policy_note(op: dict, cls: str) -> str:
 # define.constraint.group, editor.react.events, live.overrule.enable,
 # live.reactor.enable, write.entity.solid3d.loft.
 # --------------------------------------------------------------------------- #
-_F1_LAYER = "ARIADNE_F1_PROBE"
+_F1_LAYER = "AUTOCAD_MCP_F1_PROBE"
 
 FIXTURES: dict[str, dict] = {
     # v2-A4 REQUIRED rows -----------------------------------------------------
     "write.entity.text": {
-        "args": {"layer": _F1_LAYER, "text": "ARIADNE_F1_PROBE_TEXT",
+        "args": {"layer": _F1_LAYER, "text": "AUTOCAD_MCP_F1_PROBE_TEXT",
                  "position": {"x": 0.0, "y": 0.0, "z": 0.0}, "height": 2.5},
-        "evidence": "src/Ariadne.AcadNative/families/m08h_handlers.inc "
+        "evidence": "the C++ engine's m08h_handlers.inc "
                     "(write.entity.text: layer/text/position/height keys, m08hDispatch)",
     },
     "write.entity.mtext": {
-        "args": {"layer": _F1_LAYER, "text": "ARIADNE_F1_PROBE_MTEXT",
+        "args": {"layer": _F1_LAYER, "text": "AUTOCAD_MCP_F1_PROBE_MTEXT",
                  "position": {"x": 0.0, "y": 10.0, "z": 0.0}, "height": 2.5},
-        "evidence": "src/Ariadne.AcadNative/families/m08h_handlers.inc "
+        "evidence": "the C++ engine's m08h_handlers.inc "
                     "(write.entity.mtext: layer/text/position/height keys, m08hDispatch)",
     },
     "write.entity.polyline": {
         "args": {"layer": _F1_LAYER, "points": [
             {"x": 0.0, "y": 0.0}, {"x": 5.0, "y": 0.0}, {"x": 5.0, "y": 5.0},
         ]},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.polyline/polyline2d: 'points':[{x,y[,bulge]}], "
                     "requires >=2 or MISSING_ARG)",
     },
@@ -257,7 +257,7 @@ FIXTURES: dict[str, dict] = {
                  "xline1": {"x": 0.0, "y": 0.0, "z": 0.0},
                  "xline2": {"x": 10.0, "y": 0.0, "z": 0.0},
                  "dim_line": {"x": 0.0, "y": 5.0, "z": 0.0}},
-        "evidence": "src/Ariadne.AcadNative/families/m08h_handlers.inc "
+        "evidence": "the C++ engine's m08h_handlers.inc "
                     "(write.entity.dim.rotated requires xline1/xline2/dim_line points; "
                     "PLAN.md PART 0 sec 0.1 [V]: MISSING_ARG 'needs xline1,xline2,dim_line' on {})",
     },
@@ -266,14 +266,14 @@ FIXTURES: dict[str, dict] = {
     "write.entity.arc": {
         "args": {"layer": _F1_LAYER, "center": {"x": 5.0, "y": 5.0, "z": 0.0},
                  "radius": 2.5, "start_angle": 0.0, "end_angle": 3.14159265},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.arc: center/radius/start_angle/end_angle keys); "
                     "PLAN.md PART 0 sec 0.1 [V]: full-arg create is HONEST (control)",
     },
     "write.entity.ellipse": {
         "args": {"layer": _F1_LAYER, "center": {"x": 0.0, "y": 0.0, "z": 0.0},
                  "major_axis": {"x": 4.0, "y": 0.0, "z": 0.0}, "radius_ratio": 0.5},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.ellipse: center/normal/major_axis/radius_ratio keys)",
     },
     "write.entity.mpolygon": {
@@ -281,7 +281,7 @@ FIXTURES: dict[str, dict] = {
             {"x": 0.0, "y": 0.0}, {"x": 8.0, "y": 0.0},
             {"x": 8.0, "y": 8.0}, {"x": 0.0, "y": 8.0},
         ]},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.mpolygon: m08gRead2dVertices 'points':[{x,y}] + layer; "
                     "append-shell-first then appendMPolygonLoop(closed=true) per a0-engineprep "
                     "409 fix; AcMPolygonObj26.dbx engine-load in-handler per wA-cert)",
@@ -298,15 +298,15 @@ FIXTURES: dict[str, dict] = {
         "evidence": "test_native/job_circle_create.json (existing working fixture)",
     },
     "write.layer.create": {
-        "args": {"name": "ARIADNE_F1_PROBE_LAYER", "color_index": 3},
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_LAYER", "color_index": 3},
         "evidence": "test_native/job_layer_create.json (existing working fixture)",
     },
     "write.block.simple_create": {
-        "args": {"name": "ARIADNE_F1_PROBE_BLOCK"},
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_BLOCK"},
         "evidence": "test_native/job_block_create.json (existing working fixture)",
     },
     "extend.customobject.create": {
-        "args": {"key": "ARIADNE_F1_PROBE_KEY", "value": 42},
+        "args": {"key": "AUTOCAD_MCP_F1_PROBE_KEY", "value": 42},
         "evidence": "test_native/job_record_create.json (existing working fixture)",
     },
     "extend.customclass.create": {
@@ -314,26 +314,26 @@ FIXTURES: dict[str, dict] = {
         "evidence": "test_native/job_create_args.json (existing working fixture)",
     },
     "write.xdata.set": {
-        "args": {"app": "ARIADNEF1PROBE", "value": "f1-probe-xdata"},
+        "args": {"app": "AUTOCAD_MCPF1PROBE", "value": "f1-probe-xdata"},
         "evidence": "test_native/job_xdata_set.json (existing working fixture)",
     },
     "write.xrecord.set": {
-        "args": {"dictionary": "ARIADNE_F1_PROBE", "key": "f1_probe_key", "value": "f1-probe-value"},
+        "args": {"dictionary": "AUTOCAD_MCP_F1_PROBE", "key": "f1_probe_key", "value": "f1-probe-value"},
         "evidence": "test_native/job_xrecord_set.json (existing working fixture)",
     },
     # 2026-07-07 sweep promotions: formerly-degenerate rows whose handlers
     # read self-contained caller args the live sweep can exercise directly.
     "write.dimstyle.create": {
-        "args": {"name": "ARIADNE_F1_PROBE_DIMSTYLE", "dimtxt": 3.25,
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_DIMSTYLE", "dimtxt": 3.25,
                  "dimgap": 0.625, "dimclrd": 2},
-        "evidence": "src/Ariadne.AcadNative/AriadneNativeJob.cpp "
+        "evidence": "the C++ engine's NativeJob.cpp "
                     "(write.dimstyle.create: name/dimtxt/dimgap/dimclrd keys)",
     },
     "write.entity.attribdef": {
         "args": {"layer": _F1_LAYER, "position": {"x": 3.0, "y": 4.0, "z": 0.0},
-                 "text": "ARIADNE_F1_ATTRIB", "tag": "F1TAG",
+                 "text": "AUTOCAD_MCP_F1_ATTRIB", "tag": "F1TAG",
                  "prompt": "Enter F1 value", "height": 2.25},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.attribdef: layer/position/text/tag/prompt/height keys)",
     },
     "write.entity.face": {
@@ -342,30 +342,30 @@ FIXTURES: dict[str, dict] = {
                  "p1": {"x": 6.0, "y": 1.0, "z": 0.0},
                  "p2": {"x": 5.5, "y": 4.5, "z": 1.0},
                  "p3": {"x": 1.5, "y": 4.0, "z": 0.5}},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.face: layer/p0/p1/p2/p3 keys)",
     },
     "write.entity.nurbsurface": {
         "args": {"layer": _F1_LAYER, "width": 4.0, "height": 2.5},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.nurbsurface: layer/width/height keys)",
     },
     "write.entity.point": {
         "args": {"layer": _F1_LAYER, "position": {"x": 3.5, "y": 4.5, "z": 0.0}},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.point: layer/position keys)",
     },
     "write.entity.ray": {
         "args": {"layer": _F1_LAYER, "base": {"x": 2.0, "y": 3.0, "z": 0.0},
                  "direction": {"x": 0.0, "y": 1.0, "z": 1.0}},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.ray: layer/base/direction keys)",
     },
     "write.entity.shape": {
         "args": {"layer": _F1_LAYER, "position": {"x": 4.0, "y": 6.0, "z": 0.0},
                  "size": 2.25, "rotation": 0.5, "width_factor": 0.75,
-                 "shape_number": 3, "name": "ARIADNE_F1_PROBE_SHAPE"},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+                 "shape_number": 3, "name": "AUTOCAD_MCP_F1_PROBE_SHAPE"},
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.shape: layer/position/size/rotation/width_factor/"
                     "shape_number/name keys)",
     },
@@ -375,12 +375,12 @@ FIXTURES: dict[str, dict] = {
                  "p1": {"x": 4.5, "y": 1.0, "z": 0.0},
                  "p2": {"x": 5.0, "y": 3.5, "z": 0.0},
                  "p3": {"x": 0.5, "y": 3.0, "z": 0.0}},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.solid2d: layer/p0/p1/p2/p3 keys)",
     },
     "write.entity.solid3d.extrude": {
         "args": {"layer": _F1_LAYER, "width": 2.5, "depth": 1.25, "height": 4.0},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.solid3d.extrude: layer/width/depth/height keys)",
     },
     # write.entity.solid3d.loft: INTENTIONALLY no fixture (reverted 2026-07-08,
@@ -394,35 +394,35 @@ FIXTURES: dict[str, dict] = {
     "write.entity.solid3d.primitive": {
         "args": {"layer": _F1_LAYER, "primitive": "wedge",
                  "x": 2.0, "y": 1.5, "z": 3.5},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.solid3d.primitive: layer/primitive/x/y/z keys)",
     },
     "write.entity.solid3d.revolve": {
         "args": {"layer": _F1_LAYER, "width": 1.25, "height": 2.75, "angle": 4.71238898},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.solid3d.revolve: layer/width/height/angle keys)",
     },
     "write.entity.solid3d.sweep": {
         "args": {"layer": _F1_LAYER, "width": 0.6, "height": 0.4, "length": 4.5},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.solid3d.sweep: layer/width/height/length keys)",
     },
     "write.entity.subdmesh": {
         "args": {"layer": _F1_LAYER, "x_len": 2.5, "y_len": 1.5, "z_len": 3.0},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.subdmesh: layer/x_len/y_len/z_len keys)",
     },
     "write.entity.surface": {
         "args": {"layer": _F1_LAYER, "width": 3.0, "height": 2.0},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.surface: layer/width/height keys)",
     },
     "write.entity.table": {
-        "args": {"layer": _F1_LAYER, "text": "ARIADNE_F1_PROBE_TABLE",
+        "args": {"layer": _F1_LAYER, "text": "AUTOCAD_MCP_F1_PROBE_TABLE",
                  "position": {"x": 5.0, "y": 5.0, "z": 0.0},
                  "rows": 3, "columns": 4, "row_height": 4.0,
                  "column_width": 10.0, "text_height": 1.75},
-        "evidence": "src/Ariadne.AcadNative/families/m08h_handlers.inc "
+        "evidence": "the C++ engine's m08h_handlers.inc "
                     "(write.entity.table: layer/text/position/rows/columns/"
                     "row_height/column_width/text_height keys)",
     },
@@ -436,7 +436,7 @@ FIXTURES: dict[str, dict] = {
                  "location": {"x": 8.0, "y": 1.0, "z": 0.0},
                  "normal": {"x": 0.0, "y": 0.0, "z": 1.0},
                  "direction": {"x": 1.0, "y": 1.0, "z": 0.0}},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.tolerance: layer/text/location/normal/direction keys)",
     },
     "write.entity.trace": {
@@ -445,50 +445,50 @@ FIXTURES: dict[str, dict] = {
                  "p1": {"x": 3.0, "y": 0.0, "z": 0.0},
                  "p2": {"x": 3.5, "y": 2.5, "z": 0.0},
                  "p3": {"x": -0.5, "y": 2.0, "z": 0.0}},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.trace: layer/p0/p1/p2/p3 keys)",
     },
     "write.entity.xline": {
         "args": {"layer": _F1_LAYER, "base": {"x": 1.0, "y": 2.0, "z": 0.0},
                  "direction": {"x": 1.0, "y": 1.0, "z": 0.0}},
-        "evidence": "src/Ariadne.AcadNative/families/m08g_handlers.inc "
+        "evidence": "the C++ engine's m08g_handlers.inc "
                     "(write.entity.xline: layer/base/direction keys)",
     },
     "write.linetype.create": {
-        "args": {"name": "ARIADNE_F1_PROBE_LINETYPE",
-                 "description": "Ariadne F1 probe linetype",
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_LINETYPE",
+                 "description": "F1 probe linetype",
                  "dash_lengths": [0.5, -0.25, 0.0]},
-        "evidence": "src/Ariadne.AcadNative/AriadneNativeJob.cpp "
+        "evidence": "the C++ engine's NativeJob.cpp "
                     "(write.linetype.create: name/description/dash_lengths keys)",
     },
     "write.textstyle.create": {
-        "args": {"name": "ARIADNE_F1_PROBE_TEXTSTYLE", "height": 2.5,
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_TEXTSTYLE", "height": 2.5,
                  "width_factor": 0.75, "oblique_angle": 0.1},
-        "evidence": "src/Ariadne.AcadNative/AriadneNativeJob.cpp "
+        "evidence": "the C++ engine's NativeJob.cpp "
                     "(write.textstyle.create: name/height/width_factor/oblique_angle keys)",
     },
     "write.ucs.create": {
-        "args": {"name": "ARIADNE_F1_PROBE_UCS",
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_UCS",
                  "origin": {"x": 2.0, "y": 3.0, "z": 0.0},
                  "x_axis": {"x": 0.0, "y": 1.0, "z": 0.0},
                  "y_axis": {"x": -1.0, "y": 0.0, "z": 0.0}},
-        "evidence": "src/Ariadne.AcadNative/AriadneNativeJob.cpp "
+        "evidence": "the C++ engine's NativeJob.cpp "
                     "(write.ucs.create: name/origin/x_axis/y_axis keys)",
     },
     "write.view.create": {
-        "args": {"name": "ARIADNE_F1_PROBE_VIEW",
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_VIEW",
                  "center": {"x": 12.0, "y": 7.0},
                  "height": 20.0, "width": 30.0,
                  "target": {"x": 0.0, "y": 0.0, "z": 0.0},
                  "view_direction": {"x": 1.0, "y": 1.0, "z": 1.0},
                  "twist": 0.2, "lens_length": 60.0,
                  "perspective_enabled": 1},
-        "evidence": "src/Ariadne.AcadNative/AriadneNativeJob.cpp "
+        "evidence": "the C++ engine's NativeJob.cpp "
                     "(write.view.create: name/center/height/width/target/"
                     "view_direction/twist/lens_length/perspective_enabled keys)",
     },
     "write.vport.create": {
-        "args": {"name": "ARIADNE_F1_PROBE_VPORT",
+        "args": {"name": "AUTOCAD_MCP_F1_PROBE_VPORT",
                  "lower_left": {"x": 0.0, "y": 0.0},
                  "upper_right": {"x": 1.5, "y": 1.0},
                  "center": {"x": 10.0, "y": 5.0},
@@ -498,7 +498,7 @@ FIXTURES: dict[str, dict] = {
                  "circle_sides": 24, "grid_enabled": 1,
                  "snap_enabled": 1, "snap_angle": 0.2,
                  "ucs_per_viewport": 1},
-        "evidence": "src/Ariadne.AcadNative/AriadneNativeJob.cpp "
+        "evidence": "the C++ engine's NativeJob.cpp "
                     "(write.vport.create: name/lower_left/upper_right/center/"
                     "height/width/target/view_direction/circle_sides/grid_enabled/"
                     "snap_enabled/snap_angle/ucs_per_viewport keys)",

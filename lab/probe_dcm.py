@@ -80,23 +80,15 @@ LINE_P1 = (0.0, 0.0, 0.0)
 LINE_P2 = (10.0, 0.02, 0.0)
 GEOMETRY_TOL = 1e-6
 
-ENV_OUT = "ARIADNE_DCM_PROBE_OUT"
-LISP_DEFUN = "ARIADNE_DCM_PROBE"
+ENV_OUT = "AUTOCAD_MCP_DCM_PROBE_OUT"
+LISP_DEFUN = "AUTOCAD_MCP_DCM_PROBE"
 
 
 def _detect_accoreconsole_candidates() -> list[str]:
-    """Version-agnostic accoreconsole discovery.
-
-    Deliberately self-contained rather than imported from tools/probe_routes.py
-    -- this repo's existing convention is per-tool detection, not a shared
-    import (tools/probe_routes.py._detect_accoreconsole_candidates and
-    tools/autocad-router.ps1 Resolve-AcadEnginePath each duplicate the same
-    resolution order independently rather than share a module).
-    """
     cands: list[str] = []
-    env = os.environ.get("ARIADNE_ACAD_ENGINE_PATH")
+    env = os.environ.get("AUTOCAD_MCP_AUTOCAD")
     if env:
-        cands.append(env)
+        cands.append(os.path.join(env, "accoreconsole.exe"))
     seen = set()
     for base in (os.environ.get("ProgramW6432"), os.environ.get("ProgramFiles"), r"C:\Program Files"):
         if not base:
@@ -276,7 +268,7 @@ def run_probe(engine: str | None = None, fixture: str | Path | None = None,
 
     if not resolved_engine or not os.path.exists(resolved_engine):
         return {
-            "schema": "ariadne.dcm_probe.v1",
+            "schema": "autocad_mcp.dcm_probe.v1",
             "probed_at": probed_at,
             "runtime_available": False,
             "available": None,
@@ -286,7 +278,7 @@ def run_probe(engine: str | None = None, fixture: str | Path | None = None,
         }
     if not fixture_path.exists():
         return {
-            "schema": "ariadne.dcm_probe.v1",
+            "schema": "autocad_mcp.dcm_probe.v1",
             "probed_at": probed_at,
             "runtime_available": True,
             "available": None,
@@ -335,7 +327,7 @@ def run_probe(engine: str | None = None, fixture: str | Path | None = None,
     (stage_dir / "stderr.txt").write_text(stderr_text, encoding="utf-8")
 
     payload = {
-        "schema": "ariadne.dcm_probe.v1",
+        "schema": "autocad_mcp.dcm_probe.v1",
         "probed_at": probed_at,
         "runtime_available": True,
         "engine_path": str(resolved_engine),

@@ -48,7 +48,7 @@ def _line_entity(handle, start, end, layer="0"):
 
 def _ir(entities):
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": entities,
         "diagnostics": {"entity_count": len(entities)},
     }

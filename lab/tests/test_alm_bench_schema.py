@@ -20,7 +20,7 @@ def bench() -> dict:
 
 
 def test_schema_and_source_ir(bench: dict) -> None:
-    assert bench["schema"] == "ariadne.alm_bench.read.v0"
+    assert bench["schema"] == "autocad_mcp.alm_bench.read.v0"
     assert isinstance(bench["source_ir"], str)
     assert bench["source_ir"] != ""
 

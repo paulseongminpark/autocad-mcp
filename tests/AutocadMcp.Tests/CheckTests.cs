@@ -34,7 +34,7 @@ public class CheckTests
     {
         var ir = new JsonObject
         {
-            ["schema"] = "ariadne.dwg_graph_ir.v1",
+            ["schema"] = "autocad_mcp.dwg_graph_ir.v1",
             ["source"] = new JsonObject { ["dwg_path"] = "C:/run/staging/a.dwg", ["original_path"] = "C:/drawings/a.dwg" },
             ["entities"] = new JsonArray((JsonNode)new JsonObject { ["handle"] = "1" }),
             ["diagnostics"] = new JsonObject { ["entity_count"] = 1 }
@@ -55,7 +55,7 @@ public class CheckTests
         Assert.Equal((string?)python["status"], (string?)report["status"]);
         Assert.Equal(((JsonObject)python["gates"]!).Select(g => (g.Key, (string)g.Value!)),
             report["gates"]!.AsArray().Select(g => ((string)g!["id"]!, (string)g["status"]!)));
-        Assert.Equal("ariadne.validation_report.v1", (string?)report["schema"]);
+        Assert.Equal("autocad_mcp.validation_report.v1", (string?)report["schema"]);
         Assert.Equal(14, (int)report["summary"]!["gates_total"]!);
         Assert.True((bool)report["summary"]!["is_patch_run"]!);
         Assert.Equal(["ir_json", "run_dir", "diff", "patch"], report["artifacts"]!.AsArray().Select(a => (string)a!["kind"]!));

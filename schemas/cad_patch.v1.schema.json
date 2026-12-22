@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.cad_patch.v1",
-  "title": "Ariadne CAD Patch v1",
-  "description": "A declarative, idempotent batch of CAD mutations applied to a STAGED copy of a drawing. A patch is the unit the router applies transactionally-ish: an ordered list of operations (each an ariadne.autocad_sdk_job.v2-shaped action) with pre/postconditions that gate and verify the change. policy.staged_copy is REQUIRED true: the original-DWG safety invariant forbids patching an original/active drawing in place; patches always target staging/. additionalProperties true so callers may attach metadata.",
+  "$id": "autocad_mcp.cad_patch.v1",
+  "title": "CAD Patch v1",
+  "description": "A declarative, idempotent batch of CAD mutations applied to a STAGED copy of a drawing. A patch is the unit the router applies transactionally-ish: an ordered list of operations (each an autocad_mcp.autocad_sdk_job.v2-shaped action) with pre/postconditions that gate and verify the change. policy.staged_copy is REQUIRED true: the original-DWG safety invariant forbids patching an original/active drawing in place; patches always target staging/. additionalProperties true so callers may attach metadata.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "patch_id", "target_dwg", "operations", "policy"],
   "properties": {
-    "schema": { "type": "string", "const": "ariadne.cad_patch.v1" },
+    "schema": { "type": "string", "const": "autocad_mcp.cad_patch.v1" },
     "patch_id": {
       "type": "string",
       "minLength": 1,

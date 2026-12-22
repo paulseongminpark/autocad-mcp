@@ -50,7 +50,7 @@ def _ir(entities=None, *, symbol_tables=None, block_definitions=None):
     if symbol_tables:
         tables.update(symbol_tables)
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "ir_version": "test",
         "coverage_level": "native_full",
         "source": {"dwg_name": "synthetic.dwg"},

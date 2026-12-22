@@ -744,7 +744,7 @@ def _native_payload_ok(native: Mapping[str, Any], staged_sha256: str) -> tuple[b
     diagnostics = native.get("diagnostics") if isinstance(native.get("diagnostics"), Mapping) else {}
     source = native.get("source") if isinstance(native.get("source"), Mapping) else {}
     failures: list[str] = []
-    if native.get("schema") != "ariadne.dwg_graph_ir.v1":
+    if native.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1"):
         failures.append("WRONG_NATIVE_IR_SCHEMA")
     if native.get("coverage_level") != "native_full":
         failures.append("NATIVE_FULL_COVERAGE_REQUIRED")

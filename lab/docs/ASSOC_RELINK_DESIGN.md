@@ -31,7 +31,7 @@
 
 ## Evidence base
 - Native extraction sealed diff exists at `D:\dev\99_tools\octoloop\runs\LOOP-20260709113826-18k0wul\evidence\assoc-source-extraction.diff.patch`.
-- The diff introduces the IR field name `assoc_source_handles` in `AriadneNativeJob.cpp`.
+- The diff introduces the IR field name `assoc_source_handles` in `NativeJob.cpp`.
 - Emission path uses `AcDbHatch::getAssocObjIdsAt` for loop-local emission and `AcDbHatch::getAssocObjIds` as source fallback for broad compatibility.
 - The loop payload is emitted in the same sequence as IR `loops[]`, so order is a stable contract for reattachment.
 - Measured current state before this design: 66 hatches are `is_associative=true` in source; 63 of those previously also had hatch pattern phase deltas, and phase drift is now fixed independently from associativity.
@@ -62,7 +62,7 @@
 ## Re-link pipeline
 - Step A: for each hatch, if `assoc_source_handles` exists, compute candidate source ids in regen space by iterating loops in index order and translating each source handle through the run `handle_map`.
 - Step B: translate failures are terminal for that hatch.
-- Step B1 (recommended implementation): native ObjectARX pass in `Ariadne.AcadNative`.
+- Step B1 (recommended implementation): native ObjectARX pass in `AutocadMcp.AcadNative`.
 - Native path emits hatch non-associative first through existing append flow, then applies `AcDbHatch::setAssocObjIdsAt` for each loop index when all mapped source ids are available.
 - Native path advantage is deterministic API-level reactor wiring, no UI, no command parser mode dependence, and no headless interaction ambiguity.
 - Native direct-create option exists (`appendLoop` with assoc ids when supported by current writer surface), but is only enabled when the append pipeline can guarantee assoc ids are available at creation time.

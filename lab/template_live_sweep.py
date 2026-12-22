@@ -37,9 +37,9 @@ TEMPLATES = Path("config") / "command_templates"
 import command_template_engine as cte  # noqa: E402
 import cadctl  # noqa: E402
 
-PLAN_SCHEMA = "ariadne.template_live_sweep.plan.v1"
-ENVELOPE_SCHEMA = "ariadne.template_live_sweep.envelope.v1"
-SUMMARY_SCHEMA = "ariadne.template_live_sweep.summary.v1"
+PLAN_SCHEMA = "autocad_mcp.template_live_sweep.plan.v1"
+ENVELOPE_SCHEMA = "autocad_mcp.template_live_sweep.envelope.v1"
+SUMMARY_SCHEMA = "autocad_mcp.template_live_sweep.summary.v1"
 
 _ALLOWED_WRITE_MODES = frozenset(cte._ALLOWED_WRITE_MODES)
 _REFUSAL_STATUSES = frozenset({"blocked", "not_found", "not_implemented"})

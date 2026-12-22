@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.sheetset.read.v1",
+  "schema": "autocad_mcp.sheetset.read.v1",
   "status": "blocked",
   "dst_path": "C:\\Program Files\\Autodesk\\AutoCAD 2027\\Sample\\Sheet Sets\\Architectural\\IRD Addition.dst",
   "summary": {},

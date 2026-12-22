@@ -49,7 +49,7 @@ def _boundary_lw(handle):
 
 def _ir_with_assoc_def():
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [
             {"handle": "FF1", "dxf_name": "INSERT", "layer": "0",
              "geometry": {"kind": "block_reference", "block_name": "DEF_A",

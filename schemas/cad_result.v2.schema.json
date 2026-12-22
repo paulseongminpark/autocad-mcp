@@ -1,15 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.autocad_sdk_result.v2",
-  "title": "Ariadne AutoCAD SDK Result v2",
-  "description": "v2 result contract returned by a CAD job. Enforces the no-fake-success invariant at the type level: status is a closed enum that includes blocked / not_implemented / unavailable, so an operation that did not actually run reports one of those (never ok). When status != ok the error envelope MUST be populated. result_ref points to the operation's primary payload; ir_ref points to an ariadne.dwg_graph_ir.v1 document when output_mode == ir; artifacts[] lists side files (logs, exports, renders). diagnostics carries counts/warnings. additionalProperties true so handlers may attach op-specific result fields.",
+  "$id": "autocad_mcp.autocad_sdk_result.v2",
+  "title": "AutoCAD SDK Result v2",
+  "description": "v2 result contract returned by a CAD job. Enforces the no-fake-success invariant at the type level: status is a closed enum that includes blocked / not_implemented / unavailable, so an operation that did not actually run reports one of those (never ok). When status != ok the error envelope MUST be populated. result_ref points to the operation's primary payload; ir_ref points to an autocad_mcp.dwg_graph_ir.v1 document when output_mode == ir; artifacts[] lists side files (logs, exports, renders). diagnostics carries counts/warnings. additionalProperties true so handlers may attach op-specific result fields.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "operation", "status"],
   "properties": {
     "schema": {
       "type": "string",
-      "const": "ariadne.autocad_sdk_result.v2"
+      "const": "autocad_mcp.autocad_sdk_result.v2"
     },
     "operation": {
       "type": "string",
@@ -23,7 +23,7 @@
     },
     "job_ref": {
       "type": "string",
-      "description": "Path/id of the originating ariadne.autocad_sdk_job.v2 request (provenance)."
+      "description": "Path/id of the originating autocad_mcp.autocad_sdk_job.v2 request (provenance)."
     },
     "idempotency_key": {
       "type": "string",
@@ -49,7 +49,7 @@
         },
         "router_lane": {
           "type": "string",
-          "enum": ["ARIADNE_CAD_JOB", "ARIADNE_NATIVE_JOB", "geometry_native", "full_autocad", "libredwg_sidecar"]
+          "enum": ["AUTOCAD_MCP_CAD_JOB", "AUTOCAD_MCP_NATIVE_JOB", "geometry_native", "full_autocad", "libredwg_sidecar"]
         },
         "engine_tier": { "type": "string" }
       }
@@ -64,7 +64,7 @@
     },
     "ir_ref": {
       "type": "string",
-      "description": "Path/id of an ariadne.dwg_graph_ir.v1 document for the (post-operation) drawing/scope. Present when the job requested output_mode == ir."
+      "description": "Path/id of an autocad_mcp.dwg_graph_ir.v1 document for the (post-operation) drawing/scope. Present when the job requested output_mode == ir."
     },
     "graph_ref": {
       "type": "string",
@@ -72,7 +72,7 @@
     },
     "artifacts": {
       "type": "array",
-      "description": "Side artifacts produced by the operation (logs, exported DXF/PDF/PNG, staged copies). Each entry is an ariadne.visual_artifact.v1-compatible descriptor or a minimal {kind, ref} pair.",
+      "description": "Side artifacts produced by the operation (logs, exported DXF/PDF/PNG, staged copies). Each entry is an autocad_mcp.visual_artifact.v1-compatible descriptor or a minimal {kind, ref} pair.",
       "items": { "$ref": "#/$defs/artifact_ref" }
     },
     "diagnostics": {

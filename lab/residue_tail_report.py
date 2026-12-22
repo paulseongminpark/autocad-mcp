@@ -11,7 +11,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import blockdef_diff
 
-SCHEMA_ID = "ariadne.residue_tail.v1"
+SCHEMA_ID = "autocad_mcp.residue_tail.v1"
 _INPUT_ENCODING = "utf-8-sig"
 _RECORD_CAP = 500
 

@@ -20,7 +20,7 @@ real native handler is modify.entity.common -- an ENTITY mutation
 (AcDbEntity::setLayer on a resolved 'handle'), not a symbol-table op. The
 former mapping (write.layer.create) only ensured a layer existed and silently
 ignored 'handle', so it never actually reassigned anything -- an active
-fake-success. See src/Ariadne.AcadNative/families/m08g_handlers.inc's
+fake-success. See the C++ engine's m08g_handlers.inc's
 "modify.entity.common" branch and the live Lane-A probe
 lab/probe_modify.py::run_probe_common (R1) for the ground truth this
 mapping is repointed at.

@@ -198,9 +198,9 @@ class TestAnonymousDefinitionRemap(unittest.TestCase):
         self.assertEqual(deferred, [])
         ops = [op["operation"] for op in patch["operations"]]
         self.assertEqual(ops, ["create_block", "append_block_entity", "create_blockref"])
-        self.assertEqual(patch["operations"][0]["args"]["name"], "ARIADNE_ANON_U172")
-        self.assertEqual(patch["operations"][2]["args"]["block_name"], "ARIADNE_ANON_U172")
-        self.assertEqual(patch["anon_remap"], {"*U172": "ARIADNE_ANON_U172"})
+        self.assertEqual(patch["operations"][0]["args"]["name"], "AUTOCAD_MCP_ANON_U172")
+        self.assertEqual(patch["operations"][2]["args"]["block_name"], "AUTOCAD_MCP_ANON_U172")
+        self.assertEqual(patch["anon_remap"], {"*U172": "AUTOCAD_MCP_ANON_U172"})
 
     def test_nested_ref_to_anonymous_target_appends_with_clone_name(self):
         ir = {
@@ -220,7 +220,7 @@ class TestAnonymousDefinitionRemap(unittest.TestCase):
                                "create_block", "append_block_entity",
                                "append_block_entity", "create_blockref"])
         nested_append = patch["operations"][4]
-        self.assertEqual(nested_append["args"]["entity"]["block_name"], "ARIADNE_ANON_U9")
+        self.assertEqual(nested_append["args"]["entity"]["block_name"], "AUTOCAD_MCP_ANON_U9")
 
 
 if __name__ == "__main__":

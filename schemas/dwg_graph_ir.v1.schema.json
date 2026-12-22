@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.dwg_graph_ir.v1",
-  "title": "Ariadne DWG Graph IR v1",
+  "$id": "autocad_mcp.dwg_graph_ir.v1",
+  "title": "DWG Graph IR v1",
   "description": "Engine-neutral intermediate representation of a DWG/DXF drawing as a graph of symbol-table records, block definitions, block references (with transforms), and per-entity geometry. Produced by any extraction lane (native ObjectARX, ObjectDBX, managed accoremgd, or DXF/ezdxf) and normalized to a single shape so downstream consumers (diff, validation, lineage) never depend on the producing engine. additionalProperties is true at object boundaries where richer engines may attach extra fields; the truth gate is diagnostics.entity_count vs the realized entities[] length.",
   "type": "object",
   "additionalProperties": true,
@@ -16,7 +16,7 @@
   "properties": {
     "schema": {
       "type": "string",
-      "const": "ariadne.dwg_graph_ir.v1"
+      "const": "autocad_mcp.dwg_graph_ir.v1"
     },
     "ir_version": {
       "type": "string",
@@ -24,7 +24,7 @@
     },
     "producer_profile": {
       "type": "string",
-      "const": "ariadne.dwg_graph_ir.e212_native_scene_v2",
+      "const": "autocad_mcp.dwg_graph_ir.e212_native_scene_v2",
       "description": "Pinned native scene-semantics profile. Its presence activates the profile metadata and receipt requirements below."
     },
     "producer_profile_version": {
@@ -308,7 +308,7 @@
     {
       "if": {
         "properties": {
-          "producer_profile": { "const": "ariadne.dwg_graph_ir.e212_native_scene_v2" }
+          "producer_profile": { "const": "autocad_mcp.dwg_graph_ir.e212_native_scene_v2" }
         },
         "required": ["producer_profile"]
       },
@@ -957,7 +957,7 @@
       "properties": {
         "handle": { "$ref": "#/$defs/handle" },
         "owner_handle": { "$ref": "#/$defs/handle" },
-        "dictionary": { "type": "string", "description": "Owning dictionary name/path if applicable (e.g. ARIADNE, ARIADNE_NATIVE)." },
+        "dictionary": { "type": "string", "description": "Owning dictionary name/path if applicable (e.g. AUTOCAD_MCP, AUTOCAD_MCP_NATIVE)." },
         "key": { "type": "string" },
         "resbuf": {
           "type": "array",

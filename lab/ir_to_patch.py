@@ -47,7 +47,7 @@ def _anon_clone_base_name(block_name: str) -> str:
         for ch in block_name
         if ch != "*"
     )
-    return "ARIADNE_ANON_" + sanitized
+    return "AUTOCAD_MCP_ANON_" + sanitized
 
 
 def _build_anon_remap(ir: Dict[str, Any],
@@ -295,7 +295,7 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
         relink_op["step_id"] = "rl%d" % j
         ops.append(relink_op)
     patch = {
-        "schema": "ariadne.cad_patch.v1",
+        "schema": "autocad_mcp.cad_patch.v1",
         "patch_id": patch_id,
         "title": "roundtrip regen from IR (%d ops)" % len(ops),
         "source_agent": "ir_to_patch",

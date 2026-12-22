@@ -105,7 +105,7 @@
     "modify.entity.xdata": {
       "args": {
         "handle": "191CF",
-        "app_name": "ARIADNE_P3B_TAIL2",
+        "app_name": "AUTOCAD_MCP_P3B_TAIL2",
         "values": [
           {
             "code": 1000,
@@ -145,13 +145,13 @@
     },
     "write.layerstate.restore": {
       "args": {
-        "name": "ARIADNE_P3B_TAIL_LS"
+        "name": "AUTOCAD_MCP_P3B_TAIL_LS"
       },
       "evidence": "w6_layerstate_handlers.inc (w6FindNameArg 'name'; lsm.hasLayerState gate); state saved by chain step e08 (write.layerstate.save, status ok) per enriched_manifest.json"
     },
     "write.layerstate.delete": {
       "args": {
-        "name": "ARIADNE_P3B_TAIL_LS"
+        "name": "AUTOCAD_MCP_P3B_TAIL_LS"
       },
       "evidence": "w6_layerstate_handlers.inc (w6FindNameArg 'name'; lsm.hasLayerState gate); same saved state as write.layerstate.restore (each probe stages its own copy, so restore/delete cannot interfere)"
     },

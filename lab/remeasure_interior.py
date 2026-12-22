@@ -138,7 +138,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     verdict = "PASS" if all(g["ok"] for g in guards) else "FAIL"
 
     payload = {
-        "schema": "ariadne.interior100.remeasure.v1",
+        "schema": "autocad_mcp.interior100.remeasure.v1",
         "verdict": verdict,
         "guards": guards,
         "inputs": {

@@ -62,7 +62,7 @@ def _line_entity(handle, start, end, layer="0"):
 
 def _ir(entities):
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": entities,
         "diagnostics": {"entity_count": len(entities)},
     }
@@ -84,13 +84,13 @@ class _StubCad:
         self.calls.append((dwg_path, out_dir))
         ir_doc = self._ir_by_call[len(self.calls) - 1]
         if ir_doc is None:
-            return {"schema": "ariadne.cadctl.inspect.v1", "status": "unavailable",
+            return {"schema": "autocad_mcp.cadctl.inspect.v1", "status": "unavailable",
                    "reason": "stub: simulated router unavailable"}
         os.makedirs(out_dir, exist_ok=True)
         ir_path = os.path.join(out_dir, "dwg_graph_ir.json")
         with open(ir_path, "w", encoding="utf-8") as fh:
             json.dump(ir_doc, fh)
-        return {"schema": "ariadne.cadctl.inspect.v1", "status": "ok",
+        return {"schema": "autocad_mcp.cadctl.inspect.v1", "status": "ok",
                "dwg_graph_ir": ir_path,
                "entity_count": len((ir_doc or {}).get("entities") or [])}
 

@@ -20,7 +20,7 @@ import os
 import sys
 from typing import Any, Dict, List
 
-SCHEMA = "ariadne.anon_block_probe.v1"
+SCHEMA = "autocad_mcp.anon_block_probe.v1"
 MAX_REFERENCED_FROM_SAMPLES = 5
 _JSON_ENCODING = "utf-8-sig"
 

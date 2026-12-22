@@ -10,7 +10,7 @@ import sys
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 JSON_ENCODING = "utf-8-sig"
-SCHEMA_ID = "ariadne.ir_section_coverage.v1"
+SCHEMA_ID = "autocad_mcp.ir_section_coverage.v1"
 XDATA_FIELD = "xdata"
 _MISSING_SAMPLE_LIMIT = 20
 _WORST_SECTION_LIMIT = 5

@@ -189,7 +189,7 @@ class TestIrToPatchRoundTrip(unittest.TestCase):
 # pattern) carrying one MPOLYGON entity, as a real accoreconsole extractor
 # would emit if/when it ever surfaces this DXF type.
 _MPOLYGON_EXTRACT = {
-    "schema": "ariadne.dwg_geometry_extract.v1",
+    "schema": "autocad_mcp.dwg_geometry_extract.v1",
     "route": "dwg_truth_autocad",
     "extractor": "test_synthetic",
     "status": "ok",

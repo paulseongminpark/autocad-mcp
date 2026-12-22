@@ -32,9 +32,9 @@ def _row(name, removed=0, added=0, modified=0, missing_side=None, b_name=None,
 
 
 SYNTHETIC_ROWS = [
-    _row("*D501", removed=9, missing_side="b", b_name="ARIADNE_ANON_D501",
+    _row("*D501", removed=9, missing_side="b", b_name="AUTOCAD_MCP_ANON_D501",
          a_total=9, a_only_kinds={"spline": 7, "line": 2}),
-    _row("*D502", removed=9, missing_side="b", b_name="ARIADNE_ANON_D502",
+    _row("*D502", removed=9, missing_side="b", b_name="AUTOCAD_MCP_ANON_D502",
          a_total=9, a_only_kinds={"spline": 7, "line": 2}),
     _row("*D601", added=10, missing_side="a", b_total=10),
     _row("*U10", removed=3, missing_side="b", a_total=3),
@@ -45,7 +45,7 @@ SYNTHETIC_ROWS = [
 ]
 
 SYNTHETIC_REPORT = {
-    "schema": "ariadne.blockdef_diff.v1",
+    "schema": "autocad_mcp.blockdef_diff.v1",
     "per_def": SYNTHETIC_ROWS,
     "totals": {
         "a_def_count": 8,
@@ -66,7 +66,7 @@ def test_classify_family_anon_dimension_star_prefix():
 
 
 def test_classify_family_anon_dimension_via_b_name():
-    assert rc.classify_family("weirdname", "ARIADNE_ANON_D9") == "anon_dimension"
+    assert rc.classify_family("weirdname", "AUTOCAD_MCP_ANON_D9") == "anon_dimension"
 
 
 def test_classify_family_anon_other_star_prefix():

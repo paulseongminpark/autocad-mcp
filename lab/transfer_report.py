@@ -13,7 +13,7 @@ import os
 import statistics
 import sys
 
-REPORT_SCHEMA = "ariadne.transfer_report.v1"
+REPORT_SCHEMA = "autocad_mcp.transfer_report.v1"
 HONESTY_NOTE = (
     "blocked/partial drawings carry no diff signal; they are reported, not hidden"
 )

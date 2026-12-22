@@ -16,20 +16,20 @@ existing entity's layer, so a set_layer op "succeeded" without mutating
 anything. set_layer now lives in patch_ops.entities, mapped to the real
 relayer modify.entity.common (which takes 'handle' + 'set_layer' and calls
 AcDbEntity::setLayer on the resolved entity -- see
-src/Ariadne.AcadNative/families/m08g_handlers.inc and the live Lane-A probe
+the C++ engine's m08g_handlers.inc and the live Lane-A probe
 lab/probe_modify.py::run_probe_common).
 
 w3-tables (D-class TABLES tier): write.layer.create is now an upsert -- an
 existing layer's properties are updated (never just a has()-check no-op), so
 color_index/linetype/lineweight/plottable/frozen/off/locked all round-trip
-through re-extraction (symbol_tables.layers[], see AriadneNativeJob.cpp's
+through re-extraction (symbol_tables.layers[], see NativeJob.cpp's
 upsertLayerRecord). Only fields present in ``args`` are forwarded; an absent
 field is left untouched on the native side, never defaulted/injected here.
 
 w3-dimstyle + p1-dimvars (D-class TABLES tier): write.dimstyle.create is the
 SAME upsert shape for the DIMSTYLE table -- AcDbDimStyleTableRecord exposes
 ~78 dimension variables (dbdimvar.h). p1-dimvars extended the native side
-(AriadneNativeJob.cpp's DimStylePropertyArgs) from the original
+(NativeJob.cpp's DimStylePropertyArgs) from the original
 representative 10-field subset to the full honestly-settable surface, and
 the passthrough allow-lists below now cover every wired field -- any DIMVAR
 NOT in one of these tuples is a measured, documented exclusion (see
@@ -39,11 +39,11 @@ w3-ltts (D-class TABLES tier): write.linetype.create is the SAME upsert
 shape for the LINETYPE table -- name + description (comments) + a simple
 dash pattern (``dash_lengths``, a plain list of numbers: positive=dash,
 negative=gap, 0=dot, per DXF/AutoCAD LINETYPE semantics). Complex-linetype
-shape/text embedding is out of scope (see AriadneNativeJob.cpp's
+shape/text embedding is out of scope (see NativeJob.cpp's
 linetypesRichJson docstring) -- an honest gap, not a fake write. Supplying
 ``dash_lengths`` always replaces the whole pattern; there is no partial
 per-index update (AutoCAD's own setNumDashes/setDashLengthAt pair has no
-concept of one). Live-verified quirk (see AriadneNativeJob.cpp's
+concept of one). Live-verified quirk (see NativeJob.cpp's
 applyLinetypeProperties): AutoCAD's core LTYPE persistence ties the comments
 field to the dash-pattern recompute trigger, so a description-only update on
 an EXISTING linetype silently reverted until the native handler was made to
@@ -66,7 +66,7 @@ upsert shape for the UCS table -- AcDbUCSTableRecord (dbsymtb.h) is a small,
 COMPLETE class, so origin/x_axis/y_axis is its entire settable surface (not
 a partial subset like DIMSTYLE). These are this module's first point/vector-
 valued fields: each travels as a nested {"x","y","z"} object (see
-AriadneNativeJob.cpp's jsonFindPoint3/UcsPropertyArgs), passed through
+NativeJob.cpp's jsonFindPoint3/UcsPropertyArgs), passed through
 verbatim -- no bool->int coercion needed since none of the 3 fields are
 flag-shaped.
 
@@ -74,7 +74,7 @@ p9-tables2 (VIEW): write.view.create is the SAME upsert shape for the VIEW
 table -- a REPRESENTATIVE subset of AcDbAbstractViewTableRecord's "camera"
 properties (center/height/width/target/view_direction/twist/lens_length/
 perspective_enabled/front_clip_distance/front_clip_enabled/
-back_clip_distance/back_clip_enabled -- see AriadneNativeJob.cpp's
+back_clip_distance/back_clip_enabled -- see NativeJob.cpp's
 ViewPropertyArgs). center is a nested {"x","y"} 2D point; target/
 view_direction are {"x","y","z"}. perspective_enabled/front_clip_enabled/
 back_clip_enabled are flag-shaped (bool->int coercion, same as LAYER's
@@ -85,7 +85,7 @@ UCS-per-view association.
 
 p9-tables2 (VPORT): write.vport.create is the SAME upsert shape for the
 VPORT table -- the viewport-specific subset VportPropertyArgs
-(AriadneNativeJob.cpp) writes: the paperspace/screen rectangle
+(NativeJob.cpp) writes: the paperspace/screen rectangle
 (lower_left/upper_right) plus the SAME shared AcDbAbstractViewTableRecord
 center/height/width/target/view_direction/twist VIEW already certifies,
 plus viewport-only interactive-editing toggles (ucs_follow_mode/

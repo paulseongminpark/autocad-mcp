@@ -48,7 +48,7 @@ BASELINE_OPERATION = "inspect.database.graph"
 # Version-agnostic: glob every installed AutoCAD version/release under the current
 # user's profile and pick the highest, so an AutoCAD upgrade needs no code edit.
 _TEMPLATE_GLOB = "AutoCAD */R*/kor/Template/acad.dwt"
-_TEMPLATE_ENV_VAR = "ARIADNE_ACAD_KOR_TEMPLATE_PATH"
+_TEMPLATE_ENV_VAR = "AUTOCAD_MCP_ACAD_KOR_TEMPLATE_PATH"
 
 
 def _candidate_template_paths() -> list[Path]:
@@ -119,7 +119,7 @@ def mint_blank_seed(*, template: str | None, output: Path, run_dir: Path,
                     baseline: Path | None = None, force: bool = False,
                     timeout: int = 180) -> dict:
     """Mint fixtures/blank_seed.dwg once; return a truthful structured result."""
-    schema = "ariadne.mint_blank_seed.v1"
+    schema = "autocad_mcp.mint_blank_seed.v1"
     baseline_target = baseline if baseline is not None else output.parent / f"{output.stem}.symbol_table_baseline.json"
 
     if output.exists() and not force:
@@ -194,7 +194,7 @@ def mint_blank_seed(*, template: str | None, output: Path, run_dir: Path,
         except ValueError:
             source_dwg = str(output)
         baseline_doc = {
-            "schema": "ariadne.blank_seed_symbol_table_baseline.v1",
+            "schema": "autocad_mcp.blank_seed_symbol_table_baseline.v1",
             "generated_at": _now_iso(),
             "source_dwg": source_dwg,
             "source_dwg_sha256": _sha256_file(output),
@@ -251,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     except Exception as exc:  # genuine script-side failure
         result = {
-            "schema": "ariadne.mint_blank_seed.v1",
+            "schema": "autocad_mcp.mint_blank_seed.v1",
             "status": "BLOCKED",
             "detail": f"{type(exc).__name__}: {exc}",
         }

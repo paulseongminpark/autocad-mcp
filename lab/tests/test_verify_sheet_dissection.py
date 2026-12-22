@@ -48,7 +48,7 @@ def _line(handle: str) -> dict:
 
 def _ir(block_defs: list[dict], entities: list[dict]) -> dict:
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "block_definitions": block_defs,
         "entities": entities,
     }

@@ -18,7 +18,7 @@ def _entity(handle: str, dxf_name: str, kind: str, *, layer: str = "0", **geomet
 
 
 def _ir(*block_defs):
-    return {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
 
 
 def _block(name: str, *entities):
@@ -61,7 +61,7 @@ def test_build_report_counts_modified_and_removed_by_kind():
         ),
     ))
     interior_diff = {
-        "schema": "ariadne.blockdef_diff.v1",
+        "schema": "autocad_mcp.blockdef_diff.v1",
         "per_def": [{
             "name": "DOOR",
             "a_total": 3,
@@ -76,7 +76,7 @@ def test_build_report_counts_modified_and_removed_by_kind():
 
     report = modified_composition.build_report(census, post, interior_diff)
 
-    assert report["schema"] == "ariadne.modified_composition.v1"
+    assert report["schema"] == "autocad_mcp.modified_composition.v1"
     assert report["by_kind"] == {
         "ARC": {"modified": 0, "removed": 1, "added": 0},
         "HATCH": {"modified": 1, "removed": 0, "added": 0},

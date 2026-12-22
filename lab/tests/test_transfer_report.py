@@ -81,7 +81,7 @@ def _build_fixture_sweep(tmp_path: Path) -> Path:
     _write_json(
         sweep_root / "parallel_sweep_summary.json",
         {
-            "schema": "ariadne.parallel_roundtrip_sweep.v1",
+            "schema": "autocad_mcp.parallel_roundtrip_sweep.v1",
             "out_root": str(sweep_root),
             "workers": 2,
             "passthrough": [],

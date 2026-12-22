@@ -341,7 +341,7 @@ class TestRunLiveCrossOracle(unittest.TestCase):
         import ir_builder  # real sibling module; no subprocess involved.
 
         extract = {
-            "schema": "ariadne.dwg_geometry_extract.v1", "route": "dwg_truth_autocad",
+            "schema": "autocad_mcp.dwg_geometry_extract.v1", "route": "dwg_truth_autocad",
             "status": "ok", "source": {"dwg_name": "staged.dwg", "format": "dwg"},
             "summary": {"modelspace_count": 1, "entities_by_type": {"LINE": 1}},
             "entities": [{

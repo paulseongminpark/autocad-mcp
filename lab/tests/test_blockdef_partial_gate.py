@@ -19,7 +19,7 @@ def _entity(handle: str, dxf_name: str, kind: str, *, layer: str = "0", **geomet
 
 
 def _ir(*block_defs):
-    return {"schema": "ariadne.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "block_definitions": list(block_defs)}
 
 
 def _block(name: str, *entities):
@@ -69,7 +69,7 @@ def test_partial_rows_match_full_diff_for_singletons_and_subset():
 
     for name in names:
         partial = blockdef_diff.diff_block_definitions_partial(ir_a, ir_b, [name])
-        assert partial["schema"] == "ariadne.blockdef_diff.partial.v1"
+        assert partial["schema"] == "autocad_mcp.blockdef_diff.partial.v1"
         assert partial["per_def"] == [_per_def(full, name)]
         assert partial["partial"] == {
             "requested": [name],
@@ -108,14 +108,14 @@ def test_partial_name_map_matches_full_diff_rows():
     )
     ir_b = _ir(
         _block(
-            "ARIADNE_ANON_U172",
+            "AUTOCAD_MCP_ANON_U172",
             _entity("C1", "LINE", "line", start=[0, 0, 0], end=[1, 0, 0]),
             _entity("C2", "INSERT", "block_reference",
-                    block_name="ARIADNE_ANON_U9", position=[0, 0, 0]),
+                    block_name="AUTOCAD_MCP_ANON_U9", position=[0, 0, 0]),
         ),
-        _block("ARIADNE_ANON_U9", _entity("D1", "LINE", "line", start=[2, 0, 0], end=[3, 0, 0])),
+        _block("AUTOCAD_MCP_ANON_U9", _entity("D1", "LINE", "line", start=[2, 0, 0], end=[3, 0, 0])),
     )
-    name_map = {"*U172": "ARIADNE_ANON_U172", "*U9": "ARIADNE_ANON_U9"}
+    name_map = {"*U172": "AUTOCAD_MCP_ANON_U172", "*U9": "AUTOCAD_MCP_ANON_U9"}
 
     full = blockdef_diff.diff_block_definitions(ir_a, ir_b, name_map=name_map)
     partial = blockdef_diff.diff_block_definitions_partial(

@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.roundtrip_report.v1",
-  "title": "Ariadne Roundtrip Report v1",
+  "$id": "autocad_mcp.roundtrip_report.v1",
+  "title": "Roundtrip Report v1",
   "description": "Machine contract for roundtrip fidelity reports produced by lab/roundtrip_report.py build_report. additionalProperties true at every object level for forward-compatible extension by sibling packets.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "run_dir", "ceiling", "kind_buckets", "patterns", "naive_vs_smart", "totals"],
   "properties": {
-    "schema": { "type": "string", "const": "ariadne.roundtrip_report.v1" },
+    "schema": { "type": "string", "const": "autocad_mcp.roundtrip_report.v1" },
     "run_dir": { "type": "string" },
     "source": { "$ref": "#/$defs/source" },
     "ceiling": { "$ref": "#/$defs/ceiling" },

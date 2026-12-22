@@ -35,7 +35,7 @@ def _fixture_pair(tmp: str):
     })
     post["diagnostics"]["entity_count"] = len(post["entities"])
     diff = {
-        "schema": "ariadne.cad_diff.v1",
+        "schema": "autocad_mcp.cad_diff.v1",
         "diff_id": "m06-test-diff",
         "changed_handles": [{"handle": handle, "change": "added", "dxf_name": "LINE", "layer": "0"}],
         "summary": {"added": 1, "removed": 0, "modified": 0, "created_count": 1,
@@ -59,7 +59,7 @@ class TestM06VisualVerification(unittest.TestCase):
             result = cados_m06.build_visual_verification(
                 pre_path, post_path, diff_path, out_dir=out_dir)
 
-            self.assertEqual(result["schema"], "ariadne.cad_os.m06.visual_verification.v1")
+            self.assertEqual(result["schema"], "autocad_mcp.cad_os.m06.visual_verification.v1")
             self.assertEqual(result["status"], "PASS")
             self.assertEqual(result["render_status"], "ok")
             self.assertIn(handle, result["handles_highlighted"])
@@ -78,7 +78,7 @@ class TestM06BatchRunner(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="m06_batch_") as tmp:
             pre_path, _, _, _, _ = _fixture_pair(tmp)
             manifest = {
-                "schema": "ariadne.cad_os.m06.batch_manifest.v1",
+                "schema": "autocad_mcp.cad_os.m06.batch_manifest.v1",
                 "fixtures": [
                     {"id": "small", "kind": "ir_validate", "ir_path": pre_path},
                     {"id": "missing", "kind": "ir_validate", "ir_path": os.path.join(tmp, "missing.json")},
@@ -88,7 +88,7 @@ class TestM06BatchRunner(unittest.TestCase):
 
             result = cados_m06.run_batch_manifest(manifest_path, out_dir=os.path.join(tmp, "batch"))
 
-            self.assertEqual(result["schema"], "ariadne.cad_os.m06.batch_result.v1")
+            self.assertEqual(result["schema"], "autocad_mcp.cad_os.m06.batch_result.v1")
             self.assertEqual(result["status"], "PARTIAL_PASS")
             self.assertEqual(result["successes"], 1)
             self.assertEqual(result["failures"], 1)
@@ -103,19 +103,19 @@ class TestM06GoldenPerformanceAndReports(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="m06_golden_") as tmp:
             pre_path, _, _, _, post = _fixture_pair(tmp)
             expected = {
-                "schema": "ariadne.cad_os.expected_counts.v1",
+                "schema": "autocad_mcp.cad_os.expected_counts.v1",
                 "modelspace_total": len(json.loads(Path(pre_path).read_text(encoding="utf-8"))["entities"]),
                 "by_type": {"LINE": 1, "CIRCLE": 1, "INSERT": 1},
             }
             expected_path = _write_json(Path(tmp) / "expected_counts.json", expected)
-            manifest = {"schema": "ariadne.cad_os.golden_manifest.v1",
+            manifest = {"schema": "autocad_mcp.cad_os.golden_manifest.v1",
                         "fixtures": [{"id": "small", "ir_path": pre_path}]}
             manifest_path = _write_json(Path(tmp) / "golden_manifest.json", manifest)
 
             result = cados_m06.run_golden_regression(
                 manifest_path, expected_path, out_dir=os.path.join(tmp, "golden"))
 
-            self.assertEqual(result["schema"], "ariadne.cad_os.m06.golden_regression.v1")
+            self.assertEqual(result["schema"], "autocad_mcp.cad_os.m06.golden_regression.v1")
             self.assertEqual(result["status"], "PASS")
             self.assertEqual(result["fixtures"][0]["status"], "PASS")
             self.assertEqual(result["fixtures"][0]["entity_count"], expected["modelspace_total"])
@@ -132,7 +132,7 @@ class TestM06GoldenPerformanceAndReports(unittest.TestCase):
                 thresholds={"small": {"max_duration_ms": 10_000}},
             )
 
-            self.assertEqual(result["schema"], "ariadne.cad_os.m06.performance_report.v1")
+            self.assertEqual(result["schema"], "autocad_mcp.cad_os.m06.performance_report.v1")
             self.assertEqual(result["status"], "PASS")
             self.assertEqual(result["artifacts"][0]["id"], "small")
             self.assertGreaterEqual(result["artifacts"][0]["duration_ms"], 0)
@@ -152,7 +152,7 @@ class TestM06GoldenPerformanceAndReports(unittest.TestCase):
 
             result = cados_m06.build_review_report(summary, out_dir=tmp)
 
-            self.assertEqual(result["schema"], "ariadne.cad_os.m06.review_report.v1")
+            self.assertEqual(result["schema"], "autocad_mcp.cad_os.m06.review_report.v1")
             self.assertEqual(result["status"], "PASS")
             self.assertTrue(os.path.isfile(result["markdown_ref"]))
             self.assertTrue(os.path.isfile(result["html_ref"]))

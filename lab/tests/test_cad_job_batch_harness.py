@@ -11,7 +11,7 @@ BATCH_FIXTURE = LAB / "tests" / "fixtures" / "p2_stateful_batch.json"
 def test_p2_stateful_batch_fixture_uses_ordered_single_dwg_block_sequence():
     batch = json.loads(BATCH_FIXTURE.read_text(encoding="utf-8"))
 
-    assert batch["schema"] == "ariadne.autocad_sdk_job_batch.v1"
+    assert batch["schema"] == "autocad_mcp.autocad_sdk_job_batch.v1"
     assert batch["execution"]["mode"] == "sequential"
     assert batch["execution"]["parallel"] is False
     assert batch["execution"]["host_bound"] is True
@@ -19,7 +19,7 @@ def test_p2_stateful_batch_fixture_uses_ordered_single_dwg_block_sequence():
 
     variables = batch["variables"]
     assert variables["dwg"] == "test_native/native_job_batch2_working.dwg"
-    assert variables["block_name"] == "ARIADNE_P2_STATEFUL_BLOCK"
+    assert variables["block_name"] == "AUTOCAD_MCP_P2_STATEFUL_BLOCK"
 
     steps = batch["steps"]
     assert [step["operation"] for step in steps] == [
@@ -125,7 +125,7 @@ exit 0
     assert {call["input_path"] for call in calls} == {
         str(ROOT / "test_native" / "native_job_batch2_working.dwg")
     }
-    assert {call["block_name"] for call in calls} == {"ARIADNE_P2_STATEFUL_BLOCK"}
+    assert {call["block_name"] for call in calls} == {"AUTOCAD_MCP_P2_STATEFUL_BLOCK"}
 
 
 def test_batch_harness_fails_when_router_json_reports_route_nonzero(tmp_path):

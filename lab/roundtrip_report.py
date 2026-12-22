@@ -13,7 +13,7 @@ _ROUTER_HOME = str(ROOT)
 
 from full_roundtrip_capstone import CERTIFIED_BUCKETS
 
-REPORT_SCHEMA = "ariadne.roundtrip_report.v1"
+REPORT_SCHEMA = "autocad_mcp.roundtrip_report.v1"
 RULE_KIND_DRIFT = "R_KIND_DRIFT_POLYLINE_LWPOLYLINE"
 RULE_DEFERRED_BLOCK_DEF = "R_DEFERRED_BLOCK_DEF"
 CERTIFIED_DXF_NAMES = {dxf_name for (dxf_name, _kind) in CERTIFIED_BUCKETS}

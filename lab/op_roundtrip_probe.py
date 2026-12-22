@@ -72,8 +72,8 @@ _ROUTER_HOME = str(ROOT)
 
 from xdata_blocks import rows_of
 
-SCHEMA_ID = "ariadne.op_roundtrip_probe.v1"
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+SCHEMA_ID = "autocad_mcp.op_roundtrip_probe.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 _JSON_ENCODING = "utf-8-sig"
 
 
@@ -170,7 +170,7 @@ def _expect_create_circle(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _expect_create_arc(args: Dict[str, Any]) -> Dict[str, Any]:
-    # AriadneNativeJob.cpp's collectModelSpaceGraph (the inspect.database.graph
+    # NativeJob.cpp's collectModelSpaceGraph (the inspect.database.graph
     # reader every apply_staged pre/post-inspect uses) casts AcDbArc BEFORE
     # AcDbCircle and emits exactly center/radius/start_angle/end_angle -- no
     # "normal" -- so that is the full, honest ground truth for a roundtrip.
@@ -643,7 +643,7 @@ def _expect_create_dimension_ordinate(args: Dict[str, Any]) -> Dict[str, Any]:
     #
     # origin is NOT asserted: not a write.entity.dim.ordinate ctor arg at all
     # (see ir_builder.py/_entity_from_native's top-level "origin" field and
-    # AriadneNativeJob.cpp's AcDbOrdinateDimension branch) -- extracted by the
+    # NativeJob.cpp's AcDbOrdinateDimension branch) -- extracted by the
     # reader for completeness but kept outside this op's own-args contract.
     defining_point = _point_to_list(args["defining_point"])
     leader_end_point = _point_to_list(args["leader_end_point"])
@@ -947,7 +947,7 @@ def _expect_create_leader(args: Dict[str, Any]) -> Dict[str, Any]:
     # annotation_handle is NOT exercised/asserted here: this batch's fixture
     # never supplies "text", so no annotation AcDbMText is ever created -- an
     # annotated leader appends a SECOND, separate entity, which is out of
-    # scope for this single-entity geometry P-gate (see AriadneNativeJob.cpp's
+    # scope for this single-entity geometry P-gate (see NativeJob.cpp's
     # AcDbLeader branch).
     vertices_arg = args.get("vertices") or args.get("points") or []
     vertices = [{"point": _point_to_list(p)} for p in vertices_arg]
@@ -972,7 +972,7 @@ def _expect_create_mleader(args: Dict[str, Any]) -> Dict[str, Any]:
     # absent-arg case).
     #
     # Emitted vertices reuse the SAME plain-[x,y,z]-array shape create_leader/
-    # create_mline already use (AriadneNativeJob.cpp's AcDbMLeader branch), so
+    # create_mline already use (NativeJob.cpp's AcDbMLeader branch), so
     # ir_builder.py's existing generic "vertices" lift needed zero changes;
     # its _NATIVE_CLASS_TO_DXF_KIND already had an AcDbMLeader entry from an
     # earlier batch.
@@ -1082,7 +1082,7 @@ def _expect_create_blockref(args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _expect_append_block_entity(args: Dict[str, Any]) -> Dict[str, Any]:
     # p2-blockapp: write.block.append_entity's ground truth is the appended
-    # entity itself. collectEntitiesFromBlock (AriadneNativeJob.cpp) is the
+    # entity itself. collectEntitiesFromBlock (NativeJob.cpp) is the
     # SAME shared per-entity-kind geometry serializer collectModelSpaceGraph
     # uses for model space, called with spaceLabel="block" instead of
     # "model" -- so a line/circle/arc/text appended into a block gets the
@@ -1157,7 +1157,7 @@ def _expect_create_attribdef(args: Dict[str, Any]) -> Dict[str, Any]:
 # create_ellipse / create_dimension were EXCLUDED through T1 -- a genuine
 # reader-side gap in collectModelSpaceGraph (no AcDbEllipse or
 # AcDbDimension-subclass read branch at all). T3a added both branches (see
-# src/Ariadne.AcadNative/AriadneNativeJob.cpp), so both are now certifiable
+# the C++ engine's NativeJob.cpp), so both are now certifiable
 # and included below.
 # create_mpolygon is excluded because its live write itself fails
 # (errorstatus=409); set_entity_xdata is excluded because it mutates
@@ -1169,7 +1169,7 @@ def _expect_create_attribdef(args: Dict[str, Any]) -> Dict[str, Any]:
 # create_dimension_radial / create_dimension_diametric: all four were already
 # native-REACHABLE (lab/measure/reachable_matrix.jsonl) but had (a) no patch_ops
 # wiring at all (lab/patch_ops/entities.py, added this batch) and (b) no
-# collectModelSpaceGraph read branch (AriadneNativeJob.cpp, added this batch)
+# collectModelSpaceGraph read branch (NativeJob.cpp, added this batch)
 # -- the same two-part gap create_ellipse/create_dimension had through T1.
 #
 # T3a-batch3 adds create_dimension_ordinate / create_leader: same two-part gap
@@ -1272,11 +1272,11 @@ def _expect_create_attribdef(args: Dict[str, Any]) -> Dict[str, Any]:
 # symbol-table name lookups outside this op's scope -- see m08c_handlers.inc).
 #
 # w3-utf8 FIXES the non-ASCII block_name lookup gap noted just above:
-# asciiToWide (AriadneNativeJob.cpp) was a naive per-byte widen, not a UTF-8
+# asciiToWide (NativeJob.cpp) was a naive per-byte widen, not a UTF-8
 # decode, so a Korean block/layer/dict-key/regapp/layout name from the JSON
 # job never matched the real UTF-16 symbol-table record. It now delegates to
 # the already-existing utf8ToWide helper (same file, previously only used for
-# the ARIADNE_NATIVE_JOB_ARGS path channel) -- ASCII input is a strict subset
+# the AUTOCAD_MCP_NATIVE_JOB_ARGS path channel) -- ASCII input is a strict subset
 # of UTF-8 so every existing ASCII call site is byte-identical, no call site
 # needed to change. Live-verified (staged copies of this fixture, original
 # READ-ONLY, codepoint-exact comparisons, never console glyphs):
@@ -1429,7 +1429,7 @@ def _build_patch(op_name: str, args: Dict[str, Any], dwg_path: str, out_dir: str
     # not an entities[] one) pass an accurate override instead of inheriting
     # a postcondition that would silently assert the wrong thing.
     return {
-        "schema": "ariadne.cad_patch.v1",
+        "schema": "autocad_mcp.cad_patch.v1",
         "patch_id": "op_roundtrip_probe/%s" % op_name,
         "target_dwg": {
             "original_path": os.path.abspath(dwg_path),
@@ -1550,7 +1550,7 @@ def probe_roundtrip(op_name: str, args: Dict[str, Any], dwg_path: str, out_dir: 
 # caller of both drivers sees one consistent PASS/FAIL shape.
 # --------------------------------------------------------------------------- #
 
-#: fields write.layer.create can set (AriadneNativeJob.cpp's
+#: fields write.layer.create can set (NativeJob.cpp's
 #: LayerPropertyArgs/applyLayerProperties) AND layersRichJson extracts back --
 #: the record-diff's comparable field set. true_color/is_xref_dependent/handle/
 #: name are read-only or not yet write-wired, so they're out of scope here.
@@ -1789,7 +1789,7 @@ def probe_layer_mutation(name: str, baseline_args: Dict[str, Any], change_args: 
 # op_name / symbol-table section / field set.
 # --------------------------------------------------------------------------- #
 
-#: every DIMVAR write.dimstyle.create writes (AriadneNativeJob.cpp's
+#: every DIMVAR write.dimstyle.create writes (NativeJob.cpp's
 #: DimStylePropertyArgs/applyDimStyleProperties) AND dimStylesRichJson
 #: extracts back -- the record-diff's comparable field set. p1-dimvars
 #: extended this from the original representative 10-field subset to the
@@ -2046,7 +2046,7 @@ def probe_dimstyle_mutation(name: str, baseline_args: Dict[str, Any], change_arg
 # comparator itself is reused unchanged (see ucs_record_diff alias below).
 # --------------------------------------------------------------------------- #
 
-#: fields write.ucs.create can set (AriadneNativeJob.cpp's UcsPropertyArgs/
+#: fields write.ucs.create can set (NativeJob.cpp's UcsPropertyArgs/
 #: applyUcsProperties) AND ucsRichJson extracts back -- AcDbUCSTableRecord's
 #: FULL settable surface (unlike DIMSTYLE's partial DIMVAR subset), each a
 #: nested {"x","y","z"} point/vector object.
@@ -2273,7 +2273,7 @@ def probe_ucs_mutation(name: str, baseline_args: Dict[str, Any], change_args: Di
 # fields diff correctly via Python dict `!=`, same as UCS above).
 # --------------------------------------------------------------------------- #
 
-#: fields write.view.create can set (AriadneNativeJob.cpp's ViewPropertyArgs/
+#: fields write.view.create can set (NativeJob.cpp's ViewPropertyArgs/
 #: applyViewProperties) AND viewsRichJson extracts back -- a REPRESENTATIVE
 #: subset of AcDbAbstractViewTableRecord's "camera" properties (see
 #: lab/patch_ops/tables.py's module docstring for the excluded fields).
@@ -2719,7 +2719,7 @@ def probe_vport_mutation(name: str, baseline_args: Dict[str, Any], change_args: 
 # --------------------------------------------------------------------------- #
 
 #: the representative field subset write.linetype.create actually writes
-#: (AriadneNativeJob.cpp's LinetypePropertyArgs/applyLinetypeProperties) AND
+#: (NativeJob.cpp's LinetypePropertyArgs/applyLinetypeProperties) AND
 #: linetypesRichJson extracts back -- the record-diff's comparable field set.
 #: Complex-linetype shape/text embedding is an honest gap (see
 #: lab/patch_ops/tables.py's module docstring), out of scope here.
@@ -2946,7 +2946,7 @@ def probe_linetype_mutation(name: str, baseline_args: Dict[str, Any], change_arg
 # --------------------------------------------------------------------------- #
 
 #: the representative field subset write.textstyle.create actually writes
-#: (AriadneNativeJob.cpp's TextStylePropertyArgs/applyTextStyleProperties) AND
+#: (NativeJob.cpp's TextStylePropertyArgs/applyTextStyleProperties) AND
 #: textStylesRichJson extracts back -- the record-diff's comparable field set.
 #: Names match schemas/dwg_graph_ir.v1.schema.json's text_style_record $def
 #: (font_file/big_font_file/height), not the raw ObjectARX method names.
@@ -3384,7 +3384,7 @@ def _block_definition_by_name(ir: Dict[str, Any], name: str) -> Optional[Dict[st
 
 def probe_insert_attributes_roundtrip(
         dwg_path: str, out_dir: str, *,
-        block_name: str = "ARIADNE_ATTR_BLOCK",
+        block_name: str = "AUTOCAD_MCP_ATTR_BLOCK",
         attdefs: Optional[List[Dict[str, Any]]] = None,
         attributes: Optional[List[Dict[str, Any]]] = None,
         insert_position=(50.0, 25.0, 0.0), insert_scale=(2.0, 2.0, 1.0),
@@ -3495,7 +3495,7 @@ def probe_insert_attributes_roundtrip(
     # modelspace either) -- only the final create_blockref step does, and it
     # adds the INSERT alone. Its ATTRIBs are read inside the INSERT's geometry.
     patch = {
-        "schema": "ariadne.cad_patch.v1",
+        "schema": "autocad_mcp.cad_patch.v1",
         "patch_id": "op_roundtrip_probe/insert_attributes",
         "target_dwg": {
             "original_path": os.path.abspath(dwg_path),

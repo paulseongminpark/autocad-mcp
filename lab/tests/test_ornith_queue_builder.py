@@ -14,7 +14,7 @@ from night import ornith_night_runner
 
 def _tiny_ir() -> dict:
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "block_definitions": [
             {
                 "name": "SMALL_SYMBOL",

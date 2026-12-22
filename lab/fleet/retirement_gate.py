@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 
-SCHEMA = "ariadne.cados.worktree_retirement.v1"
+SCHEMA = "autocad_mcp.cados.worktree_retirement.v1"
 _GIT_TIMEOUT_SECONDS = 15
 
 

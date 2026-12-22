@@ -7,7 +7,7 @@ on empty args reported as RUNNABLE) or falsely fails a genuinely-working op. The
 tests feed classify_probe_response()/classify_op_result() SYNTHETIC envelopes
 shaped exactly like the real cadctl.Cad.run_operation contract (verified against
 cadctl.py's own env-building code and the native handlers' emitNativeError /
-*EmitCreated JSON, e.g. src/Ariadne.AcadNative/AriadneNativeJob.cpp and
+*EmitCreated JSON, e.g. the C++ engine's NativeJob.cpp and
 families/m08g_handlers.inc / m08h_handlers.inc) and assert the CADOS PLAN.md
 PART 1 sec 1.5 / PART 3 F1 ontology holds:
   empty-arg created:true            => RUNNABLE_BUT_DEGENERATE (RT-FOLD R1-1/R1-6)
@@ -48,18 +48,18 @@ def _ok_env(created, **result_extra):
     verified against cadctl.py's run_operation() + m08*EmitCreated (result has
     NO "status" key of its own -- status lives on the outer env)."""
     result = {"created": created, "class": "AcDbLine", "handle": "8F8D",
-              "layer": "ARIADNE_F1_PROBE", "modelspace_entities_after": 376}
+              "layer": "AUTOCAD_MCP_F1_PROBE", "modelspace_entities_after": 376}
     result.update(result_extra)
     return ran("x", result, path=r"C:\stage\result.dwg")
 
 
 def _error_env(error_code, message):
     """A cadctl.Cad.run_operation() native-error envelope (status="error").
-    Shape verified against AriadneNativeJob.cpp emitNativeError(): the error
+    Shape verified against NativeJob.cpp emitNativeError(): the error
     fields land INSIDE `result` once run_job.py folds the native JSON (no
     "result" key at the native layer -> run_job's `doc.get("result", doc)`
     falls back to the whole envelope, which cadctl then assigns to `result`)."""
-    result = {"schema": "ariadne.autocad_native_job_result.v1", "engine": "native_objectarx",
+    result = {"schema": "autocad_mcp.autocad_native_job_result.v1", "engine": "native_objectarx",
               "operation": "x", "status": "error", "error_code": error_code, "error": message}
     return ran("x", result, status="error")
 
@@ -106,7 +106,7 @@ def test_other_structured_native_errors_are_reachable():
 
 
 def test_operation_not_implemented_error_code():
-    """AriadneNativeJob.cpp emits error_code=OPERATION_NOT_IMPLEMENTED when an
+    """NativeJob.cpp emits error_code=OPERATION_NOT_IMPLEMENTED when an
     op_id is absent from the native dispatch table -- this is exactly the
     registry-vs-live drift F1 exists to catch (a registry status=='implemented'
     row whose C++ handler was never actually wired)."""
@@ -130,7 +130,7 @@ def test_predispatch_not_found_is_operation_not_implemented():
     """cadctl's OWN allow-list gate refuses an unknown op_id BEFORE any native
     call (executed=False, status='not_found') -- the op simply isn't in the
     registry."""
-    env = {"schema": "ariadne.cadctl.run_operation.v1", "operation": "x", "status": "not_found",
+    env = {"schema": "autocad_mcp.cadctl.run_operation.v1", "operation": "x", "status": "not_found",
            "executed": False, "reason": "operation 'x' is not in the operation registry"}
     assert pr.classify_probe_response(env, is_empty_arg=True) == pr.OPERATION_NOT_IMPLEMENTED
 
@@ -139,7 +139,7 @@ def test_predispatch_blocked_is_blocked_by_policy():
     """cadctl refusing BEFORE dispatch (disallowed write_mode / write_original
     / registry status != implemented) is always a POLICY refusal, never a
     native-layer fact."""
-    env = {"schema": "ariadne.cadctl.run_operation.v1", "operation": "x", "status": "blocked",
+    env = {"schema": "autocad_mcp.cadctl.run_operation.v1", "operation": "x", "status": "blocked",
            "executed": False, "reason": "write_mode 'write_original' is never permitted"}
     assert pr.classify_probe_response(env, is_empty_arg=True) == pr.BLOCKED_BY_POLICY
 
@@ -180,7 +180,7 @@ def test_executed_response_without_bound_canonical_receipt_is_crash(unbound):
 
 def test_unknown_native_error_without_receipt_is_crash_not_reachable():
     env = {
-        "schema": "ariadne.cadctl.run_operation.v1",
+        "schema": "autocad_mcp.cadctl.run_operation.v1",
         "operation": "x",
         "executed": True,
         "status": "error",
@@ -200,7 +200,7 @@ def test_bound_error_without_structured_error_code_is_crash_not_reachable():
 @pytest.mark.parametrize("status", ["blocked", "not_implemented"])
 def test_executed_native_refusal_without_receipt_is_crash(status):
     env = {
-        "schema": "ariadne.cadctl.run_operation.v1",
+        "schema": "autocad_mcp.cadctl.run_operation.v1",
         "operation": "x",
         "executed": True,
         "status": status,

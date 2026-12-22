@@ -145,13 +145,13 @@ def test_degenerate_and_malformed_entities_are_ignored():
 
 def test_name_map_pairs_renamed_anonymous_blocks():
     # census keeps AutoCAD's anonymous name; the rebuild renames it (as the
-    # roundtrip pipeline does: *U132 -> ARIADNE_ANON_U132). Same geometry.
+    # roundtrip pipeline does: *U132 -> AUTOCAD_MCP_ANON_U132). Same geometry.
     lines = [
         _line("A", [0.0, 0.0, 0.0], [1000.0, 0.0, 0.0]),
         _line("B", [0.0, 100.0, 0.0], [1000.0, 100.0, 0.0]),
     ]
     census = _block_ir(list(lines), name="*U132")
-    post = _block_ir(list(lines), name="ARIADNE_ANON_U132")
+    post = _block_ir(list(lines), name="AUTOCAD_MCP_ANON_U132")
 
     # Without the map the rename reads as a full block of missing+added.
     unmapped = _report(census, post)
@@ -160,9 +160,9 @@ def test_name_map_pairs_renamed_anonymous_blocks():
     assert unmapped["totals"]["added_total"] == 1
 
     # With the census->post map the two blocks pair and the verdict is clean.
-    mapped = _report(census, post, name_map={"*U132": "ARIADNE_ANON_U132"})
+    mapped = _report(census, post, name_map={"*U132": "AUTOCAD_MCP_ANON_U132"})
     assert mapped["verdict"] == "PASS"
     assert mapped["totals"]["missing_total"] == 0
     assert mapped["totals"]["added_total"] == 0
-    assert "ARIADNE_ANON_U132" in mapped["per_block"]
+    assert "AUTOCAD_MCP_ANON_U132" in mapped["per_block"]
     assert "*U132" not in mapped["per_block"]

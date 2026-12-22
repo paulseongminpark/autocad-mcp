@@ -17,7 +17,7 @@ public sealed class StatusTests : IDisposable
     public async Task Version_1_says_what_is_installed_and_what_is_missing()
     {
         var answer = await box.Call("cad.status");
-        Assert.Equal("ariadne.cadctl.status.v1", (string?)answer["schema"]);
+        Assert.Equal("autocad_mcp.cadctl.status.v1", (string?)answer["schema"]);
         Assert.Equal("partial", (string?)answer["status"]);
         Assert.Equal("2.0.0", (string?)answer["version"]);
         Assert.Equal(box.Root, (string?)answer["router_home"]);
@@ -76,7 +76,7 @@ public sealed class StatusTests : IDisposable
     {
         box.Write(".git/HEAD", Head + "\n");
         var answer = await box.Call("cad.status", V2(expected));
-        Assert.Equal("ariadne.cadctl.status.v2", (string?)answer["schema"]);
+        Assert.Equal("autocad_mcp.cadctl.status.v2", (string?)answer["schema"]);
         Assert.Equal("PASS", (string?)answer["status"]);
         var anchor = answer["anchor"]!;
         Assert.Equal(status, (string?)anchor["status"]);

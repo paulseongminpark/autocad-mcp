@@ -50,7 +50,7 @@ from places import LAB, ROOT
 import blockdef_diff
 import cad_diff
 
-SCHEMA_ID = "ariadne.loops_residue_analysis.v1"
+SCHEMA_ID = "autocad_mcp.loops_residue_analysis.v1"
 _INPUT_ENCODING = "utf-8-sig"
 
 _REPO_ROOT = str(ROOT)

@@ -62,7 +62,7 @@ def _text_entity(handle, insert, text, layer="NOTES"):
 
 def _ir(entities):
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": entities,
         "diagnostics": {"entity_count": len(entities)},
     }

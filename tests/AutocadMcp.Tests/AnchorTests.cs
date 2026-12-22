@@ -18,7 +18,7 @@ public class AnchorTests
         foreach (var (handle, expected) in (JsonObject)StoreData.Read("anchors_python.json")["get"]!)
         {
             var found = await Get(ir, handle);
-            Assert.Equal("ariadne.cadctl.anchor_get.v1", (string?)found["schema"]);
+            Assert.Equal("autocad_mcp.cadctl.anchor_get.v1", (string?)found["schema"]);
             Assert.Equal((string?)expected!["status"], (string?)found["status"]);
             Assert.Equal(handle, (string?)found["handle"]);
             Assert.True(JsonNode.DeepEquals(expected["anchor"], found["anchor"]), $"{handle}: {found.ToJsonString()}");

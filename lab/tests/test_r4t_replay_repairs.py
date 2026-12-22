@@ -37,7 +37,7 @@ def _blockref_ent(handle, name):
 
 def _sweep_ir():
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [_blockref_ent("E1", "USED")],
         "block_definitions": [
             {"name": "USED", "def_entities": [_line_ent("U1")]},

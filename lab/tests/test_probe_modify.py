@@ -77,7 +77,7 @@ class _FakeCad:
 
     def registry_explain(self, op_id):
         return self._registry.get(op_id) or {
-            "schema": "ariadne.cadctl.registry_explain.v1", "status": "not_found",
+            "schema": "autocad_mcp.cadctl.registry_explain.v1", "status": "not_found",
             "operation": op_id, "reason": f"operation '{op_id}' not found in registry",
         }
 
@@ -150,15 +150,15 @@ class TestHandleResolve(unittest.TestCase):
 class TestAssertCommonChanged(unittest.TestCase):
     def test_changed_true_when_layer_actually_moved(self):
         before = _circle("C1", layer="0")
-        after = _circle("C1", layer="ARIADNE_PROBE_MODIFY_COMMON")
-        out = probe_modify.assert_common_changed(before, after, "ARIADNE_PROBE_MODIFY_COMMON")
+        after = _circle("C1", layer="AUTOCAD_MCP_PROBE_MODIFY_COMMON")
+        out = probe_modify.assert_common_changed(before, after, "AUTOCAD_MCP_PROBE_MODIFY_COMMON")
         self.assertTrue(out["changed"])
         self.assertIsNone(out["reason"])
 
     def test_changed_false_when_layer_did_not_move(self):
         before = _circle("C1", layer="0")
         after = _circle("C1", layer="0")  # op claimed success but nothing moved
-        out = probe_modify.assert_common_changed(before, after, "ARIADNE_PROBE_MODIFY_COMMON")
+        out = probe_modify.assert_common_changed(before, after, "AUTOCAD_MCP_PROBE_MODIFY_COMMON")
         self.assertFalse(out["changed"])
         self.assertIsNotNone(out["reason"])
 

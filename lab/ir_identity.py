@@ -10,7 +10,7 @@ from pathlib import Path
 
 import ir_builder
 
-REPORT_SCHEMA = "ariadne.ir_identity_report.v1"
+REPORT_SCHEMA = "autocad_mcp.ir_identity_report.v1"
 
 
 def load_ir(path) -> dict:

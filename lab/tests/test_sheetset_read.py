@@ -25,7 +25,7 @@ def test_build_envelope_ok_shape():
         probe={"backend": {"status": "ok"}},
         blockers=[],
     )
-    assert env["schema"] == "ariadne.sheetset.read.v1"
+    assert env["schema"] == "autocad_mcp.sheetset.read.v1"
     assert env["status"] == "ok"
     assert env["dst_path"] == "C:/sample.dst"
     assert env["summary"]["name"] == "Demo"
@@ -112,7 +112,7 @@ def test_live_measurement_reports_real_status():
     sample = sheetset_read.find_sample_dst_files()[0]
     result = sheetset_read.read_sheetset(sample)
 
-    assert result["schema"] == "ariadne.sheetset.read.v1"
+    assert result["schema"] == "autocad_mcp.sheetset.read.v1"
     assert result["dst_path"] == sample
     assert result["status"] in {"ok", "blocked"}
     assert result["probe"]["registry"]["progids"]

@@ -18,7 +18,7 @@ def _tmp_dwg(path: Path):
 
 def _tmp_autocad_ir(path: Path, entity_count=2):
     ir = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [
             {"layer": "0"},
             {"layer": "A-WALL"},

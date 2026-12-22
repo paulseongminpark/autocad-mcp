@@ -362,7 +362,7 @@ def qualify(
         )
     )
     primary_ok = (
-        native.get("schema") == "ariadne.dwg_graph_ir.v1"
+        native.get("schema") in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1")
         and native.get("coverage_level") == "native_full"
         and not census["native_errors"]
     )
@@ -1040,7 +1040,7 @@ def _validate_wall_evidence_bundle(
     diagnostics = native.get("diagnostics")
     diagnostics = diagnostics if isinstance(diagnostics, Mapping) else {}
     if not (
-        native.get("schema") == "ariadne.dwg_graph_ir.v1"
+        native.get("schema") in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1")
         and native.get("coverage_level") == "native_full"
         and native_source.get("sha256") == source_sha256
         and isinstance(diagnostics.get("errors"), list)

@@ -37,7 +37,7 @@ for _p in (_REPO, os.path.join(_REPO, "tools")):
 _ACCORECONSOLE = r"C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"
 _GOLDEN_DWG = os.path.join(_REPO, "staging", "dwg_20260617_191504", "input.dwg")
 
-PATCH_SCHEMA_ID = "ariadne.cad_patch.v1"
+PATCH_SCHEMA_ID = "autocad_mcp.cad_patch.v1"
 _TRUTHFUL = {"ok", "blocked", "partial", "unavailable", "not_implemented"}
 
 

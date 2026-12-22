@@ -135,7 +135,7 @@ def compute_tasks(ir: dict, source_ir: str) -> dict:
     ]
 
     return {
-        "schema": "ariadne.alm_bench.read.v0",
+        "schema": "autocad_mcp.alm_bench.read.v0",
         "source_ir": source_ir,
         "tasks": tasks,
     }

@@ -133,8 +133,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from places import ROOT
 _ROUTER_HOME = str(ROOT)
 
-REFINTEGRITY_SCHEMA_ID = "ariadne.cad_refintegrity_gate.v1"
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+REFINTEGRITY_SCHEMA_ID = "autocad_mcp.cad_refintegrity_gate.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 
 # On this box the catalog/config/IR JSON may carry a UTF-8 BOM; json.load on
 # the cp949 locale needs utf-8-sig to decode it. Writes are plain UTF-8.
@@ -594,7 +594,7 @@ def reference_integrity_ok(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
 # --------------------------------------------------------------------------- #
 
 def make_fixture_pre_ir() -> Dict[str, Any]:
-    """Small synthetic ``ariadne.dwg_graph_ir.v1`` IR exercising all four
+    """Small synthetic ``autocad_mcp.dwg_graph_ir.v1`` IR exercising all four
     Rung-D reference categories in one document:
 
       * an associative HATCH (``hHATCH``) whose one loop is bound to a CIRCLE
@@ -816,11 +816,11 @@ def _main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="cad_refintegrity_gate.py",
         description="Rung-D cross-object reference-integrity gate "
-                    "(emits ariadne.cad_refintegrity_gate.v1).")
+                    "(emits autocad_mcp.cad_refintegrity_gate.v1).")
     parser.add_argument("--pre", dest="pre", default=None,
-                       help="path to the pre-regen ariadne.dwg_graph_ir.v1 document")
+                       help="path to the pre-regen autocad_mcp.dwg_graph_ir.v1 document")
     parser.add_argument("--post", dest="post", default=None,
-                       help="path to the post-regen ariadne.dwg_graph_ir.v1 document")
+                       help="path to the post-regen autocad_mcp.dwg_graph_ir.v1 document")
     parser.add_argument("--tol", dest="tol", type=float, default=DEFAULT_GEOMETRY_TOLERANCE,
                        help="geometry tolerance (COMPARETOLERANCE analog)")
     parser.add_argument("--out", dest="out", default=None,

@@ -216,5 +216,5 @@ def test_out_json_is_written_with_schema_id(tmp_path):
 
     assert exit_code == 0
     payload = json.loads(out_json.read_text(encoding="utf-8"))
-    assert payload["schema"] == "ariadne.batch_equivalence.v1"
+    assert payload["schema"] == "autocad_mcp.batch_equivalence.v1"
     assert payload["equivalent"] is True

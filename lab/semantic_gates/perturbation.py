@@ -34,7 +34,7 @@ PERTURBATION_KINDS = (
 
 _SHIFT_DX = 1.0
 _SHIFT_DY = 0.0
-_ALT_LAYER = "ARIADNE_PERTURB_LAYER"
+_ALT_LAYER = "AUTOCAD_MCP_PERTURB_LAYER"
 _RENAME_SUFFIX = "__RENAMED"
 
 _EntityTarget = Tuple[Dict[str, Any], List[Dict[str, Any]], int]

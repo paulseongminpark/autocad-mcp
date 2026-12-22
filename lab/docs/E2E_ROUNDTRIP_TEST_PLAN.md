@@ -9,7 +9,7 @@
 충분한 정보를 담고 있다"는 것을 뜻한다. 통과하지 못하면 IR 어딘가에 정보 손실이 있거나
 patch-op 변환에 결함이 있다는 뜻이다.
 
-이것은 ALM(Ariadne Learning Method) 1단계 — "라운드트립 검증(roundtrip verification)" —
+이것은 ALM(Learning Method) 1단계 — "라운드트립 검증(roundtrip verification)" —
 을 DWG 레인에 그대로 적용한 것이다. 새 방법론이 아니라 기존 ALM 원칙을 이 도메인의 기존
 CADOS 하네스 위에 얹은 것이다.
 

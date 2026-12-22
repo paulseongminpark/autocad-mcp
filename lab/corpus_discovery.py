@@ -108,7 +108,7 @@ def main():
     diverse = rank_diverse(candidates, args.k)
 
     payload = {
-        "schema": "ariadne.corpus_discovery.v1",
+        "schema": "autocad_mcp.corpus_discovery.v1",
         "roots": args.roots,
         "discovered_count": len(candidates),
         "families": families,

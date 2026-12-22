@@ -18,7 +18,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, MutableMapping, Optional
 
-SCHEMA_VERSION = "ariadne.deferred_kind_analysis.v1"
+SCHEMA_VERSION = "autocad_mcp.deferred_kind_analysis.v1"
 
 
 def _reason_class(reason: Optional[Any]) -> str:

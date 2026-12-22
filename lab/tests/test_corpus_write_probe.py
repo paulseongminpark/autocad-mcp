@@ -22,7 +22,7 @@ import corpus_write_probe as probe  # noqa: E402
 import patch_conditions  # noqa: E402
 
 
-PATCH_SCHEMA_ID = "ariadne.cad_patch.v1"
+PATCH_SCHEMA_ID = "autocad_mcp.cad_patch.v1"
 NATIVE_MAP = {"create_layer": "write.layer.create", "create_line": "write.entity.line"}
 
 

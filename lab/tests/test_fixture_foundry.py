@@ -441,7 +441,7 @@ class TestCli(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 1, proc.stderr)  # nothing verified yet
             out = json.loads(proc.stdout)
-            self.assertEqual(out.get("schema"), "ariadne.cad_os.f10.status.v1")
+            self.assertEqual(out.get("schema"), "autocad_mcp.cad_os.f10.status.v1")
             self.assertEqual(out.get("total_kinds"), 17)
             self.assertFalse(out.get("all_verified"))
 

@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.autocad_sdk_job_batch.v1",
+  "schema": "autocad_mcp.autocad_sdk_job_batch.v1",
   "execution": {
     "mode": "sequential",
     "parallel": false,
@@ -8,7 +8,7 @@
   },
   "variables": {
     "dwg": "test_native/native_job_batch2_working.dwg",
-    "block_name": "ARIADNE_P2_STATEFUL_BLOCK"
+    "block_name": "AUTOCAD_MCP_P2_STATEFUL_BLOCK"
   },
   "steps": [
     {
@@ -16,7 +16,7 @@
       "input_path": "${dwg}",
       "operation": "write.block.simple_create",
       "job": {
-        "schema": "ariadne.autocad_sdk_job.v1",
+        "schema": "autocad_mcp.autocad_sdk_job.v1",
         "operation": "write.block.simple_create",
         "args": {
           "name": "${block_name}"
@@ -28,7 +28,7 @@
       "input_path": "${dwg}",
       "operation": "write.block.insert",
       "job": {
-        "schema": "ariadne.autocad_sdk_job.v1",
+        "schema": "autocad_mcp.autocad_sdk_job.v1",
         "operation": "write.block.insert",
         "args": {
           "name": "${block_name}",
@@ -45,7 +45,7 @@
       "input_path": "${dwg}",
       "operation": "inspect.block.count",
       "job": {
-        "schema": "ariadne.autocad_sdk_job.v1",
+        "schema": "autocad_mcp.autocad_sdk_job.v1",
         "operation": "inspect.block.count",
         "args": {
           "name": "${block_name}"

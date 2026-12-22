@@ -23,7 +23,7 @@ except Exception:  # pragma: no cover - optional in minimal stdlib environments
 from places import ROOT
 _REPO = str(ROOT)
 _SCHEMA = os.path.join(_REPO, "schemas", "dwg_graph_ir.v1.schema.json")
-_PROFILE = "ariadne.dwg_graph_ir.e212_native_scene_v2"
+_PROFILE = "autocad_mcp.dwg_graph_ir.e212_native_scene_v2"
 _NUMERIC_CONTRACT = "binary64_max_digits10;row_major;column_vector;right_handed"
 _SOURCE_SHA256 = "a" * 64
 _SOURCE_META = {
@@ -72,7 +72,7 @@ def _minimal_profile_ir(*, entities=None, receipt=None):
         dxf_name = entity["dxf_name"]
         entities_by_type[dxf_name] = entities_by_type.get(dxf_name, 0) + 1
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "ir_version": "1.1.0",
         "producer_profile": _PROFILE,
         "producer_profile_version": "1.0.0",

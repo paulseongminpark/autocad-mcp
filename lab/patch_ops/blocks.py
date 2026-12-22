@@ -5,7 +5,7 @@ family split).
 
 p2-blockapp wave: two ops gain their first-ever patch_ops wiring.
   create_block         -> write.block.simple_create (createSimpleBlock,
-                          AriadneNativeJob.cpp) -- creates a NEW named block
+                          NativeJob.cpp) -- creates a NEW named block
                           table record (idempotent: a no-op if the name
                           already exists) seeded with one hardcoded line;
                           already real/certified, just never exposed here.

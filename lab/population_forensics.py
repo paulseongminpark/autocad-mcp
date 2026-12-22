@@ -9,7 +9,7 @@ import os
 import sys
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-SCHEMA_ID = "ariadne.population_forensics.v1"
+SCHEMA_ID = "autocad_mcp.population_forensics.v1"
 _JSON_ENCODING = "utf-8-sig"
 _POP_FIELDS = ("a_total", "diff0", "modified", "removed", "added")
 

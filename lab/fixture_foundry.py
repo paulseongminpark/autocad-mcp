@@ -67,9 +67,9 @@ from operation_provenance import (  # noqa: E402
     parse_execution_receipt,
 )
 
-SCHEMA_MINT_RESULT = "ariadne.cad_os.f10.mint_result.v1"
-SCHEMA_MANIFEST_RUN = "ariadne.cad_os.f10.manifest_run.v1"
-SCHEMA_STATUS = "ariadne.cad_os.f10.status.v1"
+SCHEMA_MINT_RESULT = "autocad_mcp.cad_os.f10.mint_result.v1"
+SCHEMA_MANIFEST_RUN = "autocad_mcp.cad_os.f10.manifest_run.v1"
+SCHEMA_STATUS = "autocad_mcp.cad_os.f10.status.v1"
 
 DEFAULT_SEED_DWG = str(_ROOT / "tests" / "fixtures" / "native_sample.dwg")
 DEFAULT_FIXTURES_DIR = _ROOT / "fixtures" / "kinds"
@@ -78,7 +78,7 @@ DEFAULT_RUNS_DIR = _ROOT / "runs" / "fixture_foundry"
 # ---------------------------------------------------------------------------
 # KIND_MANIFEST -- the per-kind valid-arg manifest (the F10 deliverable). Every
 # arg key is grounded in the native handler's own arg-parsing, NOT guessed:
-# src/Ariadne.AcadNative/families/m08g_handlers.inc (m08gDispatch, one branch
+# the C++ engine's m08g_handlers.inc (m08gDispatch, one branch
 # per op_id). Args are deliberately NON-empty/non-default -- the empty-arg
 # RUNNABLE_BUT_DEGENERATE control probe is F1's job, not F10's; F10 fixtures
 # must demonstrate a genuine, deliberately-constructed, non-degenerate entity.
@@ -224,7 +224,7 @@ KIND_MANIFEST: dict[str, dict[str, Any]] = {
             "position": {"x": 0.0, "y": 0.0, "z": 0.0},
             "width": 4.0,
             "height": 3.0,
-            "name": "ARIADNE_IMAGE",
+            "name": "AUTOCAD_MCP_IMAGE",
             "layer": "0",
         },
         "requires_asset": "image_path",

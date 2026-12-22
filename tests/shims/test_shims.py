@@ -223,7 +223,7 @@ class Built(unittest.TestCase):
     def test_the_methods_answer_with_the_command_shapes(self):
         with tempfile.TemporaryDirectory(prefix="도면-") as folder:
             gone = str(Path(folder) / "없음.json")
-            self.assertEqual(("ariadne.cadctl.validate.v1", "blocked"), (cadctl.validate(gone)["schema"], cadctl.validate(gone)["status"]))
+            self.assertEqual(("autocad_mcp.cadctl.validate.v1", "blocked"), (cadctl.validate(gone)["schema"], cadctl.validate(gone)["status"]))
             self.assertEqual("blocked", cadctl.inspect_display_membership("d.dwg", [])["status"].lower())
             self.assertEqual("blocked", cadctl.run_command_template("maintenance.drawing.purge", {})["status"])
 

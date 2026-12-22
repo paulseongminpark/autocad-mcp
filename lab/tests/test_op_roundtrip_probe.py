@@ -1016,7 +1016,7 @@ class TestTaggedRecordDiff(unittest.TestCase):
 
 
 def _fake_apply_staged_insert_attributes(*, attdef_records, insert_attributes,
-                                        block_name="ARIADNE_ATTR_BLOCK",
+                                        block_name="AUTOCAD_MCP_ATTR_BLOCK",
                                         status="ok", reason=None, original_unchanged=True):
     def _fn(patch, dwg_path, out_dir):
         pre_ir = {"schema": IR_SCHEMA_ID, "entities": [], "block_definitions": []}
@@ -1069,7 +1069,7 @@ class TestProbeInsertAttributesRoundtrip(unittest.TestCase):
         ]
 
     def _matching_geometry_records(self, attdefs):
-        # what the native reader's ATTDEF branch (AriadneNativeJob.cpp)
+        # what the native reader's ATTDEF branch (NativeJob.cpp)
         # emits for each attdefs[] arg: constant/invisible/verifiable/preset
         # are ALWAYS present (defaulting False), never omitted.
         out = []

@@ -44,7 +44,7 @@ def _write_op_stdout(file_dir: Path, op_dirname: str, result_payload: dict) -> N
 def _write_result_ref(path: Path, result_payload: dict) -> None:
     # mirrors the native job's own artifact: utf-8-sig, payload under "result".
     path.parent.mkdir(parents=True, exist_ok=True)
-    doc = {"schema": "ariadne.autocad_native_job_result.v1", "engine": "native_objectarx",
+    doc = {"schema": "autocad_mcp.autocad_native_job_result.v1", "engine": "native_objectarx",
            "operation": "inspect.entities", "result": result_payload, "status": "ok"}
     path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8-sig")
 

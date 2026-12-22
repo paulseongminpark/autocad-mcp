@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.cad_patch.journal.v1",
+ "schema": "autocad_mcp.cad_patch.journal.v1",
  "patch_id": "base",
  "started_at": "2026-12-22T09:39:41.155824+00:00",
  "out_dir": "C:\\run\\blank_patch",

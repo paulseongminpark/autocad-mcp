@@ -81,7 +81,7 @@ def _ok_env(created: bool) -> dict:
         "created": created,
         "class": "AcDbLine",
         "handle": "8F8D",
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "modelspace_entities_after": 1,
     }, path=r"C:\stage\result.dwg")
 

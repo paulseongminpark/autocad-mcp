@@ -13,7 +13,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-DIM_SEMANTIC_GATE_SCHEMA_ID = "ariadne.dim_semantic_gate.v1"
+DIM_SEMANTIC_GATE_SCHEMA_ID = "autocad_mcp.dim_semantic_gate.v1"
 _JSON_ENCODING = "utf-8-sig"
 _ROUND_DIGITS = 6
 _MUTATED_ROWS_CAP = 20

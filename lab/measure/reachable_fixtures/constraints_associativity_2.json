@@ -3,14 +3,14 @@
   "fixtures": {
     "define.parameter.variable": {
       "args": {
-        "name": "ARIADNE_PROBE_VAR",
+        "name": "AUTOCAD_MCP_PROBE_VAR",
         "expression": "42.5"
       },
       "evidence": "m08kc_handlers.inc (define.parameter.variable: jsonFindString job 'name' [required, non-empty], jsonFindString job 'expression' [optional; falls back to jsonFindNumber 'value' then literal \"0\"])"
     },
     "define.parameter.merge": {
       "args": {
-        "name": "ARIADNE_PROBE_MERGE_VAR",
+        "name": "AUTOCAD_MCP_PROBE_MERGE_VAR",
         "expression": "17.25"
       },
       "evidence": "m08kc_handlers.inc (define.parameter.merge: jsonFindString job 'name' [required, non-empty], jsonFindString job 'expression' [optional; falls back to literal \"0\"])"

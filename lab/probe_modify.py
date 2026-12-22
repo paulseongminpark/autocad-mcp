@@ -90,7 +90,7 @@ CANDIDATE_DXF_NAMES = {
     "explode": "INSERT",
 }
 
-PROBE_LAYER_NAME = "ARIADNE_PROBE_MODIFY_COMMON"
+PROBE_LAYER_NAME = "AUTOCAD_MCP_PROBE_MODIFY_COMMON"
 # Integer-valued on purpose: this fixture's LINE endpoints are whole-number WCS
 # coordinates, and empirically the native_full ("inspect.database.graph") LINE
 # geometry re-read is only reliable to whole-number precision (confirmed live:
@@ -575,7 +575,7 @@ def probe(fixture=None, run_root=None) -> dict:
         run_probe_solid3d_boolean, cad, fixture_p, run_root_p / "solid3d_boolean")
 
     return {
-        "schema": "ariadne.autocad_router.probe_modify.v1",
+        "schema": "autocad_mcp.autocad_router.probe_modify.v1",
         "probed_at": _now_iso(),
         "fixture": str(fixture_p),
         "run_root": str(run_root_p),

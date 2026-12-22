@@ -27,7 +27,7 @@ import cadctl  # noqa: E402
 import command_template_engine as cte  # noqa: E402
 import template_live_sweep as tls  # noqa: E402
 
-ENVELOPE_SCHEMA = "ariadne.headless_safe_certification.v1"
+ENVELOPE_SCHEMA = "autocad_mcp.headless_safe_certification.v1"
 CERTIFIED = "CERTIFIED"
 NOT_CERTIFIED = "NOT_CERTIFIED"
 

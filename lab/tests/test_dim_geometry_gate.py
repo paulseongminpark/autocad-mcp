@@ -37,7 +37,7 @@ def test_identical_ir_compare_is_fully_preserved():
 
     report = compare_dim_relations(extract_dim_relations(ir_a), extract_dim_relations(ir_b))
 
-    assert report["schema"] == "ariadne.dim_semantic_gate.v1"
+    assert report["schema"] == "autocad_mcp.dim_semantic_gate.v1"
     assert report["total_a"] == 113
     assert report["total_b"] == 113
     assert report["preserved"] == 113

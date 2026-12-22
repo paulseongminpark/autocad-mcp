@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.alm_bench.read.v0",
+  "schema": "autocad_mcp.alm_bench.read.v0",
   "source_ir": "D:\\dev\\99_tools\\autocad-sdk-router\\runs\\e2e_1dwg_R4n_origin_20260709\\census\\dwg_graph_ir.json",
   "tasks": [
     {

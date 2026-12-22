@@ -69,7 +69,7 @@ def _post_with_added_line(pre, handle="2FF"):
     post = json.loads(json.dumps(pre))
     post["entities"].append({
         "handle": handle, "class": "AcDbLine", "dxf_name": "LINE",
-        "owner_handle": "1F", "space": "model", "layer": "ARIADNE_PROBE",
+        "owner_handle": "1F", "space": "model", "layer": "AUTOCAD_MCP_PROBE",
         "bbox": [0.0, 0.0, 0.0, 5.0, 5.0, 0.0],
         "geometry": {"kind": "line", "start": [0.0, 0.0, 0.0],
                      "end": [5.0, 5.0, 0.0]},
@@ -81,11 +81,11 @@ def _post_with_added_line(pre, handle="2FF"):
 
 def _diff_added(handle="2FF"):
     return {
-        "schema": "ariadne.cad_diff.v1",
+        "schema": "autocad_mcp.cad_diff.v1",
         "diff_id": "test-added-%s" % handle,
         "changed_handles": [
             {"handle": handle, "change": "added", "dxf_name": "LINE",
-             "layer": "ARIADNE_PROBE"}
+             "layer": "AUTOCAD_MCP_PROBE"}
         ],
         "summary": {"created_count": 1, "modified_count": 0, "deleted_count": 0,
                     "added": 1, "removed": 0, "modified": 0},
@@ -133,7 +133,7 @@ class TestRenderIrToSvg(unittest.TestCase):
         # A focused IR with one LINE, one CIRCLE, one ARC -> <line>, <circle>,
         # <path> (the arc). Verifies the per-kind emitter dispatch.
         ir = {
-            "schema": "ariadne.dwg_graph_ir.v1",
+            "schema": "autocad_mcp.dwg_graph_ir.v1",
             "source": {}, "database": {"header_vars": {}},
             "symbol_tables": {"layers": []},
             "diagnostics": {"entity_count": 3, "warnings": [], "errors": [],
@@ -189,7 +189,7 @@ class TestRenderIrToSvg(unittest.TestCase):
         # A vertex-less polyline with an empty bbox carries no extent and no
         # coordinate geometry; it must not crash and contributes no drawable.
         ir = {
-            "schema": "ariadne.dwg_graph_ir.v1",
+            "schema": "autocad_mcp.dwg_graph_ir.v1",
             "source": {}, "database": {"header_vars": {}},
             "symbol_tables": {"layers": []},
             "diagnostics": {"entity_count": 2, "warnings": [], "errors": [],
@@ -243,7 +243,7 @@ class TestBuildVisualReportRealArtifacts(unittest.TestCase):
             pre_p, _, _ = self._write(td, _fixture_ir())
             outd = os.path.join(td, "out")
             rep = self.vr.build_visual_report(pre_p, out_dir=outd)
-            self.assertEqual(rep["schema"], "ariadne.visual_artifact.v1")
+            self.assertEqual(rep["schema"], "autocad_mcp.visual_artifact.v1")
             self.assertEqual(rep["status"], "ok")
             self.assertEqual(rep["route"], "ir_svg")
             roles = {r.get("role") for r in rep["refs"]}

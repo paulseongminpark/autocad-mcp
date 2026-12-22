@@ -285,7 +285,7 @@ def build_population(
     try:
         native = _read_json(native_graph)
         if (
-            native.get("schema") != "ariadne.dwg_graph_ir.v1"
+            native.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1")
             or str((native.get("source") or {}).get("sha256") or "").lower() != source_before
         ):
             raise ValueError("full native graph does not identify the source DWG bytes")

@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.pilot_cleared_seed_baseline.v1",
-  "title": "Ariadne F4b Pilot Cleared-Copy Seed Baseline v1",
-  "description": "The pinned symbol-table/block-def baseline for fixtures/pilot_cleared_seed.dwg [F4b, RT-FOLD R2-A6]. Written once by lab/mint_pilot_seed.py alongside the fixture + its .sha256 sidecar. All pilot gates (M-B/M-C/M-D) compare Rung-A/Rung-C against this document instead of re-deriving an ad-hoc clear baseline. pre_clear/post_clear are ariadne.dwg_graph_ir.v1-derived count summaries (see lab/mint_pilot_seed.py:extract_baseline_counts); verification is the pass/fail record of lab/mint_pilot_seed.py:verify_cleared over them.",
+  "$id": "autocad_mcp.pilot_cleared_seed_baseline.v1",
+  "title": "F4b Pilot Cleared-Copy Seed Baseline v1",
+  "description": "The pinned symbol-table/block-def baseline for fixtures/pilot_cleared_seed.dwg [F4b, RT-FOLD R2-A6]. Written once by lab/mint_pilot_seed.py alongside the fixture + its .sha256 sidecar. All pilot gates (M-B/M-C/M-D) compare Rung-A/Rung-C against this document instead of re-deriving an ad-hoc clear baseline. pre_clear/post_clear are autocad_mcp.dwg_graph_ir.v1-derived count summaries (see lab/mint_pilot_seed.py:extract_baseline_counts); verification is the pass/fail record of lab/mint_pilot_seed.py:verify_cleared over them.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "fixture", "minted_at", "clear_scope", "source", "fixture_sha256", "fixture_byte_size", "pre_clear", "post_clear", "verification"],
   "properties": {
-    "schema": { "type": "string", "const": "ariadne.pilot_cleared_seed_baseline.v1" },
+    "schema": { "type": "string", "const": "autocad_mcp.pilot_cleared_seed_baseline.v1" },
     "fixture": { "type": "string", "description": "Repo-relative path of the minted fixture, e.g. fixtures/pilot_cleared_seed.dwg." },
     "minted_at": { "type": "string", "description": "ISO-8601 UTC timestamp of the mint run." },
     "clear_scope": { "type": "string", "enum": ["modelspace_entities_only"], "description": "F4b clears modelspace entities only; symbol tables + block definitions + other database-level state are retained." },

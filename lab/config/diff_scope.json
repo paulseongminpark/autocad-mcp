@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.diff_scope.v1",
+  "schema": "autocad_mcp.diff_scope.v1",
   "version": "1.0.0",
   "generated_at": "2026-07-01",
   "generated_by": "CADOS Wave-0 F5 (diff-scope legislation + diff_id basis-hash + handle-independence fix)",

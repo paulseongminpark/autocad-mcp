@@ -16,7 +16,7 @@ def _make_line_ir(handle: str, start: tuple[float, float], end: tuple[float, flo
     max_x = max(start[0], end[0])
     max_y = max(start[1], end[1])
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": [
             {
                 "handle": handle,
@@ -40,7 +40,7 @@ def _make_line_ir(handle: str, start: tuple[float, float], end: tuple[float, flo
 
 def _make_deleted_diff(handle: str) -> dict:
     return {
-        "schema": "ariadne.cad_diff.v1",
+        "schema": "autocad_mcp.cad_diff.v1",
         "diff_id": f"deleted-{handle}",
         "changed_handles": [
             {"handle": handle, "change": "deleted", "dxf_name": "LINE", "layer": "TEST"}
@@ -137,7 +137,7 @@ def test_same_content_still_passes(tmp_path: Path):
 
 def test_deleted_entities_block_with_entity_set_mismatch_reason(tmp_path: Path):
     pre = _make_line_ir("A1", (0.0, 0.0), (10.0, 10.0))
-    post = {"schema": "ariadne.dwg_graph_ir.v1", "entities": [], "diagnostics": {"entity_count": 0}}
+    post = {"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": [], "diagnostics": {"entity_count": 0}}
 
     result = vg.visual_gate_from_ir_docs(
         pre,

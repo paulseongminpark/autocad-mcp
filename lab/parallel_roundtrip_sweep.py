@@ -196,7 +196,7 @@ def main(argv=None):
 
     def _flush(overall="running"):
         _atomic_write_json(summary_path, {
-            "schema": "ariadne.parallel_roundtrip_sweep.v1",
+            "schema": "autocad_mcp.parallel_roundtrip_sweep.v1",
             "out_root": args.out_root, "workers": args.workers,
             "passthrough": passthrough, "drawing_count": len(plan),
             "overall": overall,

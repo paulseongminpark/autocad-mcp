@@ -18,7 +18,7 @@ from instruments import dwg_graph_to_worldir, worldir_oracle  # noqa: E402
 
 def _native_graph(drawing_id: str) -> dict:
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": drawing_id, "dwg_name": "source.dwg"},
         "symbol_tables": {
@@ -222,7 +222,7 @@ def _write_oracle(
     path.write_text(json.dumps(oracle), encoding="utf-8")
     oracle_hash = digest(path)
     receipt = {
-        "schema": "ariadne.cadctl.display_membership.v1",
+        "schema": "autocad_mcp.cadctl.display_membership.v1",
         "status": "PASS",
         "operation": "e2.inspect.xclip_membership",
         "geometry_scope": scope,

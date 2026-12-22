@@ -1,15 +1,15 @@
 {
- "schema": "ariadne.cad_diff.v1",
+ "schema": "autocad_mcp.cad_diff.v1",
  "diff_id": "diff-4d69cc1c3f5a5a73",
  "before_ref": {
   "kind": "ir",
-  "ref": "ariadne.dwg_graph_ir.v1",
+  "ref": "autocad_mcp.dwg_graph_ir.v1",
   "entity_count": 12,
   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
  },
  "after_ref": {
   "kind": "ir",
-  "ref": "ariadne.dwg_graph_ir.v1",
+  "ref": "autocad_mcp.dwg_graph_ir.v1",
   "entity_count": 12,
   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
  },

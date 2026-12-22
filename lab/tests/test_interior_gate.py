@@ -8,7 +8,7 @@ import full_roundtrip_capstone as cap
 
 
 def _ir(defs):
-    return {"schema": "ariadne.dwg_graph_ir.v1", "entities": [], "block_definitions": defs}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": [], "block_definitions": defs}
 
 
 def _line_def(name, n):

@@ -412,7 +412,7 @@ def _write_json(path: str, obj: Dict[str, Any]) -> str:
 
 def _neutral_diff_doc() -> Dict[str, Any]:
     return {
-        "schema": "ariadne.cad_diff.v1",
+        "schema": "autocad_mcp.cad_diff.v1",
         "diff_id": "visual-gate-neutral",
         "changed_handles": [],
         "summary": {"created_count": 0, "modified_count": 0, "deleted_count": 0},

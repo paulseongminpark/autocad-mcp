@@ -120,7 +120,7 @@ class TestRunProbeRuntimeUnavailable(unittest.TestCase):
             missing_engine = str(Path(td) / "no_such_accoreconsole.exe")
             out = probe_dcm.run_probe(engine=missing_engine, runner=_must_not_be_called)
 
-        self.assertEqual(out["schema"], "ariadne.dcm_probe.v1")
+        self.assertEqual(out["schema"], "autocad_mcp.dcm_probe.v1")
         self.assertFalse(out["runtime_available"])
         self.assertIsNone(out["available"])
         self.assertEqual(out["reason"], "accoreconsole_not_found")
@@ -146,7 +146,7 @@ class TestRunProbeRuntimeUnavailable(unittest.TestCase):
 class _StageDirCapturingRunnerBase(unittest.TestCase):
     """Shared scaffolding: a real dummy 'engine' + real dummy 'fixture' file so
     run_probe's existence checks pass, then a fake runner plays the role of
-    accoreconsole by writing the ``ARIADNE_DCM_PROBE_OUT`` result file itself
+    accoreconsole by writing the ``AUTOCAD_MCP_DCM_PROBE_OUT`` result file itself
     (exactly what the real AutoLISP defun does), returning a REAL
     subprocess.CompletedProcess (no mock library involved)."""
 
@@ -172,7 +172,7 @@ class _StageDirCapturingRunnerBase(unittest.TestCase):
             with open(out_path, "w", encoding="ascii") as fh:
                 fh.write(result_text)
             return subprocess.CompletedProcess(args=cmd, returncode=0,
-                                               stdout="ARIADNE_DCM_PROBE_DONE\n", stderr="")
+                                               stdout="AUTOCAD_MCP_DCM_PROBE_DONE\n", stderr="")
 
         return _runner, captured
 

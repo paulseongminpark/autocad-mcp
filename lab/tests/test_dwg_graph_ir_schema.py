@@ -5,7 +5,7 @@
 Intent (WHY):
   * build_ir_from_database_graph is the seam that turns a NATIVE ObjectARX
     database-graph result (native class names, inline geometry) into the
-    engine-neutral ariadne.dwg_graph_ir.v1 at coverage_level=native_full. If that
+    engine-neutral autocad_mcp.dwg_graph_ir.v1 at coverage_level=native_full. If that
     mapping drifts, every downstream consumer (sqlite store, diff, validation,
     lineage) silently reads a wrong shape. We pin it against the REAL live result.
   * The whole point of the IR is the cross-engine TRUTH GATE: the golden DWG has
@@ -168,7 +168,7 @@ class TestSyntheticNativeMapping(unittest.TestCase):
             _synthetic_native_result(), _source_meta())
 
     def test_coverage_level_is_native_full(self):
-        self.assertEqual(self.ir["schema"], "ariadne.dwg_graph_ir.v1")
+        self.assertEqual(self.ir["schema"], "autocad_mcp.dwg_graph_ir.v1")
         self.assertEqual(self.ir["coverage_level"], "native_full")
 
     def test_truth_gate_holds_by_construction(self):
@@ -289,7 +289,7 @@ class TestSyntheticNativeMapping(unittest.TestCase):
             {
                 "owner_handle": "2A7",
                 "dictionary_handle": "ED1",
-                "entries": [{"key": "ARIADNE_META", "value_handle": "XR1"}],
+                "entries": [{"key": "AUTOCAD_MCP_META", "value_handle": "XR1"}],
             }
         ]
         result["xrecords"] = [
@@ -297,14 +297,14 @@ class TestSyntheticNativeMapping(unittest.TestCase):
                 "handle": "XR1",
                 "owner_handle": "ED1",
                 "dictionary": "extension:2A7",
-                "key": "ARIADNE_META",
+                "key": "AUTOCAD_MCP_META",
                 "resbuf": [{"code": 1, "value": "kept"}],
             }
         ]
         result["entities"][0]["extension_dictionary_handle"] = "ED1"
         result["entities"][0]["xdata"] = [
             {
-                "app": "ARIADNE_TEST",
+                "app": "AUTOCAD_MCP_TEST",
                 "items": [{"code": 1000, "value": "평면도"}],
             }
         ]
@@ -331,7 +331,7 @@ class TestSyntheticNativeMapping(unittest.TestCase):
 
         line = by_handle["2A7"]
         self.assertEqual(line["extension_dictionary_handle"], "ED1")
-        self.assertEqual(line["xdata"][0]["app"], "ARIADNE_TEST")
+        self.assertEqual(line["xdata"][0]["app"], "AUTOCAD_MCP_TEST")
         self.assertEqual(line["xdata"][0]["items"][0]["value"], "평면도")
 
         hatch = by_handle["2AC"]

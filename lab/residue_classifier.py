@@ -31,7 +31,7 @@ import json
 import os
 import sys
 
-SCHEMA = "ariadne.residue_classifier.v1"
+SCHEMA = "autocad_mcp.residue_classifier.v1"
 
 
 def read_json(path):

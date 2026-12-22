@@ -24,11 +24,11 @@ import autocad_mcp_exe  # noqa: E402
 import cadctl  # noqa: E402
 import visual_report  # noqa: E402
 
-SCHEMA_VISUAL = "ariadne.cad_os.m06.visual_verification.v1"
-SCHEMA_BATCH = "ariadne.cad_os.m06.batch_result.v1"
-SCHEMA_GOLDEN = "ariadne.cad_os.m06.golden_regression.v1"
-SCHEMA_PERF = "ariadne.cad_os.m06.performance_report.v1"
-SCHEMA_REVIEW = "ariadne.cad_os.m06.review_report.v1"
+SCHEMA_VISUAL = "autocad_mcp.cad_os.m06.visual_verification.v1"
+SCHEMA_BATCH = "autocad_mcp.cad_os.m06.batch_result.v1"
+SCHEMA_GOLDEN = "autocad_mcp.cad_os.m06.golden_regression.v1"
+SCHEMA_PERF = "autocad_mcp.cad_os.m06.performance_report.v1"
+SCHEMA_REVIEW = "autocad_mcp.cad_os.m06.review_report.v1"
 _JSON_ENCODING = "utf-8-sig"
 
 

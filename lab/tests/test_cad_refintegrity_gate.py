@@ -63,7 +63,7 @@ class TestCorrectRoundtripPasses(unittest.TestCase):
         self.assertNotEqual(pre_boundary, post_boundary)
 
     def test_overall_status_pass(self):
-        self.assertEqual(self.report["schema"], "ariadne.cad_refintegrity_gate.v1")
+        self.assertEqual(self.report["schema"], "autocad_mcp.cad_refintegrity_gate.v1")
         self.assertEqual(self.report["status"], "pass")
         self.assertEqual(self.report["summary"]["failed"], 0)
         self.assertGreater(self.report["summary"]["checked"], 0)
@@ -179,7 +179,7 @@ class TestNoFakeSuccessEdgeCases(unittest.TestCase):
 
     def _bare_ir(self):
         return {
-            "schema": "ariadne.dwg_graph_ir.v1",
+            "schema": "autocad_mcp.dwg_graph_ir.v1",
             "source": {}, "database": {},
             "symbol_tables": {"layers": [{"name": "0"}]},
             "entities": [{

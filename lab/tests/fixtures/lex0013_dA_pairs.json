@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.lex0013_fixture.v1",
+ "schema": "autocad_mcp.lex0013_fixture.v1",
  "provenance": "runs/e2e_1dwg_R4x_ccw_20260711 census/post dwg_graph_ir.json, def X-FORM_청주$0$dA로고; the 2 R4x resistant pairs (reports/interior100/loops_residue_analysis_R4x.{json,md}, pointcloud_max_nn 0.000915805)",
  "pairs": [
   {

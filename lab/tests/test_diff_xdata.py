@@ -19,7 +19,7 @@ def _ir(*xdata):
         if blocks is not None:
             entity["xdata"] = blocks
         entities.append(entity)
-    return {"schema": "ariadne.dwg_graph_ir.v1", "entities": entities}
+    return {"schema": "autocad_mcp.dwg_graph_ir.v1", "entities": entities}
 
 
 @pytest.mark.parametrize("before, after", [

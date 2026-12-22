@@ -77,8 +77,8 @@ def test_anonymous_defs_emit_under_clone_names_and_record_provenance():
 
     assert deferred == []
     assert patch["anon_remap"] == {
-        "*U172": "ARIADNE_ANON_U172",
-        "*U9": "ARIADNE_ANON_U9",
+        "*U172": "AUTOCAD_MCP_ANON_U172",
+        "*U9": "AUTOCAD_MCP_ANON_U9",
     }
     assert [op["operation"] for op in patch["operations"]] == [
         "create_block", "append_block_entity",
@@ -86,16 +86,16 @@ def test_anonymous_defs_emit_under_clone_names_and_record_provenance():
         "create_blockref",
     ]
     assert patch["operations"][0]["args"] == {
-        "name": "ARIADNE_ANON_U9",
+        "name": "AUTOCAD_MCP_ANON_U9",
         "seed_line": 0,
     }
     assert patch["operations"][2]["args"] == {
-        "name": "ARIADNE_ANON_U172",
+        "name": "AUTOCAD_MCP_ANON_U172",
         "seed_line": 0,
     }
-    assert patch["operations"][4]["args"]["block_name"] == "ARIADNE_ANON_U172"
-    assert patch["operations"][4]["args"]["entity"]["block_name"] == "ARIADNE_ANON_U9"
-    assert patch["operations"][5]["args"]["block_name"] == "ARIADNE_ANON_U172"
+    assert patch["operations"][4]["args"]["block_name"] == "AUTOCAD_MCP_ANON_U172"
+    assert patch["operations"][4]["args"]["entity"]["block_name"] == "AUTOCAD_MCP_ANON_U9"
+    assert patch["operations"][5]["args"]["block_name"] == "AUTOCAD_MCP_ANON_U172"
 
 
 def test_anonymous_clone_name_collision_gets_suffix():
@@ -104,7 +104,7 @@ def test_anonymous_clone_name_collision_gets_suffix():
         "block_definitions": [
             {"name": "*U172", "handle": "U172", "anonymous": True,
              "def_entities": [_line("U172-L1")]},
-            {"name": "ARIADNE_ANON_U172", "handle": "NAMED",
+            {"name": "AUTOCAD_MCP_ANON_U172", "handle": "NAMED",
              "def_entities": [_line("N-L1")]},
         ],
     }
@@ -112,17 +112,17 @@ def test_anonymous_clone_name_collision_gets_suffix():
     patch, deferred = _build_patch(ir)
 
     assert deferred == []
-    assert patch["anon_remap"] == {"*U172": "ARIADNE_ANON_U172_2"}
-    assert patch["operations"][0]["args"]["name"] == "ARIADNE_ANON_U172_2"
+    assert patch["anon_remap"] == {"*U172": "AUTOCAD_MCP_ANON_U172_2"}
+    assert patch["operations"][0]["args"]["name"] == "AUTOCAD_MCP_ANON_U172_2"
     # operations[-1] is no longer the INSERT: the orphan-def sweep (R4t)
-    # appends the never-INSERTed named def ARIADNE_ANON_U172 after the entity
+    # appends the never-INSERTed named def AUTOCAD_MCP_ANON_U172 after the entity
     # stream. Address the INSERT explicitly.
     inserts = [op for op in patch["operations"]
                if op["operation"] == "create_blockref"]
-    assert inserts and inserts[-1]["args"]["block_name"] == "ARIADNE_ANON_U172_2"
+    assert inserts and inserts[-1]["args"]["block_name"] == "AUTOCAD_MCP_ANON_U172_2"
     sweep_defs = {op["args"]["name"] for op in patch["operations"]
                   if op["operation"] == "create_block"}
-    assert "ARIADNE_ANON_U172" in sweep_defs  # authored orphan def carried
+    assert "AUTOCAD_MCP_ANON_U172" in sweep_defs  # authored orphan def carried
 
 
 def test_missing_and_cycle_targets_still_defer_honestly():
@@ -149,14 +149,14 @@ def test_missing_and_cycle_targets_still_defer_honestly():
     patch, cycle_deferred = _build_patch(cycle_ir, patch_id="cycle")
     reasons = [d.get("reason", "") for d in cycle_deferred]
 
-    assert patch["operations"][-1]["args"]["block_name"] == "ARIADNE_ANON_U1"
+    assert patch["operations"][-1]["args"]["block_name"] == "AUTOCAD_MCP_ANON_U1"
     assert any("definition cycle detected at '*U1'" in reason for reason in reasons)
     assert any("not synthesized (anonymous/missing/cycle)" in reason for reason in reasons)
 
 
 def test_blockdef_diff_name_map_matches_remapped_defs_and_nested_refs():
     ir_a = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "block_definitions": [
             _block(
                 "*U172",
@@ -167,20 +167,20 @@ def test_blockdef_diff_name_map_matches_remapped_defs_and_nested_refs():
         ],
     }
     ir_b = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "block_definitions": [
             _block(
-                "ARIADNE_ANON_U172",
+                "AUTOCAD_MCP_ANON_U172",
                 _entity("C1", "line", start=[0, 0, 0], end=[1, 0, 0]),
                 _entity("C2", "block_reference",
-                        block_name="ARIADNE_ANON_U9", position=[0, 0, 0]),
+                        block_name="AUTOCAD_MCP_ANON_U9", position=[0, 0, 0]),
             ),
-            _block("ARIADNE_ANON_U9", _entity("D1", "line", start=[2, 0, 0], end=[3, 0, 0])),
+            _block("AUTOCAD_MCP_ANON_U9", _entity("D1", "line", start=[2, 0, 0], end=[3, 0, 0])),
         ],
     }
     name_map = {
-        "*U172": "ARIADNE_ANON_U172",
-        "*U9": "ARIADNE_ANON_U9",
+        "*U172": "AUTOCAD_MCP_ANON_U172",
+        "*U9": "AUTOCAD_MCP_ANON_U9",
     }
 
     report = blockdef_diff.diff_block_definitions(ir_a, ir_b, name_map=name_map)
@@ -188,7 +188,7 @@ def test_blockdef_diff_name_map_matches_remapped_defs_and_nested_refs():
     assert report["totals"]["diff0_total"] == 3
     assert _per_def(report, "*U172") == {
         "name": "*U172",
-        "b_name": "ARIADNE_ANON_U172",
+        "b_name": "AUTOCAD_MCP_ANON_U172",
         "a_total": 2,
         "b_total": 2,
         "diff0": 2,
@@ -199,7 +199,7 @@ def test_blockdef_diff_name_map_matches_remapped_defs_and_nested_refs():
     }
     assert _per_def(report, "*U9") == {
         "name": "*U9",
-        "b_name": "ARIADNE_ANON_U9",
+        "b_name": "AUTOCAD_MCP_ANON_U9",
         "a_total": 1,
         "b_total": 1,
         "diff0": 1,
@@ -211,14 +211,14 @@ def test_blockdef_diff_name_map_matches_remapped_defs_and_nested_refs():
 
 
 def test_blockdef_diff_without_name_map_stays_name_sensitive():
-    ir_a = {"schema": "ariadne.dwg_graph_ir.v1",
+    ir_a = {"schema": "autocad_mcp.dwg_graph_ir.v1",
             "block_definitions": [_block("*U172", _entity("A1", "line", start=[0, 0, 0], end=[1, 0, 0]))]}
-    ir_b = {"schema": "ariadne.dwg_graph_ir.v1",
-            "block_definitions": [_block("ARIADNE_ANON_U172",
+    ir_b = {"schema": "autocad_mcp.dwg_graph_ir.v1",
+            "block_definitions": [_block("AUTOCAD_MCP_ANON_U172",
                                          _entity("B1", "line", start=[0, 0, 0], end=[1, 0, 0]))]}
 
     report = blockdef_diff.diff_block_definitions(ir_a, ir_b)
 
     assert report["totals"]["diff0_total"] == 0
     assert _per_def(report, "*U172")["missing_side"] == "b"
-    assert _per_def(report, "ARIADNE_ANON_U172")["missing_side"] == "a"
+    assert _per_def(report, "AUTOCAD_MCP_ANON_U172")["missing_side"] == "a"

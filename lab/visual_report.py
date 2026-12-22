@@ -3,7 +3,7 @@
 """
 visual_report.py -- Lane E visual verification for the CAD OS Layer.
 
-Produces an ``ariadne.visual_artifact.v1`` envelope (conforms
+Produces an ``autocad_mcp.visual_artifact.v1`` envelope (conforms
 ``schemas/visual_artifact.v1.schema.json``) describing a derived visual/output
 artifact (SVG / PDF / PNG / diff overlay) for a drawing or its extracted IR.
 
@@ -96,7 +96,7 @@ _CAPABILITIES = os.path.join(_ROUTER_HOME, "config", "autocad_router_capabilitie
 _RUNS_DIR = os.path.join(_ROUTER_HOME, "runs")
 _JSON_ENCODING = "utf-8-sig"
 
-VISUAL_SCHEMA_ID = "ariadne.visual_artifact.v1"
+VISUAL_SCHEMA_ID = "autocad_mcp.visual_artifact.v1"
 
 # Router routes (live status probe) that can in principle emit a visual/vector
 # artifact and are SAFE (read-only with respect to the source). Reported for
@@ -782,7 +782,7 @@ def build_visual_report(source_ref: str,
         rendered_hl = sorted(h for h in hi if h in post_handles)
 
         visual_diff = {
-            "schema": "ariadne.visual_diff.v1",
+            "schema": "autocad_mcp.visual_diff.v1",
             "source_before_ir": source_ref,
             "source_after_ir": post_ir_path,
             "diff_ref": diff_path,
@@ -884,7 +884,7 @@ def _selftest() -> int:
     post = json.loads(json.dumps(pre))  # deep copy
     post["entities"].append({
         "handle": "2FF", "class": "AcDbLine", "dxf_name": "LINE",
-        "owner_handle": "1F", "space": "model", "layer": "ARIADNE_PROBE",
+        "owner_handle": "1F", "space": "model", "layer": "AUTOCAD_MCP_PROBE",
         "bbox": [0.0, 0.0, 0.0, 5.0, 5.0, 0.0],
         "geometry": {"kind": "line", "start": [0.0, 0.0, 0.0],
                      "end": [5.0, 5.0, 0.0]},
@@ -902,7 +902,7 @@ def _selftest() -> int:
         with open(post_path, "w", encoding="utf-8") as fh:
             json.dump(post, fh)
         with open(diff_path, "w", encoding="utf-8") as fh:
-            json.dump({"schema": "ariadne.cad_diff.v1", "diff_id": "selftest",
+            json.dump({"schema": "autocad_mcp.cad_diff.v1", "diff_id": "selftest",
                        "changed_handles": [{"handle": "2FF", "change": "added",
                                             "dxf_name": "LINE"}],
                        "summary": {"created_count": 1, "modified_count": 0,

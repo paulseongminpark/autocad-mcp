@@ -190,7 +190,7 @@ def flatten(ir: Dict[str, Any], *, max_depth: int = DEFAULT_MAX_DEPTH,
             stats["emitted"] += 1
 
     return {
-        "schema": "ariadne.dwg_flat.v1",
+        "schema": "autocad_mcp.dwg_flat.v1",
         "issue": 25,
         "note": ("block references resolved recursively; insert transforms "
                  "(translate/scale/rotate) applied to nested geometry -> world "

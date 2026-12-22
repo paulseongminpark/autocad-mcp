@@ -140,7 +140,7 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
                                  {"x": 30.0, "y": 0.0, "bulge": 0.0},
                                  {"x": 30.0, "y": 20.0, "bulge": 0.0},
                                  {"x": 0.0, "y": 20.0, "bulge": 0.0}],
-                     "closed": 1, "layer": "ARIADNE_ASM_PROBE"}
+                     "closed": 1, "layer": "AUTOCAD_MCP_ASM_PROBE"}
         poly_res = run_native_write(current_input, "write.entity.polyline", poly_args, poly_dir)
         out["precreate_polyline_result"] = {
             "status": poly_res.get("status"), "error": poly_res.get("reason"),
@@ -248,35 +248,35 @@ def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
 
 CASES = [
     ("write.entity.solid3d.primitive", "solid3d_primitive_box",
-     {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.primitive", "solid3d_primitive_sphere",
-     {"primitive": "sphere", "radius": 25.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"primitive": "sphere", "radius": 25.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.primitive", "solid3d_primitive_torus",
-     {"primitive": "torus", "radius": 25.0, "minor_radius": 5.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"primitive": "torus", "radius": 25.0, "minor_radius": 5.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.primitive", "solid3d_primitive_wedge",
-     {"primitive": "wedge", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"primitive": "wedge", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.primitive", "solid3d_primitive_pyramid",
-     {"primitive": "pyramid", "height": 30.0, "radius": 15.0, "top_radius": 0.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"primitive": "pyramid", "height": 30.0, "radius": 15.0, "top_radius": 0.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.primitive", "solid3d_primitive_frustum",
-     {"primitive": "frustum", "height": 20.0, "radius": 15.0, "top_radius": 7.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"primitive": "frustum", "height": 20.0, "radius": 15.0, "top_radius": 7.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.extrude", "solid3d_extrude",
-     {"width": 40.0, "depth": 30.0, "height": 50.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"width": 40.0, "depth": 30.0, "height": 50.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.revolve", "solid3d_revolve",
-     {"width": 8.0, "height": 15.0, "angle": 4.71238898038469, "layer": "ARIADNE_ASM_PROBE"}, False),  # 270 deg
+     {"width": 8.0, "height": 15.0, "angle": 4.71238898038469, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),  # 270 deg
     ("write.entity.solid3d.sweep", "solid3d_sweep",
-     {"width": 5.0, "height": 3.0, "length": 40.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"width": 5.0, "height": 3.0, "length": 40.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.solid3d.loft", "solid3d_loft",
-     {"width": 40.0, "depth": 30.0, "top_width": 15.0, "top_depth": 10.0, "height": 60.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"width": 40.0, "depth": 30.0, "top_width": 15.0, "top_depth": 10.0, "height": 60.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.region", "region_from_polyline",
-     {"layer": "ARIADNE_ASM_PROBE"}, True),
+     {"layer": "AUTOCAD_MCP_ASM_PROBE"}, True),
     ("write.entity.surface", "surface_from_profile",
-     {"width": 25.0, "height": 18.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"width": 25.0, "height": 18.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
     ("write.entity.nurbsurface", "nurbsurface_hardcoded",
-     {"layer": "ARIADNE_ASM_PROBE"}, False),  # wS-solids/S6: no width/height -> default 1x1 (regression case)
+     {"layer": "AUTOCAD_MCP_ASM_PROBE"}, False),  # wS-solids/S6: no width/height -> default 1x1 (regression case)
     ("write.entity.nurbsurface", "nurbsurface_custom",
-     {"width": 7.0, "height": 4.0, "layer": "ARIADNE_ASM_PROBE"}, False),  # wS-solids/S6: caller-controlled patch
+     {"width": 7.0, "height": 4.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),  # wS-solids/S6: caller-controlled patch
     ("write.entity.body", "body_box",
-     {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "ARIADNE_ASM_PROBE"}, False),
+     {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
 ]
 
 

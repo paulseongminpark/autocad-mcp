@@ -41,7 +41,7 @@ def _source_meta() -> dict:
 def _build_extract_ir(entities: list[dict]) -> dict:
     return ir_builder.build_ir_from_extract(
         {
-            "schema": "ariadne.dwg_geometry_extract.v1",
+            "schema": "autocad_mcp.dwg_geometry_extract.v1",
             "extractor": "fixture_synthetic",
             "route": "dwg_truth_autocad",
             "summary": {"modelspace_count": len(entities)},
@@ -52,12 +52,9 @@ def _build_extract_ir(entities: list[dict]) -> dict:
     )
 
 
-def _spec_declared_ir_version() -> str:
-    text = (Path(_REPO) / "docs" / "DWG_GRAPH_IR_SPEC.md").read_text(encoding="utf-8")
-    for line in text.splitlines():
-        if line.startswith("Current producer version:"):
-            return line.split("`")[1]
-    raise AssertionError("DWG_GRAPH_IR_SPEC.md missing 'Current producer version:' line")
+def _schema_declared_ir_version() -> str:
+    schema = json.loads((Path(_REPO) / "schemas" / "dwg_graph_ir.v1.schema.json").read_text(encoding="utf-8"))
+    return schema["allOf"][0]["then"]["properties"]["ir_version"]["const"]
 
 
 class TestStableIdEmission(unittest.TestCase):
@@ -145,9 +142,9 @@ class TestStableIdEmission(unittest.TestCase):
         self.assertEqual(by_handle["2FF"]["stable_id_ordinal"], 0)
         self.assertEqual(by_handle["300"]["stable_id_ordinal"], 1)
 
-    def test_emitted_ir_version_matches_spec_declared_version(self):
+    def test_emitted_ir_version_matches_the_schema(self):
         ir = ir_builder.make_fixture_ir()
-        self.assertEqual(ir["ir_version"], _spec_declared_ir_version())
+        self.assertEqual(ir["ir_version"], _schema_declared_ir_version())
 
 
 class TestIrIdentityMatcher(unittest.TestCase):

@@ -9,13 +9,13 @@ from collections import Counter
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
-BLOCK_TOPOLOGY_SEMANTIC_GATE_SCHEMA_ID = "ariadne.block_topology_gate.v1"
+BLOCK_TOPOLOGY_SEMANTIC_GATE_SCHEMA_ID = "autocad_mcp.block_topology_gate.v1"
 MODELSPACE_OWNER = "__modelspace__"
 
 # Same *D measurement contract as blockdef_diff: dimension-derived cache
 # blocks (and their arrow-block edges) are per-dimension rendered artifacts;
 # a rebuild's dimensions mint fresh *D names. Filtering must happen BEFORE
-# extraction -- anon_remap renames census *D defs (e.g. to ARIADNE_ANON_D*),
+# extraction -- anon_remap renames census *D defs (e.g. to AUTOCAD_MCP_ANON_D*),
 # measured on R4l, so a post-extraction name filter misses the a-side.
 _DIM_CACHE_NAME = re.compile(r"^\*D\d+$")
 

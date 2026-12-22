@@ -29,8 +29,8 @@ SUMMARY_JSON = "summary.json"
 SUMMARY_MD = "summary.md"
 WORKER_REQUEST = "worker_request.json"
 DEFAULT_TIMEOUT_SEC = 240
-RESULT_SCHEMA = "ariadne.corpus_batch.result.v1"
-SUMMARY_SCHEMA = "ariadne.corpus_batch.summary.v1"
+RESULT_SCHEMA = "autocad_mcp.corpus_batch.result.v1"
+SUMMARY_SCHEMA = "autocad_mcp.corpus_batch.summary.v1"
 DEFAULT_OPS = [
     {"id": "inspect.database.summary", "args": {}},
     {"id": "inspect.layers", "args": {}},

@@ -3,7 +3,7 @@ def test_xdata_contract_shape_for_synthetic_rows() -> None:
         "handle": "ABCD",
         "xdata": [
             {
-                "app": "ARIADNE_APP",
+                "app": "AUTOCAD_MCP_APP",
                 "rows": [
                     {"code": 1000, "value": "text"},
                     {"code": 1005, "value": "FF"},

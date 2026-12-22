@@ -115,7 +115,7 @@ class TestInspectDatabaseGraphLive(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="rich_inspect_") as out_dir:
             env = self.cad.inspect(_GOLDEN_DWG, out_dir, mode="graph",
                                    include_rich=True)
-            self.assertEqual(env.get("schema"), "ariadne.cadctl.inspect.v1")
+            self.assertEqual(env.get("schema"), "autocad_mcp.cadctl.inspect.v1")
             self.assertIn(env.get("status"), _TRUTHFUL,
                           "rich inspect returned non-truthful status: %r" % env)
             if env.get("status") == "ok":

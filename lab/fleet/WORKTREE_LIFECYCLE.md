@@ -22,7 +22,7 @@ python lab/fleet/retirement_gate.py check `
   --main-ref origin/main
 ```
 
-출력은 `ariadne.cados.worktree_retirement.v1` JSON receipt다.
+출력은 `autocad_mcp.cados.worktree_retirement.v1` JSON receipt다.
 
 - `PASS`: 제거 자격이 있다. `eligible_for_removal=true`이고 모든 강제 check가 참이다.
 - `BLOCKED`: 제거하면 안 된다. `dirty_paths`, `unique_commits`, `weakened_index_entries`, `lock_reason`과 typed `reason_codes`로 남은 일을 찾는다.

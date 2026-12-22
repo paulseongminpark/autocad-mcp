@@ -9,8 +9,8 @@
     },
     "write.layerstate.save": {
       "args": {
-        "name": "ARIADNE_F1_PROBE_LAYERSTATE",
-        "description": "Ariadne F1 valid-arg fixture probe layer state",
+        "name": "AUTOCAD_MCP_F1_PROBE_LAYERSTATE",
+        "description": "F1 valid-arg fixture probe layer state",
         "mask": ["all"],
         "overwrite": 1
       },

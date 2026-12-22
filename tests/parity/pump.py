@@ -17,8 +17,8 @@ class Pump:
         self.engine, self.name = engine, f"parity_pump_{engine}_{os.getpid()}_{time.time_ns()}"
         self.folder = os.path.join(P.OUT, "pump", self.name)
         os.makedirs(self.folder)
-        prefix = "ARIADNE" if engine == "cpp" else "AUTOCAD_MCP"
-        load = [f'(arxload "{P.fwd(P.CPP)}/Ariadne.AcadNativeDbx.dbx")', f'(arxload "{P.fwd(P.CPP)}/Ariadne.AcadNative.crx")'] if engine == "cpp" else [f'(command "_.NETLOAD" "{P.fwd(P.CS)}")']
+        prefix = "AUTOCAD_MCP" if engine == "cpp" else "AUTOCAD_MCP"
+        load = [f'(arxload "{P.fwd(P.CPP)}/AutocadMcp.AcadNativeDbx.dbx")', f'(arxload "{P.fwd(P.CPP)}/AutocadMcp.AcadNative.crx")'] if engine == "cpp" else [f'(command "_.NETLOAD" "{P.fwd(P.CS)}")']
         lines = ['(setvar "FILEDIA" 0)', *load, "CADAGENT_STATUS", "CADAGENT_PUMP", *after, "QUIT", "Y", ""]
         open(os.path.join(self.folder, "run.scr"), "w", encoding="utf-16").write("\n".join(lines))
         env = {**os.environ, f"{prefix}_PUMP_PIPE": rf"\\.\pipe\{self.name}", f"{prefix}_PUMP_TIMEOUT": str(seconds)}

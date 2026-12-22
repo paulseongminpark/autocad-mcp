@@ -24,7 +24,7 @@ import json
 import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-SCHEMA = "ariadne.roundtrip_runs_index.v1"
+SCHEMA = "autocad_mcp.roundtrip_runs_index.v1"
 DEFAULT_PATTERNS: Tuple[str, ...] = ("e2e_*", "capstone_*")
 VERDICT_TOTAL_KEYS = (
     "regen_attempted_count",

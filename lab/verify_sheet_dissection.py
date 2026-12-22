@@ -10,7 +10,7 @@ import sys
 from typing import Any, Dict, List
 
 _JSON_ENCODING = "utf-8-sig"
-SCHEMA_ID = "ariadne.sheet_dissection_report.v1"
+SCHEMA_ID = "autocad_mcp.sheet_dissection_report.v1"
 
 
 def load_ir(path: str) -> Dict[str, Any]:

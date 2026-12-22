@@ -9,7 +9,7 @@ JOB_SCHEMA = ROOT / "schemas" / "cad_job.schema.json"
 def test_cad_job_schema_documents_supported_operations_and_safety_modes():
     schema = json.loads(JOB_SCHEMA.read_text(encoding="utf-8"))
 
-    assert schema["title"] == "Ariadne AutoCAD SDK Job"
+    assert schema["title"] == "AutoCAD SDK Job"
     props = schema["properties"]
     assert props["operation"]["enum"] == [
         "inspect.database.summary",

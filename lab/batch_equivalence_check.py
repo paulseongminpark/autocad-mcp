@@ -10,7 +10,7 @@ import sys
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-SCHEMA_ID = "ariadne.batch_equivalence.v1"
+SCHEMA_ID = "autocad_mcp.batch_equivalence.v1"
 DIFF_ARTIFACT = "geometry_diff.json"
 ARTIFACT_ERROR_CODES = {"MISSING_ARTIFACT", "CORRUPT_ARTIFACT"}
 VERDICT_REQUIRED_COUNTS = (

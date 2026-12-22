@@ -27,8 +27,8 @@ except ImportError:  # pragma: no cover - script execution path
     from synthetic_truth import make_dim_ir
 
 
-IPSS_SCHEMA_ID = "ariadne.ipss.v1"
-NAIVE_GATE_SCHEMA_ID = "ariadne.ipss.naive_gate.v1"
+IPSS_SCHEMA_ID = "autocad_mcp.ipss.v1"
+NAIVE_GATE_SCHEMA_ID = "autocad_mcp.ipss.naive_gate.v1"
 
 Mutation = Callable[[Dict[str, Any]], Dict[str, Any]]
 
@@ -95,7 +95,7 @@ def make_ipss_base_ir(n_dims: int = 8) -> Dict[str, Any]:
     )
 
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "entities": entities,
         "block_definitions": [
             {

@@ -2,7 +2,7 @@ namespace AutocadMcp.Ir;
 
 public static class Names
 {
-    const string Written = "ariadne.";
+    const string Written = "autocad_mcp.";
     static readonly string[] Accepted = ["ariadne.", "autocad_mcp."];
 
     public const string Anchor = "AUTOCAD_MCP_ANCHOR", OldAnchor = "ARIADNE_ANCHOR";

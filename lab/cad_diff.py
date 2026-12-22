@@ -4,8 +4,8 @@
 cad_diff.py -- CAD OS Layer structural diff between two DWG-graph IRs.
 
 Computes a deterministic, engine-neutral difference between a ``before`` and an
-``after`` ``ariadne.dwg_graph_ir.v1`` document and emits an
-``ariadne.cad_diff.v1`` report (conforms ``schemas/cad_diff.v1.schema.json``).
+``after`` ``autocad_mcp.dwg_graph_ir.v1`` document and emits an
+``autocad_mcp.cad_diff.v1`` report (conforms ``schemas/cad_diff.v1.schema.json``).
 
 Join model
 ----------
@@ -127,8 +127,8 @@ _ROUTER_HOME = str(ROOT)
 
 from xdata_blocks import rows_of
 
-DIFF_SCHEMA_ID = "ariadne.cad_diff.v1"
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+DIFF_SCHEMA_ID = "autocad_mcp.cad_diff.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 
 # On this box the catalog/config/IR JSON may carry a UTF-8 BOM; json.load on the
 # cp949 locale needs utf-8-sig to decode it. Writes are plain UTF-8.
@@ -1158,7 +1158,7 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
     """Compute a deterministic structural diff between two dwg_graph_ir.v1 IRs.
 
     Args:
-        pre_ir:  the 'before' IR document (ariadne.dwg_graph_ir.v1).
+        pre_ir:  the 'before' IR document (autocad_mcp.dwg_graph_ir.v1).
         post_ir: the 'after' IR document.
         comparison_basis: ``"handle"`` (default) joins entities on their DWG
             handle (see module docstring). ``"geometry"`` instead joins on
@@ -1182,7 +1182,7 @@ def compute_diff(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
             ``comparison_basis="geometry"``.
 
     Returns:
-        A dict conforming to ``ariadne.cad_diff.v1``. Entities are joined on
+        A dict conforming to ``autocad_mcp.cad_diff.v1``. Entities are joined on
         ``handle``: handles only in ``post`` are ``added``, only in ``pre`` are
         ``removed``, in both with a changed field are ``modified``. The diff body
         contains no timestamps and is fully determined by the two inputs (plus

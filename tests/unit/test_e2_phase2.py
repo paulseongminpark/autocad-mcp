@@ -21,7 +21,7 @@ from tools.e2.qualification._phase2_review import (  # noqa: E402
 
 def _native_with_clipped_and_visible_circle() -> dict:
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "symbol_tables": {
             "block_table_records": [

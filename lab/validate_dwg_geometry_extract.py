@@ -57,7 +57,7 @@ def validate(payload: dict) -> dict:
         )
     errors.extend(require_coordinate_payloads(payload))
     return {
-        "schema": "ariadne.dwg_geometry_validation.v1",
+        "schema": "autocad_mcp.dwg_geometry_validation.v1",
         "status": "PASS" if not errors else "FAIL",
         "entity_count": len(entities),
         "modelspace_count": summary.get("modelspace_count"),

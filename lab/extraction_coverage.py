@@ -3,7 +3,7 @@
 """
 extraction_coverage.py -- CAD OS Layer per-kind geometry extraction-coverage meter.
 
-WAVE-0 F6: bucket every entity in a ``ariadne.dwg_graph_ir.v1`` document by its
+WAVE-0 F6: bucket every entity in a ``autocad_mcp.dwg_graph_ir.v1`` document by its
 ``geometry.kind`` and report, per kind, how many entities carry FULL
 reconstructable geometry vs PARTIAL (some anchor fields present, some missing)
 vs EMPTY (no anchor field populated -- including kinds the extractor has not
@@ -55,8 +55,8 @@ from typing import Any, Dict, List, Optional, Tuple
 # needs utf-8-sig to decode it. Writes are plain UTF-8 (mirrors cad_diff.py).
 _JSON_ENCODING = "utf-8-sig"
 
-SCHEMA_ID = "ariadne.extraction_coverage.v1"
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+SCHEMA_ID = "autocad_mcp.extraction_coverage.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 
 # Every kind the IR schema's geometry.kind enum recognizes
 # (schemas/dwg_graph_ir.v1.schema.json $defs.geometry.properties.kind.enum).

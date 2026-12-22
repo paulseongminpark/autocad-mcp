@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.cad_patch.v1",
+ "schema": "autocad_mcp.cad_patch.v1",
  "patch_id": "base",
  "target_dwg": {
   "staged_path": "staged.dwg"

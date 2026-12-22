@@ -72,7 +72,7 @@ class TestIRWriteGate(unittest.TestCase):
             written = self.ir_builder.write_ir(ir, out)
             self.assertTrue(os.path.isfile(written))
             reloaded = self.ir_builder.load_ir(written)
-            self.assertEqual(reloaded["schema"], "ariadne.dwg_graph_ir.v1")
+            self.assertEqual(reloaded["schema"], "autocad_mcp.dwg_graph_ir.v1")
 
     def test_malformed_schema_tagged_ir_raises_and_writes_nothing(self):
         # PASS 3.2 deliberately-malformed fixture: a point OBJECT where the
@@ -148,7 +148,7 @@ class TestDiffWriteGate(unittest.TestCase):
 
     def test_good_diff_passes_and_writes(self):
         diff = self.cad_diff.compute_diff(self.pre, self.post)
-        self.assertEqual(diff["schema"], "ariadne.cad_diff.v1")
+        self.assertEqual(diff["schema"], "autocad_mcp.cad_diff.v1")
         with tempfile.TemporaryDirectory() as td:
             out = os.path.join(td, "diff", "cad_diff.json")
             written = self.cad_diff.write_diff(diff, out)
@@ -165,7 +165,7 @@ class TestDiffWriteGate(unittest.TestCase):
 
     def test_malformed_change_record_raises(self):
         diff = self.cad_diff.compute_diff(self.pre, self.post)
-        diff["schema"] = "ariadne.cad_diff.v1"
+        diff["schema"] = "autocad_mcp.cad_diff.v1"
         diff["changed_handles"] = [{"handle": "X"}]  # missing required "change"
         with tempfile.TemporaryDirectory() as td:
             out = os.path.join(td, "badchange", "cad_diff.json")

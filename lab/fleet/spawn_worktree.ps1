@@ -27,7 +27,7 @@
     lab\fleet\spawn_worktree.ps1 -Node f20 -Wave w0 -BaseRef main
     lab\fleet\spawn_worktree.ps1 -Node f20 -RepoRoot D:\00_dev\01_agent-setup\50_tools\02_autocad-mcp\autocad-mcp -SiblingRoot D:\scratch
 
-  Prints one JSON object (ariadne.cados.fleet_worktree.v1) to stdout.
+  Prints one JSON object (autocad_mcp.cados.fleet_worktree.v1) to stdout.
 #>
 param(
   [Parameter(Mandatory = $true)]
@@ -150,7 +150,7 @@ $envFileText = $envFileTemplate.Replace('${node}', $Node).Replace('${wave}', $Wa
 $envFileText | Set-Content -LiteralPath $envFile -Encoding UTF8
 
 [ordered]@{
-  schema           = 'ariadne.cados.fleet_worktree.v1'
+  schema           = 'autocad_mcp.cados.fleet_worktree.v1'
   status           = 'ok'
   wave             = $Wave
   node             = $Node

@@ -211,7 +211,7 @@ class TestMintBlankSeed(MintBlankSeedTestCase):
 
         # baseline JSON carries the exact native symbol-table payload F5 subtracts.
         baseline_doc = json.loads(Path(result["baseline_path"]).read_text(encoding="utf-8"))
-        self.assertEqual(baseline_doc["schema"], "ariadne.blank_seed_symbol_table_baseline.v1")
+        self.assertEqual(baseline_doc["schema"], "autocad_mcp.blank_seed_symbol_table_baseline.v1")
         self.assertEqual(baseline_doc["baseline"], _GRAPH_RESULT_ZERO_ENTITIES)
         self.assertEqual(baseline_doc["minted_from_template"], str(template))
 

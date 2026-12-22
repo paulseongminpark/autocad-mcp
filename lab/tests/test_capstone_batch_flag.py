@@ -15,7 +15,7 @@ class _FakeIrToPatch:
     @staticmethod
     def build_patch_from_ir(filtered_ir, target_dwg, patch_id):
         return ({
-            "schema": "ariadne.cad_patch.v1",
+            "schema": "autocad_mcp.cad_patch.v1",
             "patch_id": patch_id,
             "target_dwg": target_dwg,
             "operations": [{"operation": "create_line", "args": {}}],

@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.blockdef_diff.v1",
+ "schema": "autocad_mcp.blockdef_diff.v1",
  "per_def": [
   {
    "name": "문짝",

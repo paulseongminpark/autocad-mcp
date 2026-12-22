@@ -3,7 +3,7 @@
   "fixtures": {
     "write.entity.polyline2d": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "closed": 1,
         "points": [
           {"x": 0.0, "y": 0.0, "z": 0.0},
@@ -15,7 +15,7 @@
     },
     "write.entity.polyline2d.deep": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "elevation": 5.0,
         "closed": 1,
         "default_start_width": 0.5,
@@ -30,7 +30,7 @@
     },
     "write.entity.spline": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
         "order": 3,
         "points": [
           {"x": 0.0, "y": 0.0, "z": 0.0},
@@ -43,8 +43,8 @@
     },
     "write.entity.wipeout": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
-        "name": "ARIADNE_WIPEOUT_PROBE_DEF",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
+        "name": "AUTOCAD_MCP_WIPEOUT_PROBE_DEF",
         "vertices": [
           {"x": 0.0, "y": 0.0, "z": 0.0},
           {"x": 20.0, "y": 0.0, "z": 0.0},
@@ -52,12 +52,12 @@
           {"x": 0.0, "y": 15.0, "z": 0.0}
         ]
       },
-      "evidence": "m08g_handlers.inc (write.entity.wipeout: shared layer read L503, applied L1577/L1580; branch L1529; verts via m08gRead2dVertices(job, verts) L1536, which reads \"vertices\" (fallback \"points\") arrays of {x,y,z} via m08gReadPointArray L416-417, requires >=3 points else falls back to a default unit square; name via jsonFindString(job,\"name\",defName) L1557-1558, overrides the ARIADNE_WIPEOUT_IMAGEDEF default)"
+      "evidence": "m08g_handlers.inc (write.entity.wipeout: shared layer read L503, applied L1577/L1580; branch L1529; verts via m08gRead2dVertices(job, verts) L1536, which reads \"vertices\" (fallback \"points\") arrays of {x,y,z} via m08gReadPointArray L416-417, requires >=3 points else falls back to a default unit square; name via jsonFindString(job,\"name\",defName) L1557-1558, overrides the AUTOCAD_MCP_WIPEOUT_IMAGEDEF default)"
     },
     "write.entity.section": {
       "args": {
-        "layer": "ARIADNE_F1_PROBE",
-        "name": "ARIADNE_SECTION_PROBE",
+        "layer": "AUTOCAD_MCP_F1_PROBE",
+        "name": "AUTOCAD_MCP_SECTION_PROBE",
         "state": "plane",
         "points": [
           {"x": 0.0, "y": 0.0, "z": 0.0},

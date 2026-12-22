@@ -135,8 +135,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from places import ROOT
 _ROUTER_HOME = str(ROOT)
 
-SCHEMA_ID = "ariadne.cross_oracle.v1"
-IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
+SCHEMA_ID = "autocad_mcp.cross_oracle.v1"
+IR_SCHEMA_ID = "autocad_mcp.dwg_graph_ir.v1"
 
 # BOM-tolerant: JSON on this box (config/status/IR) may carry a UTF-8 BOM.
 _JSON_ENCODING = "utf-8-sig"

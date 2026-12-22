@@ -79,7 +79,7 @@ def _rich_ir(*, include_hatch=True, entity_count=3, proxy_status="partial"):
     if include_hatch:
         sections.append("hatch_loops")
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "database": {},
         "symbol_tables": {"layers": [{"name": "0"}]},
@@ -260,7 +260,7 @@ def _bind_authoritative_target_oracle(tmp_path: Path, oracle: dict) -> dict:
     oracle_path.write_text(json.dumps(oracle), encoding="utf-8")
     oracle_sha256 = digest(oracle_path)
     receipt = {
-        "schema": "ariadne.cadctl.display_membership.v1",
+        "schema": "autocad_mcp.cadctl.display_membership.v1",
         "status": "PASS",
         "operation": "e2.inspect.xclip_membership",
         "geometry_scope": geometry_scope,

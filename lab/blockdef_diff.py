@@ -15,7 +15,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import cad_diff
 
 _JSON_ENCODING = "utf-8-sig"
-SCHEMA_ID = "ariadne.blockdef_diff.v1"
+SCHEMA_ID = "autocad_mcp.blockdef_diff.v1"
 
 _TWO_PI = 2.0 * math.pi
 _TWO_PI_6DP = round(_TWO_PI, 6)
@@ -867,7 +867,7 @@ def diff_block_definitions_partial(census_ir: Dict[str, Any],
         diff0_total += compared_row["diff0"]
 
     return {
-        "schema": "ariadne.blockdef_diff.partial.v1",
+        "schema": "autocad_mcp.blockdef_diff.partial.v1",
         "per_def": per_def,
         "partial": {
             "requested": requested,

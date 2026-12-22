@@ -20,7 +20,7 @@ public sealed class RouterDrawingTests
         Assert.Equal((string)told["working_sha256_before"]!, (string)told["working_sha256_after"]!);
         Assert.False((bool)told["save_command_issued"]!);
         var result = File.ReadAllText(Path.Combine(bench.Folder, "o", "native_cad_job_result.json"));
-        Assert.StartsWith("{\"schema\":\"ariadne.autocad_native_job_result.v1\",\"engine\":\"native_objectarx\",\"operation\":\"inspect.layers\",", result);
+        Assert.StartsWith("{\"schema\":\"autocad_mcp.autocad_native_job_result.v1\",\"engine\":\"native_objectarx\",\"operation\":\"inspect.layers\",", result);
         Assert.EndsWith("\"status\":\"ok\"}", result);
         Assert.Equal("inspect.layers", (string)told["result"]!["result"]!["did"]!);
         Assert.True(File.Exists((string)told["job"]!));

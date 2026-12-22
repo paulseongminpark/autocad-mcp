@@ -26,7 +26,7 @@ def _post_with_added_line(pre, handle="2FF"):
             "dxf_name": "LINE",
             "owner_handle": "1F",
             "space": "model",
-            "layer": "ARIADNE_PROBE",
+            "layer": "AUTOCAD_MCP_PROBE",
             "bbox": [0.0, 0.0, 0.0, 5.0, 5.0, 0.0],
             "geometry": {"kind": "line", "start": [0.0, 0.0, 0.0], "end": [5.0, 5.0, 0.0]},
             "source": {"extractor": "test", "decoded": True},
@@ -38,10 +38,10 @@ def _post_with_added_line(pre, handle="2FF"):
 
 def _diff_added(handle="2FF"):
     return {
-        "schema": "ariadne.cad_diff.v1",
+        "schema": "autocad_mcp.cad_diff.v1",
         "diff_id": f"test-added-{handle}",
         "changed_handles": [
-            {"handle": handle, "change": "added", "dxf_name": "LINE", "layer": "ARIADNE_PROBE"}
+            {"handle": handle, "change": "added", "dxf_name": "LINE", "layer": "AUTOCAD_MCP_PROBE"}
         ],
         "summary": {"created_count": 1, "modified_count": 0, "deleted_count": 0},
     }

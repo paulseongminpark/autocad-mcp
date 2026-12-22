@@ -7,7 +7,7 @@ RESULT = "b" * 64
 def ran(operation, result, *, path=None, sha256=RESULT, write_mode="write_copy", status="ok",
         before=SOURCE, after=SOURCE):
     told = {
-        "schema": "ariadne.cadctl.run_operation.v1",
+        "schema": "autocad_mcp.cadctl.run_operation.v1",
         "status": status,
         "operation": operation,
         "write_mode": write_mode,
@@ -26,7 +26,7 @@ def ran(operation, result, *, path=None, sha256=RESULT, write_mode="write_copy",
 
 def refused(operation, status, reason):
     return {
-        "schema": "ariadne.cadctl.run_operation.v1",
+        "schema": "autocad_mcp.cadctl.run_operation.v1",
         "status": status,
         "operation": operation,
         "executed": False,

@@ -117,7 +117,7 @@ def _build_cad_env(
         }
 
     env = {
-        "schema": "ariadne.cadctl.run_command_template.v1",
+        "schema": "autocad_mcp.cadctl.run_command_template.v1",
         "template_id": "unused",
         "status": status,
         "executed": True,
@@ -152,7 +152,7 @@ class _FakeCadBase:
         p = Path(out_dir)
         p.mkdir(parents=True, exist_ok=True)
         (p / "dwg_graph_ir.json").write_text(
-            json.dumps({"schema": "ariadne.dwg_graph_ir.v1", "src": str(dwg_path)}),
+            json.dumps({"schema": "autocad_mcp.dwg_graph_ir.v1", "src": str(dwg_path)}),
             encoding="utf-8",
         )
         return {"status": "ok"}
@@ -160,7 +160,7 @@ class _FakeCadBase:
     def diff_before_after(self, pre_ir, post_ir):
         added, removed, modified = self.diff_added, self.diff_removed, self.diff_modified
         return {
-            "schema": "ariadne.cad_diff.v1",
+            "schema": "autocad_mcp.cad_diff.v1",
             "summary": {
                 "added": added,
                 "removed": removed,
@@ -291,20 +291,20 @@ class TestCertifyHeadlessSafe(unittest.TestCase):
             run_command_template = _runner
 
             def diff_before_after(self, pre_ir, post_ir):
-                return {"schema": "ariadne.cad_diff.v1", "status": "error", "reason": "boom"}
+                return {"schema": "autocad_mcp.cad_diff.v1", "status": "error", "reason": "boom"}
 
         class DiffNoSummary(_FakeCadBase):
             run_command_template = _runner
 
             def diff_before_after(self, pre_ir, post_ir):
-                return {"schema": "ariadne.cad_diff.v1"}  # summary key absent
+                return {"schema": "autocad_mcp.cad_diff.v1"}  # summary key absent
 
         class DiffNonNumeric(_FakeCadBase):
             run_command_template = _runner
 
             def diff_before_after(self, pre_ir, post_ir):
                 # summary present but counts are garbage; must coerce to 0, not crash/pass
-                return {"schema": "ariadne.cad_diff.v1",
+                return {"schema": "autocad_mcp.cad_diff.v1",
                         "summary": {"added": "NaN", "removed": None, "modified": "x"}}
 
         for label, Fake in (
