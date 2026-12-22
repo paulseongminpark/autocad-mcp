@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace AutocadMcp.Compare;
 
-sealed record Case(string Id, string Drawing, JsonArray Steps)
+sealed record Case(string Id, string Drawing, JsonArray Steps, string[] Answers)
 {
     static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -16,7 +16,7 @@ sealed record Case(string Id, string Drawing, JsonArray Steps)
 
     public static string Fixture(string root, string name) => Path.GetFullPath(Path.Combine(root, "tests", "fixtures", Seeds.GetValueOrDefault(name, name))).Replace('\\', '/');
 
-    public static (List<Case> Run, int Skipped) Load(string root, IReadOnlyCollection<string> families, IReadOnlyCollection<Regex> operations)
+    public static (List<Case> Run, int Skipped) Load(string root, IReadOnlyCollection<string> families, IReadOnlyCollection<Regex> operations, bool window)
     {
         List<Case> run = [];
         var skipped = 0;
@@ -29,20 +29,20 @@ sealed record Case(string Id, string Drawing, JsonArray Steps)
                 var one = node!.AsObject();
                 var steps = one["steps"]?.AsArray() ?? [new JsonObject { ["op"] = one["op"]!.DeepClone(), ["args"] = one["args"]?.DeepClone() }];
                 if (operations.Count > 0 && !steps.Any(s => operations.Any(o => o.IsMatch((string)s!["op"]!)))) continue;
-                if ((string?)one["host"] is not (null or "console")) { skipped++; continue; }
-                var id = $"{family}.{steps[^1]!["op"]}.{one["name"]?.ToString() ?? i.ToString()}";
-                run.Add(new(id, Fixture(root, (string?)one["dwg"] ?? "enriched"), steps));
+                if ((string?)one["host"] is "full" != window) { skipped++; continue; }
+                var id = $"{family}.{one["op"] ?? steps[^1]!["op"]}.{one["name"]?.ToString() ?? i.ToString()}";
+                run.Add(new(id, Fixture(root, (string?)one["dwg"] ?? "enriched"), steps, [.. one["answers"]?.AsArray().Select(a => (string)a!) ?? []]));
             }
         }
         if (run.GroupBy(c => c.Id).FirstOrDefault(g => g.Count() > 1) is { } twice) throw new InvalidDataException($"two cases are named {twice.Key}");
         return (run, skipped);
     }
 
-    public string Order(string root, string folder)
+    public string Order(string fixtures, string folder)
     {
         var steps = new JsonArray([.. Steps.Select(s => new JsonObject { ["operation"] = s!["op"]!.DeepClone(), ["args"] = s["args"]?.DeepClone() ?? new JsonObject() })]);
         return new JsonObject { ["steps"] = steps }.ToJsonString(Readable)
-            .Replace("$FIXTURES", Path.Combine(root, "tests", "fixtures").Replace('\\', '/'))
+            .Replace("$FIXTURES", fixtures)
             .Replace("$OUT", folder);
     }
 }

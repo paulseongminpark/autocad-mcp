@@ -19,8 +19,11 @@ static class Diff
             .Replace(side.Folder.Replace("/", "\\\\"), "$RUN", StringComparison.OrdinalIgnoreCase);
         var read = JsonNode.Parse(text)!;
         LeaveOutBuildAndTimes(read["answer"]!.AsObject());
+        if (File.Exists(Dialogs(side, one))) read["dialogs"] = JsonNode.Parse(File.ReadAllText(Dialogs(side, one)));
         return JsonSerializer.SerializeToElement(read);
     }
+
+    public static string Dialogs(Side side, Case one) => $"{side.Of(one)}/dialogs.json";
 
     public static void LeaveOutBuildAndTimes(JsonObject answer)
     {

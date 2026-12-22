@@ -2,14 +2,15 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using AutocadMcp.Host;
 
 namespace AutocadMcp.Compare;
 
-enum Mode { Beside, Opened, Alone }
+enum Mode { Beside, Opened, Alone, Window }
 
-sealed record Side(string Folder, string Engine, string Plugin, Consoles Consoles)
+sealed record Side(string Folder, string Engine, string Plugin, Consoles Consoles, Installation Autocad)
 {
     public string Of(Case one) => $"{Folder}/{one.Id}";
 }
@@ -17,7 +18,8 @@ sealed record Side(string Folder, string Engine, string Plugin, Consoles Console
 sealed partial class Runner
 {
     const int Lot = 60;
-    readonly SemaphoreSlim gate;
+    static readonly TimeSpan CaseInWindow = TimeSpan.FromSeconds(60);
+    readonly SemaphoreSlim gate, screen = new(1);
     readonly int jobs;
     readonly FileStream held;
 
@@ -46,7 +48,7 @@ sealed partial class Runner
         var year = Year(engine);
         var home = new Home($"{Work}/{year}", Work);
         Directory.CreateDirectory($"{home.Root}/prebuilt/{year}");
-        return new(folder, $"{folder}/engine", Plugin(home, year), new(home, jobs));
+        return new(folder, $"{folder}/engine", Plugin(home, year), new(home, jobs), home.Autocad.At);
     }
 
     static string Year(string engine)
@@ -65,14 +67,13 @@ sealed partial class Runner
         return build.ExitCode == 0 ? $"{project}/bin/{year}" : throw new InvalidOperationException($"the plugin did not build for {home.Autocad.At.Name}, exit {build.ExitCode}");
     }
 
-    public string[] Loading(Side side, IEnumerable<string> then) =>
+    public string[] Loading(Side side, IEnumerable<string> then) => [.. Loaded(side), .. then, "QUIT", "Y"];
+
+    static string[] Loaded(Side side) =>
     [
         $"(setvar \"TRUSTEDPATHS\" \"{side.Engine};{side.Plugin}\")",
         $"(command \"_.NETLOAD\" \"{side.Engine}/AutocadMcp.Engine.dll\")",
-        $"(command \"_.NETLOAD\" \"{side.Plugin}/AutocadMcp.Compare.Plugin.dll\")",
-        .. then,
-        "QUIT",
-        "Y"
+        $"(command \"_.NETLOAD\" \"{side.Plugin}/AutocadMcp.Compare.Plugin.dll\")"
     ];
 
     public async Task<Played> Play(Side side, string name, string drawing, IReadOnlyList<string> lines, TimeSpan limit)
@@ -97,9 +98,11 @@ sealed partial class Runner
             var folder = side.Of(one);
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
             Directory.CreateDirectory(folder);
-            File.WriteAllText($"{folder}/order.json", one.Order(Root, folder));
+            File.WriteAllText($"{folder}/order.json", one.Order(mode == Mode.Window ? $"{side.Folder}/fixtures" : Case.Fixture(Root, "."), folder));
         }
-        if (mode == Mode.Opened && cases.Count > 0) CopyFixtures(side);
+        if (cases.Count == 0) return;
+        if (mode is Mode.Opened or Mode.Window) CopyFixtures(side);
+        if (mode == Mode.Window) { await InWindows(side, [.. cases]); return; }
         var count = mode == Mode.Alone ? cases.Count : Math.Max(Math.Min(jobs, cases.Count), (cases.Count + Lot - 1) / Lot);
         var lots = cases.Index().GroupBy(c => c.Index % count, c => c.Item).Select(g => g.ToArray()).ToArray();
         await Task.WhenAll(lots.Select(lot => PastTheDead(side, lot, mode)));
@@ -129,6 +132,32 @@ sealed partial class Runner
         var name = $"{Path.GetFileName(side.Folder)} {lot[0].Id}{(lot.Length > 1 ? $" and {lot.Length - 1} more" : "")}";
         var drawing = mode == Mode.Alone ? lot[0].Drawing : Case.Fixture(Root, "blank");
         return Play(side, name, drawing, Loading(side, lines), TimeSpan.FromSeconds(150 + 2 * lot.Length));
+    }
+
+    async Task InWindows(Side side, Case[] cases)
+    {
+        await screen.WaitAsync();
+        try
+        {
+            for (var (rest, barren) = (cases, 0); rest.Length > 0 && barren < 3;)
+            {
+                await using var window = await AcadWindow.Open(side.Autocad, Work, $"{side.Folder}/support", Case.Fixture(Root, "blank"), ["(setvar \"FILEDIA\" 0)", .. Loaded(side)]);
+                var answered = 0;
+                while (answered < rest.Length && await Answers(window, side, rest[answered])) answered++;
+                barren = answered == 0 ? barren + 1 : 0;
+                rest = [.. rest.Skip(answered + 1)];
+            }
+        }
+        finally { screen.Release(); }
+    }
+
+    async Task<bool> Answers(AcadWindow window, Side side, Case one)
+    {
+        var failure = await window.Run(one.Drawing, [Listed(side, [one], _ => ""), "COMPARE_CASES", .. one.Answers], CaseInWindow);
+        if (window.ClosedDialogs.Count > 0) File.WriteAllText(Diff.Dialogs(side, one), JsonSerializer.Serialize(window.ClosedDialogs));
+        if (failure is null && File.Exists($"{side.Of(one)}/state.json")) return true;
+        Deaths.Enqueue($"{Path.GetFileName(side.Folder)} {one.Id}: {failure ?? "no answer"}");
+        return false;
     }
 
     static string Listed(Side side, Case[] cases, Func<Case, string> drawing) =>

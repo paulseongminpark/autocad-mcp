@@ -24,7 +24,7 @@ public static unsafe class Watch
     [CommandMethod("COMPARE_KEEP", CommandFlags.Modal)]
     public static void Keep() => acdbSetDbmod(Application.DocumentManager.MdiActiveDocument.Database.UnmanagedObject, 0);
 
-    [CommandMethod("COMPARE_CASES", CommandFlags.Modal)]
+    [CommandMethod("COMPARE_CASES", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
     public static void Cases()
     {
         var document = Application.DocumentManager.MdiActiveDocument;

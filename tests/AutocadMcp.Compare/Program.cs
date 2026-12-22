@@ -3,13 +3,14 @@ using System.Text.RegularExpressions;
 using AutocadMcp.Compare;
 using AutocadMcp.Host;
 
-const string Usage = "usage: [followers|pump] [--old <folder>] [--new <folder>] [--family <name>]... [--op <regex>]... [--jobs 4] [--show 6] [--document] [--mix <seed>] [--work <folder>]";
+const string Usage = "usage: [followers|pump] [--old <folder>] [--new <folder>] [--family <name>]... [--op <regex>]... [--jobs 4] [--show 6] [--document|--window] [--mix <seed>] [--work <folder>]";
 
 var given = new[] { "--old", "--new", "--family", "--op", "--jobs", "--show", "--work", "--mix" }.ToDictionary(name => name, _ => new List<string>());
-var (verb, document) = ("cases", false);
+var (verb, usual) = ("cases", Mode.Beside);
 for (var i = 0; i < args.Length; i++)
     if (args[i] is "followers" or "pump") verb = args[i];
-    else if (args[i] == "--document") document = true;
+    else if (args[i] == "--document") usual = Mode.Alone;
+    else if (args[i] == "--window") usual = Mode.Window;
     else if (given.TryGetValue(args[i], out var values) && i + 1 < args.Length) values.Add(args[++i]);
     else
     {
@@ -27,7 +28,7 @@ return verb switch
     "followers" => await Followers.Run(runner, newEngine),
     "pump" => await Pump.Run(runner, One("--old") ?? Committed(), newEngine, show),
     _ => await Comparison.Run(runner, One("--old") ?? Committed(), newEngine, given["--family"],
-        [.. given["--op"].Select(pattern => new Regex($"^(?:{pattern})$"))], document, One("--mix") is { } seed ? int.Parse(seed) : null, show)
+        [.. given["--op"].Select(pattern => new Regex($"^(?:{pattern})$"))], usual, One("--mix") is { } seed ? int.Parse(seed) : null, show)
 };
 
 string Built()
