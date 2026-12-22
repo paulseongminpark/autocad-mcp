@@ -27,7 +27,11 @@ static class Constraints
         return Try("CONSTRAINT_GROUP_FAILED", () => { Post(job, group, network); return group; });
     }
 
-    static ObjectId Block(Job job, ObjectId entity) => job.Open<Entity>(entity).OwnerId;
+    static ObjectId Block(ObjectId target)
+    {
+        using var found = target.Open(OpenMode.ForRead);
+        return found is Entity entity ? entity.OwnerId : throw new OpError("WRONG_OBJECT_TYPE", $"{target.Handle} is {target.ObjectClass.Name}, not Entity");
+    }
 
     static FullSubentityPath Edge(ObjectId id, long index = 1) => new([id], new SubentityId(SubentityType.Edge, index));
 
@@ -63,7 +67,7 @@ static class Constraints
     static object AddGeometry(Job job, [Also("handle")] string targetHandle, [Also("constraint_group_handle")][Description(GroupHelp)] string groupHandle = "")
     {
         var target = job.Id(targetHandle, "ADD_GEOMETRY_FAILED");
-        var group = OpenOrCreate(job, groupHandle, Block(job, target));
+        var group = OpenOrCreate(job, groupHandle, Block(target));
         var path = Edge(target);
         var before = group.ConstrainedGeometries.Length;
         var geometry = Try("ADD_GEOMETRY_FAILED", () => Constrain(group, path));
@@ -77,7 +81,7 @@ static class Constraints
     {
         if (!Enum.TryParse<Kind>(constraintType.Replace("_", ""), true, out var kind)) throw new OpError("INVALID_ARGUMENT", $"unknown constraint_type {constraintType}");
         var targets = Targets(job, targetHandle, targetHandle2);
-        var group = OpenOrCreate(job, groupHandle, Block(job, targets[0]));
+        var group = OpenOrCreate(job, groupHandle, Block(targets[0]));
         Try("CONSTRAINT_CREATE_FAILED", () =>
         {
             ConstrainedGeometry[] geometry = [.. targets.Select(t => Constrain(group, Edge(t)))];
@@ -91,7 +95,7 @@ static class Constraints
     {
         var targets = Targets(job, targetHandle, targetHandle2);
         FullSubentityPath[] paths = [.. targets.SelectMany(id => AssocDependencies.Subentities(job.Open<Entity>(id), SubentityType.Edge).Select(s => new FullSubentityPath([id], s)))];
-        var group = OpenOrCreate(job, groupHandle, Block(job, targets[0]));
+        var group = OpenOrCreate(job, groupHandle, Block(targets[0]));
         Try("CONSTRAINT_CREATE_FAILED", () =>
         {
             foreach (var path in paths) Constrain(group, path);
@@ -138,7 +142,7 @@ static class Constraints
     static object Dimensional(Job job, string first, string second, string groupHandle, string prefix, Func<ConstrainedGeometry[], double> measure, Func<Assoc2dConstraintGroup, ConstrainedGeometry[], ObjectId, ExplicitConstraint> add)
     {
         var targets = Targets(job, first, second, "DIMENSIONAL_CONSTRAINT_FAILED");
-        var group = OpenOrCreate(job, groupHandle, Block(job, targets[0]));
+        var group = OpenOrCreate(job, groupHandle, Block(targets[0]));
         var variable = Try("DIMENSIONAL_CONSTRAINT_FAILED", () =>
         {
             ConstrainedGeometry[] geometry = [.. targets.Select(t => Constrain(group, Edge(t)))];

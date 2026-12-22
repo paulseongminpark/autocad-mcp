@@ -50,26 +50,21 @@ static class AssocNetworks
 
     public static bool Settle(Job job, AssocAction action)
     {
-        MarkComputed(job, action);
-        var evaluated = Evaluate(job);
-        MarkComputed(job, action);
-        return evaluated;
-    }
-
-    static void MarkComputed(Job job, AssocAction action)
-    {
-        if (action.IsErased || !HasNothingToCompute(action)) return;
-        foreach (var changed in action.GetDependencies(true, true).Cast<ObjectId>().Select(id => job.Open<AssocDependency>(id)).Where(d => d.Status != AssocStatus.IsUpToDateAssocStatus))
+        if (HasNothingToCompute(action))
         {
-            changed.UpgradeOpen();
-            changed.SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
+            foreach (var changed in action.GetDependencies(true, true).Cast<ObjectId>().Select(id => job.Open<AssocDependency>(id)).Where(d => d.Status != AssocStatus.IsUpToDateAssocStatus))
+            {
+                changed.UpgradeOpen();
+                changed.SetStatus(AssocStatus.IsUpToDateAssocStatus, false);
+            }
+            if (action.Status != AssocStatus.IsUpToDateAssocStatus) action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
         }
-        if (action.Status != AssocStatus.IsUpToDateAssocStatus) action.SetStatus(AssocStatus.IsUpToDateAssocStatus, false, false);
+        return Evaluate(job);
     }
 
     static bool HasNothingToCompute(AssocAction action) => action switch
     {
-        Assoc2dConstraintGroup group => group.Constraints.All(c => c.IsInternal || c.IsImplied),
+        Assoc2dConstraintGroup group => group.Constraints.All(c => c.IsInternal || c.IsImplied || c is PointCurveConstraint or CenterPointConstraint),
         AssocNetwork or AssocVariable => false,
         _ => action.ActionBody.IsNull
     };
