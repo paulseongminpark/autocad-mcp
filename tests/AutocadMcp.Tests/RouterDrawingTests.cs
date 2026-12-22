@@ -1,0 +1,189 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using AutocadMcp.Host;
+
+namespace AutocadMcp.Tests;
+
+public sealed class RouterDrawingTests
+{
+    readonly RouterBench bench = new();
+
+    [Fact]
+    public async Task A_read_leaves_the_original_and_names_its_result()
+    {
+        var drawing = bench.Drawing();
+        var (code, told) = await bench.Run("-InputPath", drawing, "-Operation", "inspect.layers", "-Out", Path.Combine(bench.Folder, "o"));
+        Assert.Equal((0, "ok", "original_readonly", "native_cad_job"), (code, (string)told["status"]!, (string)told["input_kind"]!, (string)told["mode"]!));
+        Assert.Equal(drawing, (string)told["input"]!);
+        Assert.Equal(PatchFolder.Hash(drawing), (string)told["working_sha256_before"]!);
+        Assert.Equal((string)told["working_sha256_before"]!, (string)told["working_sha256_after"]!);
+        Assert.False((bool)told["save_command_issued"]!);
+        var result = File.ReadAllText(Path.Combine(bench.Folder, "o", "native_cad_job_result.json"));
+        Assert.StartsWith("{\"schema\":\"ariadne.autocad_native_job_result.v1\",\"engine\":\"native_objectarx\",\"operation\":\"inspect.layers\",", result);
+        Assert.EndsWith("\"status\":\"ok\"}", result);
+        Assert.Equal("inspect.layers", (string)told["result"]!["result"]!["did"]!);
+        Assert.True(File.Exists((string)told["job"]!));
+    }
+
+    [Theory]
+    [InlineData("write_copy")]
+    [InlineData("live_edit")]
+    public async Task A_copy_is_saved_beside_the_result(string mode)
+    {
+        var drawing = bench.Drawing();
+        var job = bench.Write("j.json", """{"operation":"write.line","args":{"start":[0,0]}}""");
+        var (_, told) = await bench.Run("-InputPath", drawing, "-JobPath", job, "-WriteMode", mode, "-HostMode", "coreconsole");
+        Assert.Equal(("ok", "staged_copy", true), ((string)told["status"]!, (string)told["input_kind"]!, (bool)told["save_command_issued"]!));
+        Assert.Equal("original+write.line", File.ReadAllText((string)told["input"]!));
+        Assert.NotEqual((string)told["working_sha256_before"]!, (string)told["working_sha256_after"]!);
+        Assert.Equal("original", File.ReadAllText(drawing));
+        Assert.Equal(0, (int)bench.Orders[0].Steps[0].Args!["args"]!["start"]![0]!);
+    }
+
+    [Fact]
+    public async Task An_operation_that_only_reads_never_saves()
+    {
+        var (_, told) = await bench.Run("-InputPath", bench.Drawing(), "-Operation", "inspect.view", "-WriteMode", "write_original");
+        Assert.Equal(("ok", "original_readonly", false), ((string)told["status"]!, (string)told["input_kind"]!, (bool)told["save_command_issued"]!));
+        Assert.True(bench.Orders[0].AsDocument);
+        Assert.Null(bench.Orders[0].SaveAs);
+    }
+
+    [Fact]
+    public async Task The_original_is_replaced_and_backed_up()
+    {
+        var drawing = bench.Drawing();
+        var (_, told) = await bench.Run("-InputPath", drawing, "-Operation", "write.line", "-WriteMode", "write_original");
+        Assert.Equal(("ok", "original_input", true), ((string)told["status"]!, (string)told["input_kind"]!, (bool)told["save_command_issued"]!));
+        Assert.Equal("original+write.line", File.ReadAllText(drawing));
+        Assert.Equal("original", File.ReadAllText((string)told["backup"]!));
+        Assert.Equal(Path.GetDirectoryName(drawing), Path.GetDirectoryName((string)told["backup"]!));
+        Assert.Single(Directory.GetFiles(bench.Folder, "*.dwg"));
+    }
+
+    [Theory]
+    [InlineData("step")]
+    [InlineData("unopenable")]
+    [InlineData("changed")]
+    [InlineData("dies")]
+    public async Task A_failure_leaves_the_original_as_it_was(string how)
+    {
+        var drawing = bench.Drawing();
+        var expected = how == "changed" ? "somebody else" : "original";
+        bench.Instead = order =>
+        {
+            if (how == "dies") throw new EngineFailure("CONSOLE_DIED", "the console died", "one\ntwo\n");
+            if (order.Steps.Count > 0) return null;
+            if (how == "changed") File.WriteAllText(drawing, expected);
+            return how == "unopenable" ? new(RouterBench.Error("eBadDwgHeader", "not a drawing"), "fake", 1) : null;
+        };
+        if (how == "step") bench.Does = _ => RouterBench.Error("INVALID_ARGUMENT", "no start");
+        var (code, told) = await bench.Run("-InputPath", drawing, "-Operation", "write.line", "-WriteMode", "write_original");
+        Assert.Equal((-3, "native_cad_job_failed", false), (code, (string)told["status"]!, (bool)told["save_command_issued"]!));
+        Assert.Equal(how switch { "step" => "INVALID_ARGUMENT", "dies" => "CONSOLE_DIED", _ => "ORIGINAL_NOT_REPLACED" }, (string)told["error_code"]!);
+        Assert.Equal(expected, File.ReadAllText(drawing));
+        Assert.Single(Directory.GetFiles(bench.Folder, "*.dwg"));
+        Assert.Empty(Directory.GetFiles(bench.Folder, "*.bak"));
+    }
+
+    [Fact]
+    public async Task An_original_that_somebody_holds_is_refused_before_any_work()
+    {
+        var drawing = bench.Drawing();
+        using var held = File.OpenRead(drawing);
+        var (_, told) = await bench.Run("-InputPath", drawing, "-Operation", "write.line", "-WriteMode", "write_original");
+        Assert.Equal("ORIGINAL_NOT_WRITABLE", (string)told["error_code"]!);
+        Assert.Empty(bench.Orders);
+    }
+
+    [Theory]
+    [InlineData("INPUT_REQUIRED", -1, "-Operation", "inspect.layers")]
+    [InlineData("INPUT_REQUIRED", -1, "-Operation", "inspect.layers", "-InputPath", @"C:\none.dwg")]
+    [InlineData("OPERATION_UNKNOWN", -18, "-Operation", "no.such.op")]
+    [InlineData("JOB_NOT_FOUND", -1, "-JobPath", @"C:\none.json")]
+    [InlineData("SCRIPT_REQUIRED", -10, "-WriteMode", "live_edit")]
+    [InlineData("SCRIPT_REQUIRED", -10, "-HostMode", "full_autocad")]
+    public async Task What_cannot_run_is_refused(string status, int code, params string[] args)
+    {
+        var (told, body) = await bench.Run(args);
+        Assert.Equal((code, status), (told, (string)body["status"]!));
+        Assert.Empty(bench.Orders);
+    }
+
+    [Theory]
+    [InlineData("{\"operation\":")]
+    [InlineData("[]")]
+    [InlineData("{\"operation\":\" \"}")]
+    public async Task A_job_file_without_an_operation_is_refused(string job)
+    {
+        var (code, told) = await bench.Run("-InputPath", bench.Drawing(), "-JobPath", bench.Write("j.json", job));
+        Assert.Equal((-19, "JOB_INVALID", false), (code, (string)told["status"]!, (bool)told["executed"]!));
+    }
+
+    [Fact]
+    public async Task A_script_plays_unchanged_on_a_copy()
+    {
+        var drawing = bench.Drawing();
+        var script = Path.Combine(bench.Folder, "s.scr");
+        File.WriteAllBytes(script, [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("LAYER\r\nM\r\n벽\r\n\r\n")]);
+        bench.Plays = played =>
+        {
+            File.WriteAllText(played.Drawing, "saved");
+            return new(0, "a\n\nb\nc\nd\ne\nf\ng\n", 1);
+        };
+        var (code, told) = await bench.Run("-InputPath", drawing, "-Script", script, "-ScriptTimeoutMs", "5000");
+        Assert.Equal((0, "custom_script_ran", "b | c | d | e | f | g"), (code, (string)told["status"]!, (string)told["stdout_tail"]!));
+        Assert.Equal(["LAYER", "M", "벽", ""], bench.Scripts[0].Lines);
+        Assert.Equal((true, TimeSpan.FromSeconds(5)), (bench.Scripts[0].Writes, bench.Scripts[0].Limit));
+        Assert.Equal("saved", File.ReadAllText((string)told["staged_input"]!));
+        Assert.Equal("original", File.ReadAllText(drawing));
+    }
+
+    [Theory]
+    [InlineData(null, -2, "custom_script_timed_out")]
+    [InlineData(3, 3, "custom_script_failed")]
+    public async Task A_script_that_did_not_end_well_is_not_a_success(int? exit, int code, string status)
+    {
+        bench.Plays = _ => new(exit, "", 1);
+        var (told, body) = await bench.Run("-InputPath", bench.Drawing(), "-Script", bench.Write("s.scr", "QSAVE\n"));
+        Assert.Equal((code, status), (told, (string)body["status"]!));
+    }
+
+    [Theory]
+    [InlineData(0, true, true)]
+    [InlineData(0, false, false)]
+    [InlineData(1, true, false)]
+    [InlineData(null, true, false)]
+    public async Task A_script_on_the_original_counts_only_when_it_saved_and_ended_well(int? exit, bool saves, bool replaced)
+    {
+        var drawing = bench.Drawing();
+        bench.Plays = played =>
+        {
+            if (saves) File.WriteAllText(played.Drawing, "saved");
+            return new(exit, "", 1);
+        };
+        var (_, told) = await bench.Run("-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n"), "-WriteMode", "write_original");
+        Assert.Equal(replaced ? "saved" : "original", File.ReadAllText(drawing));
+        Assert.Equal(replaced, (bool)told["save_command_issued"]!);
+        Assert.Equal(replaced, told.ContainsKey("backup"));
+        Assert.Single(Directory.GetFiles(bench.Folder, "*.dwg"));
+    }
+
+    [Fact]
+    public async Task A_missing_drawing_is_told_in_words()
+    {
+        Assert.Equal((-1, "dwg_truth_autocad requires -InputPath <dwg>"), Said(await bench.Run()));
+        Assert.Equal((-1, @"Input DWG not found: C:\none.dwg"), Said(await bench.Run("-InputPath", @"C:\none.dwg")));
+        Assert.Equal((-1, "write_original requires -InputPath <existing.dwg>"), Said(await bench.Run("-WriteMode", "write_original")));
+
+        static (int, string) Said((int Code, JsonObject Told) ran) => (ran.Code, (string)ran.Told["text"]!);
+    }
+
+    [Fact]
+    public async Task An_extract_that_fails_says_why()
+    {
+        bench.Instead = _ => new(RouterBench.Error("eBadDwgHeader", "not a drawing"), "fake", 1);
+        var (code, told) = await bench.Run("-InputPath", bench.Drawing());
+        Assert.Equal((-3, "all_engines_failed", "eBadDwgHeader"), (code, (string)told["status"]!, (string)told["error_code"]!));
+    }
+}
