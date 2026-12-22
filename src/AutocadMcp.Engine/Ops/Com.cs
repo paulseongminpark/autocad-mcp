@@ -48,6 +48,7 @@ static class Com
     [Op("automate.com.lock_document", "Lock the current drawing for writing and release it")]
     static object Lock(Job job)
     {
+        if (job.Host == "side_database") throw new OpError("DOCUMENT_REQUIRED", "only a drawing open as a document can be locked");
         var document = Application.DocumentManager.MdiActiveDocument;
         using var held = document.LockDocument();
         return new { attempted = true, host_mode = job.Host, lock_mode = document.LockMode().ToString(), sendcommand_exposed = false, dwg_persisted = false };

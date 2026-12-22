@@ -15,6 +15,7 @@ record struct RxValue(nint Type, long First, long Second = 0, long Third = 0)
 readonly unsafe record struct RxProperty(nint Pointer)
 {
     const string Core = "acdb26.dll";
+    const ErrorStatus EditorAccepted = (ErrorStatus)5100;
     static readonly RXClass Base = Class("AcRxProperty");
 
     public string Name => new(name(Pointer));
@@ -36,6 +37,7 @@ readonly unsafe record struct RxProperty(nint Pointer)
         using var owner = RXObject.Create(box, true);
         var value = unbox(box);
         if (getValue(Pointer, on.UnmanagedObject, value) != 0) return null;
+        if (TypeName == "AcDbObjectId") return new ObjectId((nint)value->First) is { IsNull: false } id ? id.Handle.ToString() : "0";
         var text = new char[Math.Max(toString(value, null, 0, 0) + 1, 1)];
         fixed (char* start = text) toString(value, start, text.Length, 0);
         return new string(text).TrimEnd('\0');
@@ -60,7 +62,8 @@ readonly unsafe record struct RxProperty(nint Pointer)
                 case "AcGePoint3d": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid 'x,y,z' point");
                 default: return (ErrorStatus.NotImplementedYet, "");
             }
-            return (setValue(Pointer, on.UnmanagedObject, &value), null);
+            var status = setValue(Pointer, on.UnmanagedObject, &value);
+            return (status == EditorAccepted ? ErrorStatus.OK : status, null);
         }
     }
 

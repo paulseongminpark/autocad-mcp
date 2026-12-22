@@ -60,6 +60,7 @@ static class Properties
             all = [.. declared.Union(all).Union(promoted ? RxProperty.On(on, true).Properties : [])];
             members += all.Length;
         }
+        string[] links = [.. all.Where(p => p.TypeName == "AcDbObjectId").Select(p => p.Name + "/")];
         return new
         {
             @class = owner.Name,
@@ -67,13 +68,13 @@ static class Properties
             member_count = members,
             property_count = all.Length,
             promoted_member_count = all.Count(p => p.Attributes.Length > 0),
-            properties = all.Select(p => Describe(p, on)).ToArray()
+            properties = all.Select(p => Describe(p, on, links.Any(p.Name.StartsWith))).ToArray()
         };
     }
 
-    static object Describe(RxProperty p, DBObject? on)
+    static object Describe(RxProperty p, DBObject? on, bool ofLinkedObject)
     {
-        var (name, value_type, read_only) = (p.Name, p.TypeName, p.IsReadOnly(on));
+        var (name, value_type, read_only) = (p.Name, p.TypeName, p.IsReadOnly(ofLinkedObject ? null : on));
         return on is not null && p.Text(on) is { } value_string ? new { name, value_type, read_only, value_string } : new { name, value_type, read_only };
     }
 
@@ -93,7 +94,7 @@ static class Properties
     }
 
     [Op("automate.property.set", "Set one property of an object by name", Writes = true)]
-    static object Set(Job job, string handle, [Description("Name as inspect.entity.properties lists it, such as Thickness")] string property = "Layer", [Description("Text, number, true/false, or x,y,z, matching the value type of the property")] string value = "0")
+    static object Set(Job job, string handle, [Description("Name as inspect.entity.properties lists it, such as Thickness")] string property, [Description("Text, number, true/false, or x,y,z, matching the value type of the property")] string value)
     {
         var on = job.Open<DBObject>(handle, true);
         if (RxProperty.Find(on.GetRXClass(), property) is not { } p)

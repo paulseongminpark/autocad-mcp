@@ -7,7 +7,7 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Reactors
 {
-    const string MissingModule = "autocad_mcp_no_such_module.arx";
+    const string SpareModule = "AcMPolygonObj26.dbx";
 
     [Op("react.database.attach", "Attach a listener to the drawing database and take it off again")]
     static object DatabaseAttach(Job job)
@@ -145,31 +145,41 @@ static class Reactors
     }
 
     [Op("react.linker.attach", "Attach a listener for module loading and take it off again")]
-    static object LinkerAttach(Job job) => new { reactor = "AcRxDLinkerReactor", attached_and_detached = LoadMissingModule().Loading > 0 };
-
-    [Op("react.linker.monitor", "Count the events that loading a module that does not exist raises")]
-    static object LinkerMonitor(Job job)
+    static object LinkerAttach(Job job)
     {
-        var (loading, aborted) = LoadMissingModule();
-        return Fired(loading + aborted, new { reactor = "AcRxDLinkerReactor", attached_and_detached = true, fired_loading = loading, fired_load_aborted = aborted, callback_fired = loading + aborted > 0 });
+        ModuleLoadingEventHandler listener = (_, _) => { };
+        SystemObjects.DynamicLinker.ModuleLoading += listener;
+        SystemObjects.DynamicLinker.ModuleLoading -= listener;
+        return new { reactor = "AcRxDLinkerReactor", attached_and_detached = true };
     }
 
-    static (int Loading, int Aborted) LoadMissingModule()
+    [Op("react.linker.monitor", "Count the events that loading and unloading a module of AutoCAD raises; a module already in use is left alone")]
+    static object LinkerMonitor(Job job)
     {
-        int loading = 0, aborted = 0;
+        int loading = 0, loaded = 0, unloading = 0;
         ModuleLoadingEventHandler onLoading = (_, _) => loading++;
-        ModuleLoadAbortedEventHandler onAborted = (_, _) => aborted++;
+        ModuleLoadedEventHandler onLoaded = (_, _) => loaded++;
+        ModuleUnloadingEventHandler onUnloading = (_, _) => unloading++;
         var linker = SystemObjects.DynamicLinker;
+        var in_use = linker.IsModuleLoaded(SpareModule);
         linker.ModuleLoading += onLoading;
-        linker.ModuleLoadAborted += onAborted;
-        try { linker.LoadModule(MissingModule, false, false); }
-        catch (InvalidOperationException) { }
+        linker.ModuleLoaded += onLoaded;
+        linker.ModuleUnloading += onUnloading;
+        try
+        {
+            if (!in_use)
+            {
+                linker.LoadModule(SpareModule, false, false);
+                linker.UnloadModule(SpareModule, false);
+            }
+        }
         finally
         {
             linker.ModuleLoading -= onLoading;
-            linker.ModuleLoadAborted -= onAborted;
+            linker.ModuleLoaded -= onLoaded;
+            linker.ModuleUnloading -= onUnloading;
         }
-        return (loading, aborted);
+        return new { reactor = "AcRxDLinkerReactor", attached_and_detached = true, module = SpareModule, in_use, fired_loading = loading, fired_loaded = loaded, fired_unloading = unloading, callback_fired = loading + loaded + unloading > 0 };
     }
 
     static object Fired(int count, object report) => count > 0 ? report : throw new OpError("CALLBACK_NOT_FIRED", "the listener was attached but never called", report);

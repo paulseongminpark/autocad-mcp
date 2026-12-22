@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using Application = Autodesk.AutoCAD.ApplicationServices.Core.Application;
@@ -85,6 +86,7 @@ static class Monitors
     static object Variables(Job job, [Description(OnHelp)] bool enabled = true, [Description(ResetHelp)] bool reset = false, [Description(ProbeHelp)] bool execute = false) =>
         Watch(job, "react.editor.sysvar_monitor", Editor, enabled, reset, execute, ["sysvar_will_change", "sysvar_changed", "sysvar_changed_success", "last_sysvar", "last_sysvar_change_success"], () =>
         {
+            if (!execute) return NoEvent();
             const string name = "CMDECHO";
             var was = Convert.ToInt16(Application.GetSystemVariable(name));
             Application.SetSystemVariable(name, (short)(was == 0 ? 1 : 0));
@@ -96,15 +98,16 @@ static class Monitors
     static object Input(Job job, [Description(OnHelp)] bool enabled = true, [Description(ResetHelp)] bool reset = false, [Description(ProbeHelp)] bool execute = false) =>
         Watch(job, "react.editor.input_monitor", Editor, enabled, reset, execute, ["pickfirst_modified", "double_clicks", "right_clicks"], () =>
         {
-            var first = job.ModelSpace().Cast<ObjectId>().Take(1).ToArray();
-            var editor = Application.DocumentManager.MdiActiveDocument.Editor;
-            if (first.Length > 0)
+            var first = execute ? job.ModelSpace().Cast<ObjectId>().Take(1).ToArray() : [];
+            var found = first.Length > 0;
+            if (found)
             {
+                var editor = Needed(job).Editor;
                 editor.SetImpliedSelection(first);
                 editor.SetImpliedSelection(Array.Empty<ObjectId>());
             }
-            var status = first.Length > 0 ? ProbeDone : NoProbe;
-            return new { probe_name = "pickfirst", probe_attempted = true, probe_status = status, probe_restore_status = status, probe_found_entity = first.Length > 0, probe_freed_selection = first.Length > 0 };
+            var status = found ? ProbeDone : NoProbe;
+            return new { probe_name = execute ? "pickfirst" : "none", probe_attempted = execute, probe_status = status, probe_restore_status = status, probe_found_entity = found, probe_freed_selection = found };
         });
 
     [Op("react.docmanager.attach", "Start counting drawings that open, close, lock or become current")]
@@ -117,13 +120,12 @@ static class Monitors
 
     static object WatchDocuments(Job job, string op, bool enabled, bool reset, bool execute, bool probe)
     {
-        var current = Application.DocumentManager.MdiActiveDocument;
-        var pointer = current.UnmanagedObject;
+        var current = Current?.UnmanagedObject ?? 0;
         return Watch(job, op, Documents, enabled, reset, execute, [], () =>
         {
-            if (probe) using (current.LockDocument()) { }
+            if (probe) using (Needed(job).LockDocument()) { }
             return new { probe_attempted = probe, probe_lock_status = probe ? 0 : -1, probe_unlock_attempted = probe };
-        }).With(new { current_document_present = true, current_document_file = Ask(pointer, FileNameSlot), current_document_title = Ask(pointer, TitleSlot) });
+        }).With(new { current_document_present = current != 0, current_document_file = Ask(current, FileNameSlot), current_document_title = Ask(current, TitleSlot) });
     }
 
     [Op("react.longtx.attach", "Start counting long transactions that check objects out and in")]
@@ -134,22 +136,27 @@ static class Monitors
 
     static object WatchLong(Job job, string op, bool enabled, bool reset, bool execute)
     {
-        var current = Application.DocumentManager.MdiActiveDocument;
-        var running = Application.LongTransactionManager.CurrentLongTransactionFor(current);
+        var current = Current;
+        var running = current is null ? ObjectId.Null : Application.LongTransactionManager.CurrentLongTransactionFor(current);
         return Watch(job, op, LongTransactions, enabled, reset, execute, [], NoEvent)
-            .With(new { current_document_present = true, current_long_transaction_present = !running.IsNull, current_long_transaction_handle = running });
+            .With(new { current_document_present = current is not null, current_long_transaction_present = !running.IsNull, current_long_transaction_handle = running });
     }
+
+    static Document? Current => Application.DocumentManager.MdiActiveDocument;
+
+    static Document Needed(Job job) => job.Host != "side_database" && Current is { } open ? open
+        : throw new OpError("DOCUMENT_REQUIRED", "this needs the drawing open as a document");
 
     static object NoEvent() => new { probe_name = "none", probe_attempted = false, probe_status = NoProbe, probe_restore_status = NoProbe };
 
     static Dictionary<string, object?> Watch(Job job, string op, ReactorMonitor monitor, bool enabled, bool reset, bool execute, string[] shown, Func<object> probe)
     {
         var changed = enabled ? monitor.Attach() : monitor.Detach();
-        var report = new Dictionary<string, object?> { ["op"] = op, ["host_mode"] = job.Host, ["supported"] = true, ["enabled_requested"] = enabled, ["changed"] = changed, ["registered"] = monitor.Attached };
+        var report = new Dictionary<string, object?> { ["op"] = op, ["host_mode"] = job.Host, ["supported"] = true, ["enabled_requested"] = enabled, ["changed"] = changed, ["registered"] = monitor.Attached, ["execute_requested"] = execute };
         if (enabled)
         {
             if (reset) monitor.Reset();
-            report.With(new { execute_requested = execute, counters_reset = reset }).With(execute ? probe() : NoEvent());
+            report.With(new { counters_reset = reset }).With(probe());
         }
         var seen = monitor.Seen.Where(s => !enabled || shown.Length == 0 || shown.Contains(s.Key)).ToArray();
         if (enabled) report["callback_fired"] = seen.Any(s => s.Value is int and > 0);
