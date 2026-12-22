@@ -18,7 +18,7 @@ readonly record struct Fingerprint(UInt128 High, UInt128 Low) : IComparable<Fing
         return new(BinaryPrimitives.ReadUInt128BigEndian(hash), BinaryPrimitives.ReadUInt128BigEndian(hash[16..]));
     }
 
-    public override string ToString() => $"sha256:{High:x32}{Low:x32}";
+    public void Write(Sink to) => to.Add($"\"sha256:{High:x32}{Low:x32}\"");
 }
 
 sealed class Identity

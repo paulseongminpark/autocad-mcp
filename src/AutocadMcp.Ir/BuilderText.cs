@@ -6,17 +6,30 @@ namespace AutocadMcp.Ir;
 sealed class Sink
 {
     byte[] bytes = new byte[1 << 12];
+    byte last;
 
     public int Length { get; private set; }
     public ReadOnlySpan<byte> Written => bytes.AsSpan(0, Length);
 
-    public void Cut(int length) => Length = length;
+    public void Cut(int length)
+    {
+        Length = length;
+        last = length > 0 ? bytes[length - 1] : default;
+    }
+
+    public void Pour(Stream to)
+    {
+        to.Write(Written);
+        Length = 0;
+    }
 
     public Sink Add(ReadOnlySpan<byte> text)
     {
         if (bytes.Length - Length < text.Length) Array.Resize(ref bytes, Math.Max(bytes.Length * 2, Length + text.Length));
+        if (text.IsEmpty) return this;
         text.CopyTo(bytes.AsSpan(Length));
         Length += text.Length;
+        last = text[^1];
         return this;
     }
 
@@ -24,7 +37,7 @@ sealed class Sink
 
     public Sink Name(ReadOnlySpan<byte> name)
     {
-        if (Length > 0 && bytes[Length - 1] is not (byte)'{') Add(","u8);
+        if (last is not (0 or (byte)'{')) Add(","u8);
         return Add("\""u8).Add(name).Add("\":"u8);
     }
 
@@ -32,7 +45,7 @@ sealed class Sink
 
     public Sink Item(ReadOnlySpan<byte> value)
     {
-        if (Length > 0 && bytes[Length - 1] is not (byte)'[') Add(","u8);
+        if (last is not (0 or (byte)'[')) Add(","u8);
         return Add(value);
     }
 

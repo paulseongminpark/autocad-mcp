@@ -2,16 +2,18 @@ using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Host;
 
-public sealed record Step(string Operation, JsonNode? Args = null);
+public sealed record Step(string Operation, JsonNode? Args = null)
+{
+    public string? Answer { get; init; }
+}
 
 public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? SaveAs = null)
 {
     public bool AsDocument { get; init; }
-    public bool BigAnswer { get; init; }
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(10);
 }
 
-public sealed record Answer(JsonObject? Body, string? File, string Console, double Milliseconds)
+public sealed record Answer(JsonObject? Body, string Console, double Milliseconds)
 {
     public bool Ok => (string?)Body?["status"] == "ok";
 }

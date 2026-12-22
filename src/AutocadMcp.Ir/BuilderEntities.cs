@@ -91,7 +91,7 @@ sealed class Chunk(Layouts layouts, byte[] source, byte[] undecodedSource)
         if (inserted && (effective.IsEmpty && !evaluated ? block : effective) is { IsEmpty: false } named) geometry.Member("effective_name"u8, named);
         geometry.Add("}"u8);
 
-        Text.Add(Rows.Count == 0 ? "{"u8 : ",{"u8).Member("handle"u8, handle).Member("class"u8, type).Member("dxf_name"u8, kind.Dxf).Member("owner_handle"u8, owner).Member("space"u8, space);
+        Text.Add("{"u8).Member("handle"u8, handle).Member("class"u8, type).Member("dxf_name"u8, kind.Dxf).Member("owner_handle"u8, owner).Member("space"u8, space);
         var layout = layouts.Of(owner);
         if (!layout.IsEmpty) Text.Member("layout"u8, layout);
         Text.Member("layer"u8, layer).Name("bbox"u8);
