@@ -1,7 +1,7 @@
 """LEX-0013: spline edge-loop re-decomposition quotient.
 
 The two residual 1.dwg hatch pairs in def X-FORM_청주$0$dA로고
-(reports/interior100/loops_residue_analysis_R4x.json: resistant 2,
+(reports-20261222:reports/interior100/loops_residue_analysis_R4x.json: resistant 2,
 pointcloud_max_nn 9.16e-4, spline-control-proxy; fixture
 tests/fixtures/lex0013_dA_pairs.json) store the same boundary as a few
 multi-span cubic B-spline edges on the census side and as per-knot-span

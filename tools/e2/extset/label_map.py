@@ -25,7 +25,7 @@ FORMAT_SPEC = {
     "class_matching": "exact",
 }
 
-_MAP_PATH = Path(__file__).resolve().parents[3] / "reports" / "e2" / "s3" / "label_map.json"
+_MAP_PATH = Path(__file__).resolve().parents[1] / "data" / "s3" / "label_map.json"
 
 
 class _MappingDict(dict):

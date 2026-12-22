@@ -39,8 +39,8 @@ OUT_TAG = "v1"
 
 def load_tier(tier: str):
     """Return list of (drawing_id, X_full, X_nb, y, det_scores) per drawing."""
-    pack = os.path.join(ROOT, "reports", "e2", "s2", "packs", tier)
-    evald = os.path.join(ROOT, "reports", "e2", "s4", f"{EVAL_PREFIX}{tier}")
+    pack = os.path.join(ROOT, "tools", "e2", "data", "s2", "packs", tier)
+    evald = os.path.join(ROOT, "tools", "e2", "data", "s4", f"{EVAL_PREFIX}{tier}")
     out = []
     for pred_path in sorted(glob.glob(os.path.join(evald, "*.full.pred.json"))):
         did = os.path.basename(pred_path).split(".")[0]
@@ -179,7 +179,7 @@ def main() -> int:
                   else "FAIL"},
     }
 
-    outdir = os.path.join(ROOT, "reports", "e2", "s6")
+    outdir = os.path.join(ROOT, "runs", "e2", "s6")
     os.makedirs(outdir, exist_ok=True)
     out = os.path.join(outdir, f"classical_{OUT_TAG}.json")
     json.dump(results, open(out, "w", encoding="utf-8"), indent=1)

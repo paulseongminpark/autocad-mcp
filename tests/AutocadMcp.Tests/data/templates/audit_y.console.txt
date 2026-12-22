@@ -1,0 +1,19 @@
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:21747:1916E:4:KO:
+명령: AUDIT
+탐지된 오류를 수정하겠습니까? [예(Y)/아니오(N)] <N>: Y
+헤더 감사 중
+테이블 감사 중
+도면요소 1 단계 감사 중
+1 단계 68800  개의 객체가 감사됨
+도면요소 2 단계 감사 중
+2 단계 68800  개의 객체가 감사됨
+감사 블록
+ 246    개의 블록이 감사됨
+AcDsRecords 감사 중
+전체 0건의 오류를 찾아서 0건이 수정됨
+0개 객체가 지워짐
+명령: ((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{MARK}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))
+{MARK}:21747:1916E:4:KO:
+명령: _QSAVE
+명령: QUIT

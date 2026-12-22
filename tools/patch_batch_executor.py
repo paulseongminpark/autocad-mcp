@@ -19,7 +19,9 @@ PERSISTENCE / RESUME SEMANTICS (batch-granular, no-fake-success):
   * A batch persists all-or-nothing at the DWG level: mutations live in memory
     until the trailing _QSAVE. qsave_done=false => the staged DWG on disk is
     byte-wise unchanged by this batch => the batch is safe to re-run.
-  * qsave_done=true + every op ok  => batch complete (resume skips it).
+  * qsave_done=true + every op ok  => batch complete. patch_batch_resume records
+    its operations and the staged DWG's sha256; resume skips it only while both
+    still match, and is refused otherwise.
   * any op NOT ok => the router does not save, so qsave_done=false and none of
     the batch is on disk. The executor STOPS there and reports which ops failed.
   * Journal granularity stays per-op: every op's own result JSON is written by
@@ -32,17 +34,19 @@ sha256 before/after).
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
 import sys
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 
 import patch_batch_planner  # noqa: E402
+import patch_batch_resume  # noqa: E402
 import patch_ops  # noqa: E402
 
 SCHEMA = "ariadne.cad_patch.batch_execution.v1"
@@ -112,6 +116,19 @@ def _load_cached_envelope(run_dir: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def resume_point(applied_records: List[Dict[str, Any]], staged_dwg: str, batches_dir: str, *,
+                 max_ops_per_batch: Optional[int] = DEFAULT_MAX_OPS_PER_BATCH,
+                 original_dwg: Optional[str] = None) -> Tuple[int, Optional[str]]:
+    if not os.path.isdir(batches_dir):
+        return 0, None
+    plan = plan_write_batches(applied_records, max_ops_per_batch=max_ops_per_batch)
+    if plan.get("validation_errors"):
+        return 0, None
+    return patch_batch_resume.resume_point(
+        batches_dir, patch_batch_resume.planned_batches(plan, applied_records),
+        staged_dwg, original_dwg)
+
+
 def execute_write_batches(applied_records: List[Dict[str, Any]],
                           staged_dwg: str,
                           batches_dir: str, *,
@@ -164,7 +181,17 @@ def execute_write_batches(applied_records: List[Dict[str, Any]],
                 "reason": "batch plan failed validation: %s"
                           % "; ".join(plan["validation_errors"])}
 
+    planned = patch_batch_resume.planned_batches(plan, applied_records)
+    completed = 0
+    if resume:
+        completed, refusal = patch_batch_resume.resume_point(batches_dir, planned, staged_dwg)
+        if refusal:
+            return {"schema": SCHEMA, "status": "blocked", "plan": plan, "batches": [],
+                    "ops_total": len(applied_records), "ops_ok": 0, "reason": refusal}
+
     os.makedirs(batches_dir, exist_ok=True)
+    resume_state = (patch_batch_resume.load(batches_dir) if completed
+                    else patch_batch_resume.start(batches_dir, staged_dwg))
     _write_json(os.path.join(batches_dir, "batch_plan.json"), plan)
 
     batches_out: List[Dict[str, Any]] = []
@@ -173,7 +200,7 @@ def execute_write_batches(applied_records: List[Dict[str, Any]],
     stopped_at = None
     reason = None
 
-    for b in plan["batches"]:
+    for position, b in enumerate(plan["batches"]):
         bid = b["batch_id"]
         bdir = os.path.join(batches_dir, bid)
         jobs_dir = os.path.join(bdir, "jobs")
@@ -184,34 +211,31 @@ def execute_write_batches(applied_records: List[Dict[str, Any]],
 
         recs = [applied_records[i] for i in b["op_indices"]]
 
-        # resume: a batch that previously finished FULLY (every op ok + QSAVE
-        # proof) is skipped; anything less is NOT auto-skipped (see module doc).
-        if resume:
-            cached = _load_cached_envelope(run_dir)
-            if cached and cached.get("status") == "PASS" and cached.get("qsave_done"):
-                ops_ok_total += len(recs)
-                if op_result_cb is not None:
-                    # replay per-op harvests from the persisted result files so
-                    # downstream batches (relink translation) still see the
-                    # ledger entries this skipped batch produced (#47).
-                    cached_by_index = {
-                        r.get("index"): r for r in (cached.get("results") or [])
-                        if isinstance(r, dict)}
-                    for rec in recs:
-                        cr = cached_by_index.get(rec["index"]) or {}
-                        rf = cr.get("result_file") or os.path.join(
-                            results_dir, "op_%05d_%s.json"
-                            % (rec["index"], _sanitize(rec["native_op"])))
-                        op_result_cb(rec, {"status": cr.get("status") or "ok",
-                                           "result_file": rf})
-                batches_out.append({"batch_id": bid, "status": "skipped_resume",
-                                    "ops": len(recs), "run_dir": run_dir})
-                _emit({"step": "apply_batch[%s]" % bid, "status": "skipped_resume",
-                       "op_count": len(recs), "run_dir": run_dir})
-                continue
+        if position < completed:
+            ops_ok_total += len(recs)
+            if op_result_cb is not None:
+                # replay per-op harvests from the persisted result files so
+                # downstream batches (relink translation) still see the
+                # ledger entries this skipped batch produced (#47).
+                cached = _load_cached_envelope(run_dir) or {}
+                cached_by_index = {
+                    r.get("index"): r for r in (cached.get("results") or [])
+                    if isinstance(r, dict)}
+                for rec in recs:
+                    cr = cached_by_index.get(rec["index"]) or {}
+                    rf = cr.get("result_file") or os.path.join(
+                        results_dir, "op_%05d_%s.json"
+                        % (rec["index"], _sanitize(rec["native_op"])))
+                    op_result_cb(rec, {"status": cr.get("status") or "ok",
+                                       "result_file": rf})
+            batches_out.append({"batch_id": bid, "status": "skipped_resume",
+                                "ops": len(recs), "run_dir": run_dir})
+            _emit({"step": "apply_batch[%s]" % bid, "status": "skipped_resume",
+                   "op_count": len(recs), "run_dir": run_dir})
+            continue
 
         if pre_batch_cb is not None:
-            recs, refuse_reason = pre_batch_cb(recs, bid, bdir)
+            recs, refuse_reason = pre_batch_cb(copy.deepcopy(recs), bid, bdir)
             if refuse_reason:
                 batches_out.append({"batch_id": bid, "status": "refused_pre_batch",
                                     "ops": len(recs), "ops_ok": 0,
@@ -272,6 +296,8 @@ def execute_write_batches(applied_records: List[Dict[str, Any]],
                "run_dir": run_dir, "reason": (run_res or {}).get("error")})
 
         if env_status == "PASS" and qsave_done:
+            patch_batch_resume.record(batches_dir, resume_state, bid,
+                                      planned[position][1], staged_dwg)
             continue
 
         # Anything else stops the pipeline truthfully (see resume semantics).

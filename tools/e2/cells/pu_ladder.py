@@ -35,7 +35,7 @@ REPO_ROOT = Path(r"D:\dev\99_tools\autocad-sdk-router")
 BASE_FEATURE_DIR = REPO_ROOT / "runs" / "e2_ext_cubicasa" / "features"
 IR_ROOT = REPO_ROOT / "runs" / "e2_ext_cubicasa" / "ir"
 CML_PATH = Path(r"D:\runs\e2_program\cells\cml_ctx\cml_ctx.py")
-DOSSIER_PATH = REPO_ROOT / "reports" / "e2" / "dossiers" / "calibration_P2.md"
+DOSSIER_PATH = REPO_ROOT / "tools" / "e2" / "data" / "dossiers" / "calibration_P2.md"
 BASELINE_PATH = REPO_ROOT / "tools" / "e2" / "ext" / "cubicasa_ml.py"
 EVAL_PATH = REPO_ROOT / "tools" / "e2" / "ext" / "cubicasa_eval.py"
 

@@ -37,6 +37,13 @@ def _records(n: int):
             for i in range(n)]
 
 
+def _staged(tmp_path) -> str:
+    dwg = tmp_path / "staged.dwg"
+    if not dwg.exists():
+        dwg.write_bytes(b"STAGED")
+    return str(dwg)
+
+
 def _pass_envelope(job_list_path: str):
     entries = json.loads(Path(job_list_path).read_text(encoding="utf-8"))
     return {
@@ -150,13 +157,13 @@ def test_execute_resume_skips_only_fully_persisted_batches(tmp_path):
     recs = _records(6)
     # first run: batch 0 PASS, batch 1 dies with no envelope
     run1 = _runner(lambda n, jl: _pass_envelope(jl) if n == 0 else None)
-    out1 = pbe.execute_write_batches(recs, "staged.dwg", str(tmp_path / "b"),
+    out1 = pbe.execute_write_batches(recs, _staged(tmp_path), str(tmp_path / "b"),
                                      max_ops_per_batch=3, run_batch=run1)
     assert out1["status"] == "partial"
     assert out1["stopped_at_batch"] == "b001"
     # resume: batch 0 must be skipped, batch 1 re-run
     run2 = _runner(lambda n, jl: _pass_envelope(jl))
-    out2 = pbe.execute_write_batches(recs, "staged.dwg", str(tmp_path / "b"),
+    out2 = pbe.execute_write_batches(recs, _staged(tmp_path), str(tmp_path / "b"),
                                      max_ops_per_batch=3, run_batch=run2)
     assert out2["status"] == "ok"
     assert len(run2.calls) == 1  # only the failed batch re-ran
@@ -256,7 +263,7 @@ def test_op_result_cb_fires_live_and_replays_on_resume_skip(tmp_path):
     live = []
     run1 = _runner(lambda n, jl: _pass_envelope(jl))
     out1 = pbe.execute_write_batches(
-        recs, "staged.dwg", str(tmp_path / "b"),
+        recs, _staged(tmp_path), str(tmp_path / "b"),
         max_ops_per_batch=2, run_batch=run1,
         op_result_cb=lambda rec, r: live.append(
             (rec["index"], r["status"], bool(r["result_file"]))))
@@ -271,7 +278,7 @@ def test_op_result_cb_fires_live_and_replays_on_resume_skip(tmp_path):
     run2 = _runner(lambda n, jl: pytest.fail(
         "all batches complete; nothing may re-run on resume"))
     out2 = pbe.execute_write_batches(
-        recs, "staged.dwg", str(tmp_path / "b"),
+        recs, _staged(tmp_path), str(tmp_path / "b"),
         max_ops_per_batch=2, run_batch=run2,
         op_result_cb=lambda rec, r: replay.append(
             (rec["index"], r["status"], bool(r["result_file"]))))

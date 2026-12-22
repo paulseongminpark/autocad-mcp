@@ -8,7 +8,7 @@
     "persistence_class": "status=='blocked' -> NON_GOAL; family=='live' or write_level.default_write_mode=='live_edit' -> L; default_write_mode=='read' -> R; default_write_mode in (write_copy, write_original): family in {entities, brep_solids, geometry_kernel} -> P else D",
     "predecessors": "handler.composed_of (authored, validated against the catalogue) UNION coarse same-family P|D -> R read-before-write gate (SS2.4 tier-barrier projection); acyclic by construction + defensively re-checked (tests/unit/test_op_dag_generate.py)",
     "arg_keys": "schemas/cad_job.v2.schema.json allOf if/then args.properties keys for the 15 op_ids that carry one; [] elsewhere (no per-op arg schema authored yet -- honest, not guessed)",
-    "target_files": "citation / evidence_refs / tests path-like tokens, kept ONLY if NOT under a gitignored worktree-local evidence root (runs/, staging/, ErrorReports/) and os.path.isfile resolves on this worktree at generation time, plus tools/patch_engine.py for op_ids NATIVE_WRITE_OP_MAP already wires (no invented paths, no worktree-variable paths)",
+    "target_files": "citation / evidence_refs / tests path-like tokens, kept ONLY if NOT under a gitignored worktree-local evidence root (runs/, staging/, ErrorReports/) or the archived reports/ and os.path.isfile resolves on this worktree at generation time, plus tools/patch_engine.py for op_ids NATIVE_WRITE_OP_MAP already wires (no invented paths, no worktree-variable paths)",
     "acceptance_test_id": "registry tests[0] (current best-evidence test ref; F3's future per-op W+D roundtrip gate is not built in this tree yet)"
   },
   "totals": {
@@ -37,7 +37,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -127,8 +126,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/CADOS_M05_PATCH_DIFF_VALIDATION_TRANSACTION.md",
-        "reports/validation_latest.json",
         "tests/unit/test_m05_cli_contract.py",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_patch_engine_policy.py"
@@ -142,7 +139,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -156,7 +152,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -170,7 +165,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -183,7 +177,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -196,7 +189,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -209,7 +201,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -222,7 +213,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -236,7 +226,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -250,7 +239,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -264,7 +252,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -277,7 +264,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -316,7 +302,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -369,7 +354,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/tickets/M08N-A3_PLAN.md",
         "research/native_arx/editor-delta.md",
         "research/native_arx/ui-customization.md",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
@@ -398,7 +382,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -412,7 +395,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -426,7 +408,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -440,7 +421,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -454,7 +434,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -468,7 +447,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -482,7 +460,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -496,7 +473,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -510,7 +486,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -524,7 +499,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -538,7 +512,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -552,7 +525,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -566,7 +538,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -580,7 +551,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -594,7 +564,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -608,7 +577,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -622,7 +590,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -636,7 +603,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -650,7 +616,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -664,7 +629,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -678,7 +642,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -692,7 +655,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -706,7 +668,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -720,7 +681,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -752,7 +712,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -766,8 +725,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -782,7 +739,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -796,8 +752,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -822,7 +776,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -846,7 +799,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -870,7 +822,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -884,7 +835,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -897,7 +847,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -910,7 +859,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -923,7 +871,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -946,7 +893,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -970,7 +916,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -994,7 +939,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1008,7 +952,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1021,7 +964,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1034,7 +976,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1047,7 +988,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1060,7 +1000,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1073,7 +1012,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1086,7 +1024,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1099,7 +1036,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1122,7 +1058,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1146,7 +1081,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1160,8 +1094,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1185,7 +1117,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1209,7 +1140,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1233,7 +1163,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1257,7 +1186,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1281,7 +1209,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1295,8 +1222,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1320,7 +1245,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1344,7 +1268,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1368,7 +1291,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1392,7 +1314,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1408,8 +1329,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/CADOS_M05_PATCH_DIFF_VALIDATION_TRANSACTION.md",
-        "reports/validation_latest.json",
         "tests/unit/test_cad_diff.py",
         "tests/unit/test_m05_cli_contract.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1423,7 +1342,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1437,7 +1355,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1455,7 +1372,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1482,7 +1398,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1496,7 +1411,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1509,7 +1423,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1522,7 +1435,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1535,7 +1447,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1548,7 +1459,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1561,7 +1471,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1574,7 +1483,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -1597,7 +1505,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1621,7 +1528,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1635,7 +1541,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -1648,7 +1553,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -1661,7 +1565,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -1674,7 +1577,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1688,7 +1590,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1702,7 +1603,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1716,7 +1616,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1730,7 +1629,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1744,7 +1642,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1758,7 +1655,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1772,7 +1668,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1786,7 +1681,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1800,7 +1694,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1814,7 +1707,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1828,7 +1720,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1842,7 +1733,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1856,7 +1746,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1870,7 +1759,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1884,7 +1772,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1898,7 +1785,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1912,7 +1798,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1926,7 +1811,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1940,7 +1824,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1954,7 +1837,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1968,7 +1850,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1982,7 +1863,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -1996,7 +1876,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2010,7 +1889,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2024,7 +1902,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2038,7 +1915,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2052,7 +1928,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2066,7 +1941,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2080,7 +1954,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2094,7 +1967,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/tickets/M08N-A3_PLAN.md",
         "research/native_arx/editor-delta.md",
         "research/native_arx/ui-customization.md",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
@@ -2110,7 +1982,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2124,7 +1995,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2138,7 +2008,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2152,7 +2021,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2166,7 +2034,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2180,7 +2047,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2194,7 +2060,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2208,7 +2073,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2222,7 +2086,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -2244,7 +2107,6 @@
       ],
       "target_files": [
         "config/cad_job_operation_aliases.json",
-        "reports/lane_i_router_fix_resolution.json",
         "tests/test_native_arx_dbx_contract.py"
       ],
       "acceptance_test_id": "tests/test_native_arx_dbx_contract.py::createCustomEntity",
@@ -2256,7 +2118,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2270,7 +2131,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2284,7 +2144,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2298,7 +2157,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2312,7 +2170,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2326,7 +2183,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2340,7 +2196,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2354,7 +2209,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2368,11 +2222,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2386,10 +2235,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2403,10 +2248,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2420,7 +2261,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2434,7 +2274,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2448,10 +2287,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2465,7 +2300,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2479,7 +2313,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2493,10 +2326,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2510,10 +2339,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2527,7 +2352,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2541,7 +2365,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2562,7 +2385,6 @@
       ],
       "target_files": [
         "config/cad_job_operation_aliases.json",
-        "reports/lane_i_router_fix_resolution.json",
         "tests/test_native_arx_dbx_contract.py"
       ],
       "acceptance_test_id": "tests/test_native_arx_dbx_contract.py::createCustomObject",
@@ -2574,7 +2396,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2588,11 +2409,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2606,11 +2422,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2624,7 +2435,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2696,7 +2506,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2710,10 +2519,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2785,10 +2590,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2802,10 +2603,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2819,8 +2616,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2834,7 +2629,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2848,7 +2642,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2862,7 +2655,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2876,7 +2668,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2890,11 +2681,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE6_DEMAND_REGISTER_REAUDIT.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_PLAN.md",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2908,7 +2694,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2922,7 +2707,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2936,7 +2720,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2950,7 +2733,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2964,7 +2746,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2978,7 +2759,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -2992,7 +2772,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3006,7 +2785,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3020,7 +2798,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3034,7 +2811,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3048,7 +2824,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3062,7 +2837,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3076,7 +2850,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3090,10 +2863,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM.md",
-        "reports/tickets/WAVE3_PANE6_NATIVE_CUSTOM_OPS.json",
-        "reports/tickets/WAVE3_PANE6_native_build.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3107,8 +2876,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3122,8 +2889,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3137,8 +2902,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3152,8 +2915,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3167,8 +2928,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3182,8 +2941,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3197,8 +2954,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3212,8 +2967,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3227,8 +2980,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3242,8 +2993,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3257,8 +3006,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3272,8 +3019,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3287,8 +3032,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3302,8 +3045,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3317,7 +3058,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3331,8 +3071,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3346,8 +3084,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3361,7 +3097,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3375,7 +3110,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3389,7 +3123,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3403,7 +3136,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3417,7 +3149,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3431,7 +3162,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3445,7 +3175,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3459,7 +3188,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3473,7 +3201,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3487,7 +3214,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3501,7 +3227,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3515,7 +3240,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3529,7 +3253,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3543,7 +3266,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3557,7 +3279,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3571,7 +3292,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3585,7 +3305,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3620,7 +3339,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3634,7 +3352,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -3657,7 +3374,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3671,7 +3387,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3685,7 +3400,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3699,7 +3413,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -3722,7 +3435,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3736,7 +3448,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3750,7 +3461,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -3779,7 +3489,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3793,7 +3502,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/operation_coverage_full_matrix.json",
         "tests/unit/test_m08_operation_coverage.py",
         "tests/unit/test_operation_registry_v2.py"
       ],
@@ -3806,7 +3514,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3820,7 +3527,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3834,7 +3540,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3848,7 +3553,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3862,7 +3566,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3876,7 +3579,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3890,7 +3592,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3904,7 +3605,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3928,7 +3628,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3942,7 +3641,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3966,7 +3664,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3980,7 +3677,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -3994,7 +3690,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4036,7 +3731,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4050,7 +3744,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4063,7 +3756,6 @@
       "predecessors": [],
       "arg_keys": [],
       "target_files": [
-        "reports/autocad_router_status_latest.json",
         "tests/smoke/test_router_inspect_database_graph.py",
         "tests/unit/test_dwg_graph_ir_schema.py",
         "tests/unit/test_router_explain_registry.py"
@@ -4077,7 +3769,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4091,7 +3782,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4118,7 +3808,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4148,7 +3837,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4162,7 +3850,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4176,7 +3863,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4212,7 +3898,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4226,7 +3911,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4240,7 +3924,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4254,7 +3937,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4268,7 +3950,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4282,7 +3963,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/operation_coverage_full_matrix.json",
         "tests/unit/test_m08_operation_coverage.py",
         "tests/unit/test_operation_registry_v2.py"
       ],
@@ -4306,7 +3986,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4336,7 +4015,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4350,7 +4028,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4364,7 +4041,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4389,7 +4065,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4403,7 +4078,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4417,7 +4091,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4431,7 +4104,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4445,7 +4117,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4459,7 +4130,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4473,7 +4143,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4487,7 +4156,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4501,7 +4169,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4529,7 +4196,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/operation_coverage_full_matrix.json",
         "tests/unit/test_m08_operation_coverage.py",
         "tests/unit/test_operation_registry_v2.py"
       ],
@@ -4567,7 +4233,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4581,7 +4246,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4617,7 +4281,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4631,7 +4294,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4645,7 +4307,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4659,7 +4320,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4673,7 +4333,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4701,7 +4360,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08kc_handlers.inc",
         "tests/unit/test_m08kc_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4718,8 +4376,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/LIVE_JOB_ARGUMENT_CONTRACT.md",
-        "reports/native_smoke_latest.json",
-        "reports/opm_property_latest.json",
         "tests/unit/test_operation_registry_verifier.py"
       ],
       "acceptance_test_id": "tests/unit/test_operation_registry_verifier.py::test_probe_property_count_native_source_and_result_shape",
@@ -4731,7 +4387,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4745,7 +4400,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4759,7 +4413,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4787,7 +4440,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4829,7 +4481,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4843,7 +4494,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4857,7 +4507,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4871,7 +4520,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08k_handlers.inc",
         "tests/unit/test_m08k_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4897,7 +4545,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4911,7 +4558,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4925,7 +4571,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4939,8 +4584,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -4955,7 +4598,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4969,7 +4611,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4983,7 +4624,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -4997,7 +4637,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5011,7 +4650,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5025,7 +4663,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5039,7 +4676,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5053,7 +4689,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5133,7 +4768,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5147,7 +4781,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5161,7 +4794,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5175,7 +4807,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5189,8 +4820,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5286,8 +4915,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/live_pump_latest.json",
-        "reports/operation_coverage_full_matrix.json",
         "tests/integration/test_live_arx_pump.py",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_pump_frame_codec.py"
@@ -5301,7 +4928,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5315,7 +4941,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5329,7 +4954,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5354,7 +4978,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -5369,7 +4992,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5383,7 +5005,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5415,7 +5036,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5447,7 +5067,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5486,7 +5105,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5500,7 +5118,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5524,7 +5141,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5538,8 +5154,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -5567,7 +5181,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5581,7 +5194,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5595,7 +5207,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5608,7 +5219,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5622,7 +5232,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5635,7 +5244,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5648,7 +5256,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5661,7 +5268,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5674,7 +5280,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5687,7 +5292,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5700,7 +5304,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5713,7 +5316,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5726,7 +5328,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5739,7 +5340,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5752,7 +5352,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5765,7 +5364,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/tickets/M08N-A3_PLAN.md",
         "research/native_arx/editor-delta.md",
         "research/native_arx/ui-customization.md",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
@@ -5781,7 +5379,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5794,7 +5391,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5808,7 +5404,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5822,7 +5417,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -5835,7 +5429,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5849,7 +5442,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5863,7 +5455,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5877,7 +5468,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5891,7 +5481,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5905,7 +5494,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5919,7 +5507,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5933,7 +5520,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5947,7 +5533,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5961,7 +5546,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5975,7 +5559,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -5989,7 +5572,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6003,7 +5585,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6017,7 +5598,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6031,7 +5611,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6045,7 +5624,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6059,7 +5637,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6073,7 +5650,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6114,7 +5690,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_RENDER_PLOT_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_render_plot_registry_safety.py"
       ],
@@ -6127,7 +5702,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_RENDER_PLOT_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_render_plot_registry_safety.py"
       ],
@@ -6140,7 +5714,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6154,7 +5727,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6182,7 +5754,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6196,7 +5767,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6210,7 +5780,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6224,10 +5793,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6242,10 +5807,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6260,10 +5821,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6278,10 +5835,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6296,10 +5849,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6314,10 +5863,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6332,10 +5877,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6350,7 +5891,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6364,7 +5904,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6378,7 +5917,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6392,10 +5930,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6410,10 +5944,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.json",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS.md",
-        "reports/tickets/WAVE3_PANE8_OPM_REACTORS_OPS.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -6428,7 +5958,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6442,7 +5971,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6456,7 +5984,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6470,8 +5997,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6485,8 +6010,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6500,7 +6023,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6514,7 +6036,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08m_handlers.inc",
         "tests/unit/test_m08m_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6528,7 +6049,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6542,7 +6062,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6556,7 +6075,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6570,7 +6088,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6584,7 +6101,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6598,7 +6114,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6612,7 +6127,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/WAVE3_RENDER_PLOT_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_visual_report.py",
         "tests/unit/test_wave3_render_plot_registry_safety.py",
@@ -6628,7 +6142,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6642,7 +6155,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08l_handlers.inc",
         "tests/unit/test_m08l_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6656,7 +6168,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_PANE5_ASSOCIATIVITY_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_pane5_assoc_reaudit.py"
       ],
@@ -6680,7 +6191,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6694,7 +6204,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6708,7 +6217,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6722,7 +6230,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6736,7 +6243,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6750,7 +6256,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6764,7 +6269,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6778,7 +6282,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6792,7 +6295,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08n_handlers.inc",
         "tests/unit/test_m08n_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6832,7 +6334,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6846,7 +6347,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6860,8 +6360,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6891,7 +6389,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6910,7 +6407,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6940,7 +6436,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6970,7 +6465,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6984,7 +6478,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -6998,8 +6491,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/lane_i_router_fix_resolution.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7013,7 +6504,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7027,7 +6517,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7041,7 +6530,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7055,7 +6543,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7069,7 +6556,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7083,7 +6569,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7097,7 +6582,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7111,7 +6595,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7125,7 +6608,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7139,7 +6621,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7153,7 +6634,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7167,7 +6647,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7181,7 +6660,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08d_handlers.inc",
         "tests/unit/test_m08d_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7195,7 +6673,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/WAVE3_REMAINING_HARDBLOCK_REAUDIT.md",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_wave3_remaining_registry_closure.py"
       ],
@@ -7223,8 +6700,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/OPERATION_REGISTRY_SPEC.md",
-        "reports/CADOS_M05_PATCH_DIFF_VALIDATION_TRANSACTION.md",
-        "reports/validation_latest.json",
         "tests/unit/test_operation_registry_v2.py",
         "tests/unit/test_validator_gates.py"
       ],
@@ -7259,7 +6734,6 @@
       ],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7298,7 +6772,6 @@
       "arg_keys": [],
       "target_files": [
         "docs/ASSOC_RELINK_DESIGN.md",
-        "reports/interior100/R4u_remeasure_lwz.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_relink_assoc.py",
@@ -7347,7 +6820,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7416,7 +6888,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7442,7 +6913,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7468,7 +6938,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7493,7 +6962,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7519,7 +6987,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7580,7 +7047,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7606,7 +7072,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7632,7 +7097,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7658,7 +7122,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7684,7 +7147,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7710,7 +7172,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7736,7 +7197,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7762,7 +7222,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7788,7 +7247,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7814,7 +7272,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7840,7 +7297,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7866,7 +7322,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_attended_lane.py",
         "tests/unit/test_m08h_handlers.py",
@@ -7892,7 +7347,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -7953,7 +7407,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -7978,7 +7431,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8004,7 +7456,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8030,7 +7481,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8056,7 +7506,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8082,7 +7531,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8115,7 +7563,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8141,7 +7588,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8167,7 +7613,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8200,7 +7645,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8226,7 +7670,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8279,7 +7722,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8305,7 +7747,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -8330,7 +7771,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8356,7 +7796,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8410,7 +7849,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08e_handlers.inc",
         "tests/unit/test_m08e_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8436,7 +7874,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -8461,7 +7898,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8487,7 +7923,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8513,7 +7948,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8539,7 +7973,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8565,7 +7998,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8591,7 +8023,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8617,7 +8048,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8643,7 +8073,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -8668,7 +8097,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8694,7 +8122,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -8719,7 +8146,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08h_handlers.inc",
         "tests/unit/test_m08h_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8752,7 +8178,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -8777,7 +8202,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -8803,7 +8227,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -8828,7 +8251,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08g_handlers.inc",
         "tests/unit/test_m08g_handlers.py",
         "tests/unit/test_operation_registry_v2.py",
@@ -9008,7 +8430,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -9038,7 +8459,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -9097,7 +8517,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"
@@ -9111,7 +8530,6 @@
       "arg_keys": [],
       "target_files": [
         "config/autocad_native_arx_operation_catalog.json",
-        "reports/merge/MERGE-M08-READ.json",
         "src/Ariadne.AcadNative/families/m08c_handlers.inc",
         "tests/unit/test_m08c_handlers.py",
         "tests/unit/test_operation_registry_v2.py"

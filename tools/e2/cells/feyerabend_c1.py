@@ -1574,7 +1574,7 @@ def execute_full() -> int:
         "schema": RESULTS_SCHEMA,
         "contract": {
             "source_packet": r"D:\runs\e2_program\build\PACKET_feyerabend_c1.md",
-            "source_dossier": r"D:\dev\99_tools\autocad-sdk-router\reports\e2\dossiers\feyerabend_P2.md",
+            "source_dossier": r"D:\dev\99_tools\autocad-sdk-router\tools\e2\data\dossiers\feyerabend_P2.md",
             "estimator_input": ["anchors"],
             "truth_evaluation_only": ["truth_unit_scale"],
             "pair_labels_excluded_from_estimator": ["truth_pairs", "candidate_pairs"],

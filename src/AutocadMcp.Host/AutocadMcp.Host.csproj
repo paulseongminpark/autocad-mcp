@@ -2,17 +2,15 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>autocad-mcp</AssemblyName>
-    <TargetFramework>net10.0-windows</TargetFramework>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishAot>true</PublishAot>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
-    <Version>2.0.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AutocadMcp.Ir\AutocadMcp.Ir.csproj" />
-    <PackageReference Include="Microsoft.DotNet.ILCompiler" PrivateAssets="all" />
     <PackageReference Include="ModelContextProtocol.Core" />
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="10.0.16" />
+    <KnownILLinkPack Update="Microsoft.NET.ILLink.Tasks" ILLinkPackVersion="10.0.16" />
   </ItemGroup>
 </Project>

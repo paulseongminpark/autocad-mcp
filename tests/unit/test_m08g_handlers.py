@@ -102,7 +102,7 @@ _MODIFY = [
 _IMPLEMENTED = _CREATE + _MODIFY
 
 # Deferred/hard-blocked ops that must NOT appear in HasOp (honest contract).
-# Blockers documented in reports/tickets/M08G.md.
+# Blockers documented in reports-20261222:reports/tickets/M08G.md.
 _DEFERRED = [
     # editor-bound subentity association
     "edit.subentity.add_paths",

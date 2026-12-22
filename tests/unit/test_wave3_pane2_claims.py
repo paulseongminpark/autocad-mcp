@@ -3,7 +3,7 @@
 """Wave3 Pane2 claim closure tests.
 
 Pins the ticket contract: every operation assigned in
-reports/tickets/WAVE3_PANE2_CLAIMS.json must close as implemented / blocked /
+tests/fixtures/tickets/WAVE3_PANE2_CLAIMS.json must close as implemented / blocked /
 deprecated, never remain catalogued/stub/unknown/deferred. Implemented native ops
 must carry handler/test/evidence metadata.
 """
@@ -15,7 +15,7 @@ import unittest
 
 _THIS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_THIS))
-_CLAIMS = os.path.join(_REPO, "reports", "tickets", "WAVE3_PANE2_CLAIMS.json")
+_CLAIMS = os.path.join(_REPO, "tests", "fixtures", "tickets", "WAVE3_PANE2_CLAIMS.json")
 _REG = os.path.join(_REPO, "config", "operations.v2.json")
 
 _ALLOWED_FINAL = {"implemented", "blocked", "deprecated"}

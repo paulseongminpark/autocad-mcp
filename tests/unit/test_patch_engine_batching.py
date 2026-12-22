@@ -85,6 +85,7 @@ class _FakeRunJob:
             "stdout_path": str(stdout_path),
             "stderr_path": str(stderr_path),
             "envelope": {"status": "ok"},
+            "execution": {"router_status": "PASS", "native_status": "ok"},
             "result_json": str(result_json),
             "result": {"status": "ok"},
             "staged_used": str(staged_used),

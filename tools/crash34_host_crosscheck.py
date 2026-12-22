@@ -20,7 +20,7 @@ Verdict logic (see classify_one docstring for the full evidentiary trail):
     Invoke-CadJobRoute path unless the registry says it genuinely requires an
     attended session (handler.execution_host_class=="full_autocad"). 33 of
     the 34 CRASH rows were re-probed live against the fixed router and no
-    longer crash. reports/lane_i_router_fix_resolution.json is the measured
+    longer crash. tools/data/lane_i_router_fix_resolution.json is the measured
     evidence for this verdict (checked FIRST, ahead of the two legacy
     heuristics below -- some of those 34 rows carried a stale
     policy.status_policy=="catalogued_not_runnable" that no longer reflects
@@ -58,9 +58,9 @@ _ROUTER_HOME = os.path.normpath(os.path.join(_THIS_DIR, ".."))
 
 DEFAULT_MATRIX = os.path.join(_ROUTER_HOME, "measure", "reachable_matrix.jsonl")
 DEFAULT_REGISTRY = os.path.join(_ROUTER_HOME, "config", "operations.v2.json")
-DEFAULT_RESOLUTION = os.path.join(_ROUTER_HOME, "reports", "lane_i_router_fix_resolution.json")
-DEFAULT_OUT_JSON = os.path.join(_ROUTER_HOME, "reports", "crash34_host_eligibility_crosscheck.json")
-DEFAULT_OUT_MD = os.path.join(_ROUTER_HOME, "reports", "crash34_host_eligibility_crosscheck.md")
+DEFAULT_RESOLUTION = os.path.join(_THIS_DIR, "data", "lane_i_router_fix_resolution.json")
+DEFAULT_OUT_JSON = os.path.join(_ROUTER_HOME, "runs", "crash34_host_eligibility_crosscheck.json")
+DEFAULT_OUT_MD = os.path.join(_ROUTER_HOME, "runs", "crash34_host_eligibility_crosscheck.md")
 
 CRASH_CLASS = "CRASH"
 
@@ -112,7 +112,7 @@ def load_registry_ops(path: str) -> Dict[str, Dict[str, Any]]:
 
 
 def load_resolution_map(path: str) -> Dict[str, Dict[str, Any]]:
-    """Load reports/lane_i_router_fix_resolution.json (Lane I's measured
+    """Load tools/data/lane_i_router_fix_resolution.json (Lane I's measured
     before/after re-probe of the 34 CRASH ops against the fixed router),
     keyed by op_id. Each returned row carries the manifest-level metadata
     (fix_commit, reprobe_method, reprobe_fixture_sha256, ...) inlined under
@@ -168,7 +168,7 @@ def classify_one(row: Dict[str, Any], op: Dict[str, Any],
     something the reader can't check themselves against the same two
     source files (measure/reachable_matrix.jsonl, config/operations.v2.json).
 
-    ``resolution`` (op_id -> row from reports/lane_i_router_fix_resolution.json,
+    ``resolution`` (op_id -> row from tools/data/lane_i_router_fix_resolution.json,
     optional / defaults to None) is checked FIRST, ahead of every other
     heuristic below: if Lane I's live re-probe measured this exact op_id as no
     longer CRASH under the fixed router, that measured fact overrides
@@ -217,7 +217,7 @@ def classify_one(row: Dict[str, Any], op: Dict[str, Any],
                        "and live-re-probed this op against the fixed router: it now "
                        "classifies %s, not CRASH -- this row is a historical artifact of "
                        "the OLD (pre-fix) router, not a live crash or an open question. "
-                       "See reports/lane_i_router_fix_resolution.json." % (
+                       "See tools/data/lane_i_router_fix_resolution.json." % (
                            manifest.get("fix_file"), manifest.get("fix_commit"),
                            res_row.get("new_class"))),
         }

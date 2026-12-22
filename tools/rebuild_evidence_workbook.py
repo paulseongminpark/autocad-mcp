@@ -6,13 +6,13 @@ Paul reviews each rebuilt drawing against the original BY EYE, with the
 question "what evidence did the agent rebuild this from?" open next to it.
 This tool folds one run directory (census IR + regen patch + deferred +
 interior diff + dim semantic gate) into the 7-sheet workbook shape first
-hand-built for R4h/R4l (reports/interior100/*_rebuild_evidence.xlsx) so
+hand-built for R4h/R4l (reports-20261222:reports/interior100/*_rebuild_evidence.xlsx) so
 every future run regenerates the workbook identically instead of ad-hoc.
 
 Usage:
     python tools/rebuild_evidence_workbook.py \
         --run-dir runs/e2e_1dwg_R4m_wipeout_20260709 \
-        --out reports/interior100/R4m_rebuild_evidence.xlsx \
+        --out runs/e2e_1dwg_R4m_wipeout_20260709/R4m_rebuild_evidence.xlsx \
         --title R4m
 """
 from __future__ import annotations

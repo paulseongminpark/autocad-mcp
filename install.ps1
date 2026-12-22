@@ -116,7 +116,7 @@ if ($Full) {
 Say "Router status smoke (live tool probe)..."
 Invoke-CheckedNative -Label 'router status smoke' `
   -FilePath (Join-Path $Root 'tools\autocad-router.ps1') -ArgumentList @('-Action', 'status') | Out-Null
-Ok "router status ran (see reports\autocad_router_status_latest.json)"
+Ok "router status ran (see runs\router_status_latest.json)"
 
 # 5) MCP registration block to paste -------------------------------------------
 # Resolve the CONCRETE interpreter (sys.executable) so the MCP command is

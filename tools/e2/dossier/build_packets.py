@@ -21,7 +21,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-PANEL = os.path.join(ROOT, "reports", "e1", "panel_20260717")
+PANEL = os.path.join(ROOT, "tools", "e2", "data", "e1", "panel_20260717")
 RUN = r"D:\runs\e2_dossier_wave\20260718"
 
 SEATS = {

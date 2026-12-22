@@ -72,7 +72,8 @@ describes):
     citation / evidence_refs / tests registry fields, KEPT ONLY if the token
     is NOT under a gitignored, worktree-local evidence root (``runs/``,
     ``staging/``, ``ErrorReports/`` -- ``.gitignore``'s own "regenerable run +
-    staging evidence" section) AND ``os.path.isfile`` resolves it on THIS
+    staging evidence" section) or the archived ``reports/`` (registry
+    ``evidence_archive``) AND ``os.path.isfile`` resolves it on THIS
     worktree at generation time (no invented paths survive). The root
     exclusion is required, not cosmetic: those roots are never committed, so
     a path under them can exist on whichever worktree originally ran a
@@ -134,12 +135,13 @@ _PATH_TOKEN_RE = re.compile(
     r"|[A-Za-z0-9_./\\-]+)"
     r"\.(?:py|ps1|cs|inc|h|cpp|json|md)\b(?![\\/])")
 
-# .gitignore's "Large, regenerable run + staging evidence" roots: never
-# committed, so their on-disk presence varies per worktree. A citation /
-# evidence_refs / tests token under one of these must never survive into
-# target_files even if os.path.isfile happens to resolve True on THIS
-# worktree -- see derive_target_files docstring.
-_WORKTREE_VARIABLE_ROOTS = ("runs/", "staging/", "ErrorReports/")
+# .gitignore's "Large, regenerable run + staging evidence" roots and the
+# archived reports/ (registry evidence_archive): never committed, so their
+# on-disk presence varies per worktree. A citation / evidence_refs / tests
+# token under one of these must never survive into target_files even if
+# os.path.isfile happens to resolve True on THIS worktree -- see
+# derive_target_files docstring.
+_WORKTREE_VARIABLE_ROOTS = ("runs/", "staging/", "ErrorReports/", "reports/")
 
 
 def _load(path: str) -> Dict[str, Any]:
@@ -337,7 +339,7 @@ _DERIVATION_RULES = {
                 "honest, not guessed)",
     "target_files": "citation / evidence_refs / tests path-like tokens, kept ONLY if NOT "
                      "under a gitignored worktree-local evidence root (runs/, staging/, "
-                     "ErrorReports/) and os.path.isfile resolves on this worktree at "
+                     "ErrorReports/) or the archived reports/ and os.path.isfile resolves on this worktree at "
                      "generation time, plus tools/patch_engine.py for op_ids "
                      "NATIVE_WRITE_OP_MAP already wires (no invented paths, no "
                      "worktree-variable paths)",

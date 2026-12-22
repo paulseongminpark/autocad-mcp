@@ -79,7 +79,7 @@ revision의 증명으로 사용할 수 없습니다. 새 자동화는 schema ver
 - `schemas/`: 교환 형식
 - `tests/`: 자동 검증
 - `docs/`: 설계와 상세 계약
-- `reports/`: 과거 증거와 호환성 출력. 파일명의 `latest`를 현재 사실로 해석하지 않습니다.
+- `runs/`: 실행할 때 생기는 출력. git에 올리지 않습니다. 2026-12-22까지의 보고서와 증거는 git 태그 `reports-20261222`에 있습니다.
 
 ## 상세 문서
 
@@ -87,5 +87,5 @@ revision의 증명으로 사용할 수 없습니다. 새 자동화는 schema ver
 - [MCP 계약](docs/MCP_TOOL_CONTRACT.md)
 - [operation registry 명세](docs/OPERATION_REGISTRY_SPEC.md)
 - [native ObjectARX·ObjectDBX 설계](docs/NATIVE_ARX_DBX_DESIGN.md)
-- [라우터 안전 계약](reports/AUTO_CAD_ROUTER_AGENT_CONTRACT.md)
+- [라우터 안전 계약](docs/AUTO_CAD_ROUTER_AGENT_CONTRACT.md)
 - [라이선스](LICENSE)

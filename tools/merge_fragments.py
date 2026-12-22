@@ -3,7 +3,7 @@
 """merge_fragments -- deterministic merge of worker op-fragments into config/operations.v2.json.
 
 Orchestrator-facing utility: each worker drops ONE op-entry JSON file into
-reports/ops_fragments/. merge_fragments() folds any not-yet-present ids into
+``fragments_dir``. merge_fragments() folds any not-yet-present ids into
 operations[], recomputes the registry header count fields, and writes the
 result back (unless dry_run=True).
 """

@@ -2,18 +2,35 @@ using System.Text.Json.Nodes;
 
 namespace AutocadMcp.Host;
 
-public sealed record Step(string Operation, JsonNode? Args = null);
+public sealed record Step(string Operation, JsonNode? Args = null)
+{
+    public string? Answer { get; init; }
+}
 
 public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? SaveAs = null)
 {
     public bool AsDocument { get; init; }
-    public bool BigAnswer { get; init; }
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(10);
 }
 
-public sealed record Answer(JsonObject? Body, string? File, string Console, double Milliseconds)
+public sealed record Answer(JsonObject Body, string Console, double Milliseconds)
 {
-    public bool Ok => (string?)Body?["status"] == "ok";
+    public int Process { get; init; }
+    public Maker? By { get; init; }
+    public bool Ok => (string?)Body["status"] == "ok";
+}
+
+public sealed record Maker(string Autocad, string? AutocadVersion, string Engine, string EngineSha256);
+
+public sealed record Script(string Drawing, IReadOnlyList<string> Lines)
+{
+    public bool Writes { get; init; }
+    public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(2);
+}
+
+public sealed record Played(int? ExitCode, string Output, double Milliseconds)
+{
+    public bool TimedOut => ExitCode is null;
 }
 
 public sealed class EngineFailure(string code, string message, string? log = null) : Exception(message)
@@ -25,6 +42,7 @@ public sealed class EngineFailure(string code, string message, string? log = nul
 public interface IEngine
 {
     Task<Answer> Run(Order order, CancellationToken stop);
+    Task<Played> Play(Script script, CancellationToken stop);
 }
 
 public sealed class Services(Home home, IEngine engine)

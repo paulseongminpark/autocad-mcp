@@ -1,0 +1,25 @@
+{
+  "template_id": "maintenance.drawing.purge",
+  "op_id": "maintenance.drawing.purge",
+  "status": "implemented",
+  "summary": "Run the built-in -PURGE command (all unused named objects, no per-item confirmation) against the staged drawing.",
+  "headless_safe": true,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "-PURGE" },
+    { "literal": "A" },
+    { "literal": "*" },
+    { "literal": "N" }
+  ],
+  "slots": {},
+  "postconditions": [
+    {
+      "kind": "regex_capture",
+      "pattern": "(\\S+)\\s*\"([^\"]+)\"\\s*을\\(를\\)\\s*삭제\\s*중입니다",
+      "bind": ["purged_kind", "purged_name"],
+      "required": false,
+      "locale": "KO"
+    },
+    { "kind": "entity_count_probe", "expect_unchanged": true }
+  ]
+}

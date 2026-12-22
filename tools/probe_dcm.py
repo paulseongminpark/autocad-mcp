@@ -66,7 +66,13 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROUTER_HOME = Path(__file__).resolve().parents[1]
+_THIS_DIR = Path(__file__).resolve().parent
+if str(_THIS_DIR) not in sys.path:
+    sys.path.insert(0, str(_THIS_DIR))
+
+import acad_dialog_settings  # noqa: E402
+
+ROUTER_HOME = _THIS_DIR.parent
 DEFAULT_FIXTURE = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
 
 # Deliberately non-horizontal by an amount empirically confirmed (this session,
@@ -312,10 +318,11 @@ def run_probe(engine: str | None = None, fixture: str | Path | None = None,
     timed_out = False
     run_error = None
     try:
-        proc = runner(
-            cmd, cwd=str(stage_dir), env=env, capture_output=True,
-            text=True, encoding="utf-8", errors="replace", timeout=timeout,
-        )
+        with acad_dialog_settings.kept():
+            proc = runner(
+                cmd, cwd=str(stage_dir), env=env, capture_output=True,
+                text=True, encoding="utf-8", errors="replace", timeout=timeout,
+            )
         stdout_text = proc.stdout or ""
         stderr_text = proc.stderr or ""
         exit_code = proc.returncode

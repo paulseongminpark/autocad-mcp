@@ -5,7 +5,7 @@
 Walks the extracted CubiCasa5k tree, parses each sample's model.svg, and
 reports: parse success rate, semantic class histogram, wall polygon counts,
 wall thickness distribution (short-edge length of wall quads, px), and
-per-split sample counts. Output: reports/e2/ext/cubicasa_audit_v1.json (+xlsx).
+per-split sample counts. Output: runs/e2/ext/cubicasa_audit_v1.json (+xlsx).
 
 Prereg note: this is dataset statistics only. Sealing of external-eval bands
 (e2.wave2 amendment) happens BEFORE any detector/model is scored on this set.
@@ -21,7 +21,7 @@ from collections import Counter
 
 DATA = r"D:\dev\_ariadne\huggingface\datasets\cubicasa5k\cubicasa5k"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-OUT_DIR = os.path.join(ROOT, "reports", "e2", "ext")
+OUT_DIR = os.path.join(ROOT, "runs", "e2", "ext")
 
 
 def _local(tag: str) -> str:

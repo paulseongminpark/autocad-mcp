@@ -9,7 +9,7 @@ ablation block still mismatched the weighted name-blind arm; sol56-ultra
 cross-check 2026-07-18). This is the same computation both independent
 verifiers used.
 
-Usage: python tools/e2/w1_eval_fold_v3.py --eval-prefix eval2_ --out reports/e2/s4/eval_fold_v3.json
+Usage: python tools/e2/w1_eval_fold_v3.py --eval-prefix eval2_ --out runs/e2/s4/eval_fold_v3.json
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ THRESHOLD = 0.5
 
 
 def fold_tier(tier: str, prefix: str) -> dict:
-    evald = os.path.join(ROOT, "reports", "e2", "s4", f"{prefix}{tier}")
-    pack = os.path.join(ROOT, "reports", "e2", "s2", "packs", tier)
+    evald = os.path.join(ROOT, "tools", "e2", "data", "s4", f"{prefix}{tier}")
+    pack = os.path.join(ROOT, "tools", "e2", "data", "s2", "packs", tier)
     out = {"tier": tier, "metric": f"scores.per_handle >= {THRESHOLD} vs wall_handles_flat",
            "arms": {}}
     for arm in ("full", "name_blind"):
@@ -59,9 +59,11 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     report = {"driver": "w1_eval_fold.v3",
-              "preds": f"reports/e2/s4/{a.eval_prefix}{{S,F,M}}",
+              "preds": f"tools/e2/data/s4/{a.eval_prefix}{{S,F,M}}",
               "tiers": {t: fold_tier(t, a.eval_prefix) for t in ("S", "F", "M")}}
-    json.dump(report, open(os.path.join(ROOT, a.out), "w", encoding="utf-8"), indent=1)
+    out = os.path.join(ROOT, a.out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    json.dump(report, open(out, "w", encoding="utf-8"), indent=1)
     for tier, rec in report["tiers"].items():
         print(tier, {arm: rec["arms"][arm]["micro"] for arm in rec["arms"]})
     print("->", a.out)

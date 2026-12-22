@@ -31,7 +31,7 @@ Source of truth: `src/Ariadne.AcadNative/AriadneNativeJob.cpp` (.arx/.crx single
 
 ## CADOS_M07B update (the 3 attended_blocked are now implemented + verified)
 
-Rows 3, 7, 8 above are superseded — `reports/deep_native_latest.json` is the current matrix.
+Rows 3, 7, 8 above are superseded — `reports-20261222:reports/deep_native_latest.json` is the current matrix.
 
 - **Row 3 — AcRxProperty/OPM → `verified`.** `AriadneSizeProperty` (Desc<double>) registered via
   `ACRX_DXF_DEFINE_MEMBERS_WITH_PROPERTIES`; `inspect.probe.property_count → property_count 1`
@@ -49,7 +49,7 @@ LIVE FIRING COUNTS captured with live data in BOTH headless and attended, with *
 reentrancy, no human, zero COM** — via `extend.deep_native.firing_selftest` (overrule = `acdbOpenObject`,
 selmon = `acedSSSetFirst`) + `inspect.deep_native.firing_report` (reactor `commandWillStart` fires on a
 2nd command). Counts: reactor command_starts 1 / command_ends 1; overrule open 2 / close 3; selmon
-pickfirst_modified 1 / command_ends 1. Evidence `reports/firing_latest.json` · `runs/m07b_firing/`.
+pickfirst_modified 1 / command_ends 1. Evidence `reports-20261222:reports/firing_latest.json` · `runs/m07b_firing/`.
 (A stale headless registry string — "selection callbacks never fire" — was corrected; the live count
 disproves it: programmatic pickfirst fires in both hosts, interactive mouse-pick needs the attended editor.)
 

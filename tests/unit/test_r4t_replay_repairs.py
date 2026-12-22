@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """R4t replay-repair contracts (R4s residue dissection, 2026-07-10).
 
-Three REAL replay defects measured on reports/interior100/
+Three REAL replay defects measured on reports-20261222:reports/interior100/
 loops_residue_analysis_R4s.json get their repair contracts pinned here:
 
   1. orphan-def sweep (ir_to_patch): reference-reachability missed 4 defs /

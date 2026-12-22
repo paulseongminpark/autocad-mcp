@@ -1,9 +1,9 @@
 # M08A-T02 — Execution DAG & Ticket Inventory
 
-Generated over the M08A-T01 implementation map (`reports/full_sdk_implementation_map.json`). Every one of the
+Generated over the M08A-T01 implementation map (`runs/full_sdk_implementation_map.json`). Every one of the
 517 ops carries a **lane** (phase group) and a **merge wave**; every lane belongs to a merge wave; the ticket
-dependency graph is acyclic. Machine artifacts: `reports/operation_execution_dag.json`,
-`reports/ticket_inventory.json`.
+dependency graph is acyclic. Machine artifacts: `reports-20261222:reports/operation_execution_dag.json`,
+`reports-20261222:reports/ticket_inventory.json`.
 
 ## Merge wave order
 

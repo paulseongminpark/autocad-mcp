@@ -138,8 +138,9 @@ def build_probe_patch(
     """Build a cad_patch.v1 document that always targets a staged copy."""
     args = build_probe_args(patch_op, ordinal)
     postconditions: List[Dict[str, Any]]
-    if patch_op == "create_layer":
-        postconditions = [{"subject": "layer_exists", "op": "exists", "value": args["name"]}]
+    if "name" in args:
+        postconditions = [{"subject": "%s_exists" % patch_op[len("create_"):],
+                           "op": "exists", "value": args["name"]}]
     elif patch_op.startswith("create_"):
         postconditions = [{"subject": "entity_count", "op": "delta_eq", "value": 1}]
     else:

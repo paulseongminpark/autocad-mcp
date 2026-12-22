@@ -36,6 +36,7 @@ for _p in (_REPO, os.path.join(_REPO, "tools")):
 
 import cad_op_gate  # noqa: E402
 import op_roundtrip_probe as probe  # noqa: E402
+import patch_conditions  # noqa: E402
 
 IR_SCHEMA_ID = probe.IR_SCHEMA_ID
 
@@ -1040,7 +1041,12 @@ def _fake_apply_staged_insert_attributes(*, attdef_records, insert_attributes,
         envelope = {"status": status}
         if reason is not None:
             envelope["reason"] = reason
-        if status == "ok":
+        measured = patch_conditions.evaluate(
+            patch["postconditions"], pre_ir=pre_ir, current_ir=post_ir)
+        failed = [c for c in measured if c["status"] != "pass"]
+        if status == "ok" and failed:
+            envelope = {"status": "partial", "reason": patch_conditions.describe(failed)}
+        elif status == "ok":
             envelope["original_unchanged"] = {"unchanged": original_unchanged}
             envelope["pre_ir"] = pre_ir
             envelope["post_ir"] = post_ir

@@ -33,7 +33,7 @@ static verdict is necessary-but-not-sufficient for a dbx port (link/runtime
 proof happens at P2c via the dbx import audit + build).
 
 Usage:
-    python tools/dbx_capability_audit.py [--out-prefix reports/objectarx_sdk/P2A_DBX_CAPABILITY_AUDIT_<date>]
+    python tools/dbx_capability_audit.py [--out-prefix runs/P2A_DBX_CAPABILITY_AUDIT_<date>]
 Exit 0 always (audit artifact is the deliverable); mismatches land in the report.
 """
 from __future__ import annotations
@@ -165,7 +165,7 @@ def _classify(evidence_text: str):
 def main() -> int:
     ap = argparse.ArgumentParser()
     default_prefix = os.path.join(
-        _REPO, "reports", "objectarx_sdk",
+        _REPO, "runs",
         "P2A_DBX_CAPABILITY_AUDIT_" + _dt.date.today().strftime("%Y%m%d"))
     ap.add_argument("--out-prefix", default=default_prefix)
     args = ap.parse_args()
@@ -234,6 +234,7 @@ def main() -> int:
         "ops": rows,
     }
     jpath = args.out_prefix + ".json"
+    os.makedirs(os.path.dirname(os.path.abspath(jpath)), exist_ok=True)
     io.open(jpath, "w", encoding="utf-8", newline="\n").write(
         json.dumps(out, ensure_ascii=False, indent=2) + "\n")
 

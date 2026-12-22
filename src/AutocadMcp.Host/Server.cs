@@ -10,7 +10,7 @@ public static class Server
 {
     public const string Name = "cadagent-mcp";
 
-    public static async Task Serve(Services services, CancellationToken stop)
+    public static async Task Serve(Services services, Stream input, Stream output, CancellationToken stop)
     {
         var listed = new ListToolsResult
         {
@@ -25,7 +25,8 @@ public static class Server
                 CallToolHandler = async (request, cancel) => Wrap(await Envelope(request.Params!.Name, Given(request.Params), services, cancel))
             }
         };
-        await using var server = McpServer.Create(new StdioServerTransport(Name), options);
+        var exchange = new Exchange();
+        await using var server = McpServer.Create(new StreamServerTransport(exchange.Requests(input), exchange.Answers(output), Name), options);
         await server.RunAsync(stop);
     }
 

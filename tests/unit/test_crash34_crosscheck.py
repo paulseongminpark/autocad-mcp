@@ -258,7 +258,7 @@ def test_load_resolution_map_inlines_manifest_metadata_per_row(tmp_path):
 # join completeness, verdict enum validity, report schema, bucket totals.
 # --------------------------------------------------------------------------- #
 
-_REAL_RESOLUTION = os.path.join(_ROUTER_HOME, "reports", "lane_i_router_fix_resolution.json")
+_REAL_RESOLUTION = os.path.join(_ROUTER_HOME, "tools", "data", "lane_i_router_fix_resolution.json")
 
 
 @pytest.mark.skipif(not (os.path.isfile(_REAL_MATRIX) and os.path.isfile(_REAL_REGISTRY)),

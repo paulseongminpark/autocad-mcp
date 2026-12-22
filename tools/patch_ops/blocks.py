@@ -411,7 +411,7 @@ def _def_entity_append_op(block_name: str, def_ent: Dict[str, Any]) -> Optional[
             entity["const_width"] = g.get("const_width")
         # LWPOLYLINE geometry has no elevation field in the IR -- the OCS
         # elevation rides baked into every census vertex point's z (measured
-        # R4s, reports/interior100/loops_residue_analysis_R4s.json: 25
+        # R4s, reports-20261222:reports/interior100/loops_residue_analysis_R4s.json: 25
         # residual pairs, all vertices z=0.4010621945564553, replay
         # flattened them to 0.0 because nothing carried it). A planar
         # lwpolyline has one common z; carry it so m08e can setElevation.

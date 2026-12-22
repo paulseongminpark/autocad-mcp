@@ -45,8 +45,8 @@ C0_SCENES_ROOT = CELLS_ROOT / "feyerabend_c0" / "scenes"
 L1_SCENES_ROOT = CELLS_ROOT / "loop_l1" / "scenes_v2"
 
 AUTHORITY_PATHS = (
-    REPO_ROOT / "reports" / "e2" / "duo" / "WAVE2_JOINT_DESIGN.md",
-    REPO_ROOT / "reports" / "e2" / "duo" / "REVISED_sol.md",
+    REPO_ROOT / "tools" / "e2" / "data" / "duo" / "WAVE2_JOINT_DESIGN.md",
+    REPO_ROOT / "tools" / "e2" / "data" / "duo" / "REVISED_sol.md",
 )
 
 CORPUS_CANDIDATES: dict[str, tuple[Path, ...]] = {

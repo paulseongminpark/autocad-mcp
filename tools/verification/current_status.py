@@ -32,7 +32,7 @@ from .operation_registry import verify_operation_registry
 
 STATUS_SCHEMA = "ariadne.cadctl.status.v2"
 LEGACY_STATUS_SCHEMA = "ariadne.cadctl.status.v1"
-HISTORICAL_REPORT_RELATIVE_PATH = Path("reports/autocad_router_status_latest.json")
+HISTORICAL_REPORT_RELATIVE_PATH = Path("runs/router_status_latest.json")
 COMMITTED_NATIVE_RELATIVE_PATH = Path("prebuilt/2027")
 SUPPORTED_HISTORICAL_SCHEMAS = frozenset({"ariadne.autocad_router_status.v2"})
 _EXACT_SHA_RE = re.compile(r"[0-9a-f]{40}")
@@ -713,7 +713,8 @@ def build_legacy_status(router_home: str | Path) -> dict[str, object]:
         observation = historical.get("observation")
         errors = historical.get("errors")
         reason = (
-            f"published router status JSON not found: {status_path}"
+            f"published router status JSON not found: {status_path}; "
+            "tools/autocad-router.ps1 -Action status writes it"
             if observation == "MISSING"
             else f"historical router status artifact is {str(observation).lower()}"
         )

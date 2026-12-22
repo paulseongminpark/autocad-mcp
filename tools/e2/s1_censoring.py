@@ -202,8 +202,8 @@ def load_shards(root):
 
 
 def load_judge(root, judge):
-    """unit_id -> raw annotation dict, for reports/e1/annot_v1/raw/<judge>/."""
-    d = os.path.join(root, "reports", "e1", "annot_v1", "raw", judge)
+    """unit_id -> raw annotation dict, for tools/e2/data/e1/annot_v1/raw/<judge>/."""
+    d = os.path.join(root, "tools", "e2", "data", "e1", "annot_v1", "raw", judge)
     rows = {}
     if not os.path.isdir(d):
         return rows
@@ -225,7 +225,7 @@ def load_judge(root, judge):
 
 def load_v0(root):
     """v0 ornith baseline: {'parsed': {...}, 'unit_id': ...} per jsonl line."""
-    p = os.path.join(root, "reports", "e1", "ornith_annot_v0.jsonl")
+    p = os.path.join(root, "tools", "e2", "data", "e1", "ornith_annot_v0.jsonl")
     rows = {}
     if not os.path.isfile(p):
         return rows
@@ -399,7 +399,7 @@ def projection_layer_stats(units):
 
 def divergence_overlay(root, units, per_judge_rows):
     """Does the cap pile-up concentrate on the defs where judges disagreed?"""
-    p = os.path.join(root, "reports", "e1", "annot_v1", "cluster_probe_v1.json")
+    p = os.path.join(root, "tools", "e2", "data", "e1", "annot_v1", "cluster_probe_v1.json")
     if not os.path.isfile(p):
         return {"available": False}
     try:
@@ -570,7 +570,7 @@ def render_md(res):
 
 
 def write_outputs(root, res):
-    d = os.path.join(root, "reports", "e2", "s1")
+    d = os.path.join(root, "runs", "e2", "s1")
     os.makedirs(d, exist_ok=True)
     pj = os.path.join(d, "censoring.json")
     pm = os.path.join(d, "censoring.md")
@@ -622,7 +622,7 @@ def _lines(prefix, n, layer="A-WALL"):
 
 def build_fixture(root):
     os.makedirs(os.path.join(root, "bench", "e1_shards"), exist_ok=True)
-    os.makedirs(os.path.join(root, "reports", "e1"), exist_ok=True)
+    os.makedirs(os.path.join(root, "tools", "e2", "data", "e1"), exist_ok=True)
 
     # D_PARSE: 13 valid grammar lines + 1 garbage line -> 'other', never crash
     d_parse = _mk_prompt("*PARSE", 14, _GRAMMAR + ["- ??? totally unknown shape here"])
@@ -658,13 +658,13 @@ def build_fixture(root):
             row("u-big", ["B000", "B001", "B002"]), row("u-big2", [])]
 
     for j, data in (("jcap", jcap), ("jfree", jfree), ("jmix", jmix)):
-        d = os.path.join(root, "reports", "e1", "annot_v1", "raw", j)
+        d = os.path.join(root, "tools", "e2", "data", "e1", "annot_v1", "raw", j)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "shard_01.json"), "w", encoding="utf-8") as f:
             json.dump(data, f)
 
     # v0 baseline, 'parsed' wrapper; includes a null-parsed line to test tolerance
-    with open(os.path.join(root, "reports", "e1", "ornith_annot_v0.jsonl"), "w", encoding="utf-8") as f:
+    with open(os.path.join(root, "tools", "e2", "data", "e1", "ornith_annot_v0.jsonl"), "w", encoding="utf-8") as f:
         f.write(json.dumps({"unit_id": "u-parse", "parsed": {"def": "*PARSE", "role": "r",
                 "wall_likelihood": 0.1, "wall_line_handles": []}}) + "\n")
         f.write(json.dumps({"unit_id": "u-small", "parsed": {"def": "*SMALL", "role": "r",

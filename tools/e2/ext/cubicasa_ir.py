@@ -13,7 +13,7 @@ elements whose nearest classed ancestor has first class token "Wall".
 Non-wall geometry (furniture, windows, dimension marks, room boundaries)
 stays in the IR — the scored universe contains real human-labeled negatives.
 
-Derived data goes to runs/ (regenerable, not committed); stats to reports/.
+Derived data and stats go to runs/ (regenerable, not committed).
 """
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ def main() -> int:
                                 / max(1, len(ok)), 4),
         "out_dir": outdir, "samples": stats[:2000],
     }
-    rep = os.path.join(ROOT, "reports", "e2", "ext")
+    rep = os.path.join(ROOT, "runs", "e2", "ext")
     os.makedirs(rep, exist_ok=True)
     tag = f"{a.split}_limit{a.limit}" if a.limit else a.split
     spath = os.path.join(rep, f"cubicasa_ir_{tag}.json")

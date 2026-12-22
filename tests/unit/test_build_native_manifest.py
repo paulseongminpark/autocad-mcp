@@ -1399,7 +1399,7 @@ def test_build_snapshot_scopes_git_status_to_native_sources_and_detects_source_d
     native = router / "src" / "Ariadne.AcadNative"
     dbx = router / "src" / "Ariadne.AcadNativeDbx"
     recipe = router / "tools" / "build_native_acad.ps1"
-    report = router / "reports" / "autocad_router_status_latest.json"
+    report = router / "runs" / "router_status_latest.json"
     native.mkdir(parents=True)
     dbx.mkdir(parents=True)
     recipe.parent.mkdir(parents=True)

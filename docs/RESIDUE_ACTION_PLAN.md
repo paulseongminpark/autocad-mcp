@@ -19,8 +19,8 @@
 > - **신규**: L5 게이트 2종 라이브(치수 113/113=1.0 + block topology 290/290 defs·711/711 edges) +
 >   IPSS 유죄 스위트(5 변조: naive PASS ∧ 의미게이트 유죄 5/5).
 
-> 근거: `reports/interior100/residue_clusters_R4h.md`(랭킹 클러스터) · `reports/interior100/blockdef_diff_R4h.json`(per_def 원자료, 520 rows) · `docs/EXPERIMENT_DESIGNS_V2.md` §3 P7잔여(L91~100) · 코드 직독(`tools/blockdef_diff.py`, `tools/residue_cluster.py`, `tools/ir_to_patch.py`, `tools/patch_ops/blocks.py`, `tools/patch_ops/entities.py`, `src/Ariadne.AcadNative/AriadneNativeJob.cpp` 경유 `docs/ANON_DEF_CAPTURE_DESIGN.md`, `docs/HATCH_APPEND_DESIGN.md`) + 기존 유닛테스트(`tests/unit/test_anon_remap.py`).
-> 원칙: 모든 수치는 `reports/interior100/blockdef_diff_R4h.json`의 `totals`/`per_def`를 재계산한 값이거나 인용 코드 라인에서 직접 도출. 인용 없는 추정은 UNKNOWN으로 표기.
+> 근거: `reports-20261222:reports/interior100/residue_clusters_R4h.md`(랭킹 클러스터) · `reports-20261222:reports/interior100/blockdef_diff_R4h.json`(per_def 원자료, 520 rows) · `docs/EXPERIMENT_DESIGNS_V2.md` §3 P7잔여(L91~100) · 코드 직독(`tools/blockdef_diff.py`, `tools/residue_cluster.py`, `tools/ir_to_patch.py`, `tools/patch_ops/blocks.py`, `tools/patch_ops/entities.py`, `src/Ariadne.AcadNative/AriadneNativeJob.cpp` 경유 `docs/ANON_DEF_CAPTURE_DESIGN.md`, `docs/HATCH_APPEND_DESIGN.md`) + 기존 유닛테스트(`tests/unit/test_anon_remap.py`).
+> 원칙: 모든 수치는 `reports-20261222:reports/interior100/blockdef_diff_R4h.json`의 `totals`/`per_def`를 재계산한 값이거나 인용 코드 라인에서 직접 도출. 인용 없는 추정은 UNKNOWN으로 표기.
 
 ## 0. 총계 (원문 인용)
 
@@ -54,7 +54,7 @@
 1. `src/Ariadne.AcadNative/AriadneNativeJob.cpp`의 `blockTableRecordsJson(...)` — `pBTR->isAnonymous()`는 "dynamic-block snapshots (`*U###`)와 dimension defs (`*D###`)"를 **동일하게** 취급 (`docs/ANON_DEF_CAPTURE_DESIGN.md` L25 원문 인용). 즉 파이프라인이 `*D`를 `*U`와 구분 없이 "클론 가능한 익명 블록"으로 분류.
 2. `tools/ir_to_patch.py:build_patch_from_ir()` L219-238 — 블록 정의 합성(`_emit_block_def`)은 **오직** `ir.get("entities")`에 `geometry.kind=="block_reference"`인 최상위 엔티티가 그 이름을 참조할 때만 트리거된다 (L224 `if kind == "block_reference":`). DIMENSION 엔티티는 `geometry.kind=="dimension"`이며 `*D<n>` 블록을 이런 방식으로 참조하지 않는다(그 참조는 DIMENSION 엔티티 자신의 내부 필드이고, IR에는 별도 block_reference로 노출되지 않음).
    → 결론: `ARIADNE_ANON_D<n>` create_block op은 **애초에 생성 코드 경로 자체를 타지 않는다**(디퍼된 것도 아니고, 시도됐다가 실패한 것도 아님 — 트리거 조건이 성립하지 않음).
-3. b측에서 나타나는 113개 raw `*D<n>` 신규 def(각 평균 10 entities)는 우리가 만든 것이 아니라, DIMENSION 엔티티를 재생성할 때 AutoCAD가 **자체적으로** 생성하는 내부 캐시 블록이다. 그 근거: 같은 R4h 런의 최상위 census verdict(`reports/interior100/R4h_summary.json.verdict.rows`, `dxf_name=DIMENSION`)에서 `regen_attempted_count=113, diff0_count=113, removed=0, added=0, modified=0` — **실제 DIMENSION 엔티티 자체는 100% 완전 일치**. 즉 치수 형상은 이미 온전히 복원됐고, `*D` def-이름 비교만 구조적으로 성립하지 않는 것.
+3. b측에서 나타나는 113개 raw `*D<n>` 신규 def(각 평균 10 entities)는 우리가 만든 것이 아니라, DIMENSION 엔티티를 재생성할 때 AutoCAD가 **자체적으로** 생성하는 내부 캐시 블록이다. 그 근거: 같은 R4h 런의 최상위 census verdict(`reports-20261222:reports/interior100/R4h_summary.json.verdict.rows`, `dxf_name=DIMENSION`)에서 `regen_attempted_count=113, diff0_count=113, removed=0, added=0, modified=0` — **실제 DIMENSION 엔티티 자체는 100% 완전 일치**. 즉 치수 형상은 이미 온전히 복원됐고, `*D` def-이름 비교만 구조적으로 성립하지 않는 것.
 4. `by_kind_gap.solid = {a_count:0, b_count:226}` — b측에만 나타나는 226개 SOLID(226/113≈2개/블록, 화살표 쐐기 전형적 개수)는 AutoCAD가 자동 생성한 `*D<n>` 블록 내부의 화살표 형상으로 해석된다(원본 a측 `*D` 블록에는 SOLID가 0개 — 원본 dimstyle의 화살표 표현 방식이 다름을 시사, `docs/EXPERIMENT_DESIGNS_V2.md` P5 "dimstyle이 왕" L87과 정합).
 
 ### 결론
@@ -75,11 +75,11 @@
 
 ### 디스패치 패킷 스펙
 
-- **files**: `tools/blockdef_diff.py`, `tests/unit/test_blockdef_diff.py`, `reports/interior100/blockdef_diff_R4i.json`(재생성 산출물), `reports/interior100/residue_clusters_R4i.md`(재생성 산출물).
+- **files**: `tools/blockdef_diff.py`, `tests/unit/test_blockdef_diff.py`, `runs/interior100/blockdef_diff_R4i.json`(재생성 산출물), `runs/interior100/residue_clusters_R4i.md`(재생성 산출물).
 - **CHANGE_ONLY**: 위 2개 소스 파일 + 신규 리포트 산출물 경로.
 - **PROTECTED_PATHS**: `*.dwg` 원본, `src/Ariadne.AcadNative/**`(이 패킷은 native 미변경).
 - **testCmd**: `python -m pytest tests/unit/test_blockdef_diff.py tests/unit/test_residue_cluster.py -q`
-- **재생성 검증**: `python tools/blockdef_diff.py <census_ir> <post_ir> --out-json reports/interior100/blockdef_diff_R4i.json` → `python tools/residue_cluster.py reports/interior100/blockdef_diff_R4i.json --out reports/interior100/residue_clusters_R4i.md` → `anon_dimension` 클러스터 부재 + `totals.anon_dimension_excluded.defs==113` 확인.
+- **재생성 검증**: `python tools/blockdef_diff.py <census_ir> <post_ir> --out-json runs/interior100/blockdef_diff_R4i.json` → `python tools/residue_cluster.py runs/interior100/blockdef_diff_R4i.json --out runs/interior100/residue_clusters_R4i.md` → `anon_dimension` 클러스터 부재 + `totals.anon_dimension_excluded.defs==113` 확인.
 - **비용**: S (순수 파이썬 측정 로직, DWG 쓰기 경로 무변경 — 리스크 최저).
 
 ---
@@ -99,7 +99,7 @@
 
 ### 구체적 수정 (조사 우선, file:function)
 
-1. **조사 패킷** (코드 변경 없음): R4h `post_ir`(재구축측 dwg_graph_ir.json)에서 `pattern_name in {"H3","H1"}`인 hatch 항목을 열거해 `pattern_definitions` 유무·`is_gradient`·loop edge type을 집계 → `reports/interior100/hatch_census_R4h.json`.
+1. **조사 패킷** (코드 변경 없음): R4h `post_ir`(재구축측 dwg_graph_ir.json)에서 `pattern_name in {"H3","H1"}`인 hatch 항목을 열거해 `pattern_definitions` 유무·`is_gradient`·loop edge type을 집계 → `runs/interior100/hatch_census_R4h.json`.
 2. 조사 결과가 (a) native 미캡처면 → `src/Ariadne.AcadNative/AriadneNativeJob.cpp`의 hatch 추출 지점(`docs/HATCH_APPEND_DESIGN.md` "Native extract contract" 절이 지목하는 `numPatternDefinitions()`/`getPatternDefinitionAt` 호출부) 확인·보강.
 3. 조사 결과가 (b) python 게이팅 버그면 → `tools/patch_ops/blocks.py:_is_custom_hatch_pattern()`(L269) / `_has_hatch_pattern_definitions()`(L274) 수정.
 
@@ -110,7 +110,7 @@
 
 ### 디스패치 패킷 스펙
 
-- **files (조사 단계)**: 신규 `tools/hatch_census.py`(census_ir/post_ir 비교 스크립트, 소규모) 또는 기존 `tools/xdata_census.py` 패턴 재사용, 출력 `reports/interior100/hatch_census_R4h.json`.
+- **files (조사 단계)**: 신규 `tools/hatch_census.py`(census_ir/post_ir 비교 스크립트, 소규모) 또는 기존 `tools/xdata_census.py` 패턴 재사용, 출력 `runs/interior100/hatch_census_R4h.json`.
 - **files (수정 단계, 조사 결과 의존)**: `src/Ariadne.AcadNative/AriadneNativeJob.cpp` 또는 `tools/patch_ops/blocks.py` — 조사 결과 나오기 전 확정 불가.
 - **testCmd**: `python -m pytest tests/unit/test_hatch_append.py tests/unit/test_hatch_patdef_extract.py tests/unit/test_hatch_edge_loops.py -q` (기존 3개 hatch 테스트 스위트 — 회귀 없음 확인 후 신규 케이스 추가).
 - **비용**: 조사 S, 수정 S(python 게이팅)~M(native 추출 보강 시 재빌드 필요).
@@ -132,7 +132,7 @@
 ### 구체적 구축 (file:function, 신규)
 
 - 신규 `tools/mismatch_decomposition.py` — 입력: `blockdef_diff_R4h.json` 대신 **kind-aware** per-entity diff(즉 `cad_diff.compute_diff`가 이미 내부적으로 갖고 있는 entity-level modified/added/removed 목록, `tools/blockdef_diff.py:diff_block_definitions()` L144 `cad_diff.compute_diff(...)` 호출 결과의 `diff["details"]`류 — 현재는 `summary`만 per_def에 반영되고 세부 목록은 버려짐)를 **보존**하도록 `blockdef_diff.py`에 옵션 `--emit-entity-diff`를 추가해 세부 kind/필드 목록을 사이드카 JSON으로 남기는 선행 변경이 필요.
-- 이후 `mismatch_decomposition.py`가 그 사이드카를 `(kind, first_mismatch_field, delta_bin, is_anon)` 서명으로 클러스터링 → `reports/interior100/mismatch_clusters.json`.
+- 이후 `mismatch_decomposition.py`가 그 사이드카를 `(kind, first_mismatch_field, delta_bin, is_anon)` 서명으로 클러스터링 → `runs/interior100/mismatch_clusters.json`.
 
 ### 기대 게인
 

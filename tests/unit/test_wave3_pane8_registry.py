@@ -13,7 +13,7 @@ import unittest
 
 _THIS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_THIS))
-_CLAIMS = os.path.join(_REPO, "reports", "tickets", "WAVE3_PANE8_CLAIMS.json")
+_CLAIMS = os.path.join(_REPO, "tests", "fixtures", "tickets", "WAVE3_PANE8_CLAIMS.json")
 _REG = os.path.join(_REPO, "config", "operations.v2.json")
 
 

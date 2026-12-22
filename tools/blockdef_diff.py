@@ -144,7 +144,7 @@ def _canonical_hatch_geometry(g: Dict[str, Any]) -> Dict[str, Any]:
         if isinstance(row.get("angle"), (int, float)):
             # Angle is never scaled; it IS circle-valued (LEX-0009): the
             # census carries a 2*pi-branch DASH vintage (4/66 hatches at row
-            # angle 6.28318..., R4s dissection reports/interior100/
+            # angle 6.28318..., R4s dissection reports-20261222:reports/interior100/
             # loops_residue_analysis_R4s.json) that the predefined-name
             # replay re-reports at 0.0 -- the same line family. Fold to the
             # principal branch [0, 2*pi) on the shared 6dp grid.
@@ -239,7 +239,7 @@ def _canonical_poly_loop(loop: Any) -> Any:
     The id-derived boundary replay (relink + evaluateHatch, R4v) re-serializes
     a closed vertex loop starting at a DIFFERENT vertex: the same cycle,
     rotated (5/5 measured pairs at point-cloud distance exactly 0.0,
-    reports/interior100/loops_residue_analysis_R4v.json). A closed cycle has
+    reports-20261222:reports/interior100/loops_residue_analysis_R4v.json). A closed cycle has
     no distinguished first vertex, so the serialization start is notation.
     Canonical form, applied ONLY when the loop is closed by its own flag AND
     carries an exact explicit duplicate closing vertex (trailing bulge 0 --
@@ -445,7 +445,7 @@ def _canonical_spline_loop(loop: Any) -> Any:
     """Spline edge-loop re-decomposition quotient (LEX-0013, R4x).
 
     The two residual 1.dwg hatch pairs in def X-FORM_청주$0$dA로고
-    (reports/interior100/loops_residue_analysis_R4x.json: resistant 2,
+    (reports-20261222:reports/interior100/loops_residue_analysis_R4x.json: resistant 2,
     pointcloud_max_nn 9.16e-4, spline-control-proxy;
     fixture tests/fixtures/lex0013_dA_pairs.json pairs[2]=1BDF/762B,
     pairs[3]=1BE6/7632) store THE SAME boundary curve under two notations:

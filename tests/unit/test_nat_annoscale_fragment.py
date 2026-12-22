@@ -11,7 +11,7 @@ import unittest
 _THIS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_THIS))
 _INC = os.path.join(_REPO, "src", "Ariadne.AcadNative", "families", "annoscale_read.inc")
-_FRAGMENT = os.path.join(_REPO, "reports", "ops_fragments", "nat.annoscale.json")
+_FRAGMENT = os.path.join(_REPO, "tests", "fixtures", "ops_fragments", "nat.annoscale.json")
 _OP_IDS = {"inspect.annoscale.list", "inspect.entity.annoscale.contexts"}
 _DISPATCHER = "annoscaleReadDispatch"
 

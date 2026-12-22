@@ -231,7 +231,7 @@ def _policy_note(op: dict, cls: str) -> str:
 # dependent rows such as `write.entity.region`.
 #
 # 2026-07-07 sweep promotions, reconciled 2026-07-08 (adversarial review, see
-# reports/crash_triage_20260707.md): of the solid3d ASM-family trio that
+# reports-20261222:reports/crash_triage_20260707.md): of the solid3d ASM-family trio that
 # report originally flagged "deliberately deferred", `revolve` and `sweep`
 # ARE promoted below because their fixtures exercise a materially different
 # code path than the handler's own default args (270 deg OPEN revolve vs. the
@@ -407,7 +407,7 @@ FIXTURES: dict[str, dict] = {
     # handler's own hardcoded defaults -- a numeric-only fixture here would
     # game the RUNNABLE classifier (created:true) without demonstrating a
     # materially different code path, unlike revolve/sweep below. See
-    # reports/crash_triage_20260707.md.
+    # reports-20261222:reports/crash_triage_20260707.md.
     "write.entity.solid3d.primitive": {
         "args": {"layer": _F1_LAYER, "primitive": "wedge",
                  "x_len": 2.0, "y_len": 1.5, "z_len": 3.5},

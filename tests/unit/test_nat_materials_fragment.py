@@ -5,7 +5,7 @@
 Intent (WHY):
   The materials family lands in two synchronized halves: the native handler
   (families/materials_read.inc, compiled into the .arx) and the registry
-  op-entries (reports/ops_fragments/nat.materials.json, unioned into
+  op-entries (tests/fixtures/ops_fragments/nat.materials.json, unioned into
   config/operations.v2.json only after the native build + live proof). A
   fragment claiming an op the .inc does not dispatch -- or an .inc write path
   in a family declared read-only -- would be a fake-implementation drift; this
@@ -20,7 +20,7 @@ import unittest
 
 _THIS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_THIS))
-_FRAG = os.path.join(_REPO, "reports", "ops_fragments", "nat.materials.json")
+_FRAG = os.path.join(_REPO, "tests", "fixtures", "ops_fragments", "nat.materials.json")
 _INC = os.path.join(_REPO, "src", "Ariadne.AcadNative", "families", "materials_read.inc")
 _REQUIRED_KEYS = ("id", "family", "status", "engine_tier", "handler", "write_level", "tests", "summary")
 

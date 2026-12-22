@@ -30,7 +30,7 @@ state anywhere.
 
 CLI:
     python tools/cert_artifact_index.py
-    python tools/cert_artifact_index.py --scan-root runs --out reports/cert_artifact_index.json
+    python tools/cert_artifact_index.py --scan-root runs --out runs/cert_artifact_index.json
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ROUTER_HOME = os.path.dirname(_THIS_DIR)
 
 DEFAULT_SCAN_ROOTS = ("runs", "attended_runs")
-DEFAULT_OUT_PATH = os.path.join(_ROUTER_HOME, "reports", "cert_artifact_index.json")
+DEFAULT_OUT_PATH = os.path.join(_ROUTER_HOME, "runs", "cert_artifact_index.json")
 
 
 def sha256_file(path: str) -> Optional[str]:
@@ -154,11 +154,11 @@ def main(argv=None) -> int:
     ap.add_argument("--router-home", default=_ROUTER_HOME)
     ap.add_argument("--scan-root", action="append", default=None,
                     help="repeatable; defaults to runs + attended_runs")
-    ap.add_argument("--out", default=None, help="default: <router-home>/reports/cert_artifact_index.json")
+    ap.add_argument("--out", default=None, help="default: <router-home>/runs/cert_artifact_index.json")
     args = ap.parse_args(argv)
 
     scan_roots = args.scan_root or list(DEFAULT_SCAN_ROOTS)
-    out_path = args.out or os.path.join(args.router_home, "reports", "cert_artifact_index.json")
+    out_path = args.out or os.path.join(args.router_home, "runs", "cert_artifact_index.json")
 
     index = build_index(router_home=args.router_home, scan_roots=scan_roots)
     _write_json(out_path, index)

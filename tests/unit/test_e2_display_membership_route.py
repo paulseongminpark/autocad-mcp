@@ -1028,7 +1028,7 @@ def test_cadctl_display_membership_ignores_unrelated_tracked_status_churn(
     """A report change must not invalidate a native-source-bound build."""
     router = tmp_path / "router"
     native_bin = _prepare_current_native_checkout(router)
-    report = router / "reports" / "autocad_router_status_latest.json"
+    report = router / "runs" / "router_status_latest.json"
     report.parent.mkdir(parents=True)
     report.write_text('{"status":"baseline"}\n', encoding="utf-8")
     _git(router, "add", str(report.relative_to(router)))

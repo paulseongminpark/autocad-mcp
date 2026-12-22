@@ -56,7 +56,7 @@ import json, os, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REG = os.path.join(ROOT, "config", "operations.v2.json")
-REPORTS = os.path.join(ROOT, "reports")
+OUT_DIR = os.path.join(ROOT, "runs")
 PACKET = "CADOS_M08_FULL_OPERATION_COVERAGE_CLOSURE"
 
 # The 29 frozen v1 wired ops are flagged wired_v1:true in the registry.
@@ -339,7 +339,7 @@ def render_md(matrix):
                      f"{r['write_level']} | {r['agent_exposed']} | {r['handler'][:48]} | {br} |")
     lines.append("")
     lines.append(f"> Full {t['total']}-operation detail (all 13 fields per op) is in "
-                 f"`reports/operation_coverage_full_matrix.json` — this table lists only the "
+                 f"`runs/operation_coverage_full_matrix.json` — this table lists only the "
                  f"{t['v1_target_total']} v1-target ops. The {t['catalogued']} catalogued ops are "
                  f"classified future-version native capability (v1_target=false), not omitted.")
     lines.append("")
@@ -420,16 +420,16 @@ def build_latest_coverage(matrix):
         "consistency_checks": consistency_checks,
         "consistent": all(consistency_checks.values()),
         "registry_source_ref": "config/operations.v2.json",
-        "full_matrix_ref": "reports/operation_coverage_full_matrix.json",
-        "v1_gate_ref": "reports/v1_operation_gate_latest.json",
+        "full_matrix_ref": "runs/operation_coverage_full_matrix.json",
+        "v1_gate_ref": "runs/v1_operation_gate_latest.json",
     }
 
 
 def write_reports():
     matrix, doc = build_matrix()
-    os.makedirs(REPORTS, exist_ok=True)
-    _dump(os.path.join(REPORTS, "operation_coverage_full_matrix.json"), matrix)
-    with open(os.path.join(REPORTS, "operation_coverage_full_matrix.md"), "w",
+    os.makedirs(OUT_DIR, exist_ok=True)
+    _dump(os.path.join(OUT_DIR, "operation_coverage_full_matrix.json"), matrix)
+    with open(os.path.join(OUT_DIR, "operation_coverage_full_matrix.md"), "w",
               encoding="utf-8", newline="\n") as f:
         f.write(render_md(matrix))
 
@@ -453,12 +453,12 @@ def write_reports():
             "v1_target_deferred": t["v1_target_deferred"],
         },
     }
-    _dump(os.path.join(REPORTS, "v1_operation_gate_latest.json"), v1_gate)
+    _dump(os.path.join(OUT_DIR, "v1_operation_gate_latest.json"), v1_gate)
 
     # Refresh the compact projection from this same registry snapshot. Historical
     # `registry_coverage_latest.json` is deliberately not used as current evidence.
     cov = build_latest_coverage(matrix)
-    _dump(os.path.join(REPORTS, "operation_coverage_latest.json"), cov)
+    _dump(os.path.join(OUT_DIR, "operation_coverage_latest.json"), cov)
 
     md = []
     md.append("# CAD OS Operation Coverage (M08)")
@@ -476,7 +476,7 @@ def write_reports():
     md.append(f"- 13-field taxonomy complete (0 missing): {gate['zero_missing_field']}")
     md.append(f"- gate pass: {gate['gate_pass']}")
     md.append("")
-    with open(os.path.join(REPORTS, "operation_coverage_latest.md"), "w",
+    with open(os.path.join(OUT_DIR, "operation_coverage_latest.md"), "w",
               encoding="utf-8", newline="\n") as f:
         f.write("\n".join(md))
 
@@ -494,8 +494,8 @@ def write_reports():
 # `gate` is left byte-for-byte unchanged so the frozen coverage tests still hold.
 # ===========================================================================
 
-SDK_MAP = os.path.join(REPORTS, "full_sdk_implementation_map.json")
-CLOSURE_GATE = os.path.join(REPORTS, "closure_gate_latest.json")
+SDK_MAP = os.path.join(OUT_DIR, "full_sdk_implementation_map.json")
+CLOSURE_GATE = os.path.join(OUT_DIR, "closure_gate_latest.json")
 
 # Closure states a reopened op may legitimately end in, and the states the
 # COMMON_TICKET_CONTRACT forbids as a closure (the banned escapes).
@@ -753,6 +753,7 @@ def write_m08a_reports():
     changed = reopen_registry(doc)
     _dump_registry(REG, doc)
     smap = build_sdk_implementation_map(doc)
+    os.makedirs(OUT_DIR, exist_ok=True)
     _dump(SDK_MAP, smap)
     cg = compute_closure_gate(doc)
     _dump(CLOSURE_GATE, cg)

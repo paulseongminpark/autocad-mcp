@@ -111,7 +111,7 @@ managed and no LISP equivalent) — the explicit justification for writing C++ a
 
 - **`status`** (default) — live-probes every Python route via `tools\probe_routes.py`, **and** probes
   the native modules (`.dbx`/`.crx`/`.arx` presence + a *real* CoreConsole `arxload` load test), then
-  writes `reports\autocad_router_status_latest.json`. (`Get-Status`, `Test-NativeAcadModules`.)
+  writes `runs\router_status_latest.json`. (`Get-Status`, `Test-NativeAcadModules`.)
 - **`select`** — maps `-Intent`/`-Route` to a route honoring availability + fallback; no execution.
 - **`run`** — re-probes, selects, **refuses to fake an unavailable route** (emits `status: UNAVAILABLE`
   and stops), then dispatches.
@@ -145,7 +145,7 @@ block: `status: PASS` — all three modules exist (`.dbx` 44,544 B; `.crx` & `.a
 **`coreconsole_load: PASS`** (a real `arxload` test against a staged blank DWG, `process_hygiene: PASS`,
 no leaked `acad.exe`). The UTF-16 mojibake in `stdout_tail` is cosmetic (accoreconsole console encoding).
 
-**Discipline imposed** (`reports\AUTO_CAD_ROUTER_AGENT_CONTRACT.md`, `SDK_ROUTER_USAGE.md`):
+**Discipline imposed** (`docs\AUTO_CAD_ROUTER_AGENT_CONTRACT.md`, `SDK_ROUTER_USAGE.md`):
 1. **Native ARX/DBX first** for DB / graphics / geometry / custom-object work; managed, LISP, COM are adapters.
 2. **DWG original writes ARE now allowed** under `write_original` / `live_edit` / active-document intents
    (a deliberate evolution from the older "originals strictly read-only" stance) — otherwise ASCII staging.
@@ -157,7 +157,7 @@ no leaked `acad.exe`). The UTF-16 mojibake in `stdout_tail` is cosmetic (accorec
 
 **Full config surface:** `config\` (4): `autocad_router_capabilities.json` 16.6 KB,
 `autocad_native_arx_operation_catalog.json` 297 KB, `autocad_official_sdk_catalog.json` 6 KB,
-`cad_job_operation_aliases.json` 14.8 KB (29 wired aliases). `reports\` (5), `schemas\` (2: `cad_job`,
+`cad_job_operation_aliases.json` 14.8 KB (29 wired aliases). `schemas\` (2: `cad_job`,
 `dwg_geometry_extract`), `docs\` (3 incl. this report's siblings + 2 superpowers plans).
 
 ---
@@ -383,8 +383,8 @@ tier headless**, and **planned-but-unbuilt for the interactive editor/graphics/U
 
 **Router:** `tools\autocad-router.ps1` (actions, fallback, 5 engine lanes, native module resolution, P1
 allow-list); `config\autocad_router_capabilities.json` (11 routes, 81 aliases);
-`reports\autocad_router_status_latest.json` (live ALL_AVAILABLE 11/11, native PASS);
-`reports\AUTO_CAD_ROUTER_AGENT_CONTRACT.md`, `SDK_ROUTER_USAGE.md`, `README.md`.
+`runs\router_status_latest.json` (live ALL_AVAILABLE 11/11, native PASS);
+`docs\AUTO_CAD_ROUTER_AGENT_CONTRACT.md`, `SDK_ROUTER_USAGE.md`, `README.md`.
 
 **Native build:** `src\Ariadne.AcadNative\AriadneNativeJob.cpp` (1,949 lines, 29-op dispatch, `acrxEntryPoint`);
 `src\Ariadne.AcadNative\AriadneProbe.{h,cpp}` (custom `AcDbEntity`);

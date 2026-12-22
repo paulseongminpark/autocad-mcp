@@ -24,6 +24,7 @@ import sys
 import tempfile
 import unittest
 from copy import deepcopy
+from unittest import mock
 
 _THIS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_THIS))
@@ -51,6 +52,11 @@ _DETERMINISTIC_REPORTS = (
 def _matrix():
     matrix, doc = ocm.build_matrix()
     return matrix, doc
+
+
+def _read_bytes(path):
+    with open(path, "rb") as f:
+        return f.read()
 
 
 class TestM08Taxonomy(unittest.TestCase):
@@ -179,61 +185,66 @@ class TestM08Promotions(unittest.TestCase):
         )
         self.assertFalse(summary["consistent"])
 
-    def test_committed_coverage_reports_match_one_fresh_registry_projection(self):
+    def test_two_separate_builds_write_the_same_lf_only_tables(self):
+        build = (
+            "import sys; sys.path.insert(0, sys.argv[1]); "
+            "import operation_coverage_matrix as ocm; "
+            "ocm.OUT_DIR = sys.argv[2]; ocm.write_reports()"
+        )
         with tempfile.TemporaryDirectory(prefix="operation-coverage-") as tmp:
-            original_reports = ocm.REPORTS
-            try:
-                ocm.REPORTS = tmp
-                ocm.write_reports()
-            finally:
-                ocm.REPORTS = original_reports
+            outs = [os.path.join(tmp, seed) for seed in ("1", "2")]
+            for out in outs:
+                subprocess.run(
+                    [sys.executable, "-c", build, os.path.join(_REPO, "tools"), out],
+                    check=True,
+                    capture_output=True,
+                    env={**os.environ, "PYTHONHASHSEED": os.path.basename(out)},
+                )
+            for out in outs:
+                self.assertEqual(sorted(os.listdir(out)), sorted(_DETERMINISTIC_REPORTS))
             for name in _DETERMINISTIC_REPORTS:
                 with self.subTest(name=name):
-                    with open(os.path.join(tmp, name), "rb") as actual:
-                        actual_bytes = actual.read()
-                    with open(os.path.join(_REPO, "reports", name), "rb") as committed:
-                        committed_bytes = committed.read()
-                    self.assertEqual(committed_bytes, actual_bytes)
+                    first, second = (_read_bytes(os.path.join(out, name)) for out in outs)
+                    self.assertEqual(first, second)
+                    self.assertNotIn(b"\r", first)
 
-    def test_deterministic_reports_have_stable_lf_checkout_bytes(self):
-        paths = [f"reports/{name}" for name in _DETERMINISTIC_REPORTS]
-        result = subprocess.run(
-            ["git", "-C", _REPO, "check-attr", "-z", "text", "eol", "--", *paths],
-            check=True,
-            capture_output=True,
-        )
-        fields = result.stdout.rstrip(b"\0").split(b"\0")
-        self.assertEqual(len(fields) % 3, 0, fields)
-        attributes = {}
-        for index in range(0, len(fields), 3):
-            path, attribute, value = (
-                field.decode("utf-8") for field in fields[index:index + 3]
-            )
-            attributes.setdefault(path, {})[attribute] = value
-
-        for path in paths:
-            with self.subTest(path=path, contract="attributes"):
-                self.assertEqual(
-                    attributes.get(path),
-                    {"text": "set", "eol": "lf"},
+    def test_written_tables_carry_every_operation_of_the_current_registry(self):
+        with tempfile.TemporaryDirectory(prefix="operation-coverage-") as tmp:
+            with mock.patch.object(ocm, "OUT_DIR", tmp):
+                ocm.write_reports()
+            full, latest, gate = (
+                json.loads(_read_bytes(os.path.join(tmp, name)))
+                for name in (
+                    "operation_coverage_full_matrix.json",
+                    "operation_coverage_latest.json",
+                    "v1_operation_gate_latest.json",
                 )
-            checkout = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    _REPO,
-                    "-c",
-                    "core.autocrlf=true",
-                    "cat-file",
-                    "--filters",
-                    f"--path={path}",
-                    f"HEAD:{path}",
-                ],
-                check=True,
-                capture_output=True,
-            ).stdout
-            with self.subTest(path=path, contract="checkout_bytes"):
-                self.assertNotIn(b"\r\n", checkout)
+            )
+            full_md, latest_md = (
+                _read_bytes(os.path.join(tmp, name)).decode("utf-8")
+                for name in ("operation_coverage_full_matrix.md", "operation_coverage_latest.md")
+            )
+        self.assertEqual(
+            {row["operation"]: row["status"] for row in full["operations"]},
+            {op["id"]: op["status"] for op in self.doc["operations"]},
+        )
+        self.assertEqual(full, self.matrix)
+        self.assertEqual(latest, ocm.build_latest_coverage(self.matrix))
+        self.assertTrue(latest["consistent"])
+        self.assertTrue(gate["gate_pass"])
+        self.assertEqual(gate["gate"], self.matrix["gate"])
+        self.assertEqual(
+            gate["counts"],
+            {key: self.matrix["totals"][key] for key in gate["counts"]},
+        )
+        for row in self.matrix["operations"]:
+            if row["v1_target"]:
+                self.assertIn(
+                    f"| {row['operation']} | {row['family']} | {row['status']} |", full_md
+                )
+        self.assertIn(
+            f"- operations registered: {len(self.doc['operations'])}\n", latest_md
+        )
 
 
 class TestM08NativeSource(unittest.TestCase):
