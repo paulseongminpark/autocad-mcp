@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
 
+from xdata_blocks import rows_of
+
 
 REGAPP_OP = "write.regapp.register"
 XDATA_OP = "modify.entity.xdata"
@@ -14,13 +16,6 @@ REASON_LONG_STRING = "string xdata exceeds 255 chars"
 REASON_TARGET_HANDLE = "target handle not remapped"
 REASON_EMPTY_GROUP = "no replayable xdata rows"
 REASON_MISSING_APP = "missing xdata app"
-
-
-def _rows_for(group: Dict[str, Any]) -> List[Dict[str, Any]]:
-    rows = group.get("rows")
-    if rows is None:
-        rows = group.get("items")
-    return rows if isinstance(rows, list) else []
 
 
 def _brace_balance_ok(rows: List[Dict[str, Any]]) -> bool:
@@ -109,7 +104,7 @@ def build_xdata_ops(ir_doc: Dict[str, Any],
                 REASON_TARGET_HANDLE))
             continue
 
-        rows = _rows_for(group)
+        rows = rows_of(group)
         if not _brace_balance_ok(rows):
             deferred.append(_defer_group(
                 entity_index, old_handle, group_index, app,

@@ -23,9 +23,8 @@ handle is intrinsic to the file bytes; a plain read never re-issues one. This
 module therefore joins the two IRs' entities by handle (reusing
 ``cad_diff.index_entities_by_handle``, the same join ``cad_diff.compute_diff``
 uses by default) and then walks every leaf of ``layer`` / ``dxf_name`` /
-``bbox`` / ``geometry`` at raw (tol=0) precision -- the exact field set
-``cad_diff.classify_change`` compares, so this probe measures noise on exactly
-the fields any geometry-basis diff claim relies on. ``source`` (extraction
+``bbox`` / ``geometry`` at raw (tol=0) precision -- exactly the fields any
+geometry-basis diff claim relies on. ``source`` (extraction
 provenance: staged path / sha256 / extracted_at timestamp) is deliberately OUT
 of scope -- it legitimately differs between two runs of the SAME unchanged DWG
 and is not part of any geometry-basis claim. A handle-set mismatch between the
@@ -100,8 +99,7 @@ _JSON_ENCODING = "utf-8-sig"
 # cad_diff import so this module never depends on a sibling at import time.
 DEFAULT_TOLERANCE = 1e-6
 
-# Entity fields walked for noise -- identical scope to cad_diff.classify_change,
-# so this probe measures noise on exactly the fields a geometry-basis diff claim
+# Entity fields walked for noise -- exactly the fields a geometry-basis diff claim
 # relies on. `source` (extraction provenance) is deliberately excluded.
 _ENTITY_SCALAR_FIELDS = ("layer", "dxf_name")
 _ENTITY_NESTED_FIELDS = ("bbox", "geometry")

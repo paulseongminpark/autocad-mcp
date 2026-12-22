@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from xdata_blocks import rows_of
+
 
 def _as_entities(ir: Dict[str, Any]) -> List[Dict[str, Any]]:
     if isinstance(ir.get("entities"), list):
@@ -107,7 +109,7 @@ def read_semantic_anchors(ir: Dict[str, Any]) -> Dict[str, Any]:
             appid = block.get("app")
             if not isinstance(appid, str) or not appid:
                 continue
-            entity_anchors[appid] = _normalize_items(block.get("items"))
+            entity_anchors[appid] = _normalize_items(rows_of(block))
             if appid not in appids_seen:
                 appids_seen.append(appid)
 

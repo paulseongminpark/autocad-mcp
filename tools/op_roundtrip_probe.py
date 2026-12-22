@@ -69,6 +69,10 @@ from typing import Any, Callable, Dict, List, Optional
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ROUTER_HOME = os.path.dirname(_THIS_DIR)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from xdata_blocks import rows_of  # noqa: E402
 
 SCHEMA_ID = "ariadne.op_roundtrip_probe.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -3249,7 +3253,7 @@ def probe_entity_xdata_roundtrip(app_name: str, values: List[Dict[str, Any]],
     actual_blocks = final_entity.get("xdata") or []
     actual_app_block = next((b for b in actual_blocks if b.get("app") == app_name), None)
     actual_items = [{"code": it["code"], "value": it["value"]}
-                   for it in (actual_app_block or {}).get("items", [])]
+                   for it in rows_of(actual_app_block or {})]
     expected_items = expected_xdata_items(values)
     diff_ok = (actual_items == expected_items)
 
@@ -3493,10 +3497,7 @@ def probe_insert_attributes_roundtrip(
     # modelspace (create_block_simple creates a BTR, not a modelspace
     # entity; create_attribdef with "block" targets that BTR, not
     # modelspace either) -- only the final create_blockref step does, and it
-    # adds 1 (the INSERT) + len(attributes) (each appendAttribute()'d ATTRIB
-    # becomes its own modelspace-resident entity too, per m08g_handlers.inc /
-    # the ObjectARX Developer's Guide -- see the AriadneNativeJob.cpp
-    # AcDbBlockReference read-branch comment this batch added).
+    # adds the INSERT alone. Its ATTRIBs are read inside the INSERT's geometry.
     patch = {
         "schema": "ariadne.cad_patch.v1",
         "patch_id": "op_roundtrip_probe/insert_attributes",
@@ -3506,7 +3507,7 @@ def probe_insert_attributes_roundtrip(
         },
         "operations": operations,
         "postconditions": [
-            {"subject": "entity_count", "op": "delta_eq", "value": 1 + len(attributes)},
+            {"subject": "entity_count", "op": "delta_eq", "value": 1},
         ],
         "policy": {"staged_copy": True, "write_mode": "write_copy"},
     }

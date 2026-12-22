@@ -67,6 +67,9 @@ the sorted list of changed field names is returned:
                           specific changed leaf is also surfaced as
                           ``geometry.<key>`` (e.g. ``geometry.start``) when it can
                           be localized to a single key.
+  * ``xdata``          -- the entity's application data changed. The order of the
+                          applications does not count. The geometry basis leaves
+                          this field out: it answers about geometry only.
 
 Hard rules (CAD OS Layer build invariants)
 -------------------------------------------
@@ -121,6 +124,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ROUTER_HOME = os.path.dirname(_THIS_DIR)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from xdata_blocks import rows_of  # noqa: E402
 
 DIFF_SCHEMA_ID = "ariadne.cad_diff.v1"
 IR_SCHEMA_ID = "ariadne.dwg_graph_ir.v1"
@@ -468,11 +475,17 @@ def _changed_geometry_keys(pre_geom: Any, post_geom: Any) -> List[str]:
     return sorted(changed) if changed else []
 
 
+def _canonical_xdata(entity: Dict[str, Any]) -> List[Any]:
+    return sorted(((str(block.get("app")), _canonical(rows_of(block)))
+                   for block in entity.get("xdata") or [] if isinstance(block, dict)),
+                  key=repr)
+
+
 def classify_change(pre_entity: Dict[str, Any], post_entity: Dict[str, Any]) -> List[str]:
     """Return the sorted list of field names that changed between two entities.
 
     Compared fields: ``layer``, ``dxf_name`` (scalar), ``bbox`` (structural),
-    and ``geometry`` (structural). When geometry differs, the specific changed
+    ``geometry`` and ``xdata`` (structural). When geometry differs, the specific changed
     leaves are also included as ``geometry.<key>`` so a consumer can see e.g.
     ``["geometry", "geometry.start"]``. An empty list means the two entities are
     structurally identical on the compared fields (i.e. unchanged).
@@ -489,6 +502,8 @@ def classify_change(pre_entity: Dict[str, Any], post_entity: Dict[str, Any]) -> 
         changed.append("geometry")
         changed.extend(_changed_geometry_keys(
             pre_entity.get("geometry"), post_entity.get("geometry")))
+    if _canonical_xdata(pre_entity) != _canonical_xdata(post_entity):
+        changed.append("xdata")
     return sorted(set(changed))
 
 
@@ -558,10 +573,9 @@ def _deterministic_diff_id(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
     (the SEED open caveat / RT-FOLD R4-06 basis-collision symptom).
 
     For ``comparison_basis == "handle"`` the signature uses each entity's
-    join-relevant fields (handle/dxf_name/layer/bbox/geometry) -- unchanged
-    from before, and deliberately still handle-SENSITIVE: that is the
-    handle-basis join's actual contract, so reissued handles correctly produce
-    a different id.
+    compared fields (handle/dxf_name/layer/bbox/geometry, and xdata when it has
+    any), and is deliberately handle-SENSITIVE: that is the handle-basis join's
+    actual contract, so reissued handles correctly produce a different id.
 
     For ``comparison_basis == "geometry"`` the signature MUST instead be
     handle-INDEPENDENT (RT-FOLD R4-06's dual-defect fix): it signs the sorted
@@ -587,13 +601,14 @@ def _deterministic_diff_id(pre_ir: Dict[str, Any], post_ir: Dict[str, Any],
             out: List[Any] = []
             for h in sorted(by_handle):
                 e = by_handle[h]
+                xdata = _canonical_xdata(e)
                 out.append([
                     h,
                     e.get("dxf_name"),
                     e.get("layer"),
                     e.get("bbox"),
                     _canonical(e.get("geometry")),
-                ])
+                ] + ([xdata] if xdata else []))
             return out
 
         payload_obj = [comparison_basis, scope_key,
@@ -1013,7 +1028,7 @@ def _compute_diff_geometry_basis(pre_ir: Dict[str, Any], post_ir: Dict[str, Any]
         post_list = sorted(post_tl.get(tl, []), key=_by_handle_sort_key)
         n = min(len(pre_list), len(post_list))
         for pre_e, post_e in zip(pre_list[:n], post_list[:n]):
-            fields = classify_change(pre_e, post_e)
+            fields = [f for f in classify_change(pre_e, post_e) if f != "xdata"]
             if not fields:
                 # Defensive: an arbitrary same-bucket pairing landed on two
                 # entities that turn out geometry-identical (possible under

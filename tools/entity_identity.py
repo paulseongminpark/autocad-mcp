@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
 
+from xdata_blocks import rows_of
+
 
 _FLOAT_PRECISION = 6
 _NO_HANDLE_GEOM_PLACEHOLDER = "<no-handle>"
@@ -133,7 +135,7 @@ def _xdata_anchor(entity: Dict[str, Any]) -> str:
             if isinstance(app, str) and app.strip():
                 anchors.append("xapp:%s" % app.strip())
 
-            for item in block.get("items", []) or []:
+            for item in rows_of(block):
                 if not isinstance(item, dict):
                     continue
                 value = item.get("value")
