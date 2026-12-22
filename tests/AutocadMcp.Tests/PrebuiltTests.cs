@@ -8,11 +8,13 @@ public class PrebuiltTests
 {
     static readonly string[] Engines = ["AutocadMcp.Engine.dll", "AutocadMcp.Engine.Ui.dll"];
 
-    [Fact]
-    public void The_prebuilt_engine_has_the_operations_the_registry_calls_implemented()
+    [Theory]
+    [InlineData("2025")]
+    [InlineData("2027")]
+    public void A_prebuilt_engine_has_the_operations_the_registry_calls_implemented(string year)
     {
-        var files = Engines.Select(name => Repository.At("prebuilt", "2027", name)).ToArray();
-        Assert.SkipUnless(files.All(File.Exists), "prebuilt/2027 has no engine");
+        var files = Engines.Select(name => Repository.At("prebuilt", year, name)).ToArray();
+        Assert.SkipUnless(files.All(File.Exists), $"prebuilt/{year} has no engine");
         var made = files.SelectMany(Declared).ToHashSet();
         var registry = Operations.Load(Repository.At("config", "operations.json")).All.Where(o => o.Status == "implemented").ToArray();
         Assert.Empty(made.Except(registry.Select(o => o.Id)));
