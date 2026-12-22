@@ -53,6 +53,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
         if (color.IsByColor)
             using (w.Object("true_color")) w.Put("r", color.Red).Put("g", color.Green).Put("b", color.Blue);
         w.Put("linetype", Linetype(e)).Put("lineweight", (int)e.LineWeight);
+        if (!e.Visible) w.Put("visible", false);
         using (var data = e.XData)
             if (data is not null) Xdata(data.AsArray());
     }
@@ -103,8 +104,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
                     .Put("attachment_point", (int)x.Attachment).Put("rotation", x.Rotation).Put("width", x.Width);
                 break;
             case DBText x:
-                Words(x).Put("is_default_alignment", x.IsDefaultAlignment).Put("horizontal_mode", (int)x.HorizontalMode).Put("vertical_mode", (int)x.VerticalMode);
-                if (!x.IsDefaultAlignment) w.Put("alignment_point", x.AlignmentPoint);
+                Words(x);
                 break;
             case Polyline x: Vertices(x); break;
             case Polyline2d x: Vertices(x); break;
@@ -149,7 +149,12 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
         }
     }
 
-    Utf8JsonWriter Words(DBText x) => w.Put("position", x.Position).Put("text", x.TextString).Put("height", x.Height).Put("rotation", x.Rotation);
+    Utf8JsonWriter Words(DBText x)
+    {
+        w.Put("position", x.Position).Put("text", x.TextString).Put("height", x.Height).Put("rotation", x.Rotation)
+            .Put("is_default_alignment", x.IsDefaultAlignment).Put("horizontal_mode", (int)x.HorizontalMode).Put("vertical_mode", (int)x.VerticalMode);
+        return x.IsDefaultAlignment ? w : w.Put("alignment_point", x.AlignmentPoint);
+    }
 
     void Quad(Func<short, Point3d> corner)
     {

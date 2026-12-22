@@ -19,7 +19,7 @@ static class GraphHeader
             w.Put("XCLIPFRAME", db.XclipFrame).Put("DGNFRAME", db.DgnFrame).Put("PDFFRAME", db.PdfFrame)
                 .Put("LTSCALE", db.Ltscale).Put("PSLTSCALE", db.Psltscale).Put("MSLTSCALE", db.MsLtScale).Put("CELTSCALE", db.Celtscale)
                 .Put("FILLMODE", db.Fillmode).Put("PLINEGEN", db.Plinegen).Put("INSUNITS", (int)db.Insunits).Put("MIRRTEXT", db.Mirrtext)
-                .Put("ATTMODE", db.Attmode).Put("PDMODE", db.Pdmode).Put("PDSIZE", db.Pdsize);
+                .Put("ATTMODE", db.Attmode).Put("PDMODE", db.Pdmode).Put("PDSIZE", db.Pdsize).Put("TILEMODE", db.TileMode);
             foreach (var name in (string[])["WIPEOUTFRAME", "IMAGEFRAME", "FRAME"])
                 if (db.Variable(name) is { } value) w.Put(name, value);
         }
