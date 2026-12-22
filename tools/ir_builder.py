@@ -1647,7 +1647,7 @@ def load_ir(path) -> dict:
 
 
 def write_ir(ir: dict, path, *, enforce_schema: bool = True) -> str:
-    """Write an IR JSON document (UTF-8, pretty). Returns the path written.
+    """Write an IR JSON document (UTF-8). Returns the path written.
 
     Conformance gate (F-C1-1 fix): when ``enforce_schema`` is true and ``ir``
     carries the dwg_graph_ir.v1 schema tag, the IR is validated against the
@@ -1661,7 +1661,7 @@ def write_ir(ir: dict, path, *, enforce_schema: bool = True) -> str:
         assert_ir_conforms(ir)
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(ir, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    p.write_text(json.dumps(ir, ensure_ascii=False) + "\n", encoding="utf-8")
     return str(p)
 
 

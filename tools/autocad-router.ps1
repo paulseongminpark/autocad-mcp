@@ -376,55 +376,42 @@ function Open-NativeDeploymentLease {
   }
 }
 
-function Test-CommittedNativeDeployment {
-  param([string]$DeployDir)
-  $probeLease = $null
-  try {
-    $probeLease = Open-NativeDeploymentLease -BinDir $DeployDir -ManifestLeaf 'native_deployment_manifest.json'
-    return $true
-  } catch {
-    return $false
-  } finally {
-    Close-NativeDeploymentLease $probeLease
-  }
-}
-
 # The superseded unlocked verifier used `Get-FileHash -LiteralPath $artifact -Algorithm SHA256`.
 # The active verifier hashes the already-leased stream so a publisher cannot swap generations.
 # NATIVE_DEPLOYMENT_CONSUMER_END
 
 $script:NativeDeploymentLease = $null
 $NativeAcadBinDir = $null
-$NativeDeploymentError = $null
+$nativeRejections = @()
 if (-not [string]::IsNullOrWhiteSpace($env:ARIADNE_NATIVE_ACAD_BIN_DIR)) {
   try {
     $script:NativeDeploymentLease = Open-NativeDeploymentLease -BinDir $env:ARIADNE_NATIVE_ACAD_BIN_DIR `
       -ManifestLeaf 'native_build_manifest.json'
-    $NativeAcadBinDir = $script:NativeDeploymentLease.bin_dir
   } catch {
-    $NativeDeploymentError = "Explicit native bin was rejected: $($_.Exception.Message)"
-  }
-} else {
-  $prebuiltRoot = Join-Path $RouterHome 'prebuilt'
-  if (Test-Path -LiteralPath $prebuiltRoot -PathType Container) {
-    $committedCandidates = @(Get-ChildItem -LiteralPath $prebuiltRoot -Directory -ErrorAction SilentlyContinue |
-      Sort-Object Name -Descending |
-      Where-Object { Test-CommittedNativeDeployment -DeployDir $_.FullName })
-    foreach ($candidate in $committedCandidates) {
-      try {
-        $script:NativeDeploymentLease = Open-NativeDeploymentLease -BinDir $candidate.FullName `
-          -ManifestLeaf 'native_deployment_manifest.json'
-        $NativeAcadBinDir = $script:NativeDeploymentLease.bin_dir
-        break
-      } catch {
-        $NativeDeploymentError = "Committed prebuilt '$($candidate.FullName)' was rejected: $($_.Exception.Message)"
-      }
-    }
-  }
-  if ($null -eq $script:NativeDeploymentLease -and [string]::IsNullOrWhiteSpace($NativeDeploymentError)) {
-    $NativeDeploymentError = 'No committed native prebuilt deployment is available.'
+    $nativeRejections += "Explicit native bin was rejected: $($_.Exception.Message)"
   }
 }
+if ($null -eq $script:NativeDeploymentLease) {
+  $prebuiltRoot = Join-Path $RouterHome 'prebuilt'
+  $candidates = if (Test-Path -LiteralPath $prebuiltRoot -PathType Container) {
+    @(Get-ChildItem -LiteralPath $prebuiltRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+  } else { @() }
+  foreach ($candidate in $candidates) {
+    try {
+      $script:NativeDeploymentLease = Open-NativeDeploymentLease -BinDir $candidate.FullName `
+        -ManifestLeaf 'native_deployment_manifest.json'
+      break
+    } catch {
+      $nativeRejections += "Committed prebuilt '$($candidate.FullName)' was rejected: $($_.Exception.Message)"
+    }
+  }
+}
+if ($null -ne $script:NativeDeploymentLease) {
+  $NativeAcadBinDir = $script:NativeDeploymentLease.bin_dir
+} elseif ($nativeRejections.Count -eq 0) {
+  $nativeRejections += 'No committed native prebuilt deployment is available.'
+}
+$NativeDeploymentError = if ($nativeRejections.Count -gt 0) { $nativeRejections -join ' | ' } else { $null }
 
 function Read-JsonFile {
   param([string]$Path)

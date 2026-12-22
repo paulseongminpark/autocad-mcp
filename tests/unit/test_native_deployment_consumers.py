@@ -339,3 +339,40 @@ def test_router_has_no_unverified_native_fallback_or_environment_bypass():
     assert "else { Join-Path $RouterHome 'src\\Ariadne.AcadNative\\bin\\x64\\Release' }" not in text
     assert "Open-NativeDeploymentLease -BinDir $env:ARIADNE_NATIVE_ACAD_BIN_DIR" in text
     assert "-ManifestLeaf 'native_build_manifest.json'" in text
+
+
+@pytest.mark.parametrize("prebuilt_is_current", (True, False))
+def test_router_uses_the_committed_prebuilt_when_the_explicit_bin_is_stale(
+    tmp_path: Path, prebuilt_is_current: bool
+):
+    router, deploy = _native_fixture(
+        tmp_path, manifest_leaf="native_deployment_manifest.json"
+    )
+    prebuilt = router / "prebuilt" / "2027"
+    prebuilt.parent.mkdir()
+    deploy.rename(prebuilt)
+    if not prebuilt_is_current:
+        (router / "src" / "Ariadne.AcadNative" / "native.cpp").write_bytes(b"// new\n")
+    stale = tmp_path / "stale"
+    stale.mkdir()
+    router_script = REPO / "tools" / "autocad-router.ps1"
+    body = f"""
+$env:ARIADNE_NATIVE_ACAD_BIN_DIR = '{stale}'
+$from = $text.IndexOf('$script:NativeDeploymentLease = $null', $end)
+$to = $text.IndexOf('function Read-JsonFile', $from)
+. ([scriptblock]::Create($text.Substring($from, $to - $from)))
+[ordered]@{{ bin = $NativeAcadBinDir; error = $NativeDeploymentError }} | ConvertTo-Json -Compress
+Close-NativeDeploymentLease $script:NativeDeploymentLease
+"""
+    completed = _run_consumer(
+        router_script, router, prebuilt, "native_deployment_manifest.json", body
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    chosen = json.loads(completed.stdout)
+    assert "Explicit native bin was rejected" in chosen["error"]
+    if prebuilt_is_current:
+        assert Path(chosen["bin"]) == prebuilt
+    else:
+        assert chosen["bin"] is None
+        assert "Committed prebuilt" in chosen["error"]
