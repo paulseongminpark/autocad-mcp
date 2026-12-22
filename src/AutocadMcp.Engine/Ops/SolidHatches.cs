@@ -4,7 +4,7 @@ using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine.Ops;
 
-static class Hatches
+static class SolidHatches
 {
     [Op("write.entity.hatch", "Create a solid hatch over one closed polyline loop", Writes = true)]
     static object Solid(Job job, [Description("closed loop of 3 or more points; bulge curves the segment that starts at the point; all points share one z")] Vertex[] vertices, string layer = "")

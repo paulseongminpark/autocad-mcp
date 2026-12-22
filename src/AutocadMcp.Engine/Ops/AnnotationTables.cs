@@ -4,7 +4,7 @@ using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine.Ops;
 
-static class Tables
+static class AnnotationTables
 {
     [Op("write.entity.table", "Create a table whose cells hold the text, numbered row,column", Writes = true)]
     static object Create(Job job, Point3d position, [Description("cell text; each cell gets ' row,column' appended when there is more than one cell")] string text = "", int rows = 2, int columns = 2, double rowHeight = 3, double columnWidth = 15, double textHeight = 2.5, string layer = "")
