@@ -96,6 +96,7 @@ static class Reactors
         var during = line.GetTransientReactors().Count;
         line.Modified -= listener;
         var after = line.GetTransientReactors().Count;
+        line.Erase();
         return new { reactor = "AcDbObjectReactor", attached = during > before, detached = after == before, staged_rolled_back = true };
     }
 
@@ -108,12 +109,15 @@ static class Reactors
     static object Persistent(Job job)
     {
         using var undone = job.Db.TransactionManager.StartTransaction();
-        var target = AppendLine(job.Db);
+        using var target = AppendLine(job.Db).Open(OpenMode.ForWrite);
         using var source = AppendLine(job.Db).Open(OpenMode.ForWrite);
-        var add = addPersistentReactor(source.UnmanagedObject, target);
-        var attached = source.HasPersistentReactor(target);
-        var remove = removePersistentReactor(source.UnmanagedObject, target);
-        return new { reactor = "persistent(AcDbObjectId)", add_status = (int)add, remove_status = (int)remove, attached, detached = !source.HasPersistentReactor(target), staged_rolled_back = true };
+        var add = addPersistentReactor(source.UnmanagedObject, target.ObjectId);
+        var attached = source.HasPersistentReactor(target.ObjectId);
+        var remove = removePersistentReactor(source.UnmanagedObject, target.ObjectId);
+        var detached = !source.HasPersistentReactor(target.ObjectId);
+        source.Erase();
+        target.Erase();
+        return new { reactor = "persistent(AcDbObjectId)", add_status = (int)add, remove_status = (int)remove, attached, detached, staged_rolled_back = true };
     }
 
     [Op("react.rxevent.attach", "Attach a listener for new databases and take it off again")]

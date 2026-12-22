@@ -95,20 +95,19 @@ static class Monitors
         });
 
     [Op("react.editor.input_monitor", "Count selection changes, double clicks and right clicks")]
-    static object Input(Job job, [Description(OnHelp)] bool enabled = true, [Description(ResetHelp)] bool reset = false, [Description(ProbeHelp)] bool execute = false) =>
-        Watch(job, "react.editor.input_monitor", Editor, enabled, reset, execute, ["pickfirst_modified", "double_clicks", "right_clicks"], () =>
+    static object Input(Job job, [Description(OnHelp)] bool enabled = true, [Description(ResetHelp)] bool reset = false, [Description(ProbeHelp)] bool execute = false)
+    {
+        var document = execute ? Needed(job) : null;
+        return Watch(job, "react.editor.input_monitor", Editor, enabled, reset, execute, ["pickfirst_modified", "double_clicks", "right_clicks"], () =>
         {
-            var first = execute ? job.ModelSpace().Cast<ObjectId>().Take(1).ToArray() : [];
+            var first = document is not null ? job.ModelSpace().Cast<ObjectId>().Take(1).ToArray() : [];
             var found = first.Length > 0;
-            if (found)
-            {
-                var editor = Needed(job).Editor;
-                editor.SetImpliedSelection(first);
-                editor.SetImpliedSelection(Array.Empty<ObjectId>());
-            }
+            if (found) document!.Editor.SetImpliedSelection(first);
+            if (found) document!.Editor.SetImpliedSelection(Array.Empty<ObjectId>());
             var status = found ? ProbeDone : NoProbe;
             return new { probe_name = execute ? "pickfirst" : "none", probe_attempted = execute, probe_status = status, probe_restore_status = status, probe_found_entity = found, probe_freed_selection = found };
         });
+    }
 
     [Op("react.docmanager.attach", "Start counting drawings that open, close, lock or become current")]
     static object DocumentsAttach(Job job, [Description(OnHelp)] bool enabled = true, [Description(ResetHelp)] bool reset = false, [Description(ProbeHelp)] bool execute = false) =>
@@ -121,9 +120,10 @@ static class Monitors
     static object WatchDocuments(Job job, string op, bool enabled, bool reset, bool execute, bool probe)
     {
         var current = Current?.UnmanagedObject ?? 0;
+        var locked = probe ? Needed(job) : null;
         return Watch(job, op, Documents, enabled, reset, execute, [], () =>
         {
-            if (probe) using (Needed(job).LockDocument()) { }
+            locked?.LockDocument().Dispose();
             return new { probe_attempted = probe, probe_lock_status = probe ? 0 : -1, probe_unlock_attempted = probe };
         }).With(new { current_document_present = current != 0, current_document_file = Ask(current, FileNameSlot), current_document_title = Ask(current, TitleSlot) });
     }
