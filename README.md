@@ -10,7 +10,7 @@ autocad-mcp는 AI 에이전트와 스크립트가 AutoCAD 도면을 읽고 고�
 { "status": "ok", "result": { "layers": 3, "records": [ { "name": "0", "off": false, "frozen": false, "locked": false, "color": 7 } ] }, "original_unchanged": true }
 ```
 
-설치와 에이전트 등록은 [INSTALL.md](INSTALL.md)에 있습니다. AutoCAD 2027이 필요합니다.
+설치와 에이전트 등록은 [INSTALL.md](INSTALL.md)에 있습니다. AutoCAD 2025, 2026, 2027 가운데 하나가 필요합니다.
 
 ## 부르는 방법
 
@@ -68,6 +68,15 @@ Set-Content job.json '{"op_id":"inspect.line.length","dwg":"D:/work/a.dwg","args
 ```
 
 빌드에는 .NET SDK 10, Visual Studio의 C++ 도구, AutoCAD 2027이 필요합니다. ObjectARX 2027이 `C:\ObjectARX 2027`에 없으면 C++ 부분은 있던 파일을 그대로 씁니다.
+
+AutoCAD 2025와 2026에서 도는 엔진은 따로 빌드합니다. .NET SDK 10과 AutoCAD 2025만 있으면 됩니다.
+
+```powershell
+.\build.ps1 -AutoCAD 'C:\Program Files\Autodesk\AutoCAD 2025' -EngineOnly
+```
+
+소스는 하나이고, 버전마다 다른 것은 `src/AutocadMcp.Engine/Years/<연도>`에 있습니다. 엔진을 고치면 두 엔진을 모두 빌드합니다.
+
 ```powershell
 dotnet run --project tests/AutocadMcp.Tests -- -trait- needs=autocad
 python -m pytest tests -q
