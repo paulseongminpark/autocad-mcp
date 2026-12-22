@@ -18,9 +18,13 @@ static class Diff
             .Replace(side.Folder, "$RUN", StringComparison.OrdinalIgnoreCase)
             .Replace(side.Folder.Replace("/", "\\\\"), "$RUN", StringComparison.OrdinalIgnoreCase);
         var read = JsonNode.Parse(text)!;
-        var answer = read["answer"]!.AsObject();
-        foreach (var time in answer.Select(p => p.Key).Where(k => k.EndsWith("_ms")).ToArray()) answer.Remove(time);
+        LeaveOutBuildAndTimes(read["answer"]!.AsObject());
         return JsonSerializer.SerializeToElement(read);
+    }
+
+    public static void LeaveOutBuildAndTimes(JsonObject answer)
+    {
+        foreach (var name in answer.Select(p => p.Key).Where(k => k == "build" || k.EndsWith("_ms")).ToArray()) answer.Remove(name);
     }
 
     public static List<Change> Between(JsonElement? old, JsonElement? now)

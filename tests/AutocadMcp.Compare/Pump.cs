@@ -7,6 +7,8 @@ namespace AutocadMcp.Compare;
 
 static class Pump
 {
+    const string LeftEarly = "CADAGENT_PUMP: Pipe is broken.";
+
     static string Ask(string operation, string args = "{}") => $"{{\"steps\":[{{\"operation\":\"{operation}\",\"args\":{args}}}]}}\n";
 
     static string Inspect(string handle) => Ask("live.inspect_entity", $"{{\"handle\":\"{handle}\"}}");
@@ -47,7 +49,7 @@ static class Pump
         var pipe = $"compare_pump_{Environment.ProcessId}_{Path.GetFileName(side.Folder)}_{talk.Name}";
         Environment.SetEnvironmentVariable("AUTOCAD_MCP_PUMP_PIPE", pipe);
         Environment.SetEnvironmentVariable("AUTOCAD_MCP_PUMP_TIMEOUT", talk.Patience.ToString());
-        var console = runner.Play($"pump {talk.Name}", Case.Fixture(runner.Root, "every_kind.dwg"), runner.Loading(side, ["CADAGENT_STATUS", "CADAGENT_PUMP"]), TimeSpan.FromSeconds(90));
+        var console = runner.Play(side, $"pump {talk.Name}", Case.Fixture(runner.Root, "every_kind.dwg"), runner.Loading(side, ["CADAGENT_STATUS", "CADAGENT_PUMP"]), TimeSpan.FromSeconds(90));
         var replies = new JsonArray();
         var client = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
         try
@@ -57,7 +59,7 @@ static class Pump
                 catch (OperationCanceledException) { replies.Add("no answer within 60 s"); }
             if (talk.Leaves) await client.DisposeAsync();
             var played = await console;
-            var said = played.Output.Split('\n').Select(line => line.Trim()).Where(line => line.Contains("CADAGENT_")).Select(Steady).ToArray();
+            var said = played.Output.Split('\n').Select(line => line.Trim()).Where(line => line.Contains("CADAGENT_") && line != LeftEarly).Select(Steady).ToArray();
             var heard = JsonSerializer.SerializeToElement(new { replies, exit = played.ExitCode, said });
             File.WriteAllText($"{side.Folder}/{talk.Name}.json", heard.GetRawText());
             return heard;
@@ -81,7 +83,7 @@ static class Pump
                 catch (IOException) { line = null; }
                 if (line is null) { replies.Add("closed"); return; }
                 var reply = JsonNode.Parse(line)!.AsObject();
-                foreach (var time in reply.Select(p => p.Key).Where(k => k.EndsWith("_ms")).ToArray()) reply.Remove(time);
+                Diff.LeaveOutBuildAndTimes(reply);
                 replies.Add(reply);
             }
         }

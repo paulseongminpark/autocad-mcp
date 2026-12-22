@@ -1,0 +1,22 @@
+[
+ {"name": "empty", "op": "inspect.database.graph", "args": {}},
+ {"name": "blank", "op": "inspect.database.graph", "args": {}, "dwg": "blank"},
+ {"name": "native", "op": "inspect.database.graph", "args": {}, "dwg": "native"},
+ {"name": "array", "op": "inspect.database.graph", "args": {}, "dwg": "array"},
+ {"name": "binary_xdata", "op": "inspect.database.graph", "args": {}, "dwg": "xdata_1004_binary_24bytes.dwg"},
+ {"name": "kinds", "op": "inspect.database.graph", "args": {}, "dwg": "graph_kinds.dwg"},
+ {"name": "broken", "op": "inspect.database.graph", "args": {}, "dwg": "graph_broken.dwg"},
+ {"name": "shown", "op": "inspect.database.graph", "args": {}, "dwg": "graph_shown.dwg"},
+ {"name": "xrefs", "op": "inspect.database.graph", "args": {}, "dwg": "graph_xrefs.dwg"},
+ {"name": "probe", "op": "inspect.database.graph", "dwg": "blank", "steps": [{"op": "extend.customclass.create", "args": {"center": {"x": 1, "y": 2, "z": 3}, "size": 4}}, {"op": "inspect.database.graph"}]},
+ {"name": "unknown_argument", "op": "inspect.database.graph", "args": {"layer": "0"}, "dwg": "blank"},
+ {"name": "empty", "op": "inspect.database.summary", "args": {}},
+ {"name": "blank", "op": "inspect.database.summary", "args": {}, "dwg": "blank"},
+ {"name": "native", "op": "inspect.database.summary", "args": {}, "dwg": "native"},
+ {"name": "array", "op": "inspect.database.summary", "args": {}, "dwg": "array"},
+ {"name": "kinds", "op": "inspect.database.summary", "args": {}, "dwg": "graph_kinds.dwg"},
+ {"name": "broken", "op": "inspect.database.summary", "args": {}, "dwg": "graph_broken.dwg"},
+ {"name": "xrefs", "op": "inspect.database.summary", "args": {}, "dwg": "graph_xrefs.dwg"},
+ {"name": "probe", "op": "inspect.database.summary", "dwg": "blank", "steps": [{"op": "extend.customclass.create", "args": {"center": {"x": 1, "y": 2, "z": 3}, "size": 4}}, {"op": "inspect.database.summary"}]},
+ {"name": "unknown_argument", "op": "inspect.database.summary", "args": {"layer": "0"}, "dwg": "blank"}
+]

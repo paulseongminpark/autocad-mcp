@@ -6,9 +6,9 @@ ROOT = Path(__file__).resolve().parents[2]
 OLD = re.compile(r"ariadne", re.I)
 ALLOWED = re.compile(
     r"ariadne\.(?:e2[._]|e1[._]|e15[._]|semantic\.|wsd_eval)"
-    r"|ARIADNE_(?:P3B_TAIL|XDATA_1004_TEST|ANCHOR|NATIVE)\b"
+    r"|ARIADNE_(?:P3B_TAIL(?:2|_LS)?|XDATA_1004_TEST|ANCHOR|NATIVE)\b"
 )
-SEALED = ("tools/e2/", "config/e2_", "schemas/e2_", "tests/AutocadMcp.Tests/data/", "tests/parity/")
+SEALED = ("tools/e2/", "config/e2_", "schemas/e2_", "tests/AutocadMcp.Tests/data/")
 READS_OLD_FILES = {"src/AutocadMcp.Ir/Names.cs", "tests/unit/test_names.py"}
 
 

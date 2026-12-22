@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
 using AutocadMcp.Host;
 
@@ -7,7 +9,7 @@ namespace AutocadMcp.Compare;
 
 enum Mode { Beside, Opened, Alone }
 
-sealed record Side(string Folder, string Engine)
+sealed record Side(string Folder, string Engine, string Plugin, Consoles Consoles)
 {
     public string Of(Case one) => $"{Folder}/{one.Id}";
 }
@@ -15,7 +17,6 @@ sealed record Side(string Folder, string Engine)
 sealed partial class Runner
 {
     const int Lot = 60;
-    readonly Consoles consoles;
     readonly SemaphoreSlim gate;
     readonly int jobs;
     readonly FileStream held;
@@ -24,15 +25,13 @@ sealed partial class Runner
     {
         (Root, this.jobs, gate) = (root, jobs, new(jobs));
         Work = Path.GetFullPath(work).Replace('\\', '/').TrimEnd('/');
-        Directory.CreateDirectory($"{Work}/prebuilt/2027");
+        Directory.CreateDirectory(Work);
         held = new FileStream($"{Work}/lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         if (Directory.Exists($"{Work}/run")) Directory.Delete($"{Work}/run", true);
-        consoles = new(new Home(Work, Work), jobs);
     }
 
     public string Root { get; }
     public string Work { get; }
-    public string Plugin { get; } = AppContext.BaseDirectory.Replace('\\', '/').TrimEnd('/');
     public ConcurrentQueue<string> Deaths { get; } = new();
 
     [GeneratedRegex("Access Violation|치명적 오류|FATAL ERROR")]
@@ -44,31 +43,52 @@ sealed partial class Runner
         Directory.CreateDirectory($"{folder}/engine");
         if (!File.Exists(Path.Combine(engine, "AutocadMcp.Engine.dll"))) throw new FileNotFoundException($"no AutocadMcp.Engine.dll in {engine}");
         foreach (var file in Directory.GetFiles(engine)) File.WriteAllBytes($"{folder}/engine/{Path.GetFileName(file)}", File.ReadAllBytes(file));
-        return new(folder, $"{folder}/engine");
+        var year = Year(engine);
+        var home = new Home($"{Work}/{year}", Work);
+        Directory.CreateDirectory($"{home.Root}/prebuilt/{year}");
+        return new(folder, $"{folder}/engine", Plugin(home, year), new(home, jobs));
+    }
+
+    static string Year(string engine)
+    {
+        using var image = new PEReader(File.OpenRead(Path.Combine(engine, "AutocadMcp.Engine.dll")));
+        var types = image.GetMetadataReader();
+        var release = types.AssemblyReferences.Select(types.GetAssemblyReference).First(r => types.GetString(r.Name).Equals("acdbmgd", StringComparison.OrdinalIgnoreCase)).Version;
+        return Installation.EngineOf(release) ?? throw new NotSupportedException($"{engine} was built for AutoCAD R{release.ToString(2)}");
+    }
+
+    string Plugin(Home home, string year)
+    {
+        var project = $"{Root.Replace('\\', '/')}/tests/AutocadMcp.Compare.Plugin";
+        using var build = Process.Start("dotnet", ["build", project, "-c", "Release", "-v", "q", "-nologo", $"-p:AcadDir={home.Autocad.At.Folder.TrimEnd('\\')}"]);
+        build.WaitForExit();
+        return build.ExitCode == 0 ? $"{project}/bin/{year}" : throw new InvalidOperationException($"the plugin did not build for {home.Autocad.At.Name}, exit {build.ExitCode}");
     }
 
     public string[] Loading(Side side, IEnumerable<string> then) =>
     [
-        $"(setvar \"TRUSTEDPATHS\" \"{side.Engine};{Plugin}\")",
+        $"(setvar \"TRUSTEDPATHS\" \"{side.Engine};{side.Plugin}\")",
         $"(command \"_.NETLOAD\" \"{side.Engine}/AutocadMcp.Engine.dll\")",
-        $"(command \"_.NETLOAD\" \"{Plugin}/AutocadMcp.Compare.Plugin.dll\")",
+        $"(command \"_.NETLOAD\" \"{side.Plugin}/AutocadMcp.Compare.Plugin.dll\")",
         .. then,
         "QUIT",
         "Y"
     ];
 
-    public async Task<Played> Play(string name, string drawing, IReadOnlyList<string> lines, TimeSpan limit)
+    public async Task<Played> Play(Side side, string name, string drawing, IReadOnlyList<string> lines, TimeSpan limit)
     {
         await gate.WaitAsync();
         try
         {
-            var played = await consoles.Play(new(drawing, lines) { Limit = limit }, CancellationToken.None);
+            var played = await side.Consoles.Play(new(drawing, lines) { Limit = limit }, CancellationToken.None);
             if (played.ExitCode != 0 || Crash.IsMatch(played.Output))
-                Deaths.Enqueue($"{name}: {(played.TimedOut ? $"no end after {limit.TotalSeconds:0} s" : $"exit {played.ExitCode}")}\n{played.Output[Math.Max(0, played.Output.Length - 800)..].Trim()}");
+                Died(name, played.TimedOut ? $"no end after {limit.TotalSeconds:0} s" : $"exit {played.ExitCode}", played);
             return played;
         }
         finally { gate.Release(); }
     }
+
+    void Died(string name, string how, Played played) => Deaths.Enqueue($"{name}: {how}\n{played.Output[Math.Max(0, played.Output.Length - 800)..].Trim()}");
 
     public async Task Run(Side side, IReadOnlyList<Case> cases, Mode mode)
     {
@@ -89,14 +109,16 @@ sealed partial class Runner
     {
         for (var (rest, barren) = (lot, 0); rest.Length > 0 && barren < 3;)
         {
-            await Batch(side, rest, mode);
+            var played = await Batch(side, rest, mode);
             var unanswered = rest.SkipWhile(one => File.Exists($"{side.Of(one)}/state.json")).ToArray();
-            barren = unanswered.Length > 0 && !File.Exists($"{side.Of(unanswered[0])}/answer.json") ? barren + 1 : 0;
+            var silent = unanswered.Length > 0 && !File.Exists($"{side.Of(unanswered[0])}/answer.json");
+            if (silent && played.ExitCode == 0) Died($"{Path.GetFileName(side.Folder)} {unanswered[0].Id}", "no answer", played);
+            barren = silent ? barren + 1 : 0;
             rest = [.. unanswered.Skip(1)];
         }
     }
 
-    Task Batch(Side side, Case[] lot, Mode mode)
+    Task<Played> Batch(Side side, Case[] lot, Mode mode)
     {
         var lines = mode switch
         {
@@ -106,7 +128,7 @@ sealed partial class Runner
         };
         var name = $"{Path.GetFileName(side.Folder)} {lot[0].Id}{(lot.Length > 1 ? $" and {lot.Length - 1} more" : "")}";
         var drawing = mode == Mode.Alone ? lot[0].Drawing : Case.Fixture(Root, "blank");
-        return Play(name, drawing, Loading(side, lines), TimeSpan.FromSeconds(150 + 2 * lot.Length));
+        return Play(side, name, drawing, Loading(side, lines), TimeSpan.FromSeconds(150 + 2 * lot.Length));
     }
 
     static string Listed(Side side, Case[] cases, Func<Case, string> drawing) =>

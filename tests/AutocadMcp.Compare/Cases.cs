@@ -20,7 +20,7 @@ sealed record Case(string Id, string Drawing, JsonArray Steps)
     {
         List<Case> run = [];
         var skipped = 0;
-        foreach (var path in Directory.GetFiles(Path.Combine(root, "tests", "parity", "cases"), "*.json").Order(StringComparer.Ordinal))
+        foreach (var path in Directory.GetFiles(Path.Combine(root, "tests", "AutocadMcp.Compare", "cases"), "*.json").Order(StringComparer.Ordinal))
         {
             var family = Path.GetFileNameWithoutExtension(path);
             if (families.Count > 0 && !families.Contains(family)) continue;

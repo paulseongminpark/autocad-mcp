@@ -44,7 +44,7 @@ static class Followers
                 File.WriteAllText($"{folder}/{step.Index}.job.json", Step(step.Item).ToJsonString());
                 return new[] { $"(setq AUTOCAD_MCP_JOB_IN \"{folder}/{step.Index}.job.json\" AUTOCAD_MCP_JOB_OUT \"{folder}/{step.Index}.result.json\")", "AUTOCAD_MCP_JOB" };
             }).Append($"(command \"_.SAVEAS\" \"2018\" \"{folder}/document.dwg\")");
-            return runner.Play($"followers document {one.Name}", Case.Fixture(runner.Root, one.Seed), runner.Loading(side, lines), TimeSpan.FromSeconds(150));
+            return runner.Play(side, $"followers document {one.Name}", Case.Fixture(runner.Root, one.Seed), runner.Loading(side, lines), TimeSpan.FromSeconds(150));
         }));
 
         foreach (var (one, folder) in Cases.Zip(folders))
@@ -53,9 +53,9 @@ static class Followers
             File.WriteAllText($"{folder}/order.json", order.ToJsonString());
         }
         var blank = Case.Fixture(runner.Root, "blank");
-        await runner.Play("followers beside", blank, runner.Loading(side, [Runner.Listed($"{side.Folder}/beside.list", folders.Select(f => $"{f}|")), "COMPARE_CASES"]), TimeSpan.FromSeconds(300));
+        await runner.Play(side, "followers beside", blank, runner.Loading(side, [Runner.Listed($"{side.Folder}/beside.list", folders.Select(f => $"{f}|")), "COMPARE_CASES"]), TimeSpan.FromSeconds(300));
         var drawings = folders.SelectMany(f => new[] { $"{f}/document.dwg", $"{f}/beside.dwg" });
-        await runner.Play("followers look", blank, runner.Loading(side, [Runner.Listed($"{side.Folder}/look.list", drawings), "COMPARE_LOOK"]), TimeSpan.FromSeconds(300));
+        await runner.Play(side, "followers look", blank, runner.Loading(side, [Runner.Listed($"{side.Folder}/look.list", drawings), "COMPARE_LOOK"]), TimeSpan.FromSeconds(300));
 
         var different = 0;
         foreach (var (one, folder) in Cases.Zip(folders))

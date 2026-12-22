@@ -1,11 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <GenerateDependencyFile>false</GenerateDependencyFile>
-    <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2027</AcadDir>
-    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+    <OutputPath>bin\$(AcadYear)\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="accoremgd"><HintPath>$(AcadDir)\accoremgd.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="acdbmgd"><HintPath>$(AcadDir)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
+    <Compile Include="..\..\src\AutocadMcp.Engine\Years\$(AcadYear)\*.cs" Exclude="..\..\src\AutocadMcp.Engine\Years\$(AcadYear)\DrawContext.cs" />
   </ItemGroup>
 </Project>

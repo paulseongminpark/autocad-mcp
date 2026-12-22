@@ -7,6 +7,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\AutocadMcp.Host\AutocadMcp.Host.csproj" />
-    <ProjectReference Include="..\AutocadMcp.Compare.Plugin\AutocadMcp.Compare.Plugin.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

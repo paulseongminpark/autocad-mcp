@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using AutocadMcp.Engine;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
@@ -14,8 +15,8 @@ namespace AutocadMcp.Compare;
 public static unsafe class Watch
 {
     [DllImport("accore.dll", CallingConvention = CallingConvention.Cdecl)] static extern nint acdbEntGetX(long* ename, nint apps);
-    [DllImport("acdb26.dll", EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z", CallingConvention = CallingConvention.Cdecl)] static extern int acdbGetAdsName(long* ename, ObjectId id);
-    [DllImport("acdb26.dll", EntryPoint = "?acdbSetDbmod@@YAHPEAVAcDbDatabase@@H@Z", CallingConvention = CallingConvention.Cdecl)] static extern int acdbSetDbmod(nint database, int modified);
+    [DllImport(Libraries.Acdb, EntryPoint = "?acdbGetAdsName@@YA?AW4ErrorStatus@Acad@@AEAY01_JVAcDbObjectId@@@Z", CallingConvention = CallingConvention.Cdecl)] static extern int acdbGetAdsName(long* ename, ObjectId id);
+    [DllImport(Libraries.Acdb, EntryPoint = "?acdbSetDbmod@@YAHPEAVAcDbDatabase@@H@Z", CallingConvention = CallingConvention.Cdecl)] static extern int acdbSetDbmod(nint database, int modified);
 
     static readonly PropertyInfo[] Variables = [.. typeof(Database).GetProperties(BindingFlags.Public | BindingFlags.Instance)
         .Where(p => p.CanRead && p.GetIndexParameters().Length == 0 && (p.PropertyType.IsPrimitive || p.PropertyType.IsEnum || p.PropertyType == typeof(string) || p.PropertyType == typeof(ObjectId) || p.PropertyType == typeof(Point3d) || p.PropertyType == typeof(Point2d) || p.PropertyType == typeof(Vector3d)))];
