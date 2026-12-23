@@ -15,10 +15,31 @@ static class DimensionTies
     [DllImport(Libraries.Acdb, EntryPoint = "?dimObjId@AcDbDimAssoc@@QEBA?AVAcDbObjectId@@XZ")] static extern nint Dimension(nint link, out ObjectId dimension);
     [DllImport(Libraries.Acdb, EntryPoint = "?pointRef@AcDbDimAssoc@@QEBAPEBVAcDbPointRef@@H@Z")] static extern nint Anchor(nint link, int index);
     [DllImport(Libraries.Acdb, EntryPoint = "?evalPoint@AcDbOsnapPointRef@@UEAA?AW4ErrorStatus@Acad@@AEAVAcGePoint3d@@@Z")] static extern ErrorStatus Place(nint anchor, ref Point3d at);
+    [DllImport(Libraries.Acdb, EntryPoint = "?getIdPath@AcDbOsnapPointRef@@QEBA?AW4ErrorStatus@Acad@@AEAVAcDbFullSubentPath@@@Z")] static extern ErrorStatus On(nint anchor, nint path);
+    [DllImport(Libraries.Acdb, EntryPoint = "?getIntIdPath@AcDbOsnapPointRef@@QEBA?AW4ErrorStatus@Acad@@AEAVAcDbFullSubentPath@@@Z")] static extern ErrorStatus Crossed(nint anchor, nint path);
+    [DllImport(Libraries.Acdb, EntryPoint = "?removePointRef@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@H@Z")] static extern ErrorStatus LetGo(nint link, int index);
+
+    const int Anchors = 4;
 
     public static void Measure(DBObject link) => Measure(link.UnmanagedObject, 1, 0);
 
     public static void Remove(DBObject link) => Remove(link.UnmanagedObject, 1);
+
+    public static void KeepOnly(DBObject link, Func<ObjectId, bool> wanted)
+    {
+        var anchors = Enumerable.Range(0, Anchors).Where(i => Anchor(link.UnmanagedObject, i) != 0).ToArray();
+        var unwanted = anchors.Where(i => !Entities(Anchor(link.UnmanagedObject, i)).All(wanted)).ToArray();
+        if (unwanted.Length == anchors.Length) Remove(link);
+        else foreach (var i in unwanted) Interop.Check((int)LetGo(link.UnmanagedObject, i));
+    }
+
+    static ObjectId[] Entities(nint anchor)
+    {
+        using SubentPath first = new(), second = new();
+        On(anchor, first.At);
+        Crossed(anchor, second.At);
+        return [.. new[] { first, second }.SelectMany(path => path.Entities.Take(1)).Where(id => !id.IsNull)];
+    }
 
     public static ObjectId Of(ObjectId dimension) => Present(dimension, out var link) == ErrorStatus.OK ? link : ObjectId.Null;
 

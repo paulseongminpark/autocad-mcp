@@ -45,6 +45,13 @@ public sealed class LiveEngine
     public async Task<JsonObject[]> Entities(string drawing) =>
         [.. (await Did(drawing, null, Make("inspect.database.graph")))["steps"]![0]!["result"]!["entities"]!.AsArray().Select(e => e!.AsObject())];
 
+    internal async Task<Dictionary<string, (string Code, string Value)[]>> Records(string drawing)
+    {
+        var file = Path.ChangeExtension(New("기록"), ".dxf");
+        await Did(drawing, null, new Step("transform.database.dxf_out", new JsonObject { ["out"] = file }));
+        return Dxf.Records(file);
+    }
+
     public string Sample(params string[] parts)
     {
         try

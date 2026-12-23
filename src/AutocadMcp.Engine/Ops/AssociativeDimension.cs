@@ -56,21 +56,17 @@ static class AssociativeDimension
     [DllImport(Acdb, EntryPoint = "?setPointRef@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@HPEAVAcDbPointRef@@@Z")] static extern ErrorStatus SetPointRef(nint assoc, int index, nint pointRef);
     [DllImport(Acdb, EntryPoint = "?post@AcDbDimAssoc@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@AEAV4@_N@Z")] static extern ErrorStatus Post(nint assoc, ObjectId dimension, out ObjectId id, byte active);
     [DllImport(Acdb, EntryPoint = "?close@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@XZ")] static extern ErrorStatus Close(nint entity);
-    [DllImport(Acdb, EntryPoint = "??0AcDbFullSubentPath@@QEAA@VAcDbObjectId@@I_J@Z")] static extern nint NewPath(nint memory, ObjectId entity, uint subentType, long marker);
-    [DllImport(Acdb, EntryPoint = "??1AcDbFullSubentPath@@QEAA@XZ")] static extern void FreePath(nint path);
     [DllImport(Acdb, EntryPoint = "??0AcDbOsnapPointRef@@QEAA@W4OsnapType@AcDbPointRef@@PEBVAcDbFullSubentPath@@1PEBVAcGePoint3d@@PEAV2@@Z")] static extern nint NewPointRef(nint memory, Snap snap, nint path, nint other, nint point, nint last);
     [DllImport(Acdb, EntryPoint = "?setNearPointParam@AcDbOsnapPointRef@@QEAA?AW4ErrorStatus@Acad@@N@Z")] static extern ErrorStatus SetParam(nint pointRef, double param);
     [DllImport("acpal.dll", EntryPoint = "?acHeapAlloc@@YAPEAXPEAX_K@Z")] static extern nint Allocate(nint heap, nuint size);
 
-    static unsafe ObjectId Post(ObjectId dimension, (int Index, Anchor Anchor)[] found)
+    static ObjectId Post(ObjectId dimension, (int Index, Anchor Anchor)[] found)
     {
         var assoc = NewAssoc(NewMemory(Room));
-        var path = stackalloc byte[128];
         foreach (var (index, anchor) in found)
         {
-            NewPath((nint)path, anchor.Entity, (uint)SubentityType.Edge, anchor.Segment);
-            var pointRef = NewPointRef(Allocate(0, Room), anchor.Snap, (nint)path, 0, 0, 0);
-            FreePath((nint)path);
+            using var path = new SubentPath(anchor.Entity, SubentityType.Edge, anchor.Segment);
+            var pointRef = NewPointRef(Allocate(0, Room), anchor.Snap, path.At, 0, 0, 0);
             SetParam(pointRef, anchor.Param);
             Check(SetPointRef(assoc, index, pointRef));
         }

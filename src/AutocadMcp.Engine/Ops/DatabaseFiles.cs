@@ -103,11 +103,11 @@ static class DatabaseFiles
     [Op("transform.database.deep_clone", "Copy objects inside the drawing, into its current space", Writes = true, Settles = true)]
     static object DeepClone(Job job, string[]? handles = null, [Also("object_handle")] string handle = "")
     {
-        var ids = Ids(job, handles, handle);
-        using var map = new IdMapping();
-        return Tables.Attempt(() => job.Db.DeepCloneObjects(ids, job.Db.CurrentSpaceId, map, false), status =>
+        var ids = Ids(job, handles, handle).Cast<ObjectId>().ToArray();
+        ObjectId[] made = [];
+        return Tables.Attempt(() => made = Clones.Make(job, ids, job.Db.CurrentSpaceId), status =>
         {
-            var clones = ids.Cast<ObjectId>().Select(id => new { source_handle = id, clone_handle = status == 0 ? map[id].Value : ObjectId.Null }).ToArray();
+            var clones = ids.Zip(status == 0 ? made : ids.Select(_ => ObjectId.Null), (id, clone) => new { source_handle = id, clone_handle = clone }).ToArray();
             return new { clones[0].source_handle, cloned = status == 0, clones[0].clone_handle, clones, staged_rolled_back = false, errorstatus = status };
         });
     }

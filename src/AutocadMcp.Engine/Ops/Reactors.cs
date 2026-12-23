@@ -111,9 +111,9 @@ static class Reactors
         using var undone = job.Db.TransactionManager.StartTransaction();
         using var target = AppendLine(job.Db).Open(OpenMode.ForWrite);
         using var source = AppendLine(job.Db).Open(OpenMode.ForWrite);
-        var add = addPersistentReactor(source.UnmanagedObject, target.ObjectId);
+        var add = Listeners.Add(source, target.ObjectId);
         var attached = source.HasPersistentReactor(target.ObjectId);
-        var remove = removePersistentReactor(source.UnmanagedObject, target.ObjectId);
+        var remove = Listeners.Remove(source, target.ObjectId);
         var detached = !source.HasPersistentReactor(target.ObjectId);
         source.Erase();
         target.Erase();
@@ -202,6 +202,4 @@ static class Reactors
         line.Erase();
     }
 
-    [DllImport(Libraries.Acdb, EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")] static extern ErrorStatus addPersistentReactor(nint on, ObjectId reactor);
-    [DllImport(Libraries.Acdb, EntryPoint = "?removePersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")] static extern ErrorStatus removePersistentReactor(nint on, ObjectId reactor);
 }

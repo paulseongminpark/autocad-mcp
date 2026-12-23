@@ -27,8 +27,13 @@ static class Modify
     static object CopyTransformed(Job job, string handle, Vector3d? translate = null, [Description("Radians around z")] double? rotate = null, double? scale = null, [Description("Center of scale and rotate")] Point3d pivot = default)
     {
         var motion = Motion(translate, rotate, scale, pivot);
-        var source = job.Source<Entity>(handle);
-        var copy = job.Place(Try("COPY_FAILED", () => source.GetTransformedCopy(motion)));
+        var source = job.Source<Entity>(handle).ObjectId;
+        var copy = Try("COPY_FAILED", () =>
+        {
+            var made = Clones.Make(job, [source], SymbolUtilityServices.GetBlockModelSpaceId(job.Db))[0];
+            job.Open<Entity>(made, true).TransformBy(motion);
+            return made;
+        });
         return new { created = true, errorstatus = 0, source = handle, handle = copy, modelspace_entities_after = job.ModelSpaceCount };
     }
 

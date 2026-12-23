@@ -11,21 +11,13 @@ static class Subentities
 {
     const string Kinds = "face, edge or vertex";
 
-    [DllImport(Libraries.Acdb, EntryPoint = "??0AcDbFullSubentPath@@QEAA@VAcDbObjectId@@I_J@Z")]
-    static extern nint NewPath(nint self, nint id, uint type, long index);
-
-    [DllImport(Libraries.Acdb, EntryPoint = "??1AcDbFullSubentPath@@QEAA@XZ")]
-    static extern void FreePath(nint self);
-
     [DllImport(Libraries.Acdb, EntryPoint = "?getSubentClassId@AcDbEntity@@UEBA?AW4ErrorStatus@Acad@@AEBVAcDbFullSubentPath@@PEAU_GUID@@@Z")]
     static extern int ClassIdStatus(nint entity, nint path, out Guid classId);
 
-    static unsafe int ClassStatus(Entity entity, SubentityType kind, int index)
+    static int ClassStatus(Entity entity, SubentityType kind, int index)
     {
-        var path = stackalloc byte[128];
-        NewPath((nint)path, entity.ObjectId.OldIdPtr, (uint)kind, index);
-        try { return ClassIdStatus(entity.UnmanagedObject, (nint)path, out _); }
-        finally { FreePath((nint)path); }
+        using var path = new SubentPath(entity.ObjectId, kind, index);
+        return ClassIdStatus(entity.UnmanagedObject, path.At, out _);
     }
 
     static (Entity Entity, FullSubentityPath Path, Dictionary<string, object?> Report, SubentityType Kind) Pick(Job job, string handle, int index, string type)

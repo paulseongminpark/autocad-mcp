@@ -10,13 +10,10 @@ static class HatchTies
 {
     enum Act { Watch = 1, Forget = 4 }
 
-    [StructLayout(LayoutKind.Sequential)] readonly record struct Points(nint First, int Room, int Count, long Growth = 8);
-
     const int Always = 4;
 
     [DllImport("accore.dll", EntryPoint = "?acedManageHatchEditorReactor@@YA?AW4ErrorStatus@Acad@@VAcDbObjectId@@W4AcHatchEdReact@@0W4AcHatchNotifier@@_N@Z")] static extern ErrorStatus Manage(ObjectId hatch, Act act, ObjectId changed, int notice, byte alone);
     [DllImport(Libraries.Acdb, EntryPoint = "?setAssocObjIdsAt@AcDbImpHatch@@QEAA?AW4ErrorStatus@Acad@@HAEBV?$AcArray@VAcDbObjectId@@V?$AcArrayMemCopyReallocator@VAcDbObjectId@@@@@@@Z")] static extern ErrorStatus SetSources(nint inner, int loop, nint sources);
-    [DllImport(Libraries.Acdb, EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")] static extern ErrorStatus Notify(nint source, ObjectId hatch);
 
     [DllImport(Libraries.Acdb, EntryPoint = "?hatchSeedPoints@AcDbImpHatch@@QEBAAEBV?$AcArray@VAcGePoint2d@@V?$AcArrayMemCopyReallocator@VAcGePoint2d@@@@@@XZ")] static extern nint Insides(nint inner);
     [DllImport(Libraries.Acdb, EntryPoint = "?acdbSetHatchSeedPoints@@YA?AW4ErrorStatus@Acad@@PEAVAcDbHatch@@AEAV?$AcArray@VAcGePoint2d@@V?$AcArrayMemCopyReallocator@VAcGePoint2d@@@@@@@Z")] static extern ErrorStatus SetInsides(nint hatch, nint points);
@@ -29,16 +26,12 @@ static class HatchTies
     {
         fixed (Point2d* first = points)
         {
-            var given = new Points((nint)first, points.Length, points.Length);
+            var given = new NativeArray((nint)first, points.Length, points.Length);
             Interop.Check((int)SetInsides(hatch.UnmanagedObject, (nint)(&given)));
         }
     }
 
-    public static unsafe Point2d[] Inside(Hatch hatch)
-    {
-        var kept = *(Points*)Insides(Inner(hatch));
-        return new ReadOnlySpan<Point2d>((void*)kept.First, kept.Count).ToArray();
-    }
+    public static Point2d[] Inside(Hatch hatch) => NativeArray.Read<Point2d>(Insides(Inner(hatch)));
 
     static void MarkAsFaces(Hatch hatch, int[] loops)
     {
@@ -72,7 +65,7 @@ static class HatchTies
             Interop.Check((int)SetSources(Inner(hatch), loop, ids.UnmanagedObject));
         }
         foreach (var source in sources.SelectMany(tied => tied).Where(s => !s.IsErased).Distinct())
-            if (Notify(tr.GetObject(source, OpenMode.ForWrite, false, locked).UnmanagedObject, id) is not (ErrorStatus.OK or ErrorStatus.DuplicateKey) and var refused) Interop.Check((int)refused);
+            if (Listeners.Add(tr.GetObject(source, OpenMode.ForWrite, false, locked), id) is not (ErrorStatus.OK or ErrorStatus.DuplicateKey) and var refused) Interop.Check((int)refused);
         tr.Commit();
     }
 
@@ -81,6 +74,15 @@ static class HatchTies
         using var tr = id.Database.TransactionManager.StartOpenCloseTransaction();
         act((Hatch)tr.GetObject(id, OpenMode.ForWrite, false, true));
         tr.Commit();
+    }
+
+    public static void Restore(Hatch hatch, Hatch before)
+    {
+        hatch.Associative = false;
+        while (hatch.NumberOfLoops > 0) hatch.RemoveLoopAt(0);
+        for (var i = 0; i < before.NumberOfLoops; i++) hatch.InsertLoopAt(i, before.GetLoopAt(i));
+        PlaceInside(hatch, Inside(before));
+        hatch.EvaluateHatch(false);
     }
 
     public static ObjectId[][]? Sources(ObjectId id)
