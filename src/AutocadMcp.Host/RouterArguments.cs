@@ -55,6 +55,8 @@ public sealed class RouterArguments
     public string ConfigPath => Text("ConfigPath");
     public string PythonExe => Text("PythonExe");
 
+    public bool InWindow => HostMode == "full_autocad" || HostMode == "auto" && Intent.ToLowerInvariant() is "live_autocad" or "active_document";
+
     public string WriteMode => Text("WriteMode") is { Length: > 0 } asked ? asked : Intent.ToLowerInvariant() switch
     {
         "live_autocad" or "active_document" => "live_edit",

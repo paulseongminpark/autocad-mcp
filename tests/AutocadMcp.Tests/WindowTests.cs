@@ -21,6 +21,8 @@ public sealed class WindowTests
     [Theory]
     [InlineData("-HostMode", "full_autocad", "-Operation", "inspect.layers")]
     [InlineData("-Operation", "live.selection")]
+    [InlineData("-Intent", "active_document", "-Operation", "inspect.layers")]
+    [InlineData("-Intent", "Live_AutoCAD", "-Operation", "write.line")]
     public async Task Without_a_window_nothing_is_started(params string[] args)
     {
         var (code, told) = await bench.Run(args);
