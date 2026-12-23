@@ -264,8 +264,9 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     [InlineData("write.dimstyle.create", """{"name":"치수","dimltype":"NOLT"}""", "dimltype 'NOLT' not found and could not be loaded from acad.lin")]
     public async Task What_the_drawing_does_not_have_is_told_as_a_warning(string operation, string args, string warning)
     {
-        var step = (await live.Did(live.Blank, null, Make(operation, args)))["steps"]![0]!;
-        Assert.Equal([warning], step["warnings"]?.AsArray().Select(w => (string)w!) ?? []);
+        var step = Make(operation, args);
+        var said = (await live.Did(live.Blank, null, step, step with { Answer = Path.ChangeExtension(live.New("답"), ".json") }))["steps"]!.AsArray();
+        Assert.All(said, one => Assert.Equal([warning], one!["warnings"]?.AsArray().Select(w => (string)w!) ?? []));
     }
 
     [Theory]

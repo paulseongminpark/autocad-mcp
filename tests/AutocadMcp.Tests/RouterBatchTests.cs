@@ -167,15 +167,19 @@ public sealed class RouterBatchTests
     }
 
     [Fact]
-    public async Task What_let_go_while_the_batch_ran_is_named()
+    public async Task What_let_go_and_what_was_missing_while_the_batch_ran_is_named()
     {
         bench.Instead = order =>
         {
             var answer = bench.Work(order);
-            if (order.SaveAs is not null) answer.Body["associations_lost"] = new JsonArray("2E4");
+            if (order.SaveAs is null) return answer;
+            answer.Body["associations_lost"] = new JsonArray("2E4");
+            answer.Body["steps"]![1]!["warnings"] = new JsonArray("NOLT");
             return answer;
         };
-        Assert.Equal("""["2E4"]""", (await Write(Jobs(2)))["associations_lost"]!.ToJsonString());
+        var told = await Write(Jobs(2));
+        Assert.Equal("""["2E4"]""", told["associations_lost"]!.ToJsonString());
+        Assert.Equal([null, """["NOLT"]"""], told["results"]!.AsArray().Select(row => row!["warnings"]?.ToJsonString()));
     }
 
     [Fact]

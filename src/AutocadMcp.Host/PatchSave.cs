@@ -96,7 +96,7 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
     {
         var applied = new JsonObject { ["index"] = step.Index, ["native_op"] = step.Engine };
         if (step.Op!.Made is { } made && At(answer["result"], made) is { } handle) applied["handle"] = handle;
-        if (answer["warnings"] is { } warnings) applied["warnings"] = warnings.DeepClone();
+        if (answer[Answer.Warnings] is { } warnings) applied[Answer.Warnings] = warnings.DeepClone();
         return applied;
     }
 

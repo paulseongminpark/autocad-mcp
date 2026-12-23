@@ -81,7 +81,7 @@ public static class Operating
                 report["staged_result"] = (string?)kept["path"];
                 report["staged_result_sha256"] = (string?)kept["sha256"];
             }
-            if (answer.Body[Answer.Lost] is { } lost) report[Answer.Lost] = lost.DeepClone();
+            foreach (var (name, value) in answer.Remarks) report[name] = value;
             if (export is not null) report["authorized_native_output_path"] = answer.Ok ? Path.GetFullPath(export) : null;
         }
         catch (EngineFailure e)

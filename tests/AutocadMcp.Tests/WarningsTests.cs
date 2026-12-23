@@ -38,7 +38,7 @@ public sealed class WarningsTests
             Warnings.Add("선종류 'NOLT'가 없다");
             Assert.Equal("""{"warnings":["선종류 'NOLT'가 없다"]}""", Told(inner));
         }
-        Assert.Equal("{}", Told(step));
+        Assert.Equal("""{"warnings":["선종류 'NOLT'가 없다"]}""", Told(step));
     }
 
     [Fact]

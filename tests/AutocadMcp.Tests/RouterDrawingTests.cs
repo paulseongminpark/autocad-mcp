@@ -44,16 +44,17 @@ public sealed class RouterDrawingTests
     }
 
     [Fact]
-    public async Task What_let_go_while_a_copy_was_written_is_named()
+    public async Task What_let_go_and_what_was_missing_while_a_copy_was_written_is_named()
     {
         bench.Instead = order =>
         {
             var answer = bench.Work(order);
             answer.Body["associations_lost"] = new JsonArray("2E4");
+            answer.Body["steps"]![0]!["warnings"] = new JsonArray("NOLT");
             return answer;
         };
         var (_, told) = await bench.Run("-InputPath", bench.Drawing(), "-Operation", "write.line", "-WriteMode", "write_copy");
-        Assert.Equal("""["2E4"]""", told["associations_lost"]!.ToJsonString());
+        Assert.Equal(("""["2E4"]""", """["NOLT"]"""), (told["associations_lost"]!.ToJsonString(), told["warnings"]!.ToJsonString()));
     }
 
     [Fact]

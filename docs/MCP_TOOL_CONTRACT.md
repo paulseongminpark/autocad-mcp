@@ -54,7 +54,11 @@ The original drawing is only read. A tool that changes something saves a new dra
 
 The result is in the answer up to 1 MB. A larger one is only in the file named by `result_ref`. `cad.registry_list` names the operations, and `cad.registry_explain` gives the arguments of one and whether it needs an AutoCAD window. Operations that need a window answer `HOST_UNAVAILABLE` here; run them with the router.
 
-Hatches, dimensions and leaders that are tied to other objects follow them when they change, as they do in a window. `associations_lost` lists the handles of those that AutoCAD could not keep tied, for example a hatch whose boundary is no longer closed. They stay in the drawing and no longer follow.
+Hatches, dimensions and leaders that are tied to other objects follow them when they change, as they do in a window. `associations_lost` lists the handles of those that AutoCAD could not keep tied, for example a hatch whose boundary is no longer closed. They stay in the drawing and no longer follow. A gap in a boundary counts as closed when nobody could see it: when it is under one pixel on a screen that shows the whole hatch. A copy is tied only to what was copied with it, as with `COPY` in AutoCAD.
+
+`warnings` lists what AutoCAD did not find or complained about while it went on, for example a linetype that is neither in the drawing nor in `acad.lin`. The operation was still carried out, with what the drawing has.
+
+A number must be from -1e15 to 1e15, because AutoCAD cannot open a drawing with larger ones. A handle must name an object of the kind that is asked for.
 
 `transform.database.dxf_out`, `save_as` and `save_as_simple` write the file you name in `args.out`. It must be a full path to a file that does not exist, in a folder that does.
 

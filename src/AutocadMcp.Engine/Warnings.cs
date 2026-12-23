@@ -29,7 +29,11 @@ sealed class Warnings : IDisposable
 
     public Warnings() => current = this;
 
-    public void Dispose() => current = outer;
+    public void Dispose()
+    {
+        outer?.said.AddRange(said);
+        current = outer;
+    }
 
     public static void Add(string warning) => current?.said.Add(warning);
 

@@ -160,10 +160,12 @@ public static class Session
 
     static System.Exception? Filed(Step step, Database db, Utf8JsonWriter w, Trail trail, Followers followers)
     {
+        using var warnings = new Warnings();
         var failure = Filed(step.Answer!, db, () => step, trail, followers);
         w.WriteString("operation", step.Operation);
         w.WriteString("answer", step.Answer);
         w.WriteNumber("bytes", new FileInfo(step.Answer!).Length);
+        warnings.Tell(w);
         if (failure is not null) return Fault(w, failure);
         w.WriteString("status", "ok");
         return null;

@@ -14,7 +14,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
 
     sealed record Item(JsonNode? Index, string Operation, JsonNode? Args, string File);
 
-    sealed record Outcome(Item Item, string Status, string Code);
+    sealed record Outcome(Item Item, string Status, string Code, JsonNode? Warnings = null);
 
     public async Task<JsonObject> Read(CancellationToken stop)
     {
@@ -164,7 +164,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         return [.. items.Select((item, i) =>
         {
             if (i >= steps.Count) return new Outcome(item, "no_result", steps.Count == 0 ? (string?)answer.Body["error_code"] ?? "" : "");
-            return new Outcome(item, (string?)steps[i]!["status"] ?? "error", (string?)steps[i]!["error_code"] ?? "");
+            return new Outcome(item, (string?)steps[i]!["status"] ?? "error", (string?)steps[i]!["error_code"] ?? "", steps[i]![Answer.Warnings]);
         })];
     }
 
@@ -184,14 +184,19 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
     static JsonObject Buckets(Outcome[] done) =>
         new(done.CountBy(o => o.Code.Length > 0 && o.Status == "error" ? $"error:{o.Code}" : o.Status).Select(b => KeyValuePair.Create(b.Key, (JsonNode?)b.Value)));
 
-    static JsonArray Rows(Outcome[] done) => new([.. done.Select(o => new JsonObject
+    static JsonArray Rows(Outcome[] done) => new([.. done.Select(o =>
     {
-        ["index"] = o.Item.Index?.DeepClone(),
-        ["operation"] = o.Item.Operation,
-        ["status"] = o.Status,
-        ["engine"] = o.Status == "no_result" ? "" : Builder.Extractor,
-        ["error_code"] = o.Code,
-        ["result_file"] = o.Item.File
+        var row = new JsonObject
+        {
+            ["index"] = o.Item.Index?.DeepClone(),
+            ["operation"] = o.Item.Operation,
+            ["status"] = o.Status,
+            ["engine"] = o.Status == "no_result" ? "" : Builder.Extractor,
+            ["error_code"] = o.Code,
+            ["result_file"] = o.Item.File
+        };
+        if (o.Warnings is { } warnings) row[Answer.Warnings] = warnings.DeepClone();
+        return row;
     })]);
 
     static JsonNode?[]? List(string path, string kind, out JsonObject? refusal)
