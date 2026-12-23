@@ -20,10 +20,10 @@ jobs:
     env:
       AUTOCAD_MCP_HOME: ${{ github.workspace }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Test the host, the IR and the prebuilt engine against the registry
@@ -34,7 +34,7 @@ jobs:
           dotnet publish src/AutocadMcp.Host -c Release -o host "-p:SourceRevisionId=$env:GITHUB_SHA"
       - name: Ask the built exe for its status
         run: .\host\autocad-mcp.exe status
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: host
           path: |
@@ -49,12 +49,12 @@ jobs:
     env:
       AUTOCAD_MCP_EXE: ${{ github.workspace }}\host\autocad-mcp.exe
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: host
           path: host
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -86,12 +86,12 @@ jobs:
       AUTOCAD_MCP_EXE: ${{ github.workspace }}\host\autocad-mcp.exe
       MCP_SDK_VERSION: ${{ matrix.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: host
           path: host
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -108,7 +108,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Parse every PowerShell tool
         shell: powershell
         run: |
