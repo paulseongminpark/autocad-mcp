@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
@@ -29,22 +30,35 @@ sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
     {
         var clock = Stopwatch.StartNew();
         using var process = Launch.Behind(pipe.SafePipeHandle);
-        var id = process?.Id ?? 0;
-        using var kill = stop.Register(() => Kill(process));
-        var body = await Send(new JsonObject
+        var (id, console) = (process?.Id ?? 0, IsConsole(process));
+        using var kill = stop.Register(() => { if (console) process!.Kill(); });
+        try
         {
-            ["drawing"] = order.AsDocument ? null : Full(order.Drawing),
-            ["steps"] = new JsonArray([.. order.Steps.Select(s => new JsonObject { ["operation"] = s.Operation, ["args"] = s.Args?.DeepClone() ?? new JsonObject(), ["answer"] = Full(s.Answer) })]),
-            ["save_as"] = Full(order.SaveAs), ["draft"] = order.Draft, ["carry_on"] = order.CarryOn, ["opened"] = order.AsDocument ? Full(order.Drawing) : null,
-            ["seconds"] = (order.Limit + Grace).TotalSeconds
-        }, stop);
-        if (order.AsDocument) await Retire(stop);
-        return new(body, name, Math.Round(clock.Elapsed.TotalMilliseconds, 1)) { Process = id };
+            var body = await Send(new JsonObject
+            {
+                ["drawing"] = order.AsDocument ? null : Full(order.Drawing),
+                ["steps"] = new JsonArray([.. order.Steps.Select(s => new JsonObject { ["operation"] = s.Operation, ["args"] = s.Args?.DeepClone() ?? new JsonObject(), ["answer"] = Full(s.Answer) })]),
+                ["save_as"] = Full(order.SaveAs), ["draft"] = order.Draft, ["carry_on"] = order.CarryOn, ["opened"] = order.AsDocument ? Full(order.Drawing) : null,
+                ["seconds"] = (order.Limit + Grace).TotalSeconds
+            }, stop);
+            if (order.AsDocument) await Retire(stop);
+            return new(body, name, Math.Round(clock.Elapsed.TotalMilliseconds, 1)) { Process = id };
+        }
+        catch (IOException) when (console)
+        {
+            process!.Kill();
+            await process.WaitForExitAsync(stop);
+            throw;
+        }
     }
 
     static string? Full(string? path) => path is null ? null : Path.GetFullPath(path);
 
-    public Task Retire(CancellationToken stop) => Send(new JsonObject { ["stop"] = true }, stop);
+    public async Task Retire(CancellationToken stop)
+    {
+        try { await Send(new JsonObject { ["stop"] = true }, stop); }
+        catch (IOException) { }
+    }
 
     async Task<JsonObject> Send(JsonObject request, CancellationToken stop)
     {
@@ -62,10 +76,10 @@ sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
         return JsonNode.Parse(reply)!.AsObject();
     }
 
-    static void Kill(Process? process)
+    static bool IsConsole(Process? process)
     {
-        try { if (process?.ProcessName.Equals("accoreconsole", StringComparison.OrdinalIgnoreCase) == true) process.Kill(); }
-        catch (InvalidOperationException) { }
+        try { return process?.ProcessName.Equals("accoreconsole", StringComparison.OrdinalIgnoreCase) == true && !process.SafeHandle.IsInvalid; }
+        catch (Exception e) when (e is InvalidOperationException or Win32Exception) { return false; }
     }
 
     public void Dispose() => pipe.Dispose();

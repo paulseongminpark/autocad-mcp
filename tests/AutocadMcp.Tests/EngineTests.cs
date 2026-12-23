@@ -29,7 +29,12 @@ public sealed class LiveEngine
     public async Task<JsonObject> Run(Order order)
     {
         NeedsAutocad();
-        try { return (await Services.Engine.Run(order, TestContext.Current.CancellationToken)).Body; }
+        try
+        {
+            var answer = await Services.Engine.Run(order, TestContext.Current.CancellationToken);
+            Assert.DoesNotContain(answer.Remarks, r => r.Value!.ToJsonString().Contains(Answer.Restarted));
+            return answer.Body;
+        }
         catch (EngineFailure e) when (e.Log is { } log) { throw new EngineFailure(e.Code, $"{e.Message}: {log}"); }
     }
 

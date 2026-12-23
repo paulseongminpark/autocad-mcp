@@ -238,6 +238,16 @@ public sealed class ConsoleEndsTests : ConsoleBench
         var answer = await running;
         Assert.True(answer.Ok);
         Assert.NotEqual(first.Process, answer.Process);
+        Assert.Equal((Answer.Warnings, $"[\"{Answer.Restarted}\"]"), Assert.Single(answer.Remarks.Select(r => (r.Name, r.Value!.ToJsonString()))));
+    }
+
+    [Fact]
+    public async Task The_seat_of_a_console_that_still_reads_its_script_is_not_taken()
+    {
+        var script = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "consoles", "1")).FullName, "start.scr");
+        using var ending = new FileStream(script, FileMode.Create, FileAccess.ReadWrite, FileShare.Read);
+        var answer = await new Consoles(Here(), seats: 2).Run(Draw(Drawing()), Stop);
+        Assert.Equal((true, "2"), (answer.Ok, answer.Console?.Split('.')[^1]));
     }
 
     [Fact]

@@ -17,13 +17,19 @@ public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? S
 
 public sealed record Answer(JsonObject Body, string Console, double Milliseconds)
 {
-    public const string Lost = "associations_lost", Warnings = "warnings";
+    public const string Lost = "associations_lost", Warnings = "warnings", Restarted = "the AutoCAD console ended while it worked on this, and a new one did it again";
 
     public int Process { get; init; }
     public Maker? By { get; init; }
     public bool Ok => (string?)Body["status"] == "ok";
     public IEnumerable<(string Name, JsonNode? Value)> Remarks =>
         new[] { (Lost, Body[Lost]), (Warnings, Body["steps"]?[0]?[Warnings]) }.Where(r => r.Item2 is not null).Select(r => (r.Item1, r.Item2?.DeepClone()));
+    public Answer Warn(string warning)
+    {
+        if (Body["steps"]?[0] is JsonObject first) (first[Warnings] ??= new JsonArray()).AsArray().Add((JsonNode)warning);
+        return this;
+    }
+
     public bool NeedsDocument => Refused(Body) || Body["steps"] is JsonArray steps && steps.Any(Refused);
 
     static bool Refused(JsonNode? said) => (string?)said?["error_code"] == "DOCUMENT_REQUIRED";

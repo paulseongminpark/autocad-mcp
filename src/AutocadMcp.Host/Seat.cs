@@ -5,7 +5,7 @@ namespace AutocadMcp.Host;
 
 sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
 {
-    const string Ready = "AUTOCAD_MCP_SERVE: ready", Waiting = "AUTOCAD_MCP_SCRIPT: waiting";
+    const string Ready = "AUTOCAD_MCP_SERVE: ready", Waiting = "AUTOCAD_MCP_SCRIPT: waiting", Script = "start.scr";
     const int Told = 1500;
     static readonly string[] Quiet =
     [
@@ -34,8 +34,15 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
         {
             var folder = Folder(home, i.ToString());
             Directory.CreateDirectory(folder);
-            try { return new(home, folder, File.OpenHandle(Path.Combine(folder, "console.log"), FileMode.Create, FileAccess.Write, FileShare.Read)); }
-            catch (IOException) { }
+            SafeFileHandle? log = null;
+            try
+            {
+                log = File.OpenHandle(Path.Combine(folder, "console.log"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
+                File.Delete(Path.Combine(folder, Script));
+                RandomAccess.SetLength(log, 0);
+                return new(home, folder, log);
+            }
+            catch (IOException) { log?.Dispose(); }
         }
         return null;
     }
@@ -64,7 +71,7 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
 
     public Launch Start(IEnumerable<string> lines, string[] drawing, string? at = null)
     {
-        var script = Path.Combine(folder, "start.scr");
+        var script = Path.Combine(folder, Script);
         File.WriteAllText(script, string.Join('\n', [.. Quiet, .. lines, ""]), Encoding.Unicode);
         return Launch.Start(home.Autocad.Console, ["/isolate", $"autocad-mcp-{Name}", Path.Combine(folder, $"user-{home.Autocad.At.Release}"), .. drawing, "/s", script], at ?? folder, log);
     }

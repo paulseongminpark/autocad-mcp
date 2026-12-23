@@ -18,7 +18,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         if (order.Drawing is null ? order.AsDocument : !File.Exists(order.Drawing)) throw new EngineFailure("DRAWING_NOT_FOUND", $"no drawing at {order.Drawing}");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
         limit.CancelAfter(order.Limit);
-        var reached = false;
+        var (reached, died) = (false, false);
         try
         {
             for (var again = false; ; again = true)
@@ -28,10 +28,10 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                 try
                 {
                     var answer = await line.Ask(order, limit.Token);
-                    if (order.AsDocument || !answer.NeedsDocument) return answer with { By = home.Autocad.Maker };
+                    if (order.AsDocument || !answer.NeedsDocument) return (died ? answer.Warn(Answer.Restarted) : answer) with { By = home.Autocad.Maker };
                     order = order with { AsDocument = true };
                 }
-                catch (IOException) when (!again && !File.Exists(order.SaveAs)) { }
+                catch (IOException) when (!again && !File.Exists(order.SaveAs)) { died = true; }
                 catch (IOException e) { throw new EngineFailure("CONSOLE_DIED", e.Message, Seat.End(home, line.Name)); }
             }
         }
@@ -108,8 +108,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                 using (var line = await Line.Open(name, stop))
                     if (line is not null)
                     {
-                        try { await line.Retire(stop); }
-                        catch (IOException) { }
+                        await line.Retire(stop);
                         return;
                     }
     }
