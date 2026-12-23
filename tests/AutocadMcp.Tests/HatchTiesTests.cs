@@ -237,6 +237,26 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
     }
 
     [Fact]
+    public async Task A_hatch_keeps_a_pattern_AutoCAD_does_not_know_while_it_is_tied_and_followed()
+    {
+        var (made, tied) = (Live.New("무늬"), Live.New("무늬묶음"));
+        Step[] parts = [Chain("0,0 100,0 100,100 0,100", true), Chain("50,-1 50,101"), new("write.block.append_entity", new JsonObject
+        {
+            ["entity"] = new JsonObject
+            {
+                ["kind"] = "hatch", ["pattern_name"] = "PARITY_DASH", ["pattern_pat_path"] = Repository.At("tests", "fixtures", "PARITY_DASH.pat"), ["pattern_type"] = 2, ["pattern_scale"] = 3, ["pattern_angle"] = .3,
+                ["loops"] = JsonNode.Parse("""[{"loop_type":2,"vertices":[{"point":[0,0]},{"point":[50,0]},{"point":[50,100]},{"point":[0,100]}]}]""")
+            }
+        })];
+        await Did(Live.Blank, made, parts);
+        await Did(Live.Blank, tied, [.. parts, Tie(Made(2), [Made(0), Made(1)]), Move(1, 7, 0)]);
+        var (before, after) = (await Hatch(made), await Hatch(tied));
+        Assert.Equal([(0, 57)], Spans(after));
+        foreach (var name in new[] { "pattern_name", "pattern_type", "pattern_scale", "pattern_angle", "pattern_definitions" }) Assert.Equal(before[name]?.ToJsonString(), after[name]?.ToJsonString());
+        Assert.NotEmpty(after["pattern_definitions"]!.AsArray());
+    }
+
+    [Fact]
     public async Task A_layer_does_not_bound_a_hatch()
     {
         var saved = Live.New("레이어");
