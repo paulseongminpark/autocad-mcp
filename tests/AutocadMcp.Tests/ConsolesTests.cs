@@ -262,6 +262,22 @@ public sealed class ConsoleEndsTests : ConsoleBench
     }
 
     [Fact]
+    public async Task A_step_that_never_ends_leaves_no_answer_file()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here());
+        await consoles.Run(Draw(drawing), Stop);
+        string[] files = [.. "123".Select(n => Path.Combine(folder, $"답 {n}.json"))];
+        var endless = JsonNode.Parse("""{"center":[0,0,0],"major_axis":[10,0,0],"radius_ratio":0.5,"start_angle":0,"end_angle":1e15}""");
+        var line = Draw(drawing).Steps[0];
+        Step[] steps = [line, new("write.entity.ellipse", endless), line];
+        var order = new Order(drawing, [.. steps.Zip(files, (step, file) => step with { Answer = file })]) { Limit = TimeSpan.FromSeconds(2) };
+        Assert.Equal("TIMEOUT", (await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(order, Stop))).Code);
+        Assert.Equal([true, false, false], files.Select(File.Exists));
+        Assert.True(NativeResult.Finished(files[0]));
+    }
+
+    [Fact]
     public async Task A_document_that_ran_out_of_time_gives_its_seat_back()
     {
         var drawing = Drawing();

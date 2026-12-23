@@ -18,7 +18,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         if (order.Drawing is null ? order.AsDocument : !File.Exists(order.Drawing)) throw new EngineFailure("DRAWING_NOT_FOUND", $"no drawing at {order.Drawing}");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
         limit.CancelAfter(order.Limit);
-        var (reached, died) = (false, false);
+        var (reached, died, answered) = (false, false, false);
         try
         {
             for (var again = false; ; again = true)
@@ -28,7 +28,8 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                 try
                 {
                     var answer = await line.Ask(order, limit.Token);
-                    if (order.AsDocument || !answer.NeedsDocument) return (died ? answer.Warn(Answer.Restarted) : answer) with { By = home.Autocad.Maker };
+                    answered = order.AsDocument || !answer.NeedsDocument;
+                    if (answered) return (died ? answer.Warn(Answer.Restarted) : answer) with { By = home.Autocad.Maker };
                     order = order with { AsDocument = true };
                 }
                 catch (IOException) when (!again && !File.Exists(order.SaveAs)) { died = true; }
@@ -42,12 +43,15 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         }
         finally
         {
-            if (order.Draft is { } draft)
-            {
-                await FileCopy.Released(draft);
-                File.Delete(draft);
-            }
+            if (!answered) foreach (var step in order.Steps) if (step.Answer is { } file) await Drop(file, NativeResult.Finished);
+            if (order.Draft is { } draft) await Drop(draft);
         }
+    }
+
+    static async Task Drop(string made, Func<string, bool>? keeps = null)
+    {
+        await FileCopy.Released(made);
+        if (keeps?.Invoke(made) != true) File.Delete(made);
     }
 
     static string Openable(string drawing) =>
