@@ -154,6 +154,32 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
         Assert.Equal((left > 0, left > 0 ? 0 : 1), ((bool)hatch["is_associative"]!, Lost(body).Length));
     }
 
+    [Theory]
+    [InlineData(50000, 5, 0)]
+    [InlineData(50000, 50, 1)]
+    [InlineData(50000, 80, 1)]
+    [InlineData(50000, 300, 2)]
+    [InlineData(20000, 20, 0)]
+    [InlineData(20000, 80, 2)]
+    public async Task A_wall_that_moves_off_its_corner_does_not_open_its_rooms_to_each_other(int view, double gap, int lost)
+    {
+        var (drawing, saved) = (Live.New("세 방"), Live.New("벽이 움직임"));
+        await Did(Live.Blank, drawing, Chain("0,0 20000,0 20000,10000 0,10000", true), Add("""{"kind":"line","start":[8000,0,0],"end":[8000,10000,0]}"""), Add("""{"kind":"line","start":[8000,6000,0],"end":[20000,6000,0]}"""),
+            Fill("0,0 8000,0 8000,10000 0,10000 0,0"), Fill("8000,0 20000,0 20000,6000 8000,6000 8000,0"), Fill("8000,6000 20000,6000 20000,10000 8000,10000 8000,6000"),
+            Tie(Made(3), [Made(0), Made(1)]), Tie(Made(4), [Made(0), Made(1), Made(2)]), Tie(Made(5), [Made(0), Made(1), Made(2)]));
+        var played = await Live.Services.Engine.Play(new Script(drawing, [$"(command \"_.ZOOM\" \"_C\" \"10000,5000\" \"{view}\")", "_.QSAVE", "QUIT"]) { Writes = true }, TestContext.Current.CancellationToken);
+        Assert.True(played.ExitCode == 0, played.Output);
+        var before = await Live.Entities(drawing);
+        var told = Lost(await Did(drawing, saved, Move((string)before.First(e => (string)e["dxf_name"]! == "AcDbLine")["handle"]!, 0, gap)));
+        var rooms = Rooms(await Live.Entities(saved));
+        Assert.Equal(Rooms(before).Select(Shape), rooms.Select(Shape));
+        Assert.Equal(rooms.Where(room => !(bool)room["is_associative"]!).Select(room => (string)room["handle"]!), told);
+        Assert.Equal(lost, told.Length);
+
+        static JsonObject[] Rooms(IEnumerable<JsonObject> entities) => [.. entities.Where(e => (string)e["dxf_name"]! == "AcDbHatch")];
+        static string Shape(JsonObject room) => string.Join(' ', Corners(room).Distinct().Order());
+    }
+
     [Fact]
     public async Task A_hatch_tied_to_lines_and_an_arc_keeps_the_kind_of_its_boundary()
     {

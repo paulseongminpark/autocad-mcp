@@ -5,9 +5,9 @@ namespace AutocadMcp.Engine;
 
 sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> source)
 {
-    sealed record Side(bool Known, List<Point2d> Places, List<(Point2d Start, Point2d End)> Straights);
+    sealed record Side(Point2d Was, bool Known, List<Point2d> Places, List<(Point2d Start, Point2d End)> Straights);
 
-    const int Tried = 12, Choices = 3;
+    const int Tried = 12, Choices = 3, Sway = 3;
 
     readonly Dictionary<ObjectId, (Figure? Was, Figure? Now)> figures = was.Sources.SelectMany(ids => ids).Distinct().ToDictionary(id => id, source);
     readonly Matrix3d plane = Matrix3d.WorldToPlane(was.Normal);
@@ -21,10 +21,10 @@ sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> sour
         return new Sides(now with { Sources = [.. now.Loops.Select(_ => new[] { hatch.ObjectId })] }, _ => (outline, outline)).Insides() is [var points, ..] ? points : [];
     }
 
-    public bool KeptBy(Hatch hatch)
-    {
-        loops ??= [.. was.Loops.Select((points, i) => points.Chunk(3).Select(side => Now(side[1], was.Sources[i])).ToArray())];
-        return hatch.NumberOfLoops == loops.Length && loops.Index().All(loop =>
+    Side[][] Loops => loops ??= [.. was.Loops.Select((points, i) => points.Chunk(3).Select(side => Now(side[1], was.Sources[i])).ToArray())];
+
+    public bool KeptBy(Hatch hatch) =>
+        hatch.NumberOfLoops == Loops.Length && Loops.Index().All(loop =>
         {
             var edges = Boundary.Edges(hatch, loop.Index).ToArray();
             var nearby = new Nearby(edges.Select(Box.Of));
@@ -32,6 +32,23 @@ sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> sour
             return loop.Item.Where(side => side.Known).All(side => side.Places.Any(p => nearby.Around(p, was.Near).Any(i => edges[i].GetDistanceTo(p) <= was.Near))
                 || side.Straights.Any(s => straights.Any(e => s.DistanceTo(e.StartPoint) <= was.Near && s.DistanceTo(e.EndPoint) <= was.Near)));
         });
+
+    public bool Stays(Hatch before, Hatch now)
+    {
+        var sides = Loops.SelectMany(loop => loop).ToArray();
+        if (figures.Values.Any(figure => figure.Now is null) || sides.Any(side => side.Known && side.Places.Count == 0)) return true;
+        var reach = Sway * sides.SelectMany(side => side.Places.Select(side.Was.GetDistanceTo)).DefaultIfEmpty().Max() + was.Size / Sight.Pixels;
+        var old = Edges(before).ToArray();
+        var nearby = new Nearby(old.Select(Box.Of));
+        var rings = new Lazy<(Point2d Start, Point2d End)[][]>(() => [.. Enumerable.Range(0, before.NumberOfLoops).Select(i => Boundary.Outline(before, i).Select(side => (side.StartPoint.In(plane), side.EndPoint.In(plane))).ToArray())]);
+        return Edges(now).Select(Middle).All(p => nearby.Around(p, reach).Any(i => old[i].GetDistanceTo(p) <= reach) || rings.Value.Any(ring => ring.Count(side => side.Passes(p)) % 2 == 1));
+
+        static IEnumerable<Curve2d> Edges(Hatch hatch) => Enumerable.Range(0, hatch.NumberOfLoops).SelectMany(i => Boundary.Edges(hatch, i));
+        static Point2d Middle(Curve2d edge)
+        {
+            var span = edge.GetInterval();
+            return edge.EvaluatePoint((span.LowerBound + span.UpperBound) / 2);
+        }
     }
 
     public bool OpensNoGap(Hatch before, Hatch now) =>
@@ -66,7 +83,7 @@ sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> sour
 
     Side Now(Point3d middle, ObjectId[] sources)
     {
-        var side = new Side(sources.All(id => figures[id].Was is not null) || sources.Any(id => figures[id].Was?.Carries(middle, was.Normal, was.Near) == true), [], []);
+        var side = new Side(middle.In(plane), sources.All(id => figures[id].Was is not null) || sources.Any(id => figures[id].Was?.Carries(middle, was.Normal, was.Near) == true), [], []);
         foreach (var (old, now) in sources.Select(id => figures[id]))
         {
             if (old is null || now is null) continue;

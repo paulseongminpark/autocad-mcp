@@ -77,9 +77,10 @@ sealed record Boundary(Point3d[][] Loops, ObjectId[][] Sources, bool[] Outer, Ve
 
     public static double Tolerance(Hatch hatch) => Close * HatchTies.Size(hatch);
 
-    public static Curve3d[] Outline(Hatch hatch) =>
-        [.. from i in Enumerable.Range(0, hatch.NumberOfLoops)
-            from edge in Edges(hatch, i)
+    public static Curve3d[] Outline(Hatch hatch) => [.. Enumerable.Range(0, hatch.NumberOfLoops).SelectMany(i => Outline(hatch, i))];
+
+    public static Curve3d[] Outline(Hatch hatch, int index) =>
+        [.. from edge in Edges(hatch, index)
             let points = Along(hatch, edge, edge is LineSegment2d ? 1 : 16).ToArray()
             from side in points.Zip(points.Skip(1))
             where side.First != side.Second

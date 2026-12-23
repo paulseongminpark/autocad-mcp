@@ -136,7 +136,7 @@ sealed class Followers : IDisposable
             var sources = now.Sources.SelectMany(ids => ids).ToArray();
             var stayed = was is null || now.IsWhere(was);
             if (!stayed && !sources.All(changed.Contains)) HatchTies.Change(id, hatch => hatch.Associative = false);
-            else if (sources.FirstOrDefault(changed.Contains) is { IsNull: false } source) astray.Add(stayed && was is not null && new Sides(was, Source) is var sides ? new(id, source, sides.KeptBy, sides.OpensNoGap, sides.Insides) : new(id, source));
+            else if (sources.FirstOrDefault(changed.Contains) is { IsNull: false } source) astray.Add(new(id, source, Sides: stayed && was is not null ? new(was, Source) : null));
         }
         LeaveToUs();
         HatchTrace.Follow(astray);

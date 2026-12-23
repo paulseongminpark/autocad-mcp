@@ -4,7 +4,7 @@ using AutocadMcp.Engine.Ops;
 
 namespace AutocadMcp.Engine;
 
-sealed record Astray(ObjectId Hatch, ObjectId Changed, Func<Hatch, bool>? IsRight = null, Func<Hatch, Hatch, bool>? OpensNoGap = null, Func<Point2d[][]>? Insides = null);
+sealed record Astray(ObjectId Hatch, ObjectId Changed, Func<Hatch, bool>? IsRight = null, Sides? Sides = null);
 
 sealed class HatchTrace : IDisposable
 {
@@ -60,8 +60,8 @@ sealed class HatchTrace : IDisposable
     {
         if (saved <= 0) saved = Math.Pow(10, size + Coarsest);
         yield return (saved, []);
-        if (astray.IsRight is null) yield break;
-        var insides = astray.Insides?.Invoke() is { Length: > 0 } found ? found : [[]];
+        if (astray is { IsRight: null, Sides: null }) yield break;
+        var insides = astray.Sides?.Insides() is { Length: > 0 } found ? found : [[]];
         for (var power = size + Finest; power <= size + Coarsest || Math.Pow(10, power) < saved; power++)
             foreach (var inside in insides) yield return (Math.Pow(10, power), inside);
         yield return (saved, []);
@@ -75,7 +75,11 @@ sealed class HatchTrace : IDisposable
             return true;
         }
         again = true;
-        if (!tries.MoveNext()) return true;
+        if (!tries.MoveNext())
+        {
+            if (Strays()) HatchTies.Change(id, hatch => HatchTies.Restore(hatch, before));
+            return true;
+        }
         HatchTies.Change(id, hatch =>
         {
             HatchTies.Restore(hatch, before);
@@ -88,6 +92,13 @@ sealed class HatchTrace : IDisposable
     bool IsRight()
     {
         using var hatch = id.Read<Hatch>()!;
-        return hatch.Associative && astray.IsRight?.Invoke(hatch) != false && (!again || astray.OpensNoGap?.Invoke(before, hatch) != false);
+        return hatch.Associative && astray.IsRight?.Invoke(hatch) != false
+            && (astray.Sides is not { } sides || sides.KeptBy(hatch) && sides.Stays(before, hatch) && (!again || sides.OpensNoGap(before, hatch)));
+    }
+
+    bool Strays()
+    {
+        using var hatch = id.Read<Hatch>()!;
+        return hatch.Associative && astray.Sides?.Stays(before, hatch) == false;
     }
 }

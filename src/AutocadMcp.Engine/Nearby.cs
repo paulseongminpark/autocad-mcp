@@ -63,4 +63,7 @@ static class Planes
         var share = way.LengthSqrd == 0 ? 0 : Math.Clamp((point - side.Start).DotProduct(way) / way.LengthSqrd, 0, 1);
         return point.GetDistanceTo(side.Start + way * share);
     }
+
+    public static bool Passes(this (Point2d Start, Point2d End) side, Point2d point) =>
+        side.Start.Y > point.Y != side.End.Y > point.Y && point.X < side.Start.X + (side.End.X - side.Start.X) * (point.Y - side.Start.Y) / (side.End.Y - side.Start.Y);
 }
