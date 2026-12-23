@@ -88,6 +88,22 @@ public sealed class ExtractTests
         Assert.True(JsonNode.DeepEquals(recorded, told));
     }
 
+    [Theory]
+    [InlineData("AcDbLine", "LINE")]
+    [InlineData("AcDbCircle", "CIRCLE")]
+    [InlineData("AcDbPolyline", "LWPOLYLINE")]
+    [InlineData("AcDbBlockReference", "INSERT")]
+    [InlineData("AcDbText", "TEXT")]
+    [InlineData("AcDbHatch", "HATCH")]
+    public void An_entity_AutoCAD_could_not_read_leaves_the_rest_of_the_list(string dxf, string type)
+    {
+        var (told, made) = Of(string.Join(',', Row(dxf, "", "1"), Row("AcDbLine", """ "start":[0,0,0],"end":[1,0,0] """.Trim(), "2")), "\"1\"");
+        Assert.Equal((type, "unsupported"), ((string)told["entities"]![0]!["type"]!, (string)told["entities"]![0]!["geometry"]!["kind"]!));
+        Assert.Equal("line", (string)told["entities"]![1]!["geometry"]!["kind"]!);
+        Assert.Equal(["1"], made.Incomplete);
+        Assert.Equal((1, 1), ((int)made.Summary["supported_geometry_count"]!, (int)made.Summary["unsupported_geometry_count"]!));
+    }
+
     [Fact]
     public void Extended_data_is_told_as_rows()
     {

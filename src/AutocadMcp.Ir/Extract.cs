@@ -53,6 +53,18 @@ public static class Extract
         ["AcDbZombieEntity"] = "ACAD_PROXY_ENTITY"
     };
 
+    static readonly Dictionary<string, string> LastField = new()
+    {
+        ["line"] = "end",
+        ["arc"] = "radius",
+        ["circle"] = "radius",
+        ["polyline"] = "vertices",
+        ["block_reference"] = "attributes",
+        ["text"] = "height",
+        ["mtext"] = "height",
+        ["hatch"] = "loop_count"
+    };
+
     public static Extracted Save(GraphAnswer graph, string drawing, string path)
     {
         using var to = File.Create(path, 1 << 20);
@@ -179,6 +191,7 @@ public static class Extract
             _ when Text(e, "dxf_name")!.EndsWith("Dimension", StringComparison.Ordinal) || type == "LARGE_RADIAL_DIMENSION" => "dimension",
             _ => "unsupported"
         };
+        if (LastField.TryGetValue(kind, out var last) && !e.TryGetProperty(last, out _)) kind = "unsupported";
         w.WriteString("kind", kind);
         switch (kind)
         {
