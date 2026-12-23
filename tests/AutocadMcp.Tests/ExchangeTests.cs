@@ -38,6 +38,13 @@ public sealed class ExchangeTests
     public async Task The_server_ends_whatever_a_request_is_called(string id) =>
         Assert.Single(await Say(Start + Line($"\"id\":{id},\"method\":\"ping\"")), m => m.TryGetProperty("id", out var said) && JsonElement.DeepEquals(said, JsonElement.Parse(id)));
 
+    [Theory]
+    [InlineData("1.5")]
+    [InlineData("null")]
+    [InlineData("\"\\ud800\"")]
+    public async Task An_id_no_answer_can_carry_does_not_hold_the_server_open(string id) =>
+        Assert.Single(await Say(Start + Line($"\"id\":{id},\"method\":\"ping\"")), m => m.TryGetProperty("id", out _));
+
     [Fact]
     public async Task A_request_the_client_cancelled_does_not_hold_the_server_open()
     {

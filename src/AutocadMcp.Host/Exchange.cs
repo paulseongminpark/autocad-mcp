@@ -17,7 +17,7 @@ public sealed class Exchange
     {
         if (!message.TryGetProperty("method", out var method)) return;
         lock (open)
-            if (message.TryGetProperty("id", out var id)) open.Add(Key(id));
+            if (message.TryGetProperty("id", out var id)) { if (CanBeAnswered(id)) open.Add(Key(id)); }
             else if (method.ValueEquals("notifications/cancelled") && message.TryGetProperty("params", out var given) && given.TryGetProperty("requestId", out var dropped)) open.Remove(Key(dropped));
     }
 
@@ -26,6 +26,8 @@ public sealed class Exchange
         if (message.TryGetProperty("method", out _) || !message.TryGetProperty("id", out var id)) return;
         lock (open) if (open.Remove(Key(id)) && ended && open.Count == 0) answered.TrySetResult();
     }
+
+    static bool CanBeAnswered(JsonElement id) => id.ValueKind is JsonValueKind.String || id.ValueKind is JsonValueKind.Number && id.TryGetInt64(out _);
 
     static string Key(JsonElement id) => id.ValueKind is JsonValueKind.String ? $"\"{id.GetString()}" : id.GetRawText();
 
@@ -82,7 +84,7 @@ public sealed class Exchange
                 using var message = JsonDocument.Parse(text);
                 if (message.RootElement.ValueKind is JsonValueKind.Object) heard(message.RootElement);
             }
-            catch (JsonException) { }
+            catch (Exception e) when (e is JsonException or InvalidOperationException) { }
         }
 
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken stop) => ReadAsync(buffer.AsMemory(offset, count), stop).AsTask();
