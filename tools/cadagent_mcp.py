@@ -12,8 +12,13 @@ TOOL_COUNT = 20
 
 
 def serve():
-    return subprocess.run([*exe.command(), "serve"], stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr,
-                          env=exe.environment()).returncode
+    def with_streams(command):
+        return subprocess.run([*command, "serve"], stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr, env=exe.environment()).returncode
+
+    try:
+        return with_streams(exe.lasting_command())
+    except OSError:
+        return with_streams(exe.command())
 
 
 def send(server, message):

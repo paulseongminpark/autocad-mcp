@@ -27,6 +27,10 @@ if ($Full) {
   Write-Host '  Python      packages for DXF, IFC, STEP, mesh, point cloud, map, PDF and image files installed'
 }
 
+$found = if (Get-Command $Python -ErrorAction SilentlyContinue) { & $Python -c 'import sys; print(sys.executable)' }
+$server = if ($found) { @{ command = "$found"; args = @("$PSScriptRoot\tools\cadagent_mcp.py", '--serve') } } else { @{ command = $exe; args = @('serve') } }
+
 Write-Host ''
 Write-Host 'Register this MCP server in your agent, then start a new session:'
-@{ mcpServers = @{ 'autocad-mcp' = @{ command = $exe; args = @('serve') } } } | ConvertTo-Json -Depth 4
+@{ mcpServers = @{ 'autocad-mcp' = $server } } | ConvertTo-Json -Depth 4
+if (-not $found) { Write-Host 'Python was not found, so the server runs from the repository. End your agent sessions before you pull a new version.' }

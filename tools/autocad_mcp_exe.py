@@ -1,16 +1,62 @@
+import hashlib
 import json
 import os
+import shutil
 import subprocess
+import time
+from pathlib import Path
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA = "autocad_mcp."
+PROGRAM = Path(HOME, "prebuilt", "autocad-mcp.exe")
+UNUSED = 30 * 24 * 3600
 
 
 def command():
-    path = os.environ.get("AUTOCAD_MCP_EXE") or os.path.join(HOME, "prebuilt", "autocad-mcp.exe")
+    path = os.environ.get("AUTOCAD_MCP_EXE") or str(PROGRAM)
     if not os.path.isfile(path):
         raise FileNotFoundError(f"{path} is missing; build it with {HOME}\\build.ps1")
     return [path]
+
+
+def lasting_command():
+    if os.environ.get("AUTOCAD_MCP_EXE") or not PROGRAM.is_file():
+        return command()
+    files = {str(file.relative_to(PROGRAM.parent)): file.read_bytes() for file in sorted(PROGRAM.parent.rglob("*")) if file.is_file()}
+    mark = hashlib.sha256(b"".join(name.encode() + data for name, data in files.items())).hexdigest()[:12]
+    local = os.environ.get("AUTOCAD_MCP_LOCAL") or os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/AppData/Local"), "autocad-mcp")
+    copy = Path(local, "program", mark)
+    try:
+        _place(files, copy)
+    except OSError:
+        if not copy.is_dir():
+            return command()
+    return [str(copy / PROGRAM.name)]
+
+
+def _place(files, copy):
+    if copy.is_dir():
+        return os.utime(copy)
+    made = copy.with_name(f"{copy.name}.{os.getpid()}")
+    try:
+        for name, data in files.items():
+            (made / name).parent.mkdir(parents=True, exist_ok=True)
+            (made / name).write_bytes(data)
+        made.rename(copy)
+    except OSError:
+        shutil.rmtree(made, ignore_errors=True)
+        raise
+    for old in copy.parent.iterdir():
+        if time.time() - old.stat().st_mtime > UNUSED:
+            _forget(old)
+
+
+def _forget(program):
+    try:
+        (program / PROGRAM.name).unlink(missing_ok=True)
+    except OSError:
+        return
+    shutil.rmtree(program, ignore_errors=True)
 
 
 def environment(home=None):

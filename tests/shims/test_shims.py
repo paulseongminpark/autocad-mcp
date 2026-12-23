@@ -1,8 +1,10 @@
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -175,11 +177,18 @@ class CommandLine(Faked):
 
 class Entrances(Faked):
     def test_serve_hands_the_streams_to_the_executable(self):
+        self.patch(exe, "lasting_command", lambda: ["copy.exe"])
         with mock.patch.object(cadagent_mcp.subprocess, "run") as run:
             run.return_value.returncode = 0
             self.assertEqual(0, cadagent_mcp.serve())
-        self.assertEqual("serve", run.call_args.args[0][-1])
+        self.assertEqual(["copy.exe", "serve"], run.call_args.args[0])
         self.assertIs(sys.stdin, run.call_args.kwargs["stdin"])
+
+    def test_a_copy_that_may_not_start_leaves_the_server_to_the_original(self):
+        self.patch(exe, "lasting_command", lambda: [str(self.folder / "blocked.exe")])
+        with mock.patch.object(sys, "stdin", subprocess.DEVNULL), mock.patch.object(sys, "stdout", subprocess.DEVNULL), mock.patch.object(sys, "stderr", subprocess.DEVNULL):
+            self.assertEqual(0, cadagent_mcp.serve())
+        self.assertEqual("serve", self.calls()[-1]["argv"][-1])
 
     def test_native_results_are_read_strictly(self):
         def written(text, name="r.json"):
@@ -196,6 +205,51 @@ class Entrances(Faked):
         for path in ("r.json", "", None, str(self.folder / "gone.json")):
             with self.subTest(path=path):
                 self.assertIsNone(run_job._capture_native_result_document(path))
+
+
+class LastingCopy(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="사본-")
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.program = self.folder / "저장소" / "prebuilt" / "autocad-mcp.exe"
+        (self.program.parent / "2027").mkdir(parents=True)
+        (self.program.parent / "2027" / "engine.dll").write_bytes(b"engine")
+        self.program.write_bytes(b"one")
+        for patcher in (mock.patch.object(exe, "PROGRAM", self.program), mock.patch.dict(os.environ, {"AUTOCAD_MCP_LOCAL": str(self.folder / "local")})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        os.environ.pop("AUTOCAD_MCP_EXE", None)
+
+    def copies(self):
+        return sorted(p.name for p in (self.folder / "local" / "program").iterdir())
+
+    def test_the_same_program_is_copied_once_and_whole(self):
+        first, again = Path(*exe.lasting_command()), Path(*exe.lasting_command())
+        self.assertEqual((first, b"one", b"engine"), (again, first.read_bytes(), (first.parent / "2027" / "engine.dll").read_bytes()))
+        self.assertEqual([first.parent.name], self.copies())
+
+    def test_another_engine_makes_another_copy(self):
+        first = Path(*exe.lasting_command())
+        (self.program.parent / "2027" / "engine.dll").write_bytes(b"newer")
+        self.assertEqual({first.parent.name, Path(*exe.lasting_command()).parent.name}, set(self.copies()))
+        self.assertEqual(2, len(self.copies()))
+
+    def test_a_copy_nobody_used_for_a_month_goes_when_a_new_one_comes(self):
+        old, used = self.folder / "local" / "program" / "old", self.folder / "local" / "program" / "used"
+        for copy, days in ((old, 31), (used, 29)):
+            copy.mkdir(parents=True)
+            (copy / "autocad-mcp.exe").write_bytes(b"")
+            os.utime(copy, (time.time() - days * 86400,) * 2)
+        self.assertEqual(sorted([Path(*exe.lasting_command()).parent.name, "used"]), self.copies())
+
+    def test_the_original_serves_where_no_copy_can_be_made(self):
+        (self.folder / "local").write_text("not a folder", encoding="utf-8")
+        self.assertEqual([str(self.program)], exe.lasting_command())
+
+    def test_a_chosen_executable_is_started_where_it_is(self):
+        with mock.patch.dict(os.environ, {"AUTOCAD_MCP_EXE": sys.executable}):
+            self.assertEqual([sys.executable], exe.lasting_command())
 
 
 class Missing(unittest.TestCase):
@@ -226,6 +280,32 @@ class Built(unittest.TestCase):
             self.assertEqual(("autocad_mcp.cadctl.validate.v1", "blocked"), (cadctl.validate(gone)["schema"], cadctl.validate(gone)["status"]))
             self.assertEqual("blocked", cadctl.inspect_display_membership("d.dwg", [])["status"].lower())
             self.assertEqual("blocked", cadctl.run_command_template("maintenance.drawing.purge", {})["status"])
+
+    @unittest.skipUnless(exe.PROGRAM.is_file(), "prebuilt/autocad-mcp.exe is not built")
+    def test_the_program_of_the_repository_can_be_replaced_while_a_server_runs(self):
+        os.environ.pop("AUTOCAD_MCP_EXE", None)
+        with tempfile.TemporaryDirectory(prefix="서버-", ignore_cleanup_errors=True) as folder:
+            os.environ["AUTOCAD_MCP_LOCAL"] = folder
+            with subprocess.Popen([sys.executable, str(TOOLS / "cadagent_mcp.py"), "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as server:
+                server.stdin.write('{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
+                server.stdin.flush()
+                self.assertEqual(1, json.loads(server.stdout.readline())["id"])
+                for file in exe.PROGRAM.parent.rglob("*.*"):
+                    with open(file, "r+b"):
+                        pass
+                server.stdin.close()
+            self.assertEqual(0, server.returncode)
+
+    @unittest.skipUnless(exe.PROGRAM.is_file(), "prebuilt/autocad-mcp.exe is not built")
+    def test_a_copied_program_uses_the_engine_it_was_copied_with(self):
+        os.environ.pop("AUTOCAD_MCP_EXE", None)
+        with tempfile.TemporaryDirectory(prefix="엔진-", ignore_cleanup_errors=True) as folder:
+            os.environ["AUTOCAD_MCP_LOCAL"] = folder
+            copy, = exe.lasting_command()
+            Path(folder, "config").mkdir()
+            Path(folder, "config", "operations.json").write_bytes((TOOLS.parent / "config" / "operations.json").read_bytes())
+            told = json.loads(subprocess.run([copy, "status"], capture_output=True, env=exe.environment(folder)).stdout)
+        self.assertTrue(told["engine"]["present"])
 
     def test_the_self_test_speaks_to_the_server(self):
         output = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")

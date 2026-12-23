@@ -4,7 +4,7 @@ namespace AutocadMcp.Host;
 
 public sealed class Home(string root, string? local = null)
 {
-    static Engines In(string root) => new(Path.Combine(root, "prebuilt"));
+    static Engines In(string root) => new Engines(AppContext.BaseDirectory) is { Newest: not null } own ? own : new(Path.Combine(root, "prebuilt"));
     readonly Lazy<Autocad> autocad = new(() => Autocad.Find(In(root)));
     readonly Lazy<Operations> operations = new(() => Operations.Load(Path.Combine(root, "config", "operations.json")));
 

@@ -51,7 +51,7 @@ public static class Status
         string?[] missing =
         [
             (string?)autocad["reason"],
-            (bool)engine["present"]! ? null : $"no {EngineFiles.Name} under {Path.Combine(home.Root, "prebuilt")}",
+            (bool)engine["present"]! ? null : $"no {EngineFiles.Name} under {home.Engines.Folder}",
             (bool)coverage["consistent"]! ? null : "the operation registry is inconsistent"
         ];
         if (missing.OfType<string>().ToArray() is { Length: > 0 } reasons)

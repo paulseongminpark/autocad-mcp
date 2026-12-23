@@ -34,7 +34,7 @@ Claude Code (`.mcp.json` in a project, or your user settings), and any other age
 ```json
 {
   "mcpServers": {
-    "autocad-mcp": { "command": "C:\\path\\to\\autocad-mcp\\prebuilt\\autocad-mcp.exe", "args": ["serve"] }
+    "autocad-mcp": { "command": "python", "args": ["C:\\path\\to\\autocad-mcp\\tools\\cadagent_mcp.py", "--serve"] }
   }
 }
 ```
@@ -43,13 +43,25 @@ Codex (`~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.autocad-mcp]
-command = 'C:\path\to\autocad-mcp\prebuilt\autocad-mcp.exe'
-args = ["serve"]
+command = "python"
+args = ['C:\path\to\autocad-mcp\tools\cadagent_mcp.py', "--serve"]
 ```
 
-Start a new session afterwards: agents load servers only when they start. A registration that runs `python tools/cadagent_mcp.py --serve` still works.
+Start a new session afterwards: agents load servers only when they start.
+
+Without Python, register the program itself: the command is `C:\path\to\autocad-mcp\prebuilt\autocad-mcp.exe` and its argument `serve`. It then runs from the repository, and Windows does not let git replace a program that runs: end the agent sessions before every update.
 
 For an agent that should only read, leave out `cad.run_operation`, `cad.patch_apply_staged`, `cad.anchor_set`, `cad.anchor_clear` and `cad.run_command_template`. None of them changes an original drawing, but they make new ones.
+
+## Update
+
+```powershell
+git pull
+```
+
+Then start new agent sessions. A server that is running goes on with the version it started with, from a copy in `%LOCALAPPDATA%\autocad-mcp\program`. A copy that nobody has used for a month is deleted when a newer one is made.
+
+If a pull stops with `unable to unlink old 'prebuilt/autocad-mcp.exe'`, a server or a command is running from the repository. End it, then run `git stash -u` and pull again. The stash holds what the stopped pull had written, and your own changes if there were any.
 
 ## DXF, IFC, STEP and other files
 
@@ -69,7 +81,7 @@ All are environment variables, and none is needed for a normal installation.
 |---|---|---|
 | `AUTOCAD_MCP_AUTOCAD` | the AutoCAD to use when there are several: its folder, or the `accoreconsole.exe` in it | the newest installed AutoCAD that has an engine |
 | `AUTOCAD_MCP_RUNS` | where result folders go | `runs` in the repository |
-| `AUTOCAD_MCP_LOCAL` | where the engine is unpacked and the consoles keep their files. A full path with a drive letter | `%LOCALAPPDATA%\autocad-mcp` |
+| `AUTOCAD_MCP_LOCAL` | where the program and the engine are copied to and the consoles keep their files. A full path with a drive letter | `%LOCALAPPDATA%\autocad-mcp` |
 | `AUTOCAD_MCP_HOME` | the repository, when the exe was copied out of it | found from where the exe is |
 | `AUTOCAD_MCP_CONSOLES` | how many AutoCAD consoles may run at once | a quarter of the processor cores, 1 to 4 |
 | `AUTOCAD_MCP_IDLE` | seconds an unused console stays ready | 600 |
@@ -77,7 +89,7 @@ All are environment variables, and none is needed for a normal installation.
 | `AUTOCAD_MCP_LIBREDWG` | folder of `dwgread.exe` | `PATH` and a few known folders |
 | `AUTOCAD_MCP_PUMP_PIPE` | name of the pipe to an AutoCAD window. Set it for both programs | `autocad_mcp_cad_pump` |
 | `AUTOCAD_MCP_PUMP_TIMEOUT` | seconds the window waits for a request; read by AutoCAD | 30 |
-| `AUTOCAD_MCP_EXE` | the exe that the Python files in `tools/` start | `prebuilt\autocad-mcp.exe` |
+| `AUTOCAD_MCP_EXE` | the exe that the Python files in `tools/` start | `prebuilt\autocad-mcp.exe`, and for the server a copy of it |
 
 Each console starts with a fresh copy of your AutoCAD settings, so your own stay as they are. The copies are kept under `AUTOCAD_MCP_LOCAL` and in the registry, under `HKEY_CURRENT_USER\Software\appdatalow\software\Autodesk\AutoCAD\R26.0\CoreUser\autocad-mcp-<number>` (`R25.0` for AutoCAD 2025). One part of AutoCAD does not follow this: when it loads its AEC objects, they write their default values into your own profile.
 

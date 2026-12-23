@@ -5,15 +5,17 @@ using System.Text.RegularExpressions;
 
 namespace AutocadMcp.Host;
 
-public sealed partial class Engines(string prebuilt)
+public sealed partial class Engines(string folder)
 {
     public const string NoneFits = "NO_ENGINE_FOR_AUTOCAD";
 
-    IEnumerable<EngineFiles> All => Directory.Exists(prebuilt) ? Directory.GetDirectories(prebuilt).OrderDescending(StringComparer.Ordinal).Select(folder => new EngineFiles(folder)) : [];
+    public string Folder => folder;
+
+    IEnumerable<EngineFiles> All => Directory.Exists(folder) ? Directory.GetDirectories(folder).OrderDescending(StringComparer.Ordinal).Select(year => new EngineFiles(year)) : [];
 
     public EngineFiles? Newest => All.FirstOrDefault(engine => engine.Present);
 
-    public string Offer => All.Reverse().SelectMany(engine => Installation.ServedBy(engine.Year)).ToArray() is { Length: > 0 } years ? $"there are engines for AutoCAD {string.Join(", ", years)}" : $"there is no engine under {prebuilt}";
+    public string Offer => All.Reverse().SelectMany(engine => Installation.ServedBy(engine.Year)).ToArray() is { Length: > 0 } years ? $"there are engines for AutoCAD {string.Join(", ", years)}" : $"there is no engine under {folder}";
 
     public EngineFiles? For(Version release) => Installation.EngineOf(release) is { } year ? All.FirstOrDefault(engine => engine.Year == year) : null;
 
