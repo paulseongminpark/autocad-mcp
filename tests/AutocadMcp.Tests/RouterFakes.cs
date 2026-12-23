@@ -15,6 +15,7 @@ sealed class RouterBench : IEngine
     public Func<Step, JsonObject> Does { get; set; } = step => new() { ["result"] = new JsonObject { ["did"] = step.Operation }, ["status"] = "ok" };
     public Func<Order, Answer?> Instead { get; set; } = _ => null;
     public Func<Script, Played> Plays { get; set; } = _ => new(0, "", 1);
+    public Action Opens { get; set; } = () => { };
     public IWindow? Window { get; set; }
 
     readonly Home home;
@@ -69,6 +70,8 @@ sealed class RouterBench : IEngine
     public Task<Played> Play(Script script, CancellationToken stop)
     {
         Scripts.Add(script);
+        Opens();
+        script.Opened?.Invoke();
         return Task.FromResult(Plays(script));
     }
 

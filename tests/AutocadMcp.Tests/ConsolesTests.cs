@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using System.IO.Pipes;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
+using AutocadMcp.Ir;
 
 namespace AutocadMcp.Tests;
 
@@ -123,6 +126,51 @@ public sealed class ConsolesTests : ConsoleBench
     }
 
     [Fact]
+    public async Task An_order_goes_only_to_the_console_that_opened_its_drawing()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1);
+        var order = new Order(drawing, [new("automate.com.lock_document")]) { AsDocument = true, Limit = TimeSpan.FromSeconds(30) };
+        var first = await consoles.Run(order, Stop);
+        using var tenth = new NamedPipeServerStream(first.Console + "0", PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        var asked = tenth.WaitForConnectionAsync(Stop);
+        Assert.Equal(first.Console, (await consoles.Run(order, Stop)).Console);
+        Assert.False(asked.IsCompleted);
+    }
+
+    [Fact]
+    public async Task An_order_whose_client_has_gone_saves_nothing()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1);
+        var ready = await consoles.Run(Draw(drawing), Stop);
+        var (draft, made) = (Path.Combine(folder, "~draft.dwg"), Path.Combine(folder, "made.dwg"));
+        using (var client = new NamedPipeClientStream(".", ready.Console, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly))
+        {
+            await client.ConnectAsync(Stop);
+            await client.WriteAsync(Encoding.UTF8.GetBytes(new JsonObject { ["drawing"] = drawing, ["steps"] = new JsonArray(), ["save_as"] = made, ["draft"] = draft }.ToJsonString() + "\n"), Stop);
+        }
+        Assert.Equal(ready.Console, (await consoles.Run(Draw(drawing), Stop)).Console);
+        Assert.Equal([drawing], Directory.GetFiles(folder, "*.dwg"));
+    }
+
+    [Theory]
+    [InlineData(245)]
+    [InlineData(257)]
+    [InlineData(258)]
+    [InlineData(300)]
+    [InlineData(300, true)]
+    public async Task A_drawing_is_saved_whatever_the_length_of_its_path(int length, bool asDocument = false)
+    {
+        var made = Path.Combine(folder, new string('a', length - folder.Length - 7), "b.dwg");
+        Directory.CreateDirectory(Path.GetDirectoryName(made)!);
+        var saved = await new Consoles(Here()).Run(Draw(Drawing(), to: made) with { AsDocument = asDocument }, Stop);
+        Assert.True(saved.Ok, saved.Body.ToJsonString());
+        Assert.Equal(length, made.Length);
+        Assert.Equal([made], Directory.GetFiles(Path.GetDirectoryName(made)!));
+    }
+
+    [Fact]
     public async Task A_path_autocad_cannot_open_is_never_answered_from_an_empty_drawing()
     {
         var consoles = new Consoles(Here());
@@ -230,6 +278,35 @@ public sealed class ScriptTests : ConsoleBench
         var played = await consoles.Play(new Script(drawing, ["_.LINE", "0,0", "5,5", "", "_.QSAVE", "QUIT"]) { Writes = true }, Stop);
         Assert.Equal(0, played.ExitCode);
         Assert.Equal(2, (int)(await consoles.Run(Draw(drawing), Stop)).Body["steps"]![0]!["result"]!["modelspace_entities_after"]!);
+    }
+
+    [Fact]
+    public async Task A_script_waits_until_the_drawing_nobody_else_can_change_has_been_looked_at()
+    {
+        var drawing = Drawing();
+        var opened = "";
+        var played = await new Consoles(Here()).Play(new Script(drawing, ["_.LINE", "0,0", "5,5", "", "_.QSAVE", "QUIT"]) { Writes = true, Opened = Look }, Stop);
+        Assert.Equal((0, Digest.OfFile(Path.Combine(AppContext.BaseDirectory, "data", "blank.dwg"))), (played.ExitCode, opened));
+        Assert.NotEqual(opened, Digest.OfFile(drawing));
+
+        void Look()
+        {
+            Thread.Sleep(500);
+            opened = Digest.OfFile(drawing);
+            Assert.Throws<IOException>(() => File.WriteAllText(drawing, "somebody else"));
+        }
+    }
+
+    [Fact]
+    public async Task A_script_whose_drawing_was_refused_never_starts()
+    {
+        var drawing = Drawing();
+        var before = File.ReadAllBytes(drawing);
+        var refused = new EngineFailure("ORIGINAL_NOT_REPLACED", "no backup");
+        var consoles = new Consoles(Here(), seats: 1);
+        Assert.Same(refused, await Assert.ThrowsAsync<EngineFailure>(() => consoles.Play(new Script(drawing, ["_.LINE", "0,0", "5,5", "", "_.QSAVE", "QUIT"]) { Writes = true, Opened = () => throw refused }, Stop)));
+        Assert.Equal(before, File.ReadAllBytes(drawing));
+        Assert.True((await consoles.Run(Draw(drawing), Stop)).Ok);
     }
 
     [Fact]

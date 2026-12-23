@@ -112,7 +112,12 @@ sealed unsafe partial class Launch : IDisposable
                 var startup = new Startup { Size = sizeof(Startup), Desktop = (nint)desktop, Flags = UseHandles, Input = handles[0], Output = handles[1], Error = handles[1], Attributes = list };
                 Check(Create(program, line, 0, 0, true, NoWindow | ExtendedStartup, 0, folder, &startup, &made));
             }
-            try { return Process.GetProcessById(made.ProcessId); }
+            try
+            {
+                var process = Process.GetProcessById(made.ProcessId);
+                _ = process.SafeHandle;
+                return process;
+            }
             finally { Close(made.Thread); Close(made.Process); }
         }
         finally

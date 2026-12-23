@@ -24,7 +24,8 @@ public sealed class RouterBatchTests
         Assert.Equal("inspect.layers", Column(told, "operation")[0]);
         Assert.All(Column(told, "status"), s => Assert.Equal("ok", s));
         Assert.All(Column(told, "engine"), e => Assert.Equal("native_objectarx", e));
-        Assert.True(File.Exists(Path.Combine((string)told["run_out"]!, "results", "001_inspect.layers.json")));
+        Assert.Equal(Path.Combine((string)told["run_out"]!, "results", "001_inspect.layers.json"), Column(told, "result_file")[0]);
+        Assert.All(Column(told, "result_file"), file => Assert.True(File.Exists(file)));
     }
 
     [Fact]
@@ -115,6 +116,33 @@ public sealed class RouterBatchTests
         Assert.StartsWith("job_file missing on disk: 'gone' (index 7)", (string)(await Write("""[{"index":7,"job_file":"gone","result_file":"r"}]"""))["detail"]!);
         var job = bench.Write("j.json", """{"operation":"write.line"}""").Replace('\\', '/');
         Assert.Equal("result_file not set for job index 1", (string)(await Write($$"""[{"index":1,"job_file":"{{job}}"}]"""))["detail"]!);
+    }
+
+    [Theory]
+    [InlineData("other.dwg", "AC1032")]
+    [InlineData("list.txt", "one\ntwo")]
+    [InlineData("j1.json", null)]
+    [InlineData("jobs.json", null)]
+    [InlineData("도면.dwg", null)]
+    public async Task A_result_never_takes_the_place_of_another_file(string name, string? content)
+    {
+        var there = Path.Combine(bench.Folder, name);
+        if (content is not null) bench.Write(name, content);
+        var told = await Write(Jobs(1).Replace("r1.json", name));
+        Assert.Equal("ERROR", (string)told["status"]!);
+        Assert.StartsWith("result_file is a file that is not the result of a job: ", (string)told["detail"]!);
+        Assert.True(new FileInfo(there).Length > 0);
+        if (content is not null) Assert.Equal(content, File.ReadAllText(there));
+        Assert.Empty(bench.Orders);
+    }
+
+    [Fact]
+    public async Task A_result_may_take_the_place_of_an_earlier_one()
+    {
+        bench.Write("r1.json", """{"status":"error"}""");
+        bench.Write("r2.json", "");
+        Assert.Equal("PASS", (string)(await Write(Jobs(2)))["status"]!);
+        Assert.Contains("write.line", File.ReadAllText(Path.Combine(bench.Folder, "r1.json")));
     }
 
     Task<JsonObject> Write(string list) => bench.Commit("-InputPath", bench.Drawing(), "-JobListPath", bench.Write("jobs.json", list), "-Out", Path.Combine(bench.Folder, "o"));

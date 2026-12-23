@@ -1,12 +1,17 @@
+using System.Text;
 using AutocadMcp.Ir;
 
 namespace AutocadMcp.Host;
 
 public sealed class Original
 {
+    static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     readonly string path, folder;
 
-    public string Sha256 { get; }
+    public string Sha256 { get; private set; }
+
+    public string? Aside { get; private set; }
 
     public Original(string path, string folder)
     {
@@ -16,43 +21,100 @@ public sealed class Original
         Sha256 = Digest.OfFile(this.path);
     }
 
-    public string Beside() => Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}.{Guid.NewGuid().ToString("N")[..8]}{Extension(path)}");
-
     public static string Extension(string drawing) => Path.GetExtension(drawing).Equals(".dxf", StringComparison.OrdinalIgnoreCase) ? ".dxf" : ".dwg";
 
-    public string Backup() => Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}.{DateTime.Now:yyyyMMdd_HHmmss_fff}.bak");
+    public string Beside() => Next($"~{Guid.NewGuid().ToString("N")[..8]}{Extension(path)}");
 
-    public async Task Replace(string made, string backup, IEngine engine, CancellationToken stop)
+    string Backup() => Next($"{Path.GetFileNameWithoutExtension(path)}.{DateTime.Now:yyyyMMdd_HHmmss_fff}.bak");
+
+    string Next(string name) => Path.Combine(Path.GetDirectoryName(path)!, name);
+
+    public async Task<string> Replace(string made, IEngine engine, CancellationToken stop)
     {
+        var backup = Backup();
+        await MustOpen(made, engine, stop);
+        using var turn = new Turn(path);
         try
         {
-            await MustOpen(made, engine, stop);
-            if (Digest.OfFile(path) != Sha256) throw Kept("it changed while the new drawing was made");
-            Keep(backup);
-            File.Move(made, path, true);
+            if (Digest.OfFile(path) != Sha256) throw Changed();
+            Swap(made, backup);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw Kept(e.Message); }
+        if (Unchanged(backup) != false) return backup;
+        Return(backup, made);
+        throw Changed();
+
+        static EngineFailure Changed() => Kept("it changed while the new drawing was made");
     }
 
-    public async Task<bool> ChangeInPlace(string backup, Func<Task<bool>> change, IEngine engine, CancellationToken stop)
+    bool? Unchanged(string file)
     {
-        Keep(backup);
-        var changed = false;
+        try { return Digest.OfFile(file) == Sha256; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public async Task<string?> ChangeInPlace(Func<Action, Task<bool>> change, IEngine engine, CancellationToken stop)
+    {
+        var backup = Backup();
+        string? kept = null;
+        using var turn = new Turn(path);
         try
         {
-            if (!await change() || Digest.OfFile(path) == Sha256) return false;
+            if (!await change(() => Keep(backup)) || Digest.OfFile(path) == Sha256) return null;
             await MustOpen(path, engine, stop);
-            return changed = true;
+            return kept = backup;
         }
-        finally { if (!changed) PutBack(backup); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw Kept(e.Message); }
+        finally { if (kept is null) PutBack(backup); }
+    }
+
+    public string PutAside(string made, string name)
+    {
+        try
+        {
+            var aside = Path.Combine(folder, name);
+            File.Move(made, aside);
+            return aside;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return made; }
+    }
+
+    public void PutAside(string made)
+    {
+        if (File.Exists(made)) Aside = PutAside(made, $"{Path.GetFileNameWithoutExtension(path)}.{Path.GetFileName(made).TrimStart('~')}");
+    }
+
+    void Keep(string backup)
+    {
+        try
+        {
+            Sha256 = Digest.OfFile(path);
+            FileCopy.ByReading(path, backup);
+            if (Digest.OfFile(backup) != Sha256) throw Kept($"its backup {backup} does not hold the same bytes");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw Kept($"no backup could be made: {e.Message}"); }
     }
 
     void PutBack(string backup)
     {
+        if (!File.Exists(backup)) return;
+        if (Unchanged(path) == true)
+        {
+            try { File.Delete(backup); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            return;
+        }
+        var left = Beside();
+        Return(backup, left);
+        PutAside(left);
+    }
+
+    void Return(string backup, string left)
+    {
         try
         {
-            if (File.Exists(path) && Digest.OfFile(path) == Sha256) File.Delete(backup);
-            else File.Move(backup, path, true);
+            if (File.Exists(path)) Swap(backup, left);
+            else File.Move(backup, path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -60,10 +122,20 @@ public sealed class Original
         }
     }
 
-    void Keep(string backup)
+    void Swap(string next, string before)
     {
-        FileCopy.ByReading(path, backup);
-        if (Digest.OfFile(backup) != Sha256) throw Kept($"its backup {backup} does not hold the same bytes");
+        try { File.Replace(next, path, before, true); }
+        catch (IOException) when (File.Exists(next) && File.Exists(path))
+        {
+            FileCopy.ByReading(path, before);
+            try { File.Move(next, path, true); }
+            catch { File.Delete(before); throw; }
+        }
+        catch (IOException) when (File.Exists(before) && !File.Exists(path))
+        {
+            File.Move(before, path);
+            throw;
+        }
     }
 
     static async Task MustOpen(string made, IEngine engine, CancellationToken stop)
@@ -72,13 +144,24 @@ public sealed class Original
         if (!opened.Ok) throw Kept($"the new drawing cannot be opened: {(string?)opened.Body["error"]}");
     }
 
-    public string? PutAside(string made)
-    {
-        if (!File.Exists(made)) return null;
-        var aside = Path.Combine(folder, Path.GetFileName(made));
-        File.Move(made, aside);
-        return aside;
-    }
-
     static EngineFailure Kept(string why) => new("ORIGINAL_NOT_REPLACED", $"the original drawing was left as it was: {why}");
+
+    sealed class Turn : IDisposable
+    {
+        readonly Semaphore one;
+
+        public Turn(string path)
+        {
+            one = new(1, 1, $"autocad-mcp.original.{Digest.Of(Encoding.UTF8.GetBytes(path.ToUpperInvariant()))}");
+            if (one.WaitOne(Patience)) return;
+            one.Dispose();
+            throw new EngineFailure("ORIGINAL_NOT_WRITABLE", $"another job is changing {path}");
+        }
+
+        public void Dispose()
+        {
+            one.Release();
+            one.Dispose();
+        }
+    }
 }

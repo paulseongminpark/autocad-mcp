@@ -26,18 +26,19 @@ public sealed class RouterJob(Services services, RouterArguments asked)
         answer.Before = answer.After = Digest.OfFile(drawing);
 
         string? backup = null;
+        Original? original = null;
         try
         {
-            var original = inPlace ? new Original(drawing, folder) : null;
+            original = inPlace ? new Original(drawing, folder) : null;
             var saveAs = original?.Beside() ?? (saves ? Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(drawing)}.{Guid.NewGuid().ToString("N")[..8]}.dwg") : null);
-            var ran = await services.Engine.Run(new Order(drawing, [new Step(job.Id, job.Request) { Answer = result }], saveAs) { AsDocument = job.Known.Needs == "document", Limit = Limit }, stop);
-            if (!ran.Ok) return Failed((string?)(ran.Body["steps"]?[0] ?? ran.Body)["error_code"] ?? (string?)ran.Body["error_code"], (string?)(ran.Body["steps"]?[0] ?? ran.Body)["error"] ?? (string?)ran.Body["error"], null);
-            if (original is not null)
+            Answer ran;
+            try
             {
-                backup = original.Backup();
-                try { await original.Replace(saveAs!, backup, services.Engine, stop); }
-                catch { answer.Saved = false; original.PutAside(saveAs!); throw; }
+                ran = await services.Engine.Run(new Order(drawing, [new Step(job.Id, job.Request) { Answer = result }], saveAs) { AsDocument = job.Known.Needs == "document", Limit = Limit }, stop);
+                if (!ran.Ok) return Failed((string?)(ran.Body["steps"]?[0] ?? ran.Body)["error_code"] ?? (string?)ran.Body["error_code"], (string?)(ran.Body["steps"]?[0] ?? ran.Body)["error"] ?? (string?)ran.Body["error"], null);
+                if (original is not null) backup = await original.Replace(saveAs!, services.Engine, stop);
             }
+            finally { original?.PutAside(saveAs!); }
             answer.Saved = saves;
             answer.Input = saves && !inPlace ? saveAs : drawing;
             answer.After = Digest.OfFile(answer.Input!);
@@ -59,7 +60,8 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             ("result_json", File.Exists(result) ? result : null),
             ("result", JobAnswer.Short(result)),
             .. Modules(),
-            .. backup is not null && File.Exists(backup) ? [("backup", backup)] : ((string, JsonNode?)[])[],
+            .. backup is not null ? [("backup", backup)] : ((string, JsonNode?)[])[],
+            .. original?.Aside is { } aside ? [("set_aside", aside)] : ((string, JsonNode?)[])[],
             .. rest
         ]);
     }

@@ -13,7 +13,7 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
         if (!File.Exists(asked.InputPath)) return new(-1, $"Input DWG not found: {asked.InputPath}");
         var drawing = Path.GetFullPath(asked.InputPath);
         var folder = RouterJob.Folder(services.Home, asked, RouterRoutes.Drawing);
-        var graph = Path.Combine(folder, "graph.json");
+        var graph = Path.Combine(folder, $"graph.{Guid.NewGuid().ToString("N")[..8]}.json");
         try
         {
             var answer = await services.Engine.Run(new Order(drawing, [new Step("inspect.database.graph") { Answer = graph }]) { Limit = Limit }, stop);

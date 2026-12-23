@@ -30,16 +30,19 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         FileCopy.ByReading(asked.Script, script);
         var drawing = Path.GetFullPath(asked.InputPath);
         var told = new JsonObject { ["host"] = "accoreconsole_original_input", ["write_mode"] = "write_original", ["input"] = drawing, ["script"] = script, ["save_command_issued"] = false };
+        Original? original = null;
+        Executed ran;
         try
         {
-            var original = new Original(drawing, folder);
-            var backup = original.Backup();
+            original = new Original(drawing, folder);
             Played? played = null;
-            async Task<bool> Script() => (played = await Play(drawing, ["(setvar \"ISAVEBAK\" 0)"], asked.ScriptLimit ?? OriginalLimit, stop)).ExitCode == 0;
-            if (await original.ChangeInPlace(backup, Script, services.Engine, stop)) (told["save_command_issued"], told["backup"]) = (true, backup);
-            return Told(played!, "write_original_script", folder, told);
+            async Task<bool> Script(Action opened) => (played = await Play(drawing, ["(setvar \"ISAVEBAK\" 0)"], asked.ScriptLimit ?? OriginalLimit, stop, opened)).ExitCode == 0;
+            if (await original.ChangeInPlace(Script, services.Engine, stop) is { } backup) (told["save_command_issued"], told["backup"]) = (true, backup);
+            ran = Told(played!, "write_original_script", folder, told);
         }
-        catch (EngineFailure e) { return Failed(e, "write_original_script", told); }
+        catch (EngineFailure e) { ran = Failed(e, "write_original_script", told); }
+        if (original?.Aside is { } aside) told["set_aside"] = aside;
+        return ran;
     }
 
     public static string Tail(string text) => string.Join(" | ", text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).TakeLast(Shown));
@@ -73,8 +76,8 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         return to;
     }
 
-    Task<Played> Play(string drawing, string[] before, TimeSpan limit, CancellationToken stop) =>
-        services.Engine.Play(new Script(drawing, ["(setvar \"SECURELOAD\" 0)", .. before, .. Lines(asked.Script)]) { Writes = true, Limit = limit }, stop);
+    Task<Played> Play(string drawing, string[] before, TimeSpan limit, CancellationToken stop, Action? opened = null) =>
+        services.Engine.Play(new Script(drawing, ["(setvar \"SECURELOAD\" 0)", .. before, .. Lines(asked.Script)]) { Writes = true, Opened = opened, Limit = limit }, stop);
 
     static Executed Failed(EngineFailure why, string name, JsonObject told)
     {

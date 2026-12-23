@@ -44,7 +44,7 @@ Without `-Script`, `-Operation` or `-JobPath`, the router lists the entities of 
 autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\work\job.json -WriteMode write_copy
 ```
 
-`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept. It works in the folder of the drawing it runs on, and it may load LISP files and programs from any folder. Everything the console printed is in the file named by `stdout_file`. A script has 2 minutes on a copy and 40 minutes on the original; `-ScriptTimeoutMs` sets another limit.
+`-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept. It works in the folder of the drawing it runs on, and it may load LISP files and programs from any folder. Everything the console printed is in the file named by `stdout_file`. Read it: AutoCAD goes on after a misspelled command, and `PASS` says only that the console ended normally. A script has 2 minutes on a copy and 40 minutes on the original; `-ScriptTimeoutMs` sets another limit.
 
 `-WriteMode` decides what happens to the result:
 
@@ -54,12 +54,15 @@ autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\
 | `write_copy` | saved as a new drawing, named in `input` | the same |
 | `write_original` | the original is replaced | runs on the original itself |
 | `live_edit` with `-HostMode full_autocad` | the open drawing changes and is not saved | the commands are sent to the open drawing |
+| `live_edit` without it | the same as `write_copy` | the commands are sent to the open drawing |
 
-`-Intent write_original` and `-Intent active_document` choose `write_original` and `live_edit` by themselves.
+`-Intent write_original` chooses `write_original` by itself. `-Intent active_document` chooses `live_edit` and works in the open window.
 
-**`write_original`** with a job makes the new drawing next to the original, opens it once to see that it is whole, copies the original to `<name>.<time>.bak`, and only then swaps them. The new drawing has the AutoCAD 2018 format (`AC1032`), whatever format the original had. If a step fails, the original stays as it was: `ORIGINAL_NOT_WRITABLE` when another program has it open, `ORIGINAL_NOT_REPLACED` with the reason otherwise. The backup is never deleted for you.
+**`write_original`** with a job makes the new drawing next to the original, opens it once to see that it is whole, and then puts it in the place of the original in one step. The original becomes `<name>.<time>.bak`, and the drawing keeps its permissions. The new drawing has the AutoCAD 2018 format (`AC1032`), whatever format the original had. If a step fails, the original stays as it was: `ORIGINAL_NOT_WRITABLE` when another program or another job has it, `ORIGINAL_NOT_REPLACED` with the reason otherwise, for example that somebody saved the drawing in the meantime. The backup is never deleted for you.
 
-With a script, the backup is made first and the script then runs on the original, because it may use the name and the folder of the drawing. When the script fails, takes too long or leaves a drawing that cannot be opened, the original is put back as it was. If that is impossible, the answer is `ORIGINAL_NOT_RESTORED` and names the backup.
+A script runs on the original itself, because it may use the name and the folder of the drawing. It starts only after AutoCAD has opened the drawing, so that nobody else can change it, and after the backup was made. When the script fails, takes too long or leaves a drawing that cannot be opened, the original is put back as it was. If that is impossible, the answer is `ORIGINAL_NOT_RESTORED` and names the backup.
+
+A new drawing that did not take the place of the original is not deleted; `set_aside` names it.
 
 ## A drawing open in a window
 
@@ -89,9 +92,9 @@ autocad-mcp router -Action run-native-batch -InputPath D:\work\a.dwg -OpListPath
 autocad-mcp router -Action run-native-write-batch -InputPath D:\work\copy.dwg -JobListPath D:\work\jobs.json
 ```
 
-`ops.json` is a list of operation names, or of `{"operation": ..., "args": ...}`. The drawing is opened once. A failed operation does not stop the others; the answer is then `COMPLETED_WITH_ERRORS`.
+`ops.json` is a list of operation names, or of `{"operation": ..., "args": ...}`. The drawing is opened once. A failed operation does not stop the others; the answer is then `COMPLETED_WITH_ERRORS`. What each operation returned is in its `result_file`.
 
-`jobs.json` is a list of `{"index": 0, "job_file": "D:\\work\\b1.json", "result_file": "D:\\work\\r1.json"}`, where each job file has the form shown above. **The result is saved into the file given as `-InputPath`, without asking for `write_original`, so give a copy.** What it held before is kept in the file named by `before_dwg`. `associations_lost` lists the hatches, dimensions and leaders that no longer follow the objects they were tied to. At the first failure the batch stops, saves nothing and answers `PARTIAL` or `FAILED`.
+`jobs.json` is a list of `{"index": 0, "job_file": "D:\\work\\b1.json", "result_file": "D:\\work\\r1.json"}`, where each job file has the form shown above. A `result_file` may be new or an earlier result; any other file is refused. **The result is saved into the file given as `-InputPath`, without asking for `write_original`, so give a copy.** What it held before is kept in the file named by `before_dwg`. `associations_lost` lists the hatches, dimensions and leaders that no longer follow the objects they were tied to. At the first failure the batch stops, saves nothing and answers `PARTIAL` or `FAILED`.
 
 ## Other files
 

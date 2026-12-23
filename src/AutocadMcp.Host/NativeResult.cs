@@ -15,6 +15,13 @@ public static class NativeResult
         to.Write(Encoding.UTF8.GetBytes(step.ToJsonString(Json.Tight)[1..]));
     }
 
+    public static bool MayReplace(string file)
+    {
+        if (!File.Exists(file)) return true;
+        using var from = File.OpenRead(file);
+        return from.ReadByte() is -1 or '{';
+    }
+
     public static bool Finished(string file)
     {
         if (new FileInfo(file) is not { Exists: true, Length: > 0 }) return false;

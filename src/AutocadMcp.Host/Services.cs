@@ -11,7 +11,7 @@ public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? S
 {
     public bool AsDocument { get; init; }
     public bool CarryOn { get; init; }
-    public string? Draft { get; } = SaveAs is null ? null : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SaveAs))!, $"~{Guid.NewGuid():N}{Path.GetExtension(SaveAs)}");
+    public string? Draft { get; } = SaveAs is null ? null : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SaveAs))!, $"~{Guid.NewGuid().ToString("N")[..8]}{Path.GetExtension(SaveAs)}");
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(10);
 }
 
@@ -32,6 +32,7 @@ public sealed record Maker(string Autocad, string? AutocadVersion, string Engine
 public sealed record Script(string Drawing, IReadOnlyList<string> Lines)
 {
     public bool Writes { get; init; }
+    public Action? Opened { get; init; }
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(2);
 }
 

@@ -49,7 +49,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
             ["original_unchanged"] = unchanged,
             ["run_out"] = folder,
             ["bucket_counts"] = Buckets(done),
-            ["results"] = Rows(done, false)
+            ["results"] = Rows(done)
         };
     }
 
@@ -60,12 +60,14 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         if (List(asked.JobListPath, "job", out var refusal) is not { } list) return refusal!;
 
         var items = new List<Item>();
+        var sources = list.Select(entry => Name(entry, "job_file")).Append(asked.JobListPath).Where(File.Exists).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in list)
         {
             var (index, job, result) = (entry is JsonObject body ? body["index"]?.DeepClone() : null, Name(entry, "job_file"), Name(entry, "result_file"));
             if (!File.Exists(job)) return Refuse($"job_file missing on disk: '{job}' (index {index})");
             if (result.Length == 0) return Refuse($"result_file not set for job index {index}");
             if (Request(job) is not { } request) return Refuse($"job_file is not a JSON object with an operation: '{job}' (index {index})");
+            if (sources.Contains(Path.GetFullPath(result)) || !NativeResult.MayReplace(result)) return Refuse($"result_file is a file that is not the result of a job: '{result}' (index {index}); give another name");
             items.Add(new(index, Name(request["operation"]), request, Path.GetFullPath(result)));
         }
 
@@ -74,21 +76,24 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         Outcome[] done;
         string? code = null, why = null, backup = null;
         JsonNode? lost = null;
+        Original? drawing = null;
         try
         {
-            var drawing = new Original(asked.InputPath, folder);
+            drawing = new Original(asked.InputPath, folder);
             var saveAs = drawing.Beside();
             var order = new Order(Path.GetFullPath(asked.InputPath), Steps(items), saveAs) { AsDocument = items.Any(NeedsDocument), Limit = asked.BatchLimit ?? Usual + TimeSpan.FromMilliseconds(500 * items.Count) };
-            var answer = await services.Engine.Run(order, stop);
-            done = Outcomes(items, answer);
-            (code, why) = ((string?)answer.Body["error_code"], (string?)answer.Body["error"]);
-            if (answer.Ok)
+            try
             {
-                var kept = Path.Combine(folder, $"before.{Guid.NewGuid().ToString("N")[..8]}.dwg");
-                try { await drawing.Replace(saveAs, kept, services.Engine, stop); }
-                catch { drawing.PutAside(saveAs); throw; }
-                (backup, lost) = (kept, answer.Body[Answer.Lost]?.DeepClone());
+                var answer = await services.Engine.Run(order, stop);
+                done = Outcomes(items, answer);
+                (code, why) = ((string?)answer.Body["error_code"], (string?)answer.Body["error"]);
+                if (answer.Ok)
+                {
+                    backup = drawing.PutAside(await drawing.Replace(saveAs, services.Engine, stop), $"before.{Guid.NewGuid().ToString("N")[..8]}.dwg");
+                    lost = answer.Body[Answer.Lost]?.DeepClone();
+                }
             }
+            finally { drawing.PutAside(saveAs); }
         }
         catch (EngineFailure e)
         {
@@ -110,10 +115,11 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
             ["before_dwg"] = backup,
             ["run_out"] = folder,
             ["bucket_counts"] = Buckets(done),
-            ["results"] = Rows(done, true)
+            ["results"] = Rows(done)
         };
         if (code is not null) (told["error_code"], told["detail"]) = (code, why);
         if (lost is not null) told[Answer.Lost] = lost;
+        if (drawing?.Aside is { } aside) told["set_aside"] = aside;
         Json.Save(told, Path.Combine(folder, "write_batch_result.json"));
         return told;
     }
@@ -178,11 +184,14 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
     static JsonObject Buckets(Outcome[] done) =>
         new(done.CountBy(o => o.Code.Length > 0 && o.Status == "error" ? $"error:{o.Code}" : o.Status).Select(b => KeyValuePair.Create(b.Key, (JsonNode?)b.Value)));
 
-    static JsonArray Rows(Outcome[] done, bool withFile) => new([.. done.Select(o =>
+    static JsonArray Rows(Outcome[] done) => new([.. done.Select(o => new JsonObject
     {
-        var row = new JsonObject { ["index"] = o.Item.Index?.DeepClone(), ["operation"] = o.Item.Operation, ["status"] = o.Status, ["engine"] = o.Status == "no_result" ? "" : Builder.Extractor, ["error_code"] = o.Code };
-        if (withFile) row["result_file"] = o.Item.File;
-        return row;
+        ["index"] = o.Item.Index?.DeepClone(),
+        ["operation"] = o.Item.Operation,
+        ["status"] = o.Status,
+        ["engine"] = o.Status == "no_result" ? "" : Builder.Extractor,
+        ["error_code"] = o.Code,
+        ["result_file"] = o.Item.File
     })]);
 
     static JsonNode?[]? List(string path, string kind, out JsonObject? refusal)

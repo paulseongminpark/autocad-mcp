@@ -5,7 +5,7 @@ namespace AutocadMcp.Host;
 
 sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
 {
-    const string Ready = "AUTOCAD_MCP_SERVE: ready";
+    const string Ready = "AUTOCAD_MCP_SERVE: ready", Waiting = "AUTOCAD_MCP_SCRIPT: waiting";
     const int Told = 1500;
     static readonly string[] Quiet =
     [
@@ -21,8 +21,10 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
     public string Pipe { get; private set; } = "";
     public bool Ended => console?.Process.HasExited == true;
     public bool WasReady => Log.Contains(Ready);
+    public bool Waits => Log.Contains(Waiting);
     public string Log => Read(folder);
     string Name => Path.GetFileName(folder);
+    string Go => Path.Combine(folder, "go");
 
     static string Folder(Home home, string name) => Path.Combine(home.Local, "consoles", name);
 
@@ -51,6 +53,14 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
             "Y"
         ], drawing is null ? [] : ["/i", drawing, "/readonly"]);
     }
+
+    public string Wait()
+    {
+        File.Delete(Go);
+        return $"(progn (princ \"\\n{Waiting}\\n\") (while (not (findfile \"{Go.Replace('\\', '/')}\")) (command \"_.DELAY\" 20)) (princ))";
+    }
+
+    public void GoOn() => File.WriteAllText(Go, "");
 
     public Launch Start(IEnumerable<string> lines, string[] drawing, string? at = null)
     {

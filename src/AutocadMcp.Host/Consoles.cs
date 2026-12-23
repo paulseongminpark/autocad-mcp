@@ -61,7 +61,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         {
             while (true)
             {
-                var found = order.AsDocument ? own is null ? [] : Pipes(own.Pipe) : Pipes(mine);
+                var found = order.AsDocument ? own is null ? [] : [.. Pipes(own.Pipe).Where(own.Pipe.Equals)] : Pipes(mine);
                 foreach (var name in found)
                     if (await Line.Open(name, stop) is { } line)
                     {
@@ -130,20 +130,33 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         var reports = new DirectoryInfo(Path.Combine(at, "ErrorReports"));
         var reported = reports.Exists;
         int? code = null;
-        using (var console = seat.Start(script.Lines, script.Writes ? opened : [.. opened, "/readonly"], at))
+        try
+        {
+            using var console = seat.Start(script.Opened is null ? script.Lines : [seat.Wait(), .. script.Lines], script.Writes ? opened : [.. opened, "/readonly"], at);
             try
             {
+                if (script.Opened is not null)
+                {
+                    while (!seat.Waits && !console.Process.HasExited) await Task.Delay(Pause, limit.Token);
+                    if (seat.Waits) script.Opened();
+                    seat.GoOn();
+                }
                 await console.Process.WaitForExitAsync(limit.Token);
                 code = console.Process.ExitCode;
                 if (code == 0) console.LetGo();
             }
-            catch (OperationCanceledException)
+            catch (Exception e)
             {
                 console.Process.Kill();
                 await console.Process.WaitForExitAsync(CancellationToken.None);
+                if (e is not OperationCanceledException) throw;
             }
-        await FileCopy.Released(script.Drawing);
-        if (!reported) RemoveUnlessCrashed(reports);
+        }
+        finally
+        {
+            await FileCopy.Released(script.Drawing);
+            if (!reported) RemoveUnlessCrashed(reports);
+        }
         stop.ThrowIfCancellationRequested();
         return new(code, seat.Log, Math.Round(clock.Elapsed.TotalMilliseconds, 1));
     }

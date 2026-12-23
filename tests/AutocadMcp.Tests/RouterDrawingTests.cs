@@ -1,3 +1,5 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
@@ -73,6 +75,21 @@ public sealed class RouterDrawingTests
         Assert.Equal("original", File.ReadAllText((string)told["backup"]!));
         Assert.Equal(Path.GetDirectoryName(drawing), Path.GetDirectoryName((string)told["backup"]!));
         Assert.Single(Directory.GetFiles(bench.Folder, "*.dwg"));
+    }
+
+    [Fact]
+    public async Task A_replaced_original_keeps_its_permissions_and_streams()
+    {
+        var drawing = new FileInfo(bench.Drawing());
+        File.WriteAllText(drawing.FullName + ":note", "kept");
+        var everyone = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+        var rules = drawing.GetAccessControl();
+        rules.AddAccessRule(new(everyone, FileSystemRights.ReadAttributes, AccessControlType.Allow));
+        drawing.SetAccessControl(rules);
+        await bench.Run("-InputPath", drawing.FullName, "-Operation", "write.line", "-WriteMode", "write_original");
+        Assert.Equal("original+write.line", File.ReadAllText(drawing.FullName));
+        Assert.Equal("kept", File.ReadAllText(drawing.FullName + ":note"));
+        Assert.Contains(drawing.GetAccessControl().GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>(), r => r.IdentityReference == everyone);
     }
 
     [Theory]
@@ -186,6 +203,70 @@ public sealed class RouterDrawingTests
         if (replaced) Assert.Equal("original", File.ReadAllText((string)told["backup"]!));
     }
 
+    [Theory]
+    [InlineData("saves")]
+    [InlineData("fails")]
+    [InlineData("damages")]
+    public async Task What_somebody_saved_while_a_script_waited_is_never_lost(string how)
+    {
+        var drawing = bench.Drawing();
+        bench.Opens = () => File.WriteAllText(drawing, "somebody else");
+        bench.Plays = played =>
+        {
+            File.AppendAllText(played.Drawing, "+script");
+            return new(how == "fails" ? 1 : 0, "", 1);
+        };
+        bench.Instead = _ => how == "damages" ? new(RouterBench.Error("eBadDwgHeader", "not a drawing"), "fake", 1) : null;
+        var (_, told) = await bench.Run("-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n"), "-WriteMode", "write_original");
+        Assert.Equal(how == "saves" ? "somebody else+script" : "somebody else", File.ReadAllText(drawing));
+        Assert.Equal(how == "saves" ? "somebody else" : "somebody else+script", File.ReadAllText((string)told[how == "saves" ? "backup" : "set_aside"]!));
+    }
+
+    [Fact]
+    public async Task An_original_a_script_removed_is_put_back()
+    {
+        var drawing = bench.Drawing();
+        bench.Plays = played =>
+        {
+            File.Delete(played.Drawing);
+            return new(0, "", 1);
+        };
+        var (_, told) = await bench.Run("-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n"), "-WriteMode", "write_original");
+        Assert.Equal(("ORIGINAL_NOT_REPLACED", false), ((string)told["error_code"]!, (bool)told["save_command_issued"]!));
+        Assert.Equal(["original"], Directory.GetFiles(bench.Folder, "도면*").Select(File.ReadAllText));
+    }
+
+    [Fact]
+    public async Task A_script_does_not_run_on_an_original_that_cannot_be_backed_up()
+    {
+        var drawing = bench.Drawing();
+        FileStream? held = null;
+        bench.Opens = () => held = File.Open(drawing, FileMode.Open, FileAccess.Read, FileShare.None);
+        bench.Plays = _ => throw new InvalidOperationException("the script ran");
+        var (_, told) = await bench.Run("-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n"), "-WriteMode", "write_original");
+        held!.Dispose();
+        Assert.Equal(("write_original_script_failed", "ORIGINAL_NOT_REPLACED"), ((string)told["status"]!, (string)told["error_code"]!));
+        Assert.Equal(["original"], Directory.GetFiles(bench.Folder, "도면*").Select(File.ReadAllText));
+    }
+
+    [Fact]
+    public async Task Two_jobs_never_change_one_original_together()
+    {
+        var drawing = bench.Drawing();
+        Task<(int, JsonObject Told)>? other = null;
+        bench.Opens = () => other = Task.Run(() => bench.Run("-InputPath", drawing, "-Operation", "write.line", "-WriteMode", "write_original"));
+        bench.Plays = played =>
+        {
+            Task.Delay(300).Wait();
+            File.AppendAllText(played.Drawing, "+script");
+            return new(0, "", 1);
+        };
+        var (_, told) = await bench.Run("-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n"), "-WriteMode", "write_original");
+        Assert.True((bool)told["save_command_issued"]!);
+        Assert.Equal("original+script", File.ReadAllText(drawing));
+        Assert.Equal("ORIGINAL_NOT_REPLACED", (string)(await other!).Told["error_code"]!);
+    }
+
     [Fact]
     public async Task A_missing_drawing_is_told_in_words()
     {
@@ -194,6 +275,15 @@ public sealed class RouterDrawingTests
         Assert.Equal((-1, "write_original requires -InputPath <existing.dwg>"), Said(await bench.Run("-WriteMode", "write_original")));
 
         static (int, string) Said((int Code, JsonObject Told) ran) => (ran.Code, (string)ran.Told["text"]!);
+    }
+
+    [Fact]
+    public async Task An_extract_that_fails_never_answers_with_an_earlier_one()
+    {
+        bench.Instead = _ => new(RouterBench.Error("eBadDwgHeader", "not a drawing"), "fake", 1);
+        FileCopy.ByReading(Repository.Data("extract", "kinds.engine.json"), Path.Combine(Directory.CreateDirectory(Path.Combine(bench.Folder, "o")).FullName, "graph.json"));
+        var (code, told) = await bench.Run("-InputPath", bench.Drawing(), "-Out", Path.Combine(bench.Folder, "o"));
+        Assert.Equal((-3, "all_engines_failed"), (code, (string)told["status"]!));
     }
 
     [Fact]
