@@ -26,7 +26,7 @@ public static class Session
     {
         var request = JsonElement.Parse(File.ReadAllBytes(input));
         return new Step(request.GetProperty("operation").GetString()!, request);
-    }, new()) is null;
+    }, new(), true) is null;
 
     public static void Serve(string name, TimeSpan idle)
     {
@@ -127,7 +127,7 @@ public static class Session
             var ran = clock.Elapsed.TotalMilliseconds;
             if (order.SaveAs is not null && (failure is null || order.CarryOn && done > 0))
             {
-                if (side is not null) Followers.EvaluateFields(side);
+                Followers.EvaluateFields(db);
                 w.WritePropertyName("saved");
                 JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft), Wire.Options);
             }
@@ -151,7 +151,7 @@ public static class Session
         return null;
     }
 
-    static System.Exception? Filed(string output, Database db, Func<Step> step, Trail trail)
+    static System.Exception? Filed(string output, Database db, Func<Step> step, Trail trail, bool command = false)
     {
         using var file = File.Create(output);
         return Reply(file, w =>
@@ -159,11 +159,11 @@ public static class Session
             var asked = step();
             w.WriteString("schema", ResultSchema);
             w.WriteString("engine", Native);
-            return Run(asked, db, w, trail);
+            return Run(asked, db, w, trail, command);
         });
     }
 
-    static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail)
+    static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail, bool command = false)
     {
         w.WriteString("operation", step.Operation);
         using var asserted = new Asserted();
@@ -179,7 +179,7 @@ public static class Session
                 w.WritePropertyName("ignored");
                 JsonSerializer.Serialize(w, ignored, Wire.Options);
             }
-            using var followers = op.Declared.Writes && host == "side_database" ? new Followers(db) : null;
+            using var followers = op.Declared.Writes && !command ? new Followers(db) : null;
             using (var tr = db.TransactionManager.StartTransaction())
             {
                 result = Result(w, op.Run(new Job(db, tr, host), args));

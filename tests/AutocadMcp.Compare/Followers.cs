@@ -6,9 +6,9 @@ namespace AutocadMcp.Compare;
 
 static class Followers
 {
-    const string Linked = "associations_seed.dwg", Led = "followers_seed.dwg", Operation = "modify.entity.transform";
+    const string Linked = "associations_seed.dwg", Led = "followers_seed.dwg", Filled = "hatches_seed.dwg", Beside = "beside", Held = "held";
 
-    static readonly string[] Geometry = ["0", "1", "8", "10", "11", "12", "13", "14", "15", "16", "40", "41", "42", "50", "51", "52", "53", "70", "71", "91", "97"];
+    static readonly string[] Ways = [Beside, Held];
 
     static readonly (string Seed, string Name, JsonObject[] Steps)[] Cases =
     [
@@ -23,14 +23,36 @@ static class Followers
         Of(Led, "ordinate", Move("2EC", 1, 2)), Of(Led, "insert", Move("305", 1, 2)), Of(Led, "mleader", Move("306", 1, 2)),
         Of(Led, "leader_text", Move("328", 1, 2)), Of(Led, "leader_line", Move("326", 1, 2)), Of(Led, "shared_line", Move("32B", 2, 3)),
         Of(Led, "dimension_and_hatch", Turn("364", .3, 25, 64)), Of(Led, "island_text", Move("380", 2, 1)), Of(Led, "text_outer", Grow("381", 1.1, 50, 65)),
-        Of(Led, "viewport_clip", Move("3C1", -1, .5)), Of(Led, "two_steps", Move("364", 5, 0), Turn("364", .3, 30, 64))
+        Of(Led, "viewport_clip", Move("3C1", -1, .5)), Of(Led, "two_steps", Move("364", 5, 0), Turn("364", .3, 30, 64)),
+        Of(Linked, "dimension_source_erased", Erase("27B")), Of(Linked, "hatch_source_erased", Erase("27D")), Of(Led, "leader_source_erased", Erase("326")), Of(Led, "shared_line_erased", Erase("32B")),
+        Of(Filled, "crossing_in", Move("2DB", -4, 0)), Of(Filled, "crossing_turned", Turn("2DA", .2, 0, 0)), Of(Filled, "crossing_opened", Move("2DB", 40, 0)), Of(Filled, "crossing_erased", Erase("2DB")),
+        Of(Filled, "circle_line_up", Move("2E8", 0, 1)), Of(Filled, "circle_smaller", Grow("2E7", .8, 25, 5)), Of(Filled, "circle_gone", Move("2E7", 0, 40)),
+        Of(Filled, "ellipse_line_up", Move("2EE", 0, 1)), Of(Filled, "ellipse_down", Move("2ED", 0, -1)), Of(Filled, "round_island_inside", Move("308", 1, 1)),
+        Of(Filled, "round_island_across", Move("308", 4, 0)), Of(Filled, "round_island_away", Move("308", 40, 0)), Of(Filled, "round_island_wall_in", Move("305", -1, 0)),
+        Of(Filled, "round_island_erased", Erase("308")), Of(Filled, "text_inside", Move("315", 1, 1)), Of(Filled, "text_wall_in", Move("312", -1, 0)), Of(Filled, "text_away", Move("315", 0, 40)),
+        Of(Filled, "spline_line_up", Move("31D", 0, 1)), Of(Filled, "spline_up", Move("31C", 0, 1)), Of(Filled, "nested_inner", Move("331", 1, 1)), Of(Filled, "nested_outer", Grow("330", 1.2, 125, 5)),
+        Of(Filled, "nested_inner_away", Move("331", 40, 0)), Of(Filled, "chosen_grown", Grow("33C", 1.5, 145, 5)), Of(Filled, "chosen_moved", Move("33C", 0, 20)),
+        Of(Filled, "arc_line_in", Move("340", 1, 0)), Of(Filled, "arc_moved", Move("33F", -1, 0)), Of(Filled, "polylines_up", Move("345", 0, 1)), Of(Filled, "polylines_moved", Move("346", 1, 1)),
+        Of(Filled, "two_middle", Move("350", 1, 0)), Of(Filled, "two_edge", Move("34D", 1, 0)), Of(Filled, "two_top", Move("34E", 0, -2)), Of(Filled, "solid_in", Move("35C", -4, 0)),
+        Of(Filled, "hatch_moved", Move("2E4", 3, 3)), Of(Filled, "chosen_hatch_moved", Move("33D", 3, 3)), Of(Filled, "hatch_and_line", Move("2E4", 3, 3), Move("2DB", -4, 0)),
+        Of(Filled, "line_colored", Step("modify.entity.common", new() { ["handle"] = "2DB", ["set_color_index"] = 1 })), Of(Filled, "moved_twice", Move("2DB", -4, 0), Move("2DC", 0, 1)),
+        Of(Filled, "all_frozen", Layer("CROSSING", "frozen"), Move("2DB", -4, 0)), Of(Filled, "all_off", Layer("CROSSING", "off"), Move("2DB", -4, 0)),
+        Of(Filled, "boundary_frozen", Onto("2E4", "0"), Layer("CROSSING", "frozen"), Move("2DB", -4, 0)), Of(Filled, "boundary_off", Onto("2E4", "0"), Layer("CROSSING", "off"), Move("2DB", -4, 0)),
+        Of(Filled, "hatch_locked", Layer("AWAY", "locked"), Onto("2E4", "AWAY"), Move("2DB", -4, 0)), Of(Filled, "hatch_frozen", Layer("AWAY", "frozen"), Onto("2E4", "AWAY"), Move("2DB", -4, 0)),
+        Of(Filled, "one_side_locked", Layer("AWAY", "locked"), Onto("2DA", "AWAY"), Move("2DB", -4, 0)), Of(Filled, "one_side_frozen", Layer("AWAY", "frozen"), Onto("2DA", "AWAY"), Move("2DB", -4, 0)),
+        Of(Filled, "hatch_locked_opened", Layer("AWAY", "locked"), Onto("2E4", "AWAY"), Move("2DB", 40, 0)), Of(Filled, "one_side_locked_opened", Layer("AWAY", "locked"), Onto("2DA", "AWAY"), Move("2DB", 40, 0)),
+        Of(Filled, "one_side_locked_erased", Layer("AWAY", "locked"), Onto("2DA", "AWAY"), Erase("2DB")), Of(Filled, "island_frozen", Layer("AWAY", "frozen"), Onto("308", "AWAY"), Move("308", 1, 1))
     ];
 
     static (string, string, JsonObject[]) Of(string seed, string name, params JsonObject[] steps) => (seed, name, steps);
-    static JsonObject Move(string handle, double x, double y) => new() { ["handle"] = handle, ["translate"] = new JsonArray(x, y, 0) };
-    static JsonObject Turn(string handle, double angle, double x, double y) => new() { ["handle"] = handle, ["rotate"] = angle, ["pivot"] = new JsonArray(x, y, 0) };
-    static JsonObject Grow(string handle, double scale, double x, double y) => new() { ["handle"] = handle, ["scale"] = scale, ["pivot"] = new JsonArray(x, y, 0) };
-    static JsonObject Step(JsonObject args) => new() { ["operation"] = Operation, ["args"] = args.DeepClone() };
+    static JsonObject Move(string handle, double x, double y) => Transform(new() { ["handle"] = handle, ["translate"] = new JsonArray(x, y, 0) });
+    static JsonObject Turn(string handle, double angle, double x, double y) => Transform(new() { ["handle"] = handle, ["rotate"] = angle, ["pivot"] = new JsonArray(x, y, 0) });
+    static JsonObject Grow(string handle, double scale, double x, double y) => Transform(new() { ["handle"] = handle, ["scale"] = scale, ["pivot"] = new JsonArray(x, y, 0) });
+    static JsonObject Layer(string name, string state) => Step("write.layer.create", new() { ["name"] = name, [state] = true });
+    static JsonObject Onto(string handle, string layer) => Step("modify.entity.common", new() { ["handle"] = handle, ["set_layer"] = layer });
+    static JsonObject Erase(string handle) => Step("modify.entity.erase", new() { ["handle"] = handle });
+    static JsonObject Transform(JsonObject args) => Step("modify.entity.transform", args);
+    static JsonObject Step(string operation, JsonObject args) => new() { ["operation"] = operation, ["args"] = args };
 
     public static async Task<int> Run(Runner runner, string engine)
     {
@@ -41,35 +63,41 @@ static class Followers
         {
             var lines = one.Steps.Index().SelectMany(step =>
             {
-                File.WriteAllText($"{folder}/{step.Index}.job.json", Step(step.Item).ToJsonString());
+                File.WriteAllText($"{folder}/{step.Index}.job.json", step.Item.ToJsonString());
                 return new[] { $"(setq AUTOCAD_MCP_JOB_IN \"{folder}/{step.Index}.job.json\" AUTOCAD_MCP_JOB_OUT \"{folder}/{step.Index}.result.json\")", "AUTOCAD_MCP_JOB" };
             }).Append($"(command \"_.SAVEAS\" \"2018\" \"{folder}/document.dwg\")");
             return runner.Play(side, $"followers document {one.Name}", Case.Fixture(runner.Root, one.Seed), runner.Loading(side, lines), TimeSpan.FromSeconds(150));
         }));
 
         foreach (var (one, folder) in Cases.Zip(folders))
-        {
-            var order = new JsonObject { ["drawing"] = Case.Fixture(runner.Root, one.Seed), ["steps"] = new JsonArray([.. one.Steps.Select(Step)]), ["save_as"] = $"{folder}/beside.dwg" };
-            File.WriteAllText($"{folder}/order.json", order.ToJsonString());
-        }
+            foreach (var way in Ways)
+            {
+                var order = new JsonObject { ["steps"] = new JsonArray([.. one.Steps.Select(s => s.DeepClone())]), ["save_as"] = $"{folder}/{way}.dwg" };
+                if (way == Beside) order["drawing"] = Case.Fixture(runner.Root, one.Seed);
+                File.WriteAllText($"{Directory.CreateDirectory($"{folder}/{way}").FullName}/order.json", order.ToJsonString());
+            }
+        await Task.WhenAll(Cases.Zip(folders, (one, folder) => runner.Play(side, $"followers held {one.Name}", Case.Fixture(runner.Root, one.Seed),
+            runner.Loading(side, [Runner.Listed($"{folder}/held.list", [$"{folder}/{Held}|"]), "COMPARE_CASES"]), TimeSpan.FromSeconds(150))));
         var blank = Case.Fixture(runner.Root, "blank");
-        await runner.Play(side, "followers beside", blank, runner.Loading(side, [Runner.Listed($"{side.Folder}/beside.list", folders.Select(f => $"{f}|")), "COMPARE_CASES"]), TimeSpan.FromSeconds(300));
-        var drawings = folders.SelectMany(f => new[] { $"{f}/document.dwg", $"{f}/beside.dwg" });
+        await runner.Play(side, "followers beside", blank, runner.Loading(side, [Runner.Listed($"{side.Folder}/beside.list", folders.Select(f => $"{f}/{Beside}|")), "COMPARE_CASES"]), TimeSpan.FromSeconds(300));
+        var drawings = folders.SelectMany(f => Ways.Prepend("document").Select(way => $"{f}/{way}.dwg"));
         await runner.Play(side, "followers look", blank, runner.Loading(side, [Runner.Listed($"{side.Folder}/look.list", drawings), "COMPARE_LOOK"]), TimeSpan.FromSeconds(300));
 
         var different = 0;
         foreach (var (one, folder) in Cases.Zip(folders))
         {
-            var failed = one.Steps.Index().Select(step => $"{folder}/{step.Index}.result.json").Append($"{folder}/answer.json")
+            var document = Seen($"{folder}/document.dwg");
+            var failed = one.Steps.Index().Select(step => $"{folder}/{step.Index}.result.json").Concat(Ways.Select(way => $"{folder}/{way}/answer.json"))
                 .Select(path => File.Exists(path) ? File.ReadAllText(path).Trim() : $"no {path}")
-                .Where(answer => !answer.StartsWith('{') || JsonElement.Parse(answer).GetProperty("status").GetString() != "ok").ToArray();
-            var (document, beside) = (Seen($"{folder}/document.dwg"), Seen($"{folder}/beside.dwg"));
-            var apart = document.Zip(beside).Where(pair => pair.First != pair.Second).ToArray();
-            if (failed.Length == 0 && document.Length > 0 && document.Length == beside.Length && apart.Length == 0) continue;
+                .Where(answer => !answer.StartsWith('{') || JsonElement.Parse(answer).GetProperty("status").GetString() != "ok")
+                .Select(answer => $"   {answer[..Math.Min(answer.Length, 300)]}");
+            var apart = Ways.Select(way => (Way: way, Seen: Seen($"{folder}/{way}.dwg"))).SelectMany(other => document.Length == 0 || document.Length != other.Seen.Length
+                ? [$"   {document.Length} seen in the document, {other.Seen.Length} {other.Way}"]
+                : document.Zip(other.Seen).Where(pair => pair.First != pair.Second).Take(3).Select(pair => $"   document {pair.First[..Math.Min(pair.First.Length, 300)]}\n   {other.Way} {pair.Second[..Math.Min(pair.Second.Length, 300)]}"));
+            string[] said = [.. failed, .. apart];
+            if (said.Length == 0) continue;
             different++;
-            Console.WriteLine($"DIFF {one.Name} ({document.Length} seen in the document, {beside.Length} beside)");
-            foreach (var answer in failed.Take(3)) Console.WriteLine($"   {answer[..Math.Min(answer.Length, 300)]}");
-            foreach (var (x, y) in apart.Take(3)) Console.WriteLine($"   document {x[..Math.Min(x.Length, 300)]}\n   beside   {y[..Math.Min(y.Length, 300)]}");
+            Console.WriteLine($"DIFF {one.Name}\n{string.Join('\n', said.Take(8))}");
         }
         foreach (var death in runner.Deaths) Console.WriteLine($"DIED {death}");
         Console.WriteLine($"same {Cases.Length - different}  different {different}  of {Cases.Length}");
@@ -81,31 +109,10 @@ static class Followers
 
     static string Line(JsonElement entity)
     {
-        var groups = entity.GetProperty("dxf").EnumerateArray().Select(g => g.EnumerateObject().Single())
-            .Where(g => Geometry.Contains(g.Name)).Select(g => (Code: g.Name, Value: Rounded(g.Value))).ToArray();
-        var pad = entity.GetProperty("pad").GetString();
-        return pad + string.Join(' ', groups.Any(g => g is ("0", "HATCH")) ? Boundary(groups) : groups.Select(g => $"({g.Code} {g.Value})"));
+        var pad = entity.GetProperty("pad").GetString()!;
+        var inside = string.IsNullOrWhiteSpace(pad);
+        return pad + string.Join(' ', entity.GetProperty("dxf").EnumerateArray().Select(g => g.EnumerateObject().Single()).Where(g => !inside || g.Name != "5").Select(g => $"({g.Name} {Rounded(g.Value)})"));
     }
-
-    static IEnumerable<string> Boundary((string Code, string Value)[] groups)
-    {
-        var corners = groups.Where(g => g.Code == "10").Select(g => Point(g.Value)).ToHashSet();
-        for (var i = 0; i + 3 < groups.Length; i++)
-            if (groups.Skip(i).Take(4).Select(g => g.Code).SequenceEqual(["10", "40", "50", "51"]) && Math.Abs(Number(groups[i + 3].Value) - Number(groups[i + 2].Value) - Math.Tau) <= .001)
-            {
-                var (center, radius) = (Point(groups[i].Value), Number(groups[i + 1].Value));
-                corners.Remove(center);
-                corners.Add((center.X - radius, center.Y));
-                corners.Add((center.X + radius, center.Y));
-            }
-        var ellipses = groups.Zip(groups.Skip(1)).Where(p => p.First.Code == "11" && p.Second.Code == "40").Select(p => $"(11 {p.First.Value}) (40 {p.Second.Value})");
-        return groups.Where(g => g.Code is "71" or "91" or "97").Select(g => $"({g.Code} {g.Value})").Concat(ellipses)
-            .Concat(corners.Order().Select(c => string.Create(CultureInfo.InvariantCulture, $"({c.X:F4},{c.Y:F4})")));
-    }
-
-    static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
-
-    static (double X, double Y) Point(string text) => text.Split(',') is [var x, var y, ..] ? (Number(x), Number(y)) : default;
 
     static string Rounded(JsonElement value) => value.ValueKind switch
     {

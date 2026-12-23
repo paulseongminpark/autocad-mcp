@@ -1,7 +1,7 @@
-using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
-using Interop = Autodesk.AutoCAD.Runtime.Interop;
+using RXClass = Autodesk.AutoCAD.Runtime.RXClass;
+using RXObject = Autodesk.AutoCAD.Runtime.RXObject;
 
 namespace AutocadMcp.Engine.Ops;
 
@@ -97,31 +97,30 @@ sealed record HatchContent(string PatternName = "", string PatternPatPath = "", 
 
 static class Hatches
 {
-    [DllImport(Libraries.Acdb, EntryPoint = "?addPersistentReactor@AcDbObject@@QEAA?AW4ErrorStatus@Acad@@VAcDbObjectId@@@Z")]
-    static extern int AddPersistentReactor(nint target, ObjectId reactor);
-
-    public static void InsertSources(Hatch hatch, int index, HatchLoopTypes type, ObjectIdCollection sources) =>
-        hatch.InsertLoopAt(index, type & ~HatchLoopTypes.Polyline, sources);
+    static readonly RXClass Filled = RXObject.GetClass(typeof(Hatch));
 
     [Op("write.block.relink_hatch_assoc", "Tie the loops of a hatch to the entities they came from, so that it follows them", Writes = true)]
     static object Relink(Job job, string hatchHandle, string[][] loopsSourceHandles)
     {
         var target = job.Id(hatchHandle, "ASSOC_RELINK_HATCH_NOT_FOUND");
-        var opened = Tables.Coded("ASSOC_RELINK_HATCH_OPEN_FAILED", () => job.Tr.GetObject(target, OpenMode.ForWrite));
-        var hatch = opened as Hatch ?? throw new OpError(opened is Entity ? "ASSOC_RELINK_NOT_A_HATCH" : "ASSOC_RELINK_HATCH_OPEN_FAILED", $"{hatchHandle} is {opened.GetType().Name}");
-        var loops = hatch.NumberOfLoops;
+        if (!target.ObjectClass.IsDerivedFrom(Filled)) throw new OpError("ASSOC_RELINK_NOT_A_HATCH", $"{hatchHandle} is {target.ObjectClass.Name}");
+        var (loops, old) = Tied(target);
         if (loopsSourceHandles.Length != loops) throw new OpError(loopsSourceHandles.Length == 0 ? "MISSING_ARG" : "ASSOC_RELINK_LOOP_MISMATCH", $"the hatch has {loops} loops, loops_source_handles has {loopsSourceHandles.Length}");
-        var sources = loopsSourceHandles.Select(loop => loop.Select(h => job.Id(h, "ASSOC_RELINK_SOURCE_NOT_FOUND")).ToArray()).ToArray();
-        Tables.Coded("ASSOC_RELINK_SET_ASSOC_FAILED", () => hatch.Associative = true);
-        foreach (var (i, ids) in sources.Index().Where(s => s.Item.Length > 0))
+        var given = loopsSourceHandles.Select(loop => loop.Select(h => job.Id(h, "ASSOC_RELINK_SOURCE_NOT_FOUND")).ToArray()).ToArray();
+        var linked = given.SelectMany(ids => ids).ToArray();
+        Tables.Coded("ASSOC_RELINK_SOURCE_OPEN_FAILED", () => HatchTies.Tie(target, [.. given.Select((ids, i) => ids.Length > 0 ? ids : old?[i] ?? [])]));
+        if (linked.Length > 0) HatchTies.Follow([(target, linked[0])]);
+        if (HatchTies.Sources(target) is null)
         {
-            var type = hatch.LoopTypeAt(i);
-            Tables.Coded("ASSOC_RELINK_REMOVE_LOOP_FAILED", () => hatch.RemoveLoopAt(i));
-            Tables.Coded("ASSOC_RELINK_INSERT_LOOP_FAILED", () => InsertSources(hatch, i, type, new(ids)));
+            if (old is not null) HatchTies.Tie(target, old);
+            throw new OpError("ASSOC_RELINK_INSERT_LOOP_FAILED", $"{string.Join(", ", linked.Select(id => id.Handle))} do not close a boundary");
         }
-        var linked = sources.SelectMany(ids => ids).ToArray();
-        if (linked.Length > 0) Tables.Coded("ASSOC_RELINK_EVALUATE_FAILED", () => hatch.EvaluateHatch(false));
-        foreach (var id in linked) Tables.Coded("ASSOC_RELINK_SOURCE_OPEN_FAILED", () => Interop.Check(AddPersistentReactor(job.Tr.GetObject(id, OpenMode.ForWrite).UnmanagedObject, target)));
-        return new { relinked = true, hatch_handle = hatchHandle, loops, loops_replaced = sources.Count(s => s.Length > 0), sources_linked = linked.Length, reactors_added = linked.Length, associative_after = hatch.Associative, errorstatus = 0 };
+        return new { relinked = true, hatch_handle = hatchHandle, loops, loops_replaced = given.Count(ids => ids.Length > 0), sources_linked = linked.Length, reactors_added = linked.Length, associative_after = true, errorstatus = 0 };
+
+        static (int Loops, ObjectId[][]? Sources) Tied(ObjectId id)
+        {
+            using var hatch = id.Read<Hatch>()!;
+            return (hatch.NumberOfLoops, HatchTies.Sources(hatch));
+        }
     }
 }

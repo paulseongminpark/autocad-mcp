@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using AutocadMcp.Engine.Ops;
 
@@ -11,40 +12,69 @@ sealed class Followers : IDisposable
     [DllImport(Libraries.Acdb, EntryPoint = "?getDictionaryVariable@@YA_NPEAVAcDbDatabase@@PEB_WAEAVAcString@@@Z", CharSet = CharSet.Unicode)] static extern byte Variable(nint database, string name, ref AssocNative.Text value);
 
     static readonly RXClass Link = (RXClass)SystemObjects.ClassDictionary["AcDbDimAssoc"];
-    static readonly RXClass Fill = RXObject.GetClass(typeof(Hatch)), Arrow = RXObject.GetClass(typeof(Leader));
+    static readonly RXClass Filled = RXObject.GetClass(typeof(Hatch)), Arrow = RXObject.GetClass(typeof(Leader));
 
     readonly Database db;
     readonly List<ObjectId> stale = [];
     readonly HashSet<ObjectId> seen = [];
+    readonly Dictionary<ObjectId, ObjectId> bounded = [];
+    readonly Dictionary<ObjectId, Outline?> before = [];
 
     public Followers(Database db)
     {
         this.db = db;
-        db.ObjectModified += Note;
+        db.ObjectOpenedForModify += Remember;
+        db.ObjectModified += Changed;
+        db.ObjectErased += Erased;
     }
 
-    public void Dispose() => db.ObjectModified -= Note;
-
-    void Note(object sender, ObjectEventArgs e)
+    public void Dispose()
     {
-        if (!e.DBObject.IsModifiedGraphics || e.DBObject.GetPersistentReactorIds() is not { } watchers) return;
-        foreach (ObjectId id in watchers)
-            if (!id.IsErased && (id.ObjectClass == Link || id.ObjectClass == Fill || id.ObjectClass == Arrow) && seen.Add(id)) stale.Add(id);
+        db.ObjectOpenedForModify -= Remember;
+        db.ObjectModified -= Changed;
+        db.ObjectErased -= Erased;
+    }
+
+    void Remember(object sender, ObjectEventArgs e)
+    {
+        if (e.DBObject is Hatch hatch) before.TryAdd(hatch.ObjectId, Outline.Of(hatch));
+    }
+
+    void Changed(object sender, ObjectEventArgs e)
+    {
+        if (e.DBObject.IsModifiedGraphics) Note(e.DBObject);
+    }
+
+    void Erased(object sender, ObjectErasedEventArgs e)
+    {
+        if (e.Erased) Note(e.DBObject);
+    }
+
+    void Note(DBObject changed)
+    {
+        foreach (ObjectId id in changed.GetPersistentReactorIds() ?? [])
+            if (id.IsErased) continue;
+            else if (id.ObjectClass == Filled) bounded.TryAdd(id, changed.ObjectId);
+            else if ((id.ObjectClass == Link || id.ObjectClass == Arrow) && seen.Add(id)) stale.Add(id);
     }
 
     public void Update()
     {
-        using var tr = db.TransactionManager.StartTransaction();
-        if (!AssocNetwork.GetInstanceFromDatabase(db, false, "").IsNull && !AssocNative.EvaluationDisabled(db)) AssocManager.EvaluateTopLevelNetwork(db, null, 0);
-        for (var i = 0; i < stale.Count; i++)
+        using (var tr = db.TransactionManager.StartTransaction())
         {
-            if (stale[i].IsErased) continue;
-            var follower = tr.GetObject(stale[i], OpenMode.ForWrite, false, true);
-            if (follower is Hatch hatch) Refill(hatch);
-            else if (follower is Leader leader) leader.EvaluateLeader();
-            else Measure(follower.UnmanagedObject, 1, 0);
+            if (!AssocNetwork.GetInstanceFromDatabase(db, false, "").IsNull && !AssocNative.EvaluationDisabled(db)) AssocManager.EvaluateTopLevelNetwork(db, null, 0);
+            for (var i = 0; i < stale.Count; i++)
+            {
+                if (stale[i].IsErased) continue;
+                var follower = tr.GetObject(stale[i], OpenMode.ForWrite, false, true);
+                if (follower is Leader leader) leader.EvaluateLeader();
+                else Measure(follower.UnmanagedObject, 1, 0);
+            }
+            tr.Commit();
         }
-        tr.Commit();
+        foreach (var (id, was) in before.ToArray())
+            if (was is not null && !id.IsErased && !bounded.ContainsKey(id) && Outline.Of(id) is { } now && now.Sources == was.Sources && now.Loops != was.Loops) HatchTies.Untie(id);
+        HatchTies.Follow([.. bounded.Where(b => !b.Key.IsErased).Select(b => (b.Key, b.Value))]);
     }
 
     public static void EvaluateFields(Database db)
@@ -54,22 +84,19 @@ sealed class Followers : IDisposable
         if (chosen.HasFlag(FieldEvaluationOptions.OnSave)) db.EvaluateFields(FieldEvaluationContext.Save);
     }
 
-    static void Refill(Hatch hatch)
+    sealed record Outline(string Loops, string Sources)
     {
-        try
+        public static Outline? Of(ObjectId id)
         {
-            for (var i = 0; i < hatch.NumberOfLoops; i++)
-            {
-                if (hatch.GetAssociatedObjectIdsAt(i) is not { Count: > 0 } edges) continue;
-                Hatches.InsertSources(hatch, i, hatch.LoopTypeAt(i), edges);
-                hatch.RemoveLoopAt(i + 1);
-            }
-            hatch.EvaluateHatch(true);
+            using var hatch = id.Read<Hatch>();
+            return Of(hatch);
         }
-        catch (Autodesk.AutoCAD.Runtime.Exception)
-        {
-            hatch.RemoveAssociatedObjectIds();
-            hatch.Associative = false;
-        }
+
+        public static Outline? Of(Hatch? hatch) => HatchTies.Sources(hatch) is not { } sources ? null
+            : new(string.Join(' ', Enumerable.Range(0, hatch!.NumberOfLoops).Select(hatch.GetLoopAt).SelectMany(Corners)), string.Join(' ', sources.SelectMany(ids => ids)));
+
+        static IEnumerable<Point2d> Corners(HatchLoop loop) => loop.IsPolyline
+            ? loop.Polyline.Cast<BulgeVertex>().Select(v => v.Vertex)
+            : loop.Curves.Cast<Curve2d>().SelectMany(c => new[] { c.StartPoint, c.EndPoint });
     }
 }
