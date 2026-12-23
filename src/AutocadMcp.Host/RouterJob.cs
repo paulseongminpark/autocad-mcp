@@ -15,6 +15,7 @@ public sealed class RouterJob(Services services, RouterArguments asked)
         if (!File.Exists(asked.InputPath)) return answer.Refuse("INPUT_REQUIRED", -1, "CAD job requires -InputPath <existing.dwg> for Core Console execution.");
 
         var drawing = Path.GetFullPath(asked.InputPath);
+        if (Original.Unreadable(drawing) is { } locked) return answer.Refuse("INPUT_NOT_READABLE", -1, locked);
         var folder = Folder(home, asked, "dwg_truth_autocad_cad_job");
         var saves = asked.WriteMode != "read" && job.Known.Modes.Any(m => m != "read");
         var inPlace = saves && asked.WriteMode == "write_original";

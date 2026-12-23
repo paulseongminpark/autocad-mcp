@@ -66,6 +66,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
     Executed? Missing() =>
         asked.InputPath.Length == 0 ? new(-1, $"{RouterRoutes.Drawing} requires -InputPath <dwg>")
         : !File.Exists(asked.InputPath) ? new(-1, $"Input DWG not found: {asked.InputPath}")
+        : Original.Unreadable(asked.InputPath) is { } locked ? new(-1, locked)
         : null;
 
     static Executed Required(string detail) => new(-10, new JsonObject { ["status"] = "SCRIPT_REQUIRED", ["detail"] = detail });

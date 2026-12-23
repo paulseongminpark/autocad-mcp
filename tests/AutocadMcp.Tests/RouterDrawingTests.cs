@@ -143,6 +143,20 @@ public sealed class RouterDrawingTests
     }
 
     [Theory]
+    [InlineData("-Operation", "inspect.layers")]
+    [InlineData("-Operation", "write.line", "-WriteMode", "write_copy")]
+    [InlineData("-Operation", "write.line", "-WriteMode", "write_original")]
+    public async Task A_drawing_that_another_program_keeps_to_itself_is_refused_with_the_reason(params string[] asked)
+    {
+        var drawing = bench.Drawing();
+        using var kept = new FileStream(drawing, FileMode.Open, FileAccess.Read, FileShare.None);
+        var (code, told) = await bench.Run(["-InputPath", drawing, .. asked]);
+        Assert.Equal((-1, "INPUT_NOT_READABLE"), (code, (string)told["status"]!));
+        Assert.Contains(drawing, (string)told["detail"]!);
+        Assert.Empty(bench.Orders);
+    }
+
+    [Theory]
     [InlineData("{\"operation\":")]
     [InlineData("[]")]
     [InlineData("{\"operation\":\" \"}")]
@@ -269,11 +283,16 @@ public sealed class RouterDrawingTests
     }
 
     [Fact]
-    public async Task A_missing_drawing_is_told_in_words()
+    public async Task A_missing_or_locked_drawing_is_told_in_words()
     {
         Assert.Equal((-1, "dwg_truth_autocad requires -InputPath <dwg>"), Said(await bench.Run()));
         Assert.Equal((-1, @"Input DWG not found: C:\none.dwg"), Said(await bench.Run("-InputPath", @"C:\none.dwg")));
         Assert.Equal((-1, "write_original requires -InputPath <existing.dwg>"), Said(await bench.Run("-WriteMode", "write_original")));
+        var drawing = bench.Drawing();
+        using var kept = new FileStream(drawing, FileMode.Open, FileAccess.Read, FileShare.None);
+        var (code, why) = Said(await bench.Run("-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n")));
+        Assert.Equal(-1, code);
+        Assert.StartsWith("Input DWG cannot be read: ", why);
 
         static (int, string) Said((int Code, JsonObject Told) ran) => (ran.Code, (string)ran.Told["text"]!);
     }

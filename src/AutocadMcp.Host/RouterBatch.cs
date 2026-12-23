@@ -21,6 +21,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         if (!File.Exists(asked.InputPath)) return Refuse("run-native-batch requires -InputPath <existing.dwg>.");
         if (!File.Exists(asked.OpListPath)) return Refuse($"run-native-batch requires -OpListPath <ops.json> (JSON array of op ids). Got: '{asked.OpListPath}'");
         if (List(asked.OpListPath, "op", out var refusal) is not { } list) return refusal!;
+        if (Original.Unreadable(asked.InputPath) is { } locked) return Refuse(locked);
 
         var folder = RouterJob.Folder(home, asked, "native_batch");
         var results = Directory.CreateDirectory(Path.Combine(folder, "results")).FullName;

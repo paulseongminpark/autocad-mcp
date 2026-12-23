@@ -21,6 +21,16 @@ public sealed class Original
         Sha256 = Digest.OfFile(this.path);
     }
 
+    public static string? Unreadable(string drawing)
+    {
+        try
+        {
+            using var file = new FileStream(drawing, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"Input DWG cannot be read: {e.Message}"; }
+    }
+
     public static string Extension(string drawing) => Path.GetExtension(drawing).Equals(".dxf", StringComparison.OrdinalIgnoreCase) ? ".dxf" : ".dwg";
 
     public string Beside() => Next($"~{Guid.NewGuid().ToString("N")[..8]}{Extension(path)}");

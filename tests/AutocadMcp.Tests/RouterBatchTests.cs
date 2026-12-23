@@ -116,6 +116,9 @@ public sealed class RouterBatchTests
         Assert.StartsWith("job_file missing on disk: 'gone' (index 7)", (string)(await Write("""[{"index":7,"job_file":"gone","result_file":"r"}]"""))["detail"]!);
         var job = bench.Write("j.json", """{"operation":"write.line"}""").Replace('\\', '/');
         Assert.Equal("result_file not set for job index 1", (string)(await Write($$"""[{"index":1,"job_file":"{{job}}"}]"""))["detail"]!);
+        var drawing = bench.Drawing();
+        using var kept = new FileStream(drawing, FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.StartsWith("Input DWG cannot be read: ", (string)(await bench.Read("-InputPath", drawing, "-OpListPath", bench.Write("ops.json", """["inspect.layers"]""")))["detail"]!);
     }
 
     [Theory]
