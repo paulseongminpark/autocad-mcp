@@ -92,9 +92,9 @@ static class Modify
             return datum.Code switch
             {
                 1000 or 1003 => Of<string>(),
-                1005 => ulong.TryParse(datum.Value.GetString(), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _) ? Of<string>() : throw new FormatException("a handle in hexadecimal expected"),
+                1005 => Of<string>() is { Value: string handle } given && ulong.TryParse(handle, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _) ? given : throw new FormatException("a handle in hexadecimal expected"),
                 >= 1010 and <= 1013 => Of<Point3d>(),
-                >= 1040 and <= 1042 => datum.Value.GetDouble() is var n && double.IsFinite(n) ? new(datum.Code.Value, n) : throw new FormatException("this number is out of range"),
+                >= 1040 and <= 1042 => new(datum.Code.Value, Finite()),
                 1070 => new(1070, checked((short)Whole())),
                 1071 => new(1071, checked((int)Whole())),
                 null => throw new FormatException("code is missing"),
@@ -107,6 +107,9 @@ static class Modify
         }
 
         TypedValue Of<T>() => new(datum.Code!.Value, datum.Value.Deserialize<T>(Wire.Options));
+        double Finite() =>
+            datum.Value.ValueKind != JsonValueKind.Number ? datum.Value.Deserialize<double>(Wire.Options)
+            : datum.Value.GetDouble() is var n && double.IsFinite(n) ? n : throw new FormatException("this number is out of range");
         double Whole() => datum.Value.Deserialize<double>(Wire.Options) is var n && double.IsInteger(n) ? n : throw new FormatException("whole number expected");
     }
 

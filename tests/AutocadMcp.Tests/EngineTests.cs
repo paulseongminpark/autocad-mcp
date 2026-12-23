@@ -290,13 +290,15 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Theory]
-    [InlineData("벽")]
-    [InlineData("0x1F")]
-    [InlineData("")]
-    public async Task Xdata_takes_only_a_handle_where_a_handle_belongs(string value)
+    [InlineData(1005, "\"벽\"", "a handle in hexadecimal expected")]
+    [InlineData(1005, "\"0x1F\"", "a handle in hexadecimal expected")]
+    [InlineData(1005, "\"\"", "a handle in hexadecimal expected")]
+    [InlineData(1040, "\"벽\"", "number expected")]
+    [InlineData(1040, "1e400", "this number is out of range")]
+    public async Task Xdata_takes_only_what_belongs_to_its_code(int code, string value, string error)
     {
-        var steps = (await live.Run(live.Blank, null, LiveEngine.Line(1), Xdata($$"""[{"code":1005,"value":"{{value}}"}]""")))["steps"]!;
-        Assert.Equal("MALFORMED_XDATA_CODE", (string?)steps[1]!["error_code"]);
+        var step = (await live.Run(live.Blank, null, LiveEngine.Line(1), Xdata($$"""[{"code":{{code}},"value":{{value}}}]""")))["steps"]![1]!;
+        Assert.Equal(("MALFORMED_XDATA_CODE", $"values[0] code {code}: {error}"), ((string?)step["error_code"], (string?)step["error"]));
     }
 
     [Theory]
