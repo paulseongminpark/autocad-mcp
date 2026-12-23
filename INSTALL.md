@@ -83,6 +83,13 @@ Each console starts with a fresh copy of your AutoCAD settings, so your own stay
 
 The consoles run on a desktop of their own. Nothing they show reaches your screen, not even the error report of an AutoCAD that fails; the answer says what happened instead.
 
+## Remove it
+
+1. Take the registration out of `.mcp.json` or `config.toml` and end the agent sessions that use it.
+2. Wait until no `accoreconsole.exe` is left. An unused console ends by itself after 10 minutes.
+3. Keep the results you need from `runs` in the repository, then delete the repository and `%LOCALAPPDATA%\autocad-mcp`.
+4. Delete the keys `autocad-mcp-<number>` named above from the registry.
+
 ## AutoCAD versions
 
 An engine works only with the AutoCAD it was built for. `prebuilt\2027` is for AutoCAD 2027, and `prebuilt\2025` is for 2025 and 2026. The program looks for AutoCAD in the registry, then under `Program Files\Autodesk`, then in `PATH`, and takes the newest that has an engine. `autocad-mcp status` shows its year. An open AutoCAD window gets the engine for its own version.

@@ -66,4 +66,4 @@ If AutoCAD could not read an entity completely, its handle is in `coverage.incom
 
 ## Tables for `query`
 
-The first question writes `dwg_graph_ir.sqlite` next to the JSON, or `dwg_graph_ir.json.sqlite` when a file of that name is already there and is not such a store. List the tables with `SELECT name FROM sqlite_master`. `entities.geometry_json` holds the whole `geometry`; `json_extract(geometry_json, '$.start')` reads from it. Only `SELECT` is allowed.
+The first question writes `dwg_graph_ir.sqlite` next to the JSON, or `dwg_graph_ir.json.sqlite` when a file of that name is already there and is not such a store. List the tables with `SELECT name FROM sqlite_master`. `entities` has `handle`, `class`, `dxf_name`, `layer`, `owner_handle`, `space`, `geometry_kind`, `bbox_min_x`, `bbox_min_y`, `bbox_max_x`, `bbox_max_y` and `geometry_json`, which holds the whole `geometry`; `json_extract(geometry_json, '$.start')` reads from it, `'$.text'` gives the words of a text. Only `SELECT` is allowed.

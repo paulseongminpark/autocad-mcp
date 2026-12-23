@@ -32,7 +32,7 @@ def need_input(path, route):
     if not path:
         emit({"route": route, "status": "error",
               "error": "input_required",
-              "detail": f"{route} requires --input <file>"}, 4)
+              "detail": f"{route} requires an input file: -InputPath <file> (router) or --input <file> (run_route.py)"}, 4)
     if not os.path.exists(path):
         emit({"route": route, "status": "error",
               "error": "input_not_found", "detail": path}, 4)

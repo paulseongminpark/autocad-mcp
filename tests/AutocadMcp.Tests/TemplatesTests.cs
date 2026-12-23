@@ -191,6 +191,14 @@ public sealed class TemplatesTests
     }
 
     [Fact]
+    public async Task An_unknown_template_is_answered_with_all_of_them_and_their_slots()
+    {
+        var known = (await Run("list", new Console()))["templates"]!.AsObject();
+        Assert.Equal(Directory.GetFiles(Repository.At("config", "command_templates")).Length, known.Count);
+        Assert.Equal("Y or N; \"Y\" when left out", (string?)known[Audit]!["fix_answer"]);
+    }
+
+    [Fact]
     public async Task A_missing_drawing_is_blocked()
     {
         var report = (await Envelope(new() { ["template_id"] = Audit, ["dwg"] = Path.Combine(root, "none.dwg") }, new()))["result"]!.AsObject();

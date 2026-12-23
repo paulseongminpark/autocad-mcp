@@ -120,7 +120,7 @@ public sealed class StatusTests
     {
         var answer = await box.Call("cad.status", V2());
         Assert.Equal(4, (int)answer["capability"]!["operation_registry"]!["operation_count"]!);
-        Assert.Equal(19, (int)answer["capability"]!["mcp_surface"]!["tool_count"]!);
+        Assert.Equal(20, (int)answer["capability"]!["mcp_surface"]!["tool_count"]!);
         Assert.Equal("NOT_RUN", (string?)answer["runtime_observation"]!["observation"]);
     }
 

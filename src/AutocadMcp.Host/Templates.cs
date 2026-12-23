@@ -9,13 +9,20 @@ public static class Templates
 {
     public static readonly Tool[] Tools =
     [
-        new("cad.run_command_template", "Run a prepared AutoCAD command such as AUDIT or PURGE on a copy of the drawing. Only the listed templates and their typed slots are accepted, never a raw command.",
+        new("cad.run_command_template", "Run a prepared AutoCAD command such as AUDIT or PURGE on a copy of the drawing. Only prepared templates and their typed slots are accepted, never a raw command. A template_id that does not exist, such as list, is answered with every template and its slots.",
         [
             new("template_id", Kind.Text, "Template id, for example maintenance.drawing.audit.", true),
             new("slots", Kind.Object, "Values of the template's slots."),
             new("dwg", Kind.Text, "Path of the drawing. It is never written.", true, Also: ["dwg_path"])
         ], Run)
     ];
+
+    static string Takes(TemplateSlot slot) => slot.Type switch
+    {
+        SlotType.Choice => string.Join(" or ", slot.Values),
+        SlotType.Whole or SlotType.Number => $"{slot.Type} from {slot.Min} to {slot.Max}".ToLowerInvariant(),
+        _ => slot.Type.ToString().ToLowerInvariant()
+    } + (slot.Default is { } usual ? $"; {usual.ToJsonString()} when left out" : "");
 
     static async Task<JsonObject> Run(Call call)
     {
@@ -40,6 +47,7 @@ public static class Templates
             {
                 report["status"] = "not_found";
                 report["reason"] = $"template '{id}' is not one of {string.Join(", ", all.Keys.Order(StringComparer.Ordinal))}";
+                report["templates"] = new JsonObject(all.OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => KeyValuePair.Create(t.Key, (JsonNode?)new JsonObject(t.Value.Slots.Values.Where(s => s.Type != SlotType.Copy).Select(s => KeyValuePair.Create(s.Name, (JsonNode?)Takes(s)))))));
                 return report;
             }
         }

@@ -13,7 +13,7 @@ public static class Operating
 
     public static readonly Tool[] Tools =
     [
-        new("cad.run_operation", "Run any implemented operation. Reads open the drawing read-only; writes save a new drawing and never touch the original. See cad.registry_explain for an operation's arguments.",
+        new("cad.run_operation", "Run any implemented operation. Reads open the drawing read-only; writes save a new drawing and never touch the original. cad.registry_list names the operations, cad.registry_explain gives the arguments of one.",
         [
             new("op_id", Kind.Text, "Operation id, for example inspect.layers.", true, Also: ["operation", "id"]),
             new("dwg", Kind.Text, "Path of the drawing.", Also: ["dwg_path"]),

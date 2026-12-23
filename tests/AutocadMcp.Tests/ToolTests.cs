@@ -20,6 +20,14 @@ public class ToolTests
     }
 
     [Fact]
+    public async Task An_argument_the_tool_does_not_take_is_refused_by_name()
+    {
+        var answer = await Server.Envelope("cad.query_entities", new JsonObject { ["ir"] = "x.json", ["sql"] = "select 1", ["layer"] = "A" }, None, Stop);
+        Assert.False((bool)answer["ok"]!);
+        Assert.StartsWith("unknown args: layer; cad.query_entities takes ir, sql", (string?)answer["error"]);
+    }
+
+    [Fact]
     public async Task An_unknown_tool_is_refused() =>
         Assert.Equal("unknown tool: cad.nope", (string?)(await Server.Envelope("cad.nope", [], None, Stop))["error"]);
 
@@ -41,7 +49,7 @@ public class ToolTests
     [Theory]
     [InlineData("autocad-mcp run --op OP_ID", 1, "run", "--help")]
     [InlineData("autocad-mcp run --op OP_ID", 1, "run", "--op", "inspect.layers", "-h")]
-    [InlineData("autocad-mcp patch apply-staged --dwg DWG_PATH --patch FILE", 1, "patch", "apply-staged", "--help")]
+    [InlineData("autocad-mcp patch apply-staged --dwg DWG --patch FILE", 1, "patch", "apply-staged", "--help")]
     [InlineData("autocad-mcp registry sync [--check]", 4, "registry", "-h")]
     public async Task A_command_tells_its_options(string usage, int commands, params string[] args)
     {

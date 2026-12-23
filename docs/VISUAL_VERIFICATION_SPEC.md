@@ -40,7 +40,7 @@ Each entry has the path, `byte_size` and `sha256`. `width` and `height` give the
 | block reference | a small cross and the block name at the insertion point, not the contents of the block |
 | everything else | the rectangle of its bounding box |
 
-An entity of the last row that has no bounding box is not drawn at all. In the IR that is the case for hatches, splines, images, rays and most other rare kinds. Compare `entity_count` with the picture before you take a gap for a missing entity. Colors, linetypes and layer states are not drawn. Model space and paper space are drawn on top of each other.
+An entity without a bounding box is not drawn at all: rays and construction lines (xlines), which have no end, and block references whose block is empty. Colors, linetypes and layer states are not drawn. Model space and paper space are drawn on top of each other.
 
 In the SVG each entity is a group that names its source:
 

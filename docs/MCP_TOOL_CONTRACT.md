@@ -31,7 +31,7 @@ A few tools use a word of their own: `validate_ir` answers `pass` or `fail`, and
 ## Arguments
 
 - `null` is the same as leaving the argument out.
-- An argument name the tool does not know is ignored, so check the spelling when an option seems to do nothing. The arguments inside `args` of `cad.run_operation` and inside a patch are checked, and an unknown one is refused.
+- An argument name the tool does not know is refused, and the message lists the ones it takes. The same holds inside `args` of `cad.run_operation` and inside a patch.
 - Older names such as `dwg_path`, `ir_path` and `out_dir` still work, although `tools/list` does not show them.
 - Give full paths. A relative path starts from the folder in which the client started the server.
 - `cad.run_operation` without `out` makes a new folder under the runs folder and names it in `out_dir`.
@@ -52,7 +52,7 @@ The original drawing is only read. A tool that changes something saves a new dra
   "staged_result": "D:\\work\\a-new\\a.dwg", "original_unchanged": true }
 ```
 
-The result is in the answer up to 1 MB. A larger one is only in the file named by `result_ref`. `cad.registry_explain` gives the arguments of an operation and whether it needs an AutoCAD window. Operations that need a window answer `HOST_UNAVAILABLE` here; run them with the router.
+The result is in the answer up to 1 MB. A larger one is only in the file named by `result_ref`. `cad.registry_list` names the operations, and `cad.registry_explain` gives the arguments of one and whether it needs an AutoCAD window. Operations that need a window answer `HOST_UNAVAILABLE` here; run them with the router.
 
 Hatches, dimensions and leaders that are tied to other objects follow them when they change, as they do in a window. `associations_lost` lists the handles of those that AutoCAD could not keep tied, for example a hatch whose boundary is no longer closed. They stay in the drawing and no longer follow.
 

@@ -13,7 +13,9 @@ The MCP tool is `cad.validate_ir`. Without `--run-dir` the folder of the IR file
 
 ## Two statuses
 
-The outer `status` says whether the check ran: `ok`, or `blocked` when the IR file is not there. The verdict is `report.status`.
+The outer `status` says whether the check ran: `ok`, or `blocked` when the IR file is not there. The verdict is `report.status`. `cad.validate_ir` answers with the report alone, so there it is `status`.
+
+With only `--patch` or `--diff` there is no drawing to check, and the verdict is `blocked`. Read the gates that ran.
 
 | `report.status` | When |
 |---|---|

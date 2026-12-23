@@ -24,7 +24,7 @@ public static class Patching
         new("cad.patch_dry_run", "Check a patch, grade its risk and list the operations it would run, without running them.",
             [Given, Dwg with { Required = false }, Out with { Required = false, Help = "Folder to write patch.json and dry_run_plan.json to." }], DryRun),
         new("cad.patch_apply_staged", "Apply a patch and save the result as a new drawing, or save nothing when an operation fails. The original is never written. The answer lists what each operation did and what changed.",
-            [Given, Dwg with { Name = "dwg_path", Also = ["dwg"] }, Out with { Name = "out_dir", Also = ["out"] }, Batch], call => Apply(call, parts)),
+            [Given, Dwg, Out, Batch], call => Apply(call, parts)),
         new("cad.anchor_set", "Attach an interpretation of an entity, as JSON, to the entity in a new drawing.",
             [Dwg, Handle, new("body", Kind.Object, "The interpretation.", true), Author, new("tags", Kind.Texts, "Free tags."), Out],
             call => Anchor(call, parts, "set", () => PatchAnchors.Set(call.Text("handle"), call.Object("body")!, call.Text("author_agent"), call.Texts("tags") ?? [], DateTimeOffset.UtcNow))),
@@ -48,7 +48,7 @@ public static class Patching
 
     static async Task<JsonObject> Apply(Call call, PatchParts parts)
     {
-        var (patch, dwg, into) = (call.Raw("patch"), call.Text("dwg_path"), call.Text("out_dir"));
+        var (patch, dwg, into) = (call.Raw("patch"), call.Text("dwg"), call.Text("out"));
         var read = Patch.Read(patch);
         return read.DryRun ? Plan(patch, dwg, into) : await PatchRun.Apply(call.Services, parts, PatchOptions.Read(call.Object("batch"), read), patch, dwg, into, call.Stop);
     }

@@ -87,9 +87,12 @@ public static class Querying
         return answer;
     }
 
+    static bool IsDrawing(string path) => Path.GetExtension(path).ToLowerInvariant() is ".dwg" or ".dxf";
+
     static JsonObject Stored(JsonObject answer, string ir, Func<JsonObject, Store, JsonObject> ask)
     {
         if (!File.Exists(ir)) return Refuse(answer, "blocked", $"IR file not found: {ir}");
+        if (IsDrawing(ir)) return Refuse(answer, "error", $"{ir} is a drawing; cad.inspect_drawing makes its dwg_graph_ir.json, and that is what can be asked");
         Store store;
         try { store = Store.Of(ir); }
         catch (Exception e) when (e is not OperationCanceledException) { return Refuse(answer, "error", $"failed to read IR into the store: {e.Message}"); }
@@ -105,6 +108,7 @@ public static class Querying
     {
         var header = Answer(schema);
         if (!File.Exists(ir)) return Refuse(header, "blocked", $"IR file not found: {ir}");
+        if (IsDrawing(ir)) return Refuse(header, "error", $"{ir} is a drawing; cad.inspect_drawing makes its dwg_graph_ir.json, and that is what holds anchors");
         try
         {
             using var document = Json.Open(ir);

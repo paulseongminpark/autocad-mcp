@@ -32,6 +32,18 @@ public sealed class VerbShapeTests
         Assert.Equal($"IR file not found: {At("없음.json")}", (string?)answer["reason"]);
     }
 
+    [Theory]
+    [InlineData("cad.query_entities", "sql", "SELECT 1")]
+    [InlineData("cad.get_entity", "handle", "1F")]
+    [InlineData("cad.anchor_get", "handle", "1F")]
+    public async Task A_drawing_given_for_an_IR_is_answered_with_what_makes_one(string tool, string name, string value)
+    {
+        box.Write("평면.DWG", "AC1032");
+        var answer = await box.Call(tool, new JsonObject { ["ir"] = At("평면.DWG"), [name] = value });
+        Assert.Equal("error", (string?)answer["status"]);
+        Assert.StartsWith($"{At("평면.DWG")} is a drawing; cad.inspect_drawing makes its dwg_graph_ir.json", (string?)answer["reason"]);
+    }
+
     [Fact]
     public async Task Validate_of_a_file_that_cannot_be_read_is_an_error()
     {

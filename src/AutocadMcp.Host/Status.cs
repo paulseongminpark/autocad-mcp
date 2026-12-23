@@ -7,7 +7,7 @@ public static class Status
 {
     public static readonly Tool[] Tools =
     [
-        new("cad.status", "Versions, available operations and the state of this installation. Does not start AutoCAD.",
+        new("cad.status", "Versions, how many operations and which tools there are, and the state of this installation. Does not start AutoCAD.",
         [
             new("schema_version", Kind.Whole, "1 is the flat shape, 2 separates revision, capability and proof.", OneOf: ["1", "2"], Default: "1"),
             new("expected_revision", Kind.Text, "Commit the caller expects this checkout to be at. Needs schema_version 2.", Extra: """{"pattern":"^[0-9a-f]{40}$"}""")

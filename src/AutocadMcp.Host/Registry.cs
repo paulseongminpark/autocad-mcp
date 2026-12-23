@@ -8,13 +8,13 @@ public static class Registry
     public static readonly Tool[] Tools =
     [
         new("cad.registry_status", "How many operations there are, by family and status.", [], Totals),
-        new("cad.registry_explain", "The full record of one operation: arguments, what it needs, whether it writes.",
+        new("cad.registry_explain", "The full record of one operation: arguments, what it needs, whether it writes. cad.registry_list names the operations.",
             [new("op_id", Kind.Text, "Operation id, for example inspect.database.graph.", true, Also: ["operation", "id"])], Explain),
-        new("cad.registry_list", "Operations with family, status and write mode. With family or prefix, each also carries its summary.",
+        new("cad.registry_list", "The operations of cad.run_operation with family, status and write mode. With family or prefix each also has its summary; without either the answer is about 90 KB.",
         [
             new("family", Kind.Text, "Only this family, for example entities."),
             new("prefix", Kind.Text, "Only ids starting with this, for example inspect.")
-        ], List, Listed: false)
+        ], List)
     ];
 
     public static JsonObject Coverage(Home home)
@@ -56,7 +56,7 @@ public static class Registry
         answer["operation"] = id;
         if (operation is null)
         {
-            answer["reason"] = $"operation '{id}' not found in registry";
+            answer["reason"] = $"operation '{id}' not found in registry; cad.registry_list names the operations";
             answer["known_count"] = operations.All.Count;
         }
         else

@@ -21,7 +21,7 @@ autocad-mcp는 AI 에이전트와 스크립트가 AutoCAD 도면을 읽고 고�
 | Python | `tools/cadctl.py`의 `Cad`. 안에서 같은 프로그램을 부릅니다 |
 | 원본 교체, 열린 창, DXF·IFC·STEP 파일 | [라우터](docs/AUTO_CAD_ROUTER_AGENT_CONTRACT.md) `autocad-mcp router` |
 
-Windows PowerShell 5는 `--args-json '{...}'`에 준 큰따옴표를 지웁니다. 그럴 때는 인자를 모두 JSON 파일에 적고 `autocad-mcp run '@job.json'`처럼 넘깁니다. 모든 명령이 이 방법을 받습니다.
+Windows PowerShell 5는 `--args-json '{...}'`에 준 큰따옴표를 지웁니다. 그럴 때는 인자를 모두 JSON 파일에 적고 `autocad-mcp run '@job.json'`처럼 넘깁니다. `router`와 `serve`를 뺀 모든 명령이 이 방법을 받습니다.
 
 보통은 이렇게 이어집니다. `inspect`로 도면을 JSON으로 옮기고, `query`로 필요한 것을 찾고, `patch dry-run`으로 바꿀 계획을 보고, `patch apply-staged`로 새 도면을 만들고, `diff`로 무엇이 바뀌었는지 확인합니다.
 

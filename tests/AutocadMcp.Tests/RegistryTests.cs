@@ -66,7 +66,7 @@ public sealed class RegistryTests
     {
         var answer = await box.Call("cad.registry_explain", new JsonObject { ["op_id"] = "no.such.op" });
         Assert.Equal("not_found", (string?)answer["status"]);
-        Assert.Equal("operation 'no.such.op' not found in registry", (string?)answer["reason"]);
+        Assert.Equal("operation 'no.such.op' not found in registry; cad.registry_list names the operations", (string?)answer["reason"]);
         Assert.Equal(4, (int)answer["known_count"]!);
     }
 

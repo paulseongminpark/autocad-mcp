@@ -28,6 +28,7 @@ Two commands use it. Each is also an MCP tool.
 
 - `schema`, `patch_id`, `target_dwg.staged_path`, `operations` and `policy.staged_copy: true` are required. `staged_path` only has to differ from `target_dwg.original_path`. The changed drawing always goes to the `--out` folder.
 - Operations run in the order written. To see every operation name, send an unknown one to `patch apply-staged`: the refusal lists them. Arguments an operation does not take are refused, and the message lists the ones it takes.
+- A patch cannot change the words of a text. `autocad-mcp run --op automate.property.set` can, with `{"handle": "27E", "property": "TextString", "value": "new"}`, or `Contents` for an mtext. `inspect.entity.properties` lists the properties of an entity.
 - `{"$handle": "<step_id>"}` stands for the handle of the entity that an earlier operation makes.
 - An operation may carry `source: {"handle": "..."}`, the handle of the entity it copies. `handle_map.json` then pairs old and new handles, and `relink_hatch_assoc` uses the pairs.
 - `policy.write_mode` may be `write_copy` or absent. `write_original` and `live_edit` are refused.
@@ -85,7 +86,7 @@ journal.json            every step, the conditions, and the SHA-256 of the origi
 result.json             the answer
 ```
 
-`staged_output.dwg` is saved in the AutoCAD 2018 format (`AC1032`), whatever format the original has, because an older format cannot hold everything. To hand it to an older AutoCAD, save it there as the older format.
+`staged_output.dwg` is saved in the AutoCAD 2018 format (`AC1032`), whatever format the original has, because an older format cannot hold everything. To hand it to an older AutoCAD, save it there as the older format. AutoCAD computes AEC objects, such as walls and stairs of AutoCAD Architecture, anew when it saves, so `cad_diff.json` can name some that the patch did not touch.
 
 Calling again with the same patch, drawing and folder does not apply it twice: the answer is the earlier one with `already_applied: true`.
 

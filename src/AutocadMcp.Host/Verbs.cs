@@ -40,7 +40,7 @@ public static class Verbs
         new("patch dry-run", "cad.patch_dry_run", "check and plan a patch without running it",
             new("--patch", "patch", Take.JsonFile), new("--patch-file", "patch", Take.JsonFile), new("--patch-json", "patch", Take.Json), new("--dwg", "dwg"), new("--out", "out")) { Before = VerbShapes.DryRun },
         new("patch apply-staged", "cad.patch_apply_staged", "apply a patch to a new file; the original is never written",
-            new("--dwg", "dwg_path", Required: true), new("--patch", "patch", Take.JsonFile, true), new("--out", "out_dir", Required: true), new("--batch-json", "batch", Take.Json)),
+            new("--dwg", "dwg", Required: true), new("--patch", "patch", Take.JsonFile, true), new("--out", "out", Required: true), new("--batch-json", "batch", Take.Json)),
         new("diff", "cad.diff_before_after", "what changed between two IRs",
             new("--pre-ir", "pre_ir"), new("--before", "pre_ir"), new("--post-ir", "post_ir"), new("--after", "post_ir"), new("--out", "out")) { Before = VerbShapes.Diff },
         new("visual", "cad.visual_report", "draw an IR, or what changed between two",
