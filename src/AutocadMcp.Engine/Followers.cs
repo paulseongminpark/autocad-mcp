@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 using AutocadMcp.Engine.Ops;
@@ -7,8 +6,6 @@ namespace AutocadMcp.Engine;
 
 sealed class Followers : IDisposable
 {
-    [DllImport(Libraries.Acdb, EntryPoint = "?getDictionaryVariable@@YA_NPEAVAcDbDatabase@@PEB_WAEAVAcString@@@Z", CharSet = CharSet.Unicode)] static extern byte Variable(nint database, string name, ref AssocNative.Text value);
-
     static readonly RXClass Filled = RXObject.GetClass(typeof(Hatch)), Arrow = RXObject.GetClass(typeof(Leader));
 
     readonly Database db;
@@ -152,12 +149,5 @@ sealed class Followers : IDisposable
         bounds.Clear();
         figures.Clear();
         behind = false;
-    }
-
-    public static void EvaluateFields(Database db)
-    {
-        AssocNative.Text kept = default;
-        var chosen = Variable(db.UnmanagedObject, "FIELDEVAL", ref kept) != 0 && int.TryParse(kept.Take(), out var value) ? (FieldEvaluationOptions)value : FieldEvaluationOptions.Automatic;
-        if (chosen.HasFlag(FieldEvaluationOptions.OnSave)) db.EvaluateFields(FieldEvaluationContext.Save);
     }
 }

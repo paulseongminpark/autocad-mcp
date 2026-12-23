@@ -24,12 +24,12 @@ static class DrawingVariables
             using var named = db.NamedObjectsDictionaryId.Read<DBDictionary>();
             using var variables = named.Child<DBDictionary>("AcDbVariableDictionary");
             if (variables?.Contains(name) != true) return null;
-            var text = Fields(variables.GetAt(name)).FirstOrDefault(v => v.TypeCode == (short)DxfCode.Text).Value as string;
+            var text = Groups(variables.GetAt(name)).FirstOrDefault(v => v.TypeCode == (short)DxfCode.Text).Value as string;
             return text is null ? null : int.TryParse(text, out var value) ? value : 0;
         }
     }
 
-    static unsafe TypedValue[] Fields(ObjectId id)
+    public static unsafe TypedValue[] Groups(ObjectId id)
     {
         var name = stackalloc long[2];
         if (acdbGetAdsName(name, id) != 0 || acdbEntGet(name) is not (not 0 and var chain)) return [];

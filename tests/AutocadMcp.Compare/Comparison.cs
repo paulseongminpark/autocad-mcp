@@ -15,7 +15,7 @@ static class Comparison
         if (mix is { } seed) new Random(seed).Shuffle(mixed);
 
         await Task.WhenAll(runner.Run(old, cases, usual), runner.Run(now, mixed, usual));
-        var opened = usual != Mode.Beside ? [] : cases.Where(c => NeedsDocument(old, c) && NeedsDocument(now, c)).ToHashSet();
+        var opened = usual != Mode.Beside ? [] : cases.Where(c => NeedsDocument(old, c) || NeedsDocument(now, c)).ToHashSet();
         await Task.WhenAll(runner.Run(old, [.. opened], Mode.Opened), runner.Run(now, [.. mixed.Where(opened.Contains)], Mode.Opened));
 
         var changes = cases.ToDictionary(c => c, c => Diff.Between(Diff.Read(old, c), Diff.Read(now, c)));

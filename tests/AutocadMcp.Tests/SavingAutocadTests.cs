@@ -51,6 +51,18 @@ public sealed class SavingAutocadTests(LiveEngine live) : IClassFixture<LiveEngi
     }
 
     [Fact]
+    public async Task Saving_computes_the_fields_of_the_drawing_and_leaves_those_that_ask_an_open_document()
+    {
+        var (seed, copy) = (Repository.At("tests", "fixtures", "fields_seed.dwg"), live.New("copy"));
+        var before = await live.Entities(seed);
+        string[] Texts(IEnumerable<JsonObject> entities) => [.. entities.Select(e => (string?)e["text"]).OfType<string>()];
+        var circle = before.Single(e => e.ContainsKey("radius"));
+        await live.Did(seed, copy, LiveEngine.Make("automate.property.set", $$"""{"handle":"{{circle["handle"]}}","property":"Radius","value":"20"}"""));
+        Assert.Contains("area 314.16 in named_before", Texts(before));
+        Assert.Equal(Texts(before).Select(t => t.Replace("314.16", "1256.64")), Texts(await live.Entities(copy)));
+    }
+
+    [Fact]
     public async Task An_order_that_AutoCAD_needs_twice_saves_its_copy_once()
     {
         var copy = live.New("copy");

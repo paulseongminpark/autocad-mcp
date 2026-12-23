@@ -129,7 +129,7 @@ public static class Session
             if (order.SaveAs is not null && (failure is null || order.CarryOn && done > 0))
             {
                 followers.Update();
-                Followers.EvaluateFields(db);
+                Fields.EvaluateOwn(db);
                 w.WritePropertyName("saved");
                 JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft), Wire.Options);
             }
