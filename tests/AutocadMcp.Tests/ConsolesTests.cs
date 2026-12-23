@@ -180,7 +180,9 @@ public sealed class ConsolesTests : ConsoleBench
         var drawing = Drawing();
         var consoles = new Consoles(Here(), seats: 1);
         await consoles.Run(Draw(drawing), Stop);
-        var running = consoles.Run(Draw(drawing, AboutAMinute / 10), Stop);
+        var (order, begun) = (Draw(drawing, AboutAMinute / 10), Path.Combine(folder, "begun.json"));
+        var running = consoles.Run(order with { Steps = [order.Steps[0] with { Answer = begun }, .. order.Steps.Skip(1)] }, Stop);
+        while (!File.Exists(begun)) await Task.Delay(10, Stop);
         var failure = await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(Draw(drawing) with { Limit = TimeSpan.FromSeconds(1) }, Stop));
         Assert.Equal(("TIMEOUT", "no AutoCAD console was free within 1 s"), (failure.Code, failure.Message));
         Assert.True((await running).Ok);
