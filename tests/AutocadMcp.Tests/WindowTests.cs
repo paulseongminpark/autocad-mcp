@@ -22,6 +22,7 @@ public sealed class WindowTests
     [InlineData("-HostMode", "full_autocad", "-Operation", "inspect.layers")]
     [InlineData("-Operation", "live.selection")]
     [InlineData("-Intent", "active_document", "-Operation", "inspect.layers")]
+    [InlineData("-Intent", "active_document", "-Operation", "inspect.layers", "-WriteMode", "read")]
     [InlineData("-Intent", "Live_AutoCAD", "-Operation", "write.line")]
     public async Task Without_a_window_nothing_is_started(params string[] args)
     {
@@ -60,6 +61,46 @@ public sealed class WindowTests
         var (code, told) = await Run("-HostMode", "full_autocad", "-Operation", "write.line", "-WriteMode", mode);
         Assert.Equal((-17, "WRITE_MODE_UNSUPPORTED"), (code, (string)told["status"]!));
         Assert.Empty(window.Sent);
+    }
+
+    [Theory]
+    [InlineData("read")]
+    [InlineData("write_copy")]
+    [InlineData("write_original")]
+    public async Task A_script_that_is_not_to_change_the_open_drawing_is_not_sent_to_it(string mode)
+    {
+        var (code, told) = await Run("-HostMode", "full_autocad", "-Script", bench.Write("s.scr", "QSAVE\n"), "-WriteMode", mode);
+        Assert.Equal((-17, "WRITE_MODE_UNSUPPORTED"), (code, (string)told["status"]!));
+        Assert.Empty(window.Sent);
+    }
+
+    [Theory]
+    [InlineData("-Intent", "active_document", "-WriteMode", "write_copy")]
+    [InlineData("-Intent", "active_document", "-WriteMode", "read")]
+    [InlineData("-Intent", "live_autocad", "-WriteMode", "write_copy")]
+    [InlineData("-Intent", "live_autocad", "-HostMode", "coreconsole")]
+    public async Task What_is_asked_for_a_copy_runs_on_a_copy_whatever_the_intent_names(params string[] args)
+    {
+        var drawing = bench.Drawing();
+        var (code, script) = await Run(["-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n"), .. args]);
+        Assert.Equal((0, "custom_script_ran", (string)script["staged_input"]!), (code, (string)script["status"]!, bench.Scripts.Single().Drawing));
+        var (_, job) = await Run(["-InputPath", drawing, "-Operation", "write.line", .. args]);
+        Assert.Equal(("ok", !args.Contains("read")), ((string)job["status"]!, (bool)job["save_command_issued"]!));
+        Assert.Equal("original", File.ReadAllText(drawing));
+        Assert.Empty(window.Sent);
+    }
+
+    [Theory]
+    [InlineData("-HostMode", "full_autocad")]
+    [InlineData("-Intent", "active_document")]
+    [InlineData("-Intent", "active_document", "-HostMode", "full_autocad")]
+    [InlineData("-WriteMode", "live_edit")]
+    [InlineData("-WriteMode", "live_edit", "-HostMode", "full_autocad")]
+    public async Task A_script_for_the_open_drawing_is_sent_to_it(params string[] args)
+    {
+        var (code, told) = await Run(["-Script", bench.Write("s.scr", "LINE\n"), .. args]);
+        Assert.Equal((0, "command_sent_async", "live_edit"), (code, (string)told["status"]!, (string)told["write_mode"]!));
+        Assert.Single(window.Sent);
     }
 
     [Theory]

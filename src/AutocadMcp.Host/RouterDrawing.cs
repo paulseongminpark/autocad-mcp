@@ -10,8 +10,8 @@ public sealed class RouterDrawing(Services services, RouterArguments asked, Func
 {
     public async Task<Executed> Run(CancellationToken stop)
     {
-        if (asked.JobPath.Length > 0 || asked.Operation.Length > 0) return await Job(stop);
-        if (asked.InWindow || asked.WriteMode == "live_edit") return await new WindowScript(services.Home, asked, attach).Run(stop);
+        if (asked.HasJob) return await Job(stop);
+        if (asked.ScriptInWindow) return await new WindowScript(services.Home, asked, attach).Run(stop);
         var script = new RouterScript(services, asked);
         if (asked.WriteMode == "write_original") return await script.OnOriginal(stop);
         return asked.Script.Length > 0 ? await script.OnCopy(stop) : await new RouterExtract(services, asked).Run(stop);
@@ -31,7 +31,7 @@ public sealed class RouterDrawing(Services services, RouterArguments asked, Func
         if (services.Home.Operations.Find(id) is not { } known) return Unknown(id);
         answer.Operation = id;
         var job = new DrawingJob(id, request, known);
-        if (asked.InWindow || known.Needs == "window") return await new WindowJob(services.Home, asked, attach).Run(job, stop);
+        if (known.Needs == "window" || asked.JobInWindow(known.Mode != "read")) return await new WindowJob(services.Home, asked, attach).Run(job, stop);
         return await new RouterJob(services, asked).Run(job, stop);
 
         Executed Unknown(string name)

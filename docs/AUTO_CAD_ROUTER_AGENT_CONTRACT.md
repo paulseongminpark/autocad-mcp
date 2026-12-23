@@ -58,7 +58,7 @@ The answer can have `associations_lost` and `warnings`, which [MCP_TOOL_CONTRACT
 | `live_edit` with `-HostMode full_autocad` | the open drawing changes and is not saved | the commands are sent to the open drawing |
 | `live_edit` without it | the same as `write_copy` | the commands are sent to the open drawing |
 
-`-Intent write_original` chooses `write_original` by itself. `-Intent active_document` chooses `live_edit` and works in the open window.
+`-Intent write_original` chooses `write_original` by itself. `-Intent active_document` chooses `live_edit` and works in the open window. A `-WriteMode` that you give goes before the intent: with `write_copy` the work is done on a copy of the file, and the open drawing stays as it is.
 
 **`write_original`** with a job makes the new drawing next to the original, opens it once to see that it is whole, and then puts it in the place of the original in one step. The original becomes `<name>.<time>.bak`, and the drawing keeps its permissions. The new drawing has the AutoCAD 2018 format (`AC1032`), whatever format the original had. If a step fails, the original stays as it was: `ORIGINAL_NOT_WRITABLE` when another program or another job has it, `ORIGINAL_NOT_REPLACED` with the reason otherwise, for example that somebody saved the drawing in the meantime. The backup is never deleted for you.
 
@@ -79,7 +79,7 @@ autocad-mcp router -Action run -Intent active_document -InputPath D:\work\a.dwg 
 | `NO_ACTIVE_AUTOCAD`, `NO_ACTIVE_DOCUMENT` | no window, or no drawing in it |
 | `ACTIVE_DOCUMENT_MISMATCH` | another drawing is in front |
 | `FULL_AUTOCAD_BUSY_BEFORE_SEND` | a command is running; finish or cancel it |
-| `WRITE_MODE_UNSUPPORTED` | a writing operation needs `-WriteMode live_edit` here |
+| `WRITE_MODE_UNSUPPORTED` | a writing operation needs `-WriteMode live_edit` here, and a script takes no other `-WriteMode` |
 | `NO_ENGINE_FOR_AUTOCAD` | there is no engine for the AutoCAD version of this window |
 | `command_sent_async` | a script was sent. AutoCAD runs it on its own, and the router does not know how it ends |
 

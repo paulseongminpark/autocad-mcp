@@ -55,14 +55,20 @@ public sealed class RouterArguments
     public string ConfigPath => Text("ConfigPath");
     public string PythonExe => Text("PythonExe");
 
-    public bool InWindow => HostMode == "full_autocad" || HostMode == "auto" && Intent.ToLowerInvariant() is "live_autocad" or "active_document";
+    public bool HasJob => JobPath.Length > 0 || Operation.Length > 0;
+
+    public bool ScriptInWindow => HostMode == "full_autocad" || WriteMode == "live_edit";
+
+    public bool JobInWindow(bool changes) => HostMode == "full_autocad" || HostMode == "auto" && NamesTheWindow && (!changes || WriteMode == "live_edit");
 
     public string WriteMode => Text("WriteMode") is { Length: > 0 } asked ? asked : Intent.ToLowerInvariant() switch
     {
-        "live_autocad" or "active_document" => "live_edit",
+        _ when NamesTheWindow => HostMode == "coreconsole" ? "write_copy" : "live_edit",
         "write_original" => "write_original",
-        _ => "read"
+        _ => HostMode == "full_autocad" && !HasJob ? "live_edit" : "read"
     };
+
+    bool NamesTheWindow => Intent.ToLowerInvariant() is "live_autocad" or "active_document";
 
     public RouterArguments(string[] args)
     {

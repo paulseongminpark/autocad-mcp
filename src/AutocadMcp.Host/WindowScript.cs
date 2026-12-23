@@ -10,6 +10,7 @@ public sealed class WindowScript(Home home, RouterArguments asked, Func<IWindow?
     public async Task<Executed> Run(CancellationToken stop)
     {
         if (!File.Exists(asked.Script)) return Told(-10, "SCRIPT_REQUIRED", "live_edit/full_autocad mode requires -Script <file.scr>.");
+        if (asked.WriteMode != "live_edit") return Told(-17, "WRITE_MODE_UNSUPPORTED", "A script changes the open drawing. Use -WriteMode live_edit for that, or -HostMode coreconsole to run it on a file.");
         string? active = null;
         var window = attach();
         try
