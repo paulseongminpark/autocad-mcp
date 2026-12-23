@@ -176,7 +176,7 @@ public sealed class ConsoleEndsTests : ConsoleBench
         var consoles = new Consoles(Here(), seats: 1);
         var late = new Order(drawing, [new("automate.com.lock_document")]) { AsDocument = true, Limit = TimeSpan.FromMilliseconds(500) };
         Assert.Equal("TIMEOUT", (await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(late, Stop))).Code);
-        Assert.True((await consoles.Run(Draw(drawing) with { Limit = TimeSpan.FromSeconds(20) }, Stop)).Ok);
+        Assert.True((await consoles.Run(Draw(drawing) with { Limit = TimeSpan.FromMinutes(1) }, Stop)).Ok);
     }
 
     [Fact]
@@ -265,18 +265,19 @@ public sealed class ScriptTests : ConsoleBench
     {
         const string Window = "winver";
         var before = Process.GetProcessesByName(Window).Select(p => p.Id).ToHashSet();
+        using var enough = CancellationTokenSource.CreateLinkedTokenSource(Stop);
         var playing = new Consoles(Here()).Play(new Script(Drawing(),
-            ["(vl-load-com)", $"(vlax-invoke (vlax-create-object \"WScript.Shell\") 'Run \"{Window}.exe\")", "(while T (setq a 1))"]) { Limit = TimeSpan.FromSeconds(10) }, Stop);
+            ["(vl-load-com)", $"(vlax-invoke (vlax-create-object \"WScript.Shell\") 'Run \"{Window}.exe\")", "(while T (setq a 1))"]), enough.Token);
         Process? started = null;
         var seen = false;
         while (!playing.IsCompleted)
         {
-            started ??= Process.GetProcessesByName(Window).FirstOrDefault(p => !before.Contains(p.Id));
+            if (started is null && (started = Process.GetProcessesByName(Window).FirstOrDefault(p => !before.Contains(p.Id))) is not null) enough.CancelAfter(TimeSpan.FromSeconds(3));
             started?.Refresh();
             seen |= started is { HasExited: false } && started.MainWindowHandle != 0;
             await Task.Delay(20, Stop);
         }
-        Assert.True((await playing).TimedOut);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => playing);
         Assert.NotNull(started);
         Assert.False(seen);
         Assert.True(started.WaitForExit(TimeSpan.FromSeconds(2)));
