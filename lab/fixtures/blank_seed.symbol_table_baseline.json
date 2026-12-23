@@ -1,7 +1,7 @@
 {
   "schema": "autocad_mcp.blank_seed_symbol_table_baseline.v1",
   "generated_at": "2026-07-01T09:27:27.202108+00:00",
-  "source_dwg": "fixtures/blank_seed.dwg",
+  "source_dwg": "lab/fixtures/blank_seed.dwg",
   "source_dwg_sha256": "292ed593c418d8f8c365ddb0b31d0afed5ae919de7cead1b875be18aa8b44230",
   "minted_from_template": "C:\\Users\\PAUL\\AppData\\Local\\Autodesk\\AutoCAD 2027\\R26.0\\kor\\Template\\acad.dwt",
   "captured_via_operation": "inspect.database.graph",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Make fixtures/blank_seed.dwg once."""
+"""Make lab/fixtures/blank_seed.dwg once."""
 from __future__ import annotations
 
 import argparse
@@ -11,9 +11,9 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from places import ROOT
+from places import LAB, ROOT
 ROUTER_HOME = ROOT
-FIXTURES_DIR = ROUTER_HOME / "fixtures"
+FIXTURES_DIR = LAB / "fixtures"
 DEFAULT_OUTPUT = FIXTURES_DIR / "blank_seed.dwg"
 
 import autocad_mcp_exe
@@ -191,7 +191,7 @@ def mint_blank_seed(*, template: str | None, output: Path, run_dir: Path,
     return {
         "schema": schema,
         "status": "DONE",
-        "detail": "Minted fixtures/blank_seed.dwg from the kor acad.dwt template via transform.database.save_as.",
+        "detail": "Minted lab/fixtures/blank_seed.dwg from the kor acad.dwt template via transform.database.save_as.",
         "dwg_path": str(output),
         "sha256_path": str(sha256_path),
         "sha256": _sha256_file(output),
@@ -204,7 +204,7 @@ def mint_blank_seed(*, template: str | None, output: Path, run_dir: Path,
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--template", help="explicit path to the Korean acad.dwt (else auto-discovered)")
-    parser.add_argument("--output", default=str(DEFAULT_OUTPUT), help="output .dwg path (default: fixtures/blank_seed.dwg)")
+    parser.add_argument("--output", default=str(DEFAULT_OUTPUT), help="output .dwg path (default: lab/fixtures/blank_seed.dwg)")
     parser.add_argument("--baseline", default=None,
                         help="output baseline JSON path (default: <output-stem>.symbol_table_baseline.json next to --output)")
     parser.add_argument("--run-dir", default=None, help="folder for what the host wrote on the way")

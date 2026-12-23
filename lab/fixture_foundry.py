@@ -24,7 +24,7 @@ SCHEMA_MANIFEST_RUN = "autocad_mcp.cad_os.f10.manifest_run.v1"
 SCHEMA_STATUS = "autocad_mcp.cad_os.f10.status.v1"
 
 DEFAULT_SEED_DWG = str(_ROOT / "tests" / "fixtures" / "native_sample.dwg")
-DEFAULT_FIXTURES_DIR = _ROOT / "fixtures" / "kinds"
+DEFAULT_FIXTURES_DIR = _ROOT / "lab" / "fixtures" / "kinds"
 DEFAULT_RUNS_DIR = _ROOT / "runs" / "fixture_foundry"
 
 KIND_MANIFEST: dict[str, dict[str, Any]] = {
