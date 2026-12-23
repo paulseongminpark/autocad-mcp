@@ -141,7 +141,7 @@ static class Reactors
         Database.DatabaseConstructed += onConstructed;
         try
         {
-            using var temporary = new Database(false, true);
+            using var temporary = Drawing.Empty(false);
             temporary.DatabaseToBeDestroyed += (_, _) => destroyed++;
         }
         finally { Database.DatabaseConstructed -= onConstructed; }

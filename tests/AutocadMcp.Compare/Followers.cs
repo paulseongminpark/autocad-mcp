@@ -121,8 +121,9 @@ static class Followers
             Console.WriteLine($"DIFF {one.Name}\n{string.Join('\n', said.Take(8))}");
         }
         foreach (var death in runner.Deaths) Console.WriteLine($"DIED {death}");
+        var early = Runner.ClosedTooEarly(side, folders.SelectMany(folder => Ways.Select(way => $"{folder}/{way}")));
         Console.WriteLine($"same {Cases.Length - different}  different {different}  of {Cases.Length}");
-        return different > 0 || !runner.Deaths.IsEmpty ? 1 : 0;
+        return different + early > 0 || !runner.Deaths.IsEmpty ? 1 : 0;
     }
 
     static string[] Seen(string drawing) => !File.Exists($"{drawing}.look.json") ? []

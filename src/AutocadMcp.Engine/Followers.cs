@@ -12,51 +12,68 @@ sealed class Followers : IDisposable
     static readonly RXClass Filled = RXObject.GetClass(typeof(Hatch)), Arrow = RXObject.GetClass(typeof(Leader));
 
     readonly Database db;
+    readonly bool closes;
     readonly List<ObjectId> stale = [];
     readonly HashSet<ObjectId> seen = [];
     readonly HashSet<ObjectId> moved = [], filled = [], changed = [], tied = [];
     readonly Dictionary<ObjectId, Boundary?> bounds = [];
     readonly Dictionary<ObjectId, Figure?> figures = [];
-    bool behind;
+    bool behind, touched;
+    System.Exception? misheard;
 
-    public Followers(Database db)
+    public Followers(Database db, bool closes)
     {
-        this.db = db;
+        (this.db, this.closes) = (db, closes);
         db.ObjectOpenedForModify += Remember;
         db.ObjectModified += Changed;
         db.ObjectErased += Erased;
     }
 
+    public int Erasures { get; private set; }
+
     public ObjectId[] Untied => [.. tied.Where(id => !id.IsNull && !id.IsErased && !IsTied(id)).OrderBy(id => id.Handle.Value)];
 
-    static bool IsTied(ObjectId id) => id.ObjectClass == Filled ? id.Read<Hatch>()!.Associative : !DimensionTies.Of(id).IsNull;
+    static bool IsTied(ObjectId id)
+    {
+        using var hatch = id.Read<Hatch>();
+        return hatch?.Associative ?? !DimensionTies.Of(id).IsNull;
+    }
 
     public void Dispose()
     {
         db.ObjectOpenedForModify -= Remember;
         db.ObjectModified -= Changed;
         db.ObjectErased -= Erased;
+        if (closes && touched) Commands.Finish(this);
     }
 
-    void Remember(object sender, ObjectEventArgs e)
+    void Hear(Action what)
+    {
+        touched = true;
+        try { what(); }
+        catch (System.Exception e) { misheard ??= e; }
+    }
+
+    void Remember(object sender, ObjectEventArgs e) => Hear(() =>
     {
         var id = e.DBObject.ObjectId;
         if (e.DBObject is Hatch hatch) { if (!bounds.ContainsKey(id)) bounds.Add(id, Boundary.Of(hatch)); }
         else if (!figures.ContainsKey(id) && Hatches(e.DBObject).Any()) figures.Add(id, Figure.Of(e.DBObject));
-    }
+    });
 
-    void Changed(object sender, ObjectEventArgs e)
+    void Changed(object sender, ObjectEventArgs e) => Hear(() =>
     {
         behind = true;
         if (e.DBObject.IsModifiedGraphics) Note(e.DBObject);
-    }
+    });
 
-    void Erased(object sender, ObjectErasedEventArgs e)
+    void Erased(object sender, ObjectErasedEventArgs e) => Hear(() =>
     {
+        Erasures++;
         if (!e.Erased) return;
         behind = true;
         Note(e.DBObject);
-    }
+    });
 
     void Note(DBObject one)
     {
@@ -89,6 +106,7 @@ sealed class Followers : IDisposable
 
     public void Update()
     {
+        if (misheard is not null) throw new OpError("CHANGE_NOT_FOLLOWED", $"a change could not be followed to the objects tied to it: {misheard.Message}");
         if (!behind) return;
         using (var tr = db.TransactionManager.StartTransaction())
         {

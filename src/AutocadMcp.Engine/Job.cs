@@ -14,6 +14,12 @@ public sealed class Job(Database db, Transaction tr, string host)
     public string Host => host;
     internal Followers? Followers { get; init; }
 
+    internal Scratch Empty(bool furnished = true) => new(Drawing.Empty(furnished), Followers);
+
+    internal Scratch CopyOf(Database source, ObjectIdCollection? only = null) => new(Drawing.Copy(source, only), Followers);
+
+    internal Scratch Beside(string path) => new(Drawing.Open(path), Followers);
+
     public T Open<T>(ObjectId id, bool write = false) where T : DBObject =>
         tr.GetObject(id, write ? OpenMode.ForWrite : OpenMode.ForRead, false, true) as T
         ?? throw new OpError("WRONG_OBJECT_TYPE", $"{id.Handle} is {id.ObjectClass.Name}, not {typeof(T).Name}");

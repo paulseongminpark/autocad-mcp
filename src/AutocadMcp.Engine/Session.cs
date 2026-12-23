@@ -113,7 +113,7 @@ public static class Session
             System.Exception? failure = null;
             var done = 0;
             var trail = new Trail();
-            using var followers = new Followers(db);
+            using var followers = new Followers(db, side is not null);
             w.WriteStartArray("steps");
             foreach (var step in order.Steps ?? [])
             {
@@ -187,9 +187,15 @@ public static class Session
                 JsonSerializer.Serialize(w, ignored, Wire.Options);
             }
             if (!op.Declared.Writes || op.Declared.Settles) followers?.Update();
+            var erasures = followers?.Erasures;
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                result = Result(w, op.Run(new Job(db, tr, host) { Followers = followers }, args));
+                try { result = Result(w, op.Run(new Job(db, tr, host) { Followers = followers }, args)); }
+                catch
+                {
+                    if (followers is null || followers.Erasures != erasures) Commands.Finish(followers);
+                    throw;
+                }
                 tr.Commit();
             }
             asserted.Tell(w);

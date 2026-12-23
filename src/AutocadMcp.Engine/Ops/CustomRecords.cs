@@ -55,22 +55,22 @@ static class CustomRecords
         return result;
     }
 
-    static object Try(int value, Func<Job, DBObject, object> use)
+    static object Try(Job job, int value, Func<Job, DBObject, object> use)
     {
-        using var scratch = new Database(true, true);
-        scratch.DisableUndoRecording(false);
+        using var scratch = job.Empty();
+        scratch.Db.DisableUndoRecording(false);
         return Within(scratch, side => use(side, Put(side, Root(side, true), Trial, Make(value))));
     }
 
     [Op("extend.customobject.deepclone", "Copy a trial record inside an empty scratch drawing")]
-    static object DeepClone(Job job, int value = 7) => Try(value, (side, record) => Cloned("deep", record, Clone(side, record)));
+    static object DeepClone(Job job, int value = 7) => Try(job, value, (side, record) => Cloned("deep", record, Clone(side, record)));
 
     [Op("extend.customobject.wblockclone", "Copy a trial record from one empty scratch drawing into another")]
-    static object WblockClone(Job job, int value = 7) => Try(value, (side, record) =>
+    static object WblockClone(Job job, int value = 7) => Try(job, value, (side, record) =>
     {
-        using var other = new Database(true, true);
+        using var other = job.Empty();
         using var map = new IdMapping();
-        side.Db.WblockCloneObjects([record.ObjectId], other.NamedObjectsDictionaryId, map, DuplicateRecordCloning.Ignore, false);
+        side.Db.WblockCloneObjects([record.ObjectId], other.Db.NamedObjectsDictionaryId, map, DuplicateRecordCloning.Ignore, false);
         return Within(other, there => Cloned("wblock", record, there.Open<DBObject>(map[record.ObjectId].Value)));
     });
 
@@ -86,32 +86,32 @@ static class CustomRecords
 
     [Op("extend.customobject.filer_dwgout", "Send a trial record through its DWG writer and reader and compare the value")]
     [Op("extend.customobject.filer_dwgin", "Send a trial record through its DWG writer and reader and compare the value")]
-    static object ThroughDwg(Job job, int value = 4242) => Try(value, (side, record) =>
+    static object ThroughDwg(Job job, int value = 4242) => Try(job, value, (side, record) =>
     {
         var clone = Clone(side, record);
         return new { source_value = value, clone_status = 0, clone_produced = true, clone_opened = true, clone_is_autocad_mcprecord = clone.GetRXClass() == CustomObjects.Record, roundtrip_ok = Read(clone) == value, filer_path = "dwg" };
     });
 
     [Op("extend.customobject.filer_dxfout", "Write a record to a DXF file, read it back, and read one marked as a newer version")]
-    static object DxfOut(Job job) => ThroughDxf("dxfOutFields");
+    static object DxfOut(Job job) => ThroughDxf(job, "dxfOutFields");
 
     [Op("extend.customobject.filer_dxfin", "Write a record to a DXF file, read it back, and read one marked as a newer version")]
-    static object DxfIn(Job job) => ThroughDxf("dxfInFields");
+    static object DxfIn(Job job) => ThroughDxf(job, "dxfInFields");
 
-    static object ThroughDxf(string filer)
+    static object ThroughDxf(Job job, string filer)
     {
         const string marker = $"100\r\n{CustomObjects.RecordName}\r\n", version = " 70\r\n     1\r\n", newer = " 70\r\n     2\r\n";
         var folder = Directory.CreateTempSubdirectory("autocad_mcp_");
         try
         {
             var file = Path.Combine(folder.FullName, "record.dxf");
-            using (var scratch = new Database(true, true))
+            using (var scratch = job.Empty())
             {
                 Within(scratch, side => Put(side, Root(side, true), Trial, Make(321)));
-                scratch.DxfOut(file, 16, DwgVersion.Current);
+                scratch.Db.DxfOut(file, 16, DwgVersion.Current);
             }
             var text = File.ReadAllText(file);
-            var value = FromDxf(file, Read);
+            var value = FromDxf(job, file, Read);
             File.WriteAllText(file, text.Replace(marker + version, marker + newer));
             return new
             {
@@ -122,20 +122,20 @@ static class CustomRecords
                 dxf_override = filer,
                 writes_subclass_marker = text.Contains(marker),
                 writes_version_field = text.Contains(marker + version),
-                newer_version_returns_make_me_proxy = FromDxf(file, record => record.IsAProxy)
+                newer_version_returns_make_me_proxy = FromDxf(job, file, record => record.IsAProxy)
             };
         }
         finally { folder.Delete(true); }
     }
 
-    static T FromDxf<T>(string file, Func<DBObject, T> read)
+    static T FromDxf<T>(Job job, string file, Func<DBObject, T> read)
     {
-        using var drawing = Drawing.Open(file);
+        using var drawing = job.Beside(file);
         return Within(drawing, side => read(side.Open<DBObject>(Root(side).GetAt(Trial))));
     }
 
     [Op("extend.customobject.partial_undo", "Change a trial record, undo only that change, and compare the values")]
-    static object PartialUndo(Job job) => Try(11, (side, record) =>
+    static object PartialUndo(Job job) => Try(job, 11, (side, record) =>
     {
         var before = Read(record);
         int after;

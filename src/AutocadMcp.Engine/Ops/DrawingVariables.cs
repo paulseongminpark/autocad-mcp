@@ -11,7 +11,7 @@ static class DrawingVariables
         public Point3d OwnInsbase()
         {
             var working = HostApplicationServices.WorkingDatabase;
-            using var other = new Database(false, true);
+            using var other = Drawing.Empty(false);
             HostApplicationServices.WorkingDatabase = other;
             try { return db.Insbase; }
             finally { HostApplicationServices.WorkingDatabase = working; }

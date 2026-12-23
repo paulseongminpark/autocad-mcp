@@ -45,12 +45,13 @@ static class Comparison
         var different = cases.Where(c => changes[c].Count > 0).ToArray();
         foreach (var one in different) Diff.Print(one.Id, changes[one], show);
         foreach (var death in runner.Deaths) Console.WriteLine($"DIED {death}");
+        var early = Runner.ClosedTooEarly(now, cases.Select(now.Of));
         if (opened.Count > 0) Console.WriteLine($"{opened.Count} cases ran again with the drawing open as a document");
         if (cases.Count(c => File.Exists(Diff.Dialogs(old, c)) || File.Exists(Diff.Dialogs(now, c))) is > 0 and var dialogs) Console.WriteLine($"{dialogs} cases opened a dialog, which was closed");
         if (varying > 0) Console.WriteLine($"{varying} places in {varied.Count} cases change from run to run of the old engine and were left out");
         if (either.Count > 0) Console.WriteLine($"the new engine answers both as before and otherwise, left out: {string.Join(", ", either)}");
         Console.WriteLine($"same {cases.Count - different.Length}  different {different.Length}  skipped {skipped}  of {cases.Count + skipped}  {clock.Elapsed.TotalSeconds:0} s");
-        return different.Length > 0 || !runner.Deaths.IsEmpty ? 1 : 0;
+        return different.Length + early > 0 || !runner.Deaths.IsEmpty ? 1 : 0;
     }
 
     static HashSet<string> Places(JsonElement? one, JsonElement? other) => [.. Diff.Between(one, other).Select(c => c.At)];

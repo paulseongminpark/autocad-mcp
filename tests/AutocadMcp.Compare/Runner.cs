@@ -67,6 +67,13 @@ sealed partial class Runner
         return build.ExitCode == 0 ? $"{project}/bin/{year}" : throw new InvalidOperationException($"the plugin did not build for {home.Autocad.At.Name}, exit {build.ExitCode}");
     }
 
+    public static int ClosedTooEarly(Side side, IEnumerable<string> folders)
+    {
+        var told = folders.Select(folder => $"{folder}/left.txt").Where(File.Exists).ToArray();
+        foreach (var file in told) Console.WriteLine($"CLOSED BEFORE A COMMAND ENDED {Path.GetRelativePath(side.Folder, Path.GetDirectoryName(file)!)}: {string.Join("; ", File.ReadLines(file))}");
+        return told.Length;
+    }
+
     public string[] Loading(Side side, IEnumerable<string> then) => [.. Loaded(side), .. then, "QUIT", "Y"];
 
     static string[] Loaded(Side side) =>
@@ -142,7 +149,7 @@ sealed partial class Runner
         {
             for (var (rest, barren) = (cases, 0); rest.Length > 0 && barren < 3;)
             {
-                await using var window = await AcadWindow.Open(side.Autocad, Work, $"{side.Folder}/support", Case.Fixture(Root, "blank"), ["(setvar \"FILEDIA\" 0)", .. Loaded(side)]);
+                await using var window = await AcadWindow.Open(side.Autocad, Work, $"{side.Folder}/support", Case.Fixture(Root, "blank"), ["(setvar \"FILEDIA\" 0)", "(setvar \"REPORTERROR\" 0)", .. Loaded(side)]);
                 var answered = 0;
                 while (answered < rest.Length && await Answers(window, side, rest[answered])) answered++;
                 barren = answered == 0 ? barren + 1 : 0;

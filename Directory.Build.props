@@ -21,6 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src\AutocadMcp.Engine\BannedSymbols.Engine.txt" Condition="$(MSBuildProjectName.StartsWith('AutocadMcp.Engine'))" />
   </ItemGroup>
   <Import Project="src\AutocadMcp.Engine\Autocad.props" Condition="$(MSBuildProjectName.StartsWith('AutocadMcp.Engine')) or '$(MSBuildProjectName)' == 'AutocadMcp.Compare.Plugin'" />
 </Project>

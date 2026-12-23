@@ -28,7 +28,7 @@ public static class Drawing
 
     static Database Read(string path)
     {
-        var db = new Database(false, true);
+        var db = Empty(false);
         db.DatabaseToBeDestroyed += (_, _) => LastFont.BecomeOurs();
         try
         {
@@ -40,6 +40,12 @@ public static class Drawing
         }
         catch { db.Dispose(); throw; }
     }
+
+#pragma warning disable RS0030
+    public static Database Empty(bool furnished = true) => new(furnished, true);
+
+    public static Database Copy(Database source, ObjectIdCollection? only) => only is null ? source.Wblock() : source.Wblock(only, Point3d.Origin);
+#pragma warning restore RS0030
 
     static bool IsDxf(string path) => Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase);
 

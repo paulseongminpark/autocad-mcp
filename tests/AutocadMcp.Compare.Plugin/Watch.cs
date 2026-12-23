@@ -21,8 +21,13 @@ public static unsafe class Watch
     static readonly PropertyInfo[] Variables = [.. typeof(Database).GetProperties(BindingFlags.Public | BindingFlags.Instance)
         .Where(p => p.CanRead && p.GetIndexParameters().Length == 0 && (p.PropertyType.IsPrimitive || p.PropertyType.IsEnum || p.PropertyType == typeof(string) || p.PropertyType == typeof(ObjectId) || p.PropertyType == typeof(Point3d) || p.PropertyType == typeof(Point2d) || p.PropertyType == typeof(Vector3d)))];
 
+    const string Nothing = "COMPARE_NOTHING";
+
     [CommandMethod("COMPARE_KEEP", CommandFlags.Modal)]
     public static void Keep() => acdbSetDbmod(Application.DocumentManager.MdiActiveDocument.Database.UnmanagedObject, 0);
+
+    [CommandMethod(Nothing, CommandFlags.Modal)]
+    public static void End() { }
 
     [CommandMethod("COMPARE_CASES", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
     public static void Cases()
@@ -53,8 +58,12 @@ public static unsafe class Watch
                 db.ObjectAppended += appended;
                 db.ObjectModified += modified;
                 db.ObjectErased += erased;
-                using (var reply = File.Create(Path.Combine(folder, "answer.json")))
-                    answer.Invoke(null, [File.ReadAllText(Path.Combine(folder, "order.json")), reply, null]);
+                using (var closings = new Closings(document))
+                {
+                    using (var reply = File.Create(Path.Combine(folder, "answer.json")))
+                        answer.Invoke(null, [File.ReadAllText(Path.Combine(folder, "order.json")), reply, null]);
+                    if (closings.Left.Count > 0) File.WriteAllLines(Path.Combine(folder, "left.txt"), closings.Left);
+                }
                 db.ObjectAppended -= appended;
                 db.ObjectModified -= modified;
                 db.ObjectErased -= erased;
@@ -65,6 +74,7 @@ public static unsafe class Watch
                 });
             }
             finally { HostApplicationServices.WorkingDatabase = before; }
+            if (beside is not null) document.Editor.Command(Nothing);
         }
     }
 

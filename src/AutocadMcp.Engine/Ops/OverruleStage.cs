@@ -6,13 +6,15 @@ namespace AutocadMcp.Engine.Ops;
 
 sealed class OverruleStage : IDisposable
 {
-    readonly Database db = new(true, true);
-    readonly Database before = HostApplicationServices.WorkingDatabase;
+    readonly Job job;
+    readonly Database before = HostApplicationServices.WorkingDatabase, db;
+    readonly Stack<IDisposable> made = [];
     readonly ObjectId[] ids;
 
-    public OverruleStage()
+    public OverruleStage(Job job)
     {
-        HostApplicationServices.WorkingDatabase = db;
+        this.job = job;
+        HostApplicationServices.WorkingDatabase = db = Keep(job.Empty()).Db;
         using var tr = db.TransactionManager.StartTransaction();
         var space = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
         var box = new Solid3d();
@@ -28,6 +30,12 @@ sealed class OverruleStage : IDisposable
         tr.Commit();
     }
 
+    T Keep<T>(T one) where T : IDisposable
+    {
+        made.Push(one);
+        return one;
+    }
+
     public void Play()
     {
         foreach (var id in ids)
@@ -41,8 +49,8 @@ sealed class OverruleStage : IDisposable
         yield return () => id.Open(OpenMode.ForRead).Dispose();
         yield return () => id.Open(OpenMode.ForWrite).Cancel();
         yield return () => { using var o = id.Open(OpenMode.ForWrite); o.Erase(); o.Erase(false); };
-        yield return () => db.DeepCloneObjects([id], SymbolUtilityServices.GetBlockModelSpaceId(db), new IdMapping(), false);
-        yield return () => db.Wblock([id], Point3d.Origin).Dispose();
+        yield return () => db.DeepCloneObjects([id], SymbolUtilityServices.GetBlockModelSpaceId(db), Keep(new IdMapping()), false);
+        yield return () => Keep(job.CopyOf(db, [id]));
         using var other = new Circle(Point3d.Origin, Vector3d.ZAxis, 1);
         using var e = (Entity)id.Open(OpenMode.ForWrite);
         FullSubentityPath face = new([id], new(SubentityType.Face, 1));
@@ -55,7 +63,12 @@ sealed class OverruleStage : IDisposable
         yield return () => { using var draw = new ViewportRecorder(db, RegenType.StandardDisplay, new()); e.ViewportDraw(draw); e.ViewportDrawLogicalFlags(draw); };
         yield return () => e.TransformBy(Matrix3d.Displacement(Vector3d.XAxis));
         yield return () => e.GetTransformedCopy(Matrix3d.Identity).Dispose();
-        yield return () => e.Explode([]);
+        yield return () =>
+        {
+            using var parts = new DBObjectCollection();
+            e.Explode(parts);
+            foreach (DBObject part in parts) Keep(part);
+        };
         yield return () => _ = e.CloneMeForDragging;
         yield return () => e.GetGripPoints(points, [], []);
         yield return () => e.GetGripPoints(grips, 1, 5, Vector3d.ZAxis, GetGripPointsFlags.GripPointsOnly);
@@ -81,12 +94,12 @@ sealed class OverruleStage : IDisposable
         yield return () => e.Unhighlight();
         if (e is not Dimension d) yield break;
         yield return () => d.DimensionStyle = d.DimensionStyle;
-        yield return () => d.SetDimstyleData(d.GetDimstyleData());
+        yield return () => d.SetDimstyleData(Keep(d.GetDimstyleData()));
     }
 
     public void Dispose()
     {
         HostApplicationServices.WorkingDatabase = before;
-        db.Dispose();
+        while (made.TryPop(out var one)) one.Dispose();
     }
 }

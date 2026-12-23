@@ -44,11 +44,11 @@ static class Overrules
         }
     }
 
-    static object Install(string kind, string target)
+    static object Install(Job job, string kind, string target)
     {
         var on = Class(target);
         using var subject = Subject(on);
-        using var stage = new OverruleStage();
+        using var stage = new OverruleStage(job);
         return While(kind, on, overrule =>
         {
             Fired.Calls.Clear();
@@ -74,46 +74,46 @@ static class Overrules
         ?? throw new OpError("INVALID_ARGUMENT", $"{on.Name} has no object to test an overrule on");
 
     [Op("overrule.install", "Hang an object overrule on a class, use objects of that class, count what the overrule caught, and take it off")]
-    static object Any(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("object", targetClass);
+    static object Any(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "object", targetClass);
 
     [Op("overrule.object.install", "Test an overrule of opening, closing, erasing and cloning")]
-    static object Object(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("object", targetClass);
+    static object Object(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "object", targetClass);
 
     [Op("overrule.drawable.install", "Test an overrule of drawing")]
-    static object Drawable(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("drawable", targetClass);
+    static object Drawable(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "drawable", targetClass);
 
     [Op("overrule.geometry.install", "Test an overrule of extents and intersections")]
-    static object Geometry(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("geometry", targetClass);
+    static object Geometry(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "geometry", targetClass);
 
     [Op("overrule.transform.install", "Test an overrule of moving and exploding")]
-    static object Transform(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("transform", targetClass);
+    static object Transform(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "transform", targetClass);
 
     [Op("overrule.osnap.install", "Test an overrule of object snaps")]
-    static object Osnap(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("osnap", targetClass);
+    static object Osnap(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "osnap", targetClass);
 
     [Op("overrule.subentity.install", "Test an overrule of faces, edges and vertices")]
-    static object Subentity(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("subentity", targetClass);
+    static object Subentity(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "subentity", targetClass);
 
     [Op("overrule.properties.install", "Test an overrule of the LIST text and the COM class id")]
-    static object Properties(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("properties", targetClass);
+    static object Properties(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "properties", targetClass);
 
     [Op("overrule.highlight.install", "Test an overrule of highlighting")]
-    static object Highlight(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("highlight", targetClass);
+    static object Highlight(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "highlight", targetClass);
 
     [Op("overrule.highlightstate.install", "Test an overrule of the highlight state")]
-    static object HighlightState(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("highlightstate", targetClass);
+    static object HighlightState(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "highlightstate", targetClass);
 
     [Op("overrule.visibility.install", "Test an overrule of visibility")]
-    static object Visibility(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("visibility", targetClass);
+    static object Visibility(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "visibility", targetClass);
 
     [Op("overrule.grip.install", "Test an overrule of grips and stretch points")]
-    static object Grip(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install("grip", targetClass);
+    static object Grip(Job job, [Description(TargetHelp)] string targetClass = "AcDbEntity") => Install(job, "grip", targetClass);
 
     [Op("overrule.queryx.install", "Test an overrule of protocol extension lookups")]
-    static object QueryX(Job job, [Description(TargetHelp)] string targetClass = "AcRxObject") => Install("queryx", targetClass);
+    static object QueryX(Job job, [Description(TargetHelp)] string targetClass = "AcRxObject") => Install(job, "queryx", targetClass);
 
     [Op("overrule.dimstyle.install", "Test an overrule of dimension styles")]
-    static object DimensionStyle(Job job, [Description(TargetHelp)] string targetClass = "AcDbDimension") => Install("dimstyle", targetClass);
+    static object DimensionStyle(Job job, [Description(TargetHelp)] string targetClass = "AcDbDimension") => Install(job, "dimstyle", targetClass);
 
     static object Query(Job job, string kind, string? handle)
     {

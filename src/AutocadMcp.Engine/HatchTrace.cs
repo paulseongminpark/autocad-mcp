@@ -1,4 +1,3 @@
-using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using AutocadMcp.Engine.Ops;
@@ -43,7 +42,7 @@ sealed class HatchTrace : IDisposable
                 {
                     sight.Show(together.Key);
                     foreach (var trace in together) HatchTies.Watch(trace.id, trace.astray.Changed);
-                    Application.DocumentManager.MdiActiveDocument.Editor.Command(Commands.Nothing);
+                    Commands.EndOne();
                     foreach (var trace in together) HatchTies.Forget(trace.id);
                 }
                 foreach (var trace in waiting.Where(t => t.Done()).ToArray())

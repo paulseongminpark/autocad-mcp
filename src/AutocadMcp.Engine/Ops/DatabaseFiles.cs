@@ -12,14 +12,14 @@ static class DatabaseFiles
     [Op("inspect.database.read_dwg", "Read another drawing file without opening it, and count its model space entities")]
     static object ReadDwg(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "")
     {
-        using var side = Read(path);
+        using var side = Read(job, path);
         return new { read = true, path, modelspace_entities = Count(side) };
     }
 
     [Op("inspect.database.read_dwg_handle", "Read another drawing file without opening it, and look up one handle in it")]
     static object ReadDwgHandle(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "", [Also("object_handle")] string handle = "")
     {
-        using var side = Read(path);
+        using var side = Read(job, path);
         if (handle.Length == 0) throw new OpError("MISSING_HANDLE", "handle is required");
         var found = new Job(side, null!, job.Host).TryId(handle, out var id);
         return new { read = true, path, modelspace_entities = Count(side), handle, found, resolved_handle = found ? id.Handle.ToString() : "" };
@@ -29,7 +29,7 @@ static class DatabaseFiles
     static object DxfIn(Job job, [Also("input_path", "dwg_path", "dxf_path", "out", "output_path", "output")] string path = "")
     {
         Needed(path);
-        using var side = new Database(false, true);
+        using var side = job.Empty(false);
         return Tables.Attempt(() => Drawing.ReadDxf(side, path), status => new { dxf_in = status == 0, errorstatus = status, path, modelspace_entities = status == 0 ? Count(side) : 0 });
     }
 
@@ -82,7 +82,7 @@ static class DatabaseFiles
     [Op("transform.database.wblock", "Copy the whole drawing into a new one, and save it when out is given")]
     static object Wblock(Job job, [Also("output_path", "output")] string @out = "", bool overwrite = false)
     {
-        using var copy = job.Db.Wblock();
+        using var copy = job.CopyOf(job.Db);
         if (@out.Length > 0) Save(job, copy, @out, "", overwrite, path => Dwg(copy, path));
         return new { wblock_ok = true, errorstatus = 0, cloned_modelspace_entities = Count(copy), output_saved = @out.Length > 0 };
     }
@@ -91,10 +91,11 @@ static class DatabaseFiles
     static object WblockClone(Job job, string[]? handles = null, [Also("object_handle")] string handle = "", [Also("output_path", "output")] string @out = "", bool overwrite = false)
     {
         var ids = Ids(job, handles, handle);
-        using var copy = new Database(true, true);
+        using var copy = job.Empty();
+        using var map = new IdMapping();
         return Tables.Attempt(() =>
         {
-            job.Db.WblockCloneObjects(ids, SymbolUtilityServices.GetBlockModelSpaceId(copy), new IdMapping(), DuplicateRecordCloning.Ignore, false);
+            job.Db.WblockCloneObjects(ids, SymbolUtilityServices.GetBlockModelSpaceId(copy), map, DuplicateRecordCloning.Ignore, false);
             if (@out.Length > 0) Save(job, copy, @out, "", overwrite, path => Dwg(copy, path));
         }, status => new { cloned = status == 0, errorstatus = status, input_count = ids.Count, dest_modelspace_entities = Count(copy), output_saved = status == 0 && @out.Length > 0 });
     }
@@ -103,7 +104,7 @@ static class DatabaseFiles
     static object DeepClone(Job job, string[]? handles = null, [Also("object_handle")] string handle = "")
     {
         var ids = Ids(job, handles, handle);
-        var map = new IdMapping();
+        using var map = new IdMapping();
         return Tables.Attempt(() => job.Db.DeepCloneObjects(ids, job.Db.CurrentSpaceId, map, false), status =>
         {
             var clones = ids.Cast<ObjectId>().Select(id => new { source_handle = id, clone_handle = status == 0 ? map[id].Value : ObjectId.Null }).ToArray();
@@ -114,7 +115,7 @@ static class DatabaseFiles
     [Op("transform.database.insert_block", "Bring the model space of another drawing file in as a block definition", Writes = true)]
     static object InsertBlock(Job job, string name, string path)
     {
-        using var source = Read(path);
+        using var source = Read(job, path);
         var id = ObjectId.Null;
         return Tables.Attempt(() =>
         {
@@ -135,9 +136,9 @@ static class DatabaseFiles
     [Op("acdb.database.create", "Create a default in-memory drawing and count its table records")]
     static object Create(Job job)
     {
-        using var made = new Database(true, true);
+        using var made = job.Empty();
         int Records(ObjectId table) { using var t = (SymbolTable)table.Open(OpenMode.ForRead); return t.Cast<ObjectId>().Count(); }
-        return new { database_created = true, build_default_drawing = true, layer_count = Records(made.LayerTableId), block_count = Records(made.BlockTableId), linetype_count = Records(made.LinetypeTableId), deleted_after_probe = true };
+        return new { database_created = true, build_default_drawing = true, layer_count = Records(made.Db.LayerTableId), block_count = Records(made.Db.BlockTableId), linetype_count = Records(made.Db.LinetypeTableId), deleted_after_probe = true };
     }
 
     [Op("infra.hostapp.get_services", "Name of the running product, and whether it has a working drawing")]
@@ -175,10 +176,10 @@ static class DatabaseFiles
         if (path.Length == 0) throw new OpError("MISSING_PATH", "path is required");
     }
 
-    static Database Read(string path)
+    static Scratch Read(Job job, string path)
     {
         Needed(path);
-        try { return Drawing.Open(path); }
+        try { return job.Beside(path); }
         catch (System.Exception e) { throw new OpError("READ_DWG_FAILED", $"{path}: {e.Message}"); }
     }
 

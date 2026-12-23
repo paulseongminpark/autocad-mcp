@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
 
@@ -228,6 +230,34 @@ public sealed class ScriptTests : ConsoleBench
         var played = await consoles.Play(new Script(drawing, ["_.LINE", "0,0", "5,5", "", "_.QSAVE", "QUIT"]) { Writes = true }, Stop);
         Assert.Equal(0, played.ExitCode);
         Assert.Equal(2, (int)(await consoles.Run(Draw(drawing), Stop)).Body["steps"]![0]!["result"]!["modelspace_entities_after"]!);
+    }
+
+    [Fact]
+    public async Task Every_command_without_its_settings_says_why_and_AutoCAD_goes_on()
+    {
+        const string WaitsForAClient = "CADAGENT_PUMP";
+        var home = Here();
+        var folder = home.Autocad.Engine.Unpack(home.Local).Replace('\\', '/');
+        var engine = $"{folder}/{EngineFiles.Name}";
+        var commands = Commands(engine).Where(name => name != WaitsForAClient).ToArray();
+        var played = await new Consoles(home).Play(new Script(Drawing(), [$"(setvar \"TRUSTEDPATHS\" \"{folder}\")", $"(command \"_.NETLOAD\" \"{engine}\")", .. commands, "(princ (strcat \"\\nalive \" (itoa 7)))", "QUIT", "Y"]), Stop);
+        Assert.True(played.ExitCode == 0, played.Output);
+        Assert.Contains("alive 7", played.Output);
+        foreach (var command in (string[])["AUTOCAD_MCP_JOB", "AUTOCAD_MCP_SERVE", "CADAGENT_STATUS"]) Assert.Contains($"\n{command}: ", played.Output);
+
+        static string[] Commands(string engine)
+        {
+            using var file = new PEReader(File.OpenRead(engine));
+            var data = file.GetMetadataReader();
+            return [.. data.CustomAttributes.Select(data.GetCustomAttribute).Where(a => a.Constructor.Kind == HandleKind.MemberReference)
+                .Where(a => data.GetMemberReference((MemberReferenceHandle)a.Constructor).Parent is { Kind: HandleKind.TypeReference } type && data.GetString(data.GetTypeReference((TypeReferenceHandle)type).Name) == "CommandMethodAttribute")
+                .Select(a =>
+                {
+                    var value = data.GetBlobReader(a.Value);
+                    value.ReadUInt16();
+                    return value.ReadSerializedString()!;
+                })];
+        }
     }
 
     [Fact]

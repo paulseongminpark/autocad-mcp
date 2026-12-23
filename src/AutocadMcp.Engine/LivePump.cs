@@ -11,6 +11,7 @@ namespace AutocadMcp.Engine;
 
 public static class LivePump
 {
+    const string Pump = "CADAGENT_PUMP", Look = "CADAGENT_STATUS";
     const int LongestRequest = 1 << 20;
 
     public static bool Serving { get; private set; }
@@ -18,15 +19,15 @@ public static class LivePump
     static string PipeName => Path.GetFileName(Environment.GetEnvironmentVariable("AUTOCAD_MCP_PUMP_PIPE")) is { Length: > 0 } name ? name : "autocad_mcp_cad_pump";
     static TimeSpan Patience => TimeSpan.FromSeconds(int.TryParse(Environment.GetEnvironmentVariable("AUTOCAD_MCP_PUMP_TIMEOUT"), out var seconds) && seconds > 0 ? seconds : 30);
 
-    [CommandMethod("CADAGENT_PUMP", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
-    public static void Serve()
+    [CommandMethod(Pump, CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
+    public static void Serve() => Commands.Run(Pump, _ =>
     {
         try
         {
             using var pipe = new NamedPipeServerStream(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             Wait(pipe.WaitForConnectionAsync);
             Serving = true;
-            Say("CADAGENT_PUMP: client connected");
+            Say($"{Pump}: client connected");
             var requests = new Requests(pipe);
             var stop = false;
             while (!stop && requests.Next() is { } line)
@@ -37,28 +38,31 @@ public static class LivePump
             }
             Task.Run(pipe.WaitForPipeDrain).Wait(Patience);
         }
-        catch (OperationCanceledException) { Say($"CADAGENT_PUMP: nothing came for {Patience.TotalSeconds} s"); }
-        catch (System.Exception e) when (e is IOException or AggregateException or UnauthorizedAccessException) { Say($"CADAGENT_PUMP: {e.GetBaseException().Message}"); }
-        finally { Serving = false; }
-        Say("CADAGENT_PUMP: stopped");
-    }
+        catch (OperationCanceledException) { Say($"{Pump}: nothing came for {Patience.TotalSeconds} s"); }
+        catch (AggregateException e) { throw e.GetBaseException(); }
+        finally
+        {
+            Serving = false;
+            Say($"{Pump}: stopped");
+        }
+    });
 
-    [CommandMethod("CADAGENT_STATUS", CommandFlags.Modal)]
-    public static void Status() => Say("CADAGENT_STATUS: " + JsonSerializer.Serialize(new
+    [CommandMethod(Look, CommandFlags.Modal)]
+    public static void Status() => Commands.Run(Look, _ => Say($"{Look}: " + JsonSerializer.Serialize(new
     {
         schema = "autocad_mcp.cad_pump_status.v1",
-        command = "CADAGENT_STATUS",
+        command = Look,
         build_id = typeof(LivePump).Module.ModuleVersionId,
         pipe_name = @"\\.\pipe\" + PipeName,
         timeout_ms = Patience.TotalMilliseconds,
         host_mode = Ops.Live.Program,
         serving = Serving,
-        start_command = "CADAGENT_PUMP",
+        start_command = Pump,
         stop_via = new { stop = true },
         supported_ops = Op.All.Where(o => !o.Declared.Writes && o.Declared.Id.StartsWith("live.")).Select(o => o.Declared.Id).Order(),
         reading_ops = Op.All.Count(o => !o.Declared.Writes),
         write_policy = "read_only"
-    }, Wire.Options));
+    }, Wire.Options)));
 
     static bool Answer(byte[] line, Stream to)
     {
