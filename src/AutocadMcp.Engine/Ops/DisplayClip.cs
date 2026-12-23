@@ -1,5 +1,4 @@
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.DatabaseServices.Filters;
 using Autodesk.AutoCAD.Geometry;
 
 namespace AutocadMcp.Engine.Ops;

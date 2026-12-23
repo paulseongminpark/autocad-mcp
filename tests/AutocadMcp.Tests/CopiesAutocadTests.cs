@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
-using AutocadMcp.Ir;
 
 namespace AutocadMcp.Tests;
 
