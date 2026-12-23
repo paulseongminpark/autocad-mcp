@@ -35,6 +35,8 @@ public abstract class ConsoleBench
         return path;
     }
 
+    protected const int AboutAMinute = 60_000;
+
     protected static Order Draw(string drawing, int times = 1, string? to = null) => new(drawing, [.. Enumerable.Repeat(new Step("write.entity.line", Line), times)], to);
 }
 
@@ -155,6 +157,36 @@ public sealed class ConsolesTests : ConsoleBench
     }
 
     [Theory]
+    [InlineData(false, 600)]
+    [InlineData(true, 1)]
+    public async Task A_console_that_nobody_waits_for_or_that_is_late_ends_itself(bool stays, int seconds)
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1);
+        var ready = await consoles.Run(Draw(drawing), Stop);
+        using var process = Process.GetProcessById(ready.Process);
+        using var client = new NamedPipeClientStream(".", ready.Console, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        await client.ConnectAsync(Stop);
+        var steps = new JsonArray([.. Draw(drawing, AboutAMinute).Steps.Select(s => new JsonObject { ["operation"] = s.Operation, ["args"] = s.Args!.DeepClone() })]);
+        await client.WriteAsync(Encoding.UTF8.GetBytes(new JsonObject { ["drawing"] = drawing, ["steps"] = steps, ["seconds"] = seconds }.ToJsonString() + "\n"), Stop);
+        if (!stays) client.Dispose();
+        await process.WaitForExitAsync(Stop).WaitAsync(TimeSpan.FromSeconds(30), Stop);
+        Assert.True((await consoles.Run(Draw(drawing), Stop)).Ok);
+    }
+
+    [Fact]
+    public async Task An_order_that_finds_every_console_busy_does_not_blame_autocad()
+    {
+        var drawing = Drawing();
+        var consoles = new Consoles(Here(), seats: 1);
+        await consoles.Run(Draw(drawing), Stop);
+        var running = consoles.Run(Draw(drawing, AboutAMinute / 10), Stop);
+        var failure = await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(Draw(drawing) with { Limit = TimeSpan.FromSeconds(1) }, Stop));
+        Assert.Equal(("TIMEOUT", "no AutoCAD console was free within 1 s"), (failure.Code, failure.Message));
+        Assert.True((await running).Ok);
+    }
+
+    [Theory]
     [InlineData(245)]
     [InlineData(257)]
     [InlineData(258)]
@@ -212,7 +244,7 @@ public sealed class ConsoleEndsTests : ConsoleBench
         var drawing = Drawing();
         var consoles = new Consoles(Here());
         await consoles.Run(Draw(drawing), Stop);
-        var failure = await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(Draw(drawing, 2_000_000) with { Limit = TimeSpan.FromSeconds(1) }, Stop));
+        var failure = await Assert.ThrowsAsync<EngineFailure>(() => consoles.Run(Draw(drawing, AboutAMinute) with { Limit = TimeSpan.FromSeconds(1) }, Stop));
         Assert.Equal("TIMEOUT", failure.Code);
         Assert.True((await consoles.Run(Draw(drawing), Stop)).Ok);
     }

@@ -8,6 +8,8 @@ namespace AutocadMcp.Host;
 
 sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
 {
+    static readonly TimeSpan Grace = TimeSpan.FromSeconds(30);
+
     public string Name => name;
 
     public static async Task<Line?> Open(string name, CancellationToken stop)
@@ -33,7 +35,8 @@ sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
         {
             ["drawing"] = order.AsDocument ? null : Full(order.Drawing),
             ["steps"] = new JsonArray([.. order.Steps.Select(s => new JsonObject { ["operation"] = s.Operation, ["args"] = s.Args?.DeepClone() ?? new JsonObject(), ["answer"] = Full(s.Answer) })]),
-            ["save_as"] = Full(order.SaveAs), ["draft"] = order.Draft, ["carry_on"] = order.CarryOn, ["opened"] = order.AsDocument ? Full(order.Drawing) : null
+            ["save_as"] = Full(order.SaveAs), ["draft"] = order.Draft, ["carry_on"] = order.CarryOn, ["opened"] = order.AsDocument ? Full(order.Drawing) : null,
+            ["seconds"] = (order.Limit + Grace).TotalSeconds
         }, stop);
         if (order.AsDocument) await Retire(stop);
         return new(body, name, Math.Round(clock.Elapsed.TotalMilliseconds, 1)) { Process = id };

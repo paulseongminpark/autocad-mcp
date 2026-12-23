@@ -1,12 +1,14 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using Microsoft.Win32.SafeHandles;
 
 namespace AutocadMcp.Engine;
 
@@ -14,7 +16,7 @@ namespace AutocadMcp.Engine;
 public sealed record Step(string Operation, JsonElement Args = default, string? Answer = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, string? Draft = null, string? Opened = null, bool Stop = false, bool CarryOn = false);
+public sealed record Order(string? Drawing = null, Step[]? Steps = null, string? SaveAs = null, string? Draft = null, string? Opened = null, bool Stop = false, bool CarryOn = false, double? Seconds = null);
 
 public static class Session
 {
@@ -31,7 +33,7 @@ public static class Session
     public static void Serve(string name, TimeSpan idle)
     {
         var pipe = Listen(name);
-        Deadline.EndTheProcessWhenPassed();
+        Deadline.EndTheProcessWhenPassed(() => IsConnected(pipe));
         Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage("\nAUTOCAD_MCP_SERVE: ready\n");
         try
         {
@@ -56,6 +58,14 @@ public static class Session
         finally { pipe.Dispose(); }
     }
 
+    static bool IsConnected(NamedPipeServerStream pipe)
+    {
+        try { return PeekNamedPipe(pipe.SafePipeHandle, 0, 0, 0, 0, 0); }
+        catch (ObjectDisposedException) { return true; }
+    }
+
+    [DllImport("kernel32")] static extern bool PeekNamedPipe(SafePipeHandle pipe, nint to, int room, nint read, nint waiting, nint left);
+
     static NamedPipeServerStream Listen(string name) =>
         new(name, PipeDirection.InOut, 2, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
 
@@ -68,6 +78,7 @@ public static class Session
             var order = JsonSerializer.Deserialize<Order>(line, Wire.Options)!;
             admit?.Invoke(order);
             stop = order.Stop;
+            using var until = Deadline.Within(order.Seconds is { } given ? TimeSpan.FromSeconds(given) : TimeSpan.MaxValue);
             if (!stop) return Run(order, w, () => to.WriteByte((byte)' '));
             w.WriteString("status", "ok");
             return null;

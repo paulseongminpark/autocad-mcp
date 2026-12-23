@@ -18,11 +18,13 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         if (order.Drawing is null ? order.AsDocument : !File.Exists(order.Drawing)) throw new EngineFailure("DRAWING_NOT_FOUND", $"no drawing at {order.Drawing}");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
         limit.CancelAfter(order.Limit);
+        var reached = false;
         try
         {
             for (var again = false; ; again = true)
             {
                 using var line = await Reach(order, limit.Token);
+                reached = true;
                 try
                 {
                     var answer = await line.Ask(order, limit.Token);
@@ -36,7 +38,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
         {
             if (order.Drawing is { } drawing) await FileCopy.Released(drawing);
-            throw new EngineFailure("TIMEOUT", $"AutoCAD did not answer within {order.Limit.TotalSeconds:0} s, so its console was closed");
+            throw new EngineFailure("TIMEOUT", reached ? $"AutoCAD did not answer within {order.Limit.TotalSeconds:0} s, so its console was closed" : $"no AutoCAD console was free within {order.Limit.TotalSeconds:0} s");
         }
         finally
         {

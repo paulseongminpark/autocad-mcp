@@ -103,9 +103,8 @@ public sealed unsafe class EntityExtents
     {
         var at = stackalloc double[] { 1e20, 1e20, 1e20, -1e20, -1e20, -1e20 };
         if (e is not (Curve or Hatch)) LastFont.BecomeOurs();
-        Deadline.In(Longest);
-        var status = getGeomExtents(e.UnmanagedObject, at);
-        Deadline.Lift();
+        ErrorStatus status;
+        using (Deadline.Within(Longest)) status = getGeomExtents(e.UnmanagedObject, at);
         if (status is not (ErrorStatus.OK or ErrorStatus.NullExtents or ErrorStatus.InvalidExtents)) return default;
         if (status != ErrorStatus.OK || at[0] > at[3] || at[1] > at[4] || at[2] > at[5]) return Reach.Nothing;
         var box = new Extents3d(new(at[0], at[1], at[2]), new(at[3], at[4], at[5]));

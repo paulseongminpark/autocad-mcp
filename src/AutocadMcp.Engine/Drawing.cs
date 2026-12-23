@@ -89,6 +89,7 @@ public static class Drawing
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
         var made = draft ?? path;
+        using var whole = Deadline.NotWhileSaving();
         try
         {
             var file = Reachable(made);
