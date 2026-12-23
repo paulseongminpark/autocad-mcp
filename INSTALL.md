@@ -79,7 +79,9 @@ All are environment variables, and none is needed for a normal installation.
 | `AUTOCAD_MCP_PUMP_TIMEOUT` | seconds the window waits for a request; read by AutoCAD | 30 |
 | `AUTOCAD_MCP_EXE` | the exe that the Python files in `tools/` start | `prebuilt\autocad-mcp.exe` |
 
-The consoles have an AutoCAD profile of their own under `AUTOCAD_MCP_LOCAL`, so your AutoCAD settings stay as they are. One part of AutoCAD does not follow this: when it loads its AEC objects, they write their default values into your own profile.
+Each console starts with a fresh copy of your AutoCAD settings, so your own stay as they are. The copies are kept under `AUTOCAD_MCP_LOCAL` and in the registry, under `HKEY_CURRENT_USER\Software\appdatalow\software\Autodesk\AutoCAD\R26.0\CoreUser\autocad-mcp-<number>` (`R25.0` for AutoCAD 2025). One part of AutoCAD does not follow this: when it loads its AEC objects, they write their default values into your own profile.
+
+The consoles run on a desktop of their own. Nothing they show reaches your screen, not even the error report of an AutoCAD that fails; the answer says what happened instead.
 
 ## AutoCAD versions
 
@@ -99,6 +101,6 @@ The engine for 2025 was tried on AutoCAD 2025.1.4. It has not been tried on Auto
 | `AUTOCAD_NOT_FOUND` | install AutoCAD 2025, 2026 or 2027, or set `AUTOCAD_MCP_AUTOCAD` |
 | `NO_ENGINE_FOR_AUTOCAD` | the message names the AutoCAD that was found and the years there are engines for. Set `AUTOCAD_MCP_AUTOCAD` to one of those |
 | `OBJECTS_MODULE_MISSING` | the operation needs AutoCAD 2027 |
-| `CONSOLE_DID_NOT_START` | `log` in the answer has what the console said. If `AUTOCAD_MCP_LOCAL` is set, check that it has a drive letter |
+| `CONSOLE_DID_NOT_START`, `CONSOLE_DIED` | `log` in the answer has what the console said last. Try the drawing in AutoCAD itself: one that ends AutoCAD ends the console too. If `AUTOCAD_MCP_LOCAL` is set, check that it has a drive letter |
 | `HOST_UNAVAILABLE` for an operation | it needs an AutoCAD window; see [the router](docs/AUTO_CAD_ROUTER_AGENT_CONTRACT.md) |
 | a route is `UNAVAILABLE` | run `install.ps1 -Full`; `router -Action status` names the missing package |
