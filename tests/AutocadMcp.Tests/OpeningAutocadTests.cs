@@ -13,16 +13,26 @@ public sealed class OpeningAutocadTests(OpeningAutocadTests.Drawings drawings) :
     public sealed class Drawings
     {
         const string WrittenOnOpening = "ACAD_CIP_PREVIOUS_PRODUCT_INFO";
+        static readonly DateTime DayInSavedFields = new(2026, 12, 23, 12, 0, 0);
         readonly LiveEngine live = new(Math.Clamp(Environment.ProcessorCount / 4, 1, 6));
         readonly Dictionary<string, Task<string?>> compared;
 
-        public Drawings() => compared = ReadingAutocadTests.Fixtures.Select(row => row.Data).ToDictionary(fixture => fixture, Compare);
+        public Drawings()
+        {
+            foreach (var fixture in Directory.GetFiles(Repository.At("tests", "fixtures"), "*.dwg"))
+            {
+                var copy = Path.Combine(live.Folder, Path.GetFileName(fixture));
+                FileCopy.ByReading(fixture, copy);
+                File.SetLastWriteTime(copy, DayInSavedFields);
+            }
+            compared = ReadingAutocadTests.Fixtures.Select(row => row.Data).ToDictionary(fixture => fixture, Compare);
+        }
 
         public Task<string?> Difference(string fixture) => compared[fixture];
 
         async Task<string?> Compare(string fixture)
         {
-            var drawing = Repository.At("tests", "fixtures", fixture + ".dwg");
+            var drawing = Path.Combine(live.Folder, fixture + ".dwg");
             return Trees.Difference(await Read(drawing, asDocument: true), await Read(drawing, asDocument: false));
         }
 
