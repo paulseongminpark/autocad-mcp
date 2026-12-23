@@ -7,25 +7,42 @@ using Vertex = Autodesk.AutoCAD.BoundaryRepresentation.Vertex;
 
 static class BrepTraversal
 {
-    public static List<T> Walk<T>(Func<IEnumerable> items)
+    public static TResult Walk<T, TResult>(Func<IEnumerable> items, Func<T[], TResult> use) where T : IDisposable
     {
-        try { return [.. items().Cast<T>()]; }
-        catch (Autodesk.AutoCAD.BoundaryRepresentation.Exception) { return []; }
+        var found = new List<T>();
+        try { return use(Whole() ? [.. found] : []); }
+        finally { foreach (var item in found) item.Dispose(); }
+
+        bool Whole()
+        {
+            try { foreach (T item in items()) found.Add(item); }
+            catch (Autodesk.AutoCAD.BoundaryRepresentation.Exception) { return false; }
+            return true;
+        }
     }
 
-    public static IEnumerable LoopsOfFirstFace(Brep brep) => Walk<Face>(() => brep.Faces) is [var face, ..] ? face.Loops : Array.Empty<BoundaryLoop>();
+    static int Count(Func<IEnumerable> items) => Walk<IDisposable, int>(items, found => found.Length);
+
+    public static IEnumerable LoopsOfFirstFace(Brep brep)
+    {
+        foreach (Face face in brep.Faces)
+            using (face)
+            {
+                foreach (BoundaryLoop loop in face.Loops) yield return loop;
+                yield break;
+            }
+    }
 
     static object All(Job job, string handle, string key, Func<Brep, IEnumerable> items)
     {
         using var brep = BrepRead.Bind(job, handle);
-        return new Dictionary<string, object> { [key] = Walk<object>(() => items(brep)).Count };
+        return new Dictionary<string, object> { [key] = Count(() => items(brep)) };
     }
 
-    static Dictionary<string, object> Under<T>(Job job, string handle, string key, string bound, Func<Brep, IEnumerable> parents, Func<T, IEnumerable> items) where T : class
+    static Dictionary<string, object> Under<T>(Job job, string handle, string key, string bound, Func<Brep, IEnumerable> parents, Func<T, IEnumerable> items) where T : IDisposable
     {
         using var brep = BrepRead.Bind(job, handle);
-        var parent = Walk<T>(() => parents(brep)).FirstOrDefault();
-        return new() { [key] = parent is null ? 0 : Walk<object>(() => items(parent)).Count, [bound] = parent is not null };
+        return Walk<T, Dictionary<string, object>>(() => parents(brep), found => new() { [key] = found is [var parent, ..] ? Count(() => items(parent)) : 0, [bound] = found.Length > 0 });
     }
 
     [Op("traverse.brep.complexes", "Count the lumps of a solid")]

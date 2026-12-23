@@ -8,12 +8,11 @@ using Vertex = Autodesk.AutoCAD.BoundaryRepresentation.Vertex;
 
 static class BrepElements
 {
-    static object Element<T>(Job job, string handle, string name, Func<Brep, IEnumerable> items, Func<T, object> read) where T : class
+    static object Element<T>(Job job, string handle, string name, Func<Brep, IEnumerable> items, Func<T, object> read) where T : IDisposable
     {
         using var brep = BrepRead.Bind(job, handle);
-        var first = BrepTraversal.Walk<T>(() => items(brep)).FirstOrDefault() ?? throw new OpError("NO_SUBELEMENT", $"the entity has no {name} to inspect");
+        var found = BrepTraversal.Walk<T, object>(() => items(brep), all => all is [var first, ..] ? read(first) : throw new OpError("NO_SUBELEMENT", $"the entity has no {name} to inspect"));
         var report = new Dictionary<string, object?> { ["index"] = 0 };
-        var found = read(first);
         return found is Dictionary<string, object?> more ? report.Concat(more).ToDictionary() : report.With(found);
     }
 
@@ -80,15 +79,23 @@ static class BrepElements
     static object FaceSurface(Job job, string handle) => OfFace(job, handle, face =>
     {
         var (surface, status) = Reading.Get(() => face.Surface);
-        var report = new Dictionary<string, object?> { ["surface_status"] = status, ["got_surface"] = surface is not null };
-        return surface is null ? report : report.With(new { surface_kind = Kind(surface) });
+        using (surface)
+        {
+            var report = new Dictionary<string, object?> { ["surface_status"] = status, ["got_surface"] = surface is not null };
+            return surface is null ? report : report.With(new { surface_kind = Kind(surface) });
+        }
     });
 
     [Op("inspect.face.surface_type", "Kind of surface under the first face: plane, cylinder, cone, sphere, torus or NURBS")]
     static object SurfaceKind(Job job, string handle) => OfFace(job, handle, face =>
     {
-        var (surface, status) = Reading.Get(() => ((ExternalBoundedSurface)face.Surface).BaseSurface);
-        return new { surface_kind = Kind(surface), status_code = status };
+        var (kind, status) = Reading.Get(() =>
+        {
+            using var whole = (ExternalBoundedSurface)face.Surface;
+            using var under = whole.BaseSurface;
+            return Kind(under);
+        }, Kind(null));
+        return new { surface_kind = kind, status_code = status };
     });
 
     [Op("inspect.face.surface_as_nurb", "Whether the first face converts to a NURBS surface")]
@@ -102,6 +109,7 @@ static class BrepElements
     static object FacePatches(Job job, string handle) => OfFace(job, handle, face =>
     {
         var (patches, status) = Reading.Get(() => face.GetSurfaceAsTrimmedNurbs());
+        foreach (var patch in patches ?? []) patch.Dispose();
         return new { patch_count = patches?.Length ?? 0, status_code = status };
     });
 
@@ -109,15 +117,23 @@ static class BrepElements
     static object EdgeCurve(Job job, string handle) => OfEdge(job, handle, edge =>
     {
         var (curve, status) = Reading.Get(() => edge.Curve);
-        var report = new Dictionary<string, object?> { ["curve_status"] = status, ["got_curve"] = curve is not null };
-        return curve is null ? report : report.With(new { curve_kind = Kind(curve) });
+        using (curve)
+        {
+            var report = new Dictionary<string, object?> { ["curve_status"] = status, ["got_curve"] = curve is not null };
+            return curve is null ? report : report.With(new { curve_kind = Kind(curve) });
+        }
     });
 
     [Op("inspect.edge.curve_type", "Kind of curve under the first edge: line, arc, ellipse or NURBS")]
     static object CurveKind(Job job, string handle) => OfEdge(job, handle, edge =>
     {
-        var (curve, status) = Reading.Get(() => ((ExternalCurve3d)edge.Curve).NativeCurve);
-        return new { curve_kind = Kind(curve), status_code = status };
+        var (kind, status) = Reading.Get(() =>
+        {
+            using var whole = (ExternalCurve3d)edge.Curve;
+            using var under = whole.NativeCurve;
+            return Kind(under);
+        }, Kind(null));
+        return new { curve_kind = kind, status_code = status };
     });
 
     [Op("inspect.edge.curve_as_nurb", "Whether the first edge converts to a NURBS curve")]

@@ -30,8 +30,9 @@ static class Areas
     {
         if (curves.Length == 0) throw new OpError("MISSING_ARG", "curves needs at least one handle");
         DBObject[] copies = [.. curves.Select(c => (DBObject)job.Open<Curve>(c, missing: "INVALID_INPUT").Clone())];
-        var regions = Try("REGION_FAILED", () => Autodesk.AutoCAD.DatabaseServices.Region.CreateFromCurves([.. copies]));
-        foreach (var copy in copies) copy.Dispose();
+        DBObjectCollection regions;
+        try { regions = Try("REGION_FAILED", () => Autodesk.AutoCAD.DatabaseServices.Region.CreateFromCurves([.. copies])); }
+        finally { foreach (var copy in copies) copy.Dispose(); }
         if (regions.Count == 0) throw new OpError("REGION_FAILED", "the curves do not close");
         var handles = job.Place(regions, layer);
         return new { created = true, region_count = handles.Length, handles, layer, modelspace_entities_after = job.ModelSpaceCount };

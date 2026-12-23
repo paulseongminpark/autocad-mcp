@@ -38,8 +38,11 @@ static class BrepRead
     static object Bounds(Job job, string handle) => With(job, handle, b =>
     {
         var (block, status) = Reading.Get(() => b.BoundBlock);
-        var report = new Dictionary<string, object?> { ["bounds_status"] = status, ["has_bounds"] = status == 0 };
-        return status == 0 ? report.With(new { min = block!.GetMinimumPoint(), max = block.GetMaximumPoint() }) : report;
+        using (block)
+        {
+            var report = new Dictionary<string, object?> { ["bounds_status"] = status, ["has_bounds"] = status == 0 };
+            return status == 0 ? report.With(new { min = block!.GetMinimumPoint(), max = block.GetMaximumPoint() }) : report;
+        }
     });
 
     [Op("inspect.brep.owner", "Whether the top-level boundary representation resolves")]
@@ -107,6 +110,7 @@ static class BrepRead
     {
         using var line = new Line3d(a, b);
         var (hits, status) = Reading.Get(() => brep.GetLineContainment(line, 0));
+        foreach (var hit in hits ?? []) hit.Dispose();
         return new { hit_count = hits?.Length ?? 0, status_code = status };
     });
 }

@@ -31,8 +31,7 @@ static class Meshes
     [Op("write.entity.subdmesh", "Create a box-shaped subdivision mesh centered on the origin", Writes = true)]
     static object SubDMesh(Job job, double xLen = 1, double yLen = 1, double zLen = 1, string layer = "")
     {
-        var mesh = new SubDMesh();
-        Try("SUBDMESH_SET_FAILED", () => mesh.Setbox(Positive(xLen, "x_len"), Positive(yLen, "y_len"), Positive(zLen, "z_len"), 1, 1, 1, 0));
+        var mesh = new SubDMesh().Filled(m => Try("SUBDMESH_SET_FAILED", () => m.Setbox(Positive(xLen, "x_len"), Positive(yLen, "y_len"), Positive(zLen, "z_len"), 1, 1, 1, 0)));
         return job.Create(mesh, layer, new { kind = "AcDbSubDMesh" });
     }
 }

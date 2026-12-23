@@ -59,17 +59,15 @@ public sealed class Job(Database db, Transaction tr, string host)
         return id;
     }
 
-    public ObjectId Append(Entity entity, string layer = "", BlockTableRecord? space = null)
+    public ObjectId Append(Entity entity, string layer = "", BlockTableRecord? space = null) => entity.Filled(_ =>
     {
         if (entity is BlockReference { BlockTableRecord: { IsNull: false } block } && Holds(block, space?.ObjectId ?? default, []))
             throw new Autodesk.AutoCAD.Runtime.Exception(ErrorStatus.SelfReference, "a layout cannot be inserted, nor a block into itself");
         entity.SetDatabaseDefaults(db);
         if (layer.Length > 0) entity.LayerId = Layer(layer);
-        space ??= ModelSpace(true);
-        var id = space.AppendEntity(entity);
+        (space ?? ModelSpace(true)).AppendEntity(entity);
         tr.AddNewlyCreatedDBObject(entity, true);
-        return id;
-    }
+    }).ObjectId;
 
     bool Holds(ObjectId id, ObjectId space, HashSet<ObjectId> seen)
     {

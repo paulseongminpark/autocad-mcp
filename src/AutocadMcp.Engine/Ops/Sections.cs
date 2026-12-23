@@ -60,9 +60,11 @@ static class Sections
         };
         var line = new Point3dCollection(points);
         var up = verticalDir ?? Vector3d.ZAxis;
-        var section = viewingDir is { } view ? new Section(line, up, view) : new Section(line, up);
-        if (name.Length > 0) Annotations.Must("INVALID_ARG", () => section.Name = name);
-        if (wanted is { } s) section.State = s;
+        var section = (viewingDir is { } view ? new Section(line, up, view) : new Section(line, up)).Filled(made =>
+        {
+            if (name.Length > 0) Annotations.Must("INVALID_ARG", () => made.Name = name);
+            if (wanted is { } s) made.State = s;
+        });
         return job.Created(section, layer, new { name, state = state.Length > 0 ? state : "plane", num_vertices = points.Length });
     }
 

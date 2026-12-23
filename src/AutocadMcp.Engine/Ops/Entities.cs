@@ -5,16 +5,25 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Entities
 {
-    public static ObjectId Place(this Job job, Entity entity, string layer = "", Action? fill = null)
+    public static ObjectId Place(this Job job, Entity entity, string layer = "", Action? fill = null) => entity.Filled(_ =>
     {
         if (layer.Length > 0) entity.LayerId = job.Layer(layer);
-        var id = job.ModelSpace(true).AppendEntity(entity);
+        job.ModelSpace(true).AppendEntity(entity);
         fill?.Invoke();
         job.Tr.AddNewlyCreatedDBObject(entity, true);
-        return id;
-    }
+    }).ObjectId;
 
-    public static ObjectId[] Place(this Job job, DBObjectCollection pieces, string layer = "") => [.. pieces.Cast<Entity>().Select(p => job.Place(p, layer))];
+    public static ObjectId[] Place(this Job job, DBObjectCollection pieces, string layer = "")
+    {
+        var left = new Queue<Entity>(pieces.Cast<Entity>());
+        try
+        {
+            var placed = new ObjectId[left.Count];
+            for (var i = 0; i < placed.Length; i++) placed[i] = job.Place(left.Dequeue(), layer);
+            return placed;
+        }
+        finally { foreach (var piece in left) piece.Dispose(); }
+    }
 
     public static Dictionary<string, object?> CreateWithParts(this Job job, Entity entity, string layer, IEnumerable<Entity> parts, Action<Entity> append)
     {
