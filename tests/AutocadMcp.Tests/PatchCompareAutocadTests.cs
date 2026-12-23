@@ -44,15 +44,22 @@ public sealed class PatchCompareAutocadTests
         await Hatched(services, Path.Combine(folder, "second"), """[{"angle":0,"base":[0,0],"offset":[0,3],"dashes":[4,-2]},{"angle":0.5,"base":[1,2],"offset":[-1,3],"dashes":[]}]""");
     }
 
-    static async Task Hatched(Services services, string run, string definitions)
+    [Fact]
+    public async Task A_hatch_keeps_the_name_of_its_pattern_with_the_comma_in_it()
+    {
+        var folder = Scratch.New("hatch_pattern");
+        await Hatched(Real(folder), Path.Combine(folder, "o"), """[{"angle":0,"base":[0,0],"offset":[0,6],"dashes":[4,-2]}]""", "벽돌,큰");
+    }
+
+    static async Task Hatched(Services services, string run, string definitions, string called = "벽돌")
     {
         var pattern = JsonNode.Parse(definitions)!;
-        var hatch = JsonNode.Parse("""{"kind":"hatch","pattern_name":"벽돌","pattern_type":1.0,"hatch_style":2.0,"loops":[{"loop_type":3.0,"vertices":[{"point":[0,0]},{"point":[10,0]},{"point":[10,10]},{"point":[0,10]}]}]}""")!;
-        hatch["pattern_definitions"] = pattern;
+        var hatch = JsonNode.Parse("""{"kind":"hatch","pattern_type":1.0,"hatch_style":2.0,"loops":[{"loop_type":3.0,"vertices":[{"point":[0,0]},{"point":[10,0]},{"point":[10,10]},{"point":[0,10]}]}]}""")!;
+        (hatch["pattern_name"], hatch["pattern_definitions"]) = (called, pattern);
         await Apply(services, Path.Combine(Repository.Root, "tests", "fixtures", "graph_kinds.dwg"), run, 0,
             new() { ["operation"] = "append_block_entity", ["args"] = new JsonObject { ["block_name"] = "K1", ["entity"] = hatch } });
         var graph = JsonNode.Parse(File.ReadAllText(Path.Combine(run, "post", "dwg_graph_ir.json")))!;
-        var made = graph["block_definitions"]!.AsArray().SelectMany(b => b!["def_entities"]?.AsArray() ?? []).Select(e => e!["geometry"]).Single(g => (string?)g?["pattern_name"] == "벽돌")!["pattern_definitions"]!.AsArray();
+        var made = graph["block_definitions"]!.AsArray().SelectMany(b => b!["def_entities"]?.AsArray() ?? []).Select(e => e!["geometry"]).Single(g => (string?)g?["pattern_name"] == called)!["pattern_definitions"]!.AsArray();
         Assert.Equal(pattern.AsArray().Count, made.Count);
         foreach (var (asked, got) in pattern.AsArray().Zip(made))
             foreach (var (name, value) in asked!.AsObject())

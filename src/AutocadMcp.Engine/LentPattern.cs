@@ -36,7 +36,7 @@ sealed class LentPattern : IDisposable
             if (line[0] == '*')
             {
                 if (rows is not null) return rows;
-                if (line[1..].Split(',')[0].Trim().Equals(name, StringComparison.OrdinalIgnoreCase)) rows = [];
+                if (new[] { line[1..], line[1..].Split(',')[0] }.Any(title => title.Trim().Equals(name, StringComparison.OrdinalIgnoreCase))) rows = [];
             }
             else if (rows is not null) rows = [.. rows, line];
         return rows;
