@@ -10,7 +10,7 @@
     <ProjectReference Include="..\..\src\AutocadMcp.Ir\AutocadMcp.Ir.csproj" />
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
-    <Compile Include="..\..\src\AutocadMcp.Engine\Asserted.cs" />
+    <Compile Include="..\..\src\AutocadMcp.Engine\Warnings.cs" />
     <None Include="..\fixtures\blank_seed.dwg" Link="data\blank.dwg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

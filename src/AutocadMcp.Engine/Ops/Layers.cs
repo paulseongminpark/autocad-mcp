@@ -14,7 +14,7 @@ static class Layers
             if (colorIndex > 0 || created) layer.Color = Color.FromColorIndex(ColorMethod.ByAci, colorIndex > 0 ? colorIndex : (short)7);
             if (linetype.Length > 0)
                 if (Tables.Linetype(job, linetype) is { IsNull: false } id) layer.LinetypeObjectId = id;
-                else problem = $"linetype '{linetype}' not found and could not be loaded from acad.lin";
+                else Warnings.Add(problem = $"linetype '{linetype}' not found and could not be loaded from acad.lin");
             if (lineweight is { } weight) layer.LineWeight = (LineWeight)weight;
             if (plottable is { } plots) layer.IsPlottable = plots;
             if (frozen is true && layer.ObjectId == job.Db.Clayer) throw new OpError("INVALID_ARGUMENT", $"'{name}' is the current layer and cannot be frozen");

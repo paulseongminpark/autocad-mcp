@@ -15,7 +15,7 @@ static unsafe class Styles
     [Op("write.dimstyle.create", "Create a dimension style, or change only the given variables of an existing one", Writes = true)]
     static object DimStyle(Job job, string name, double? dimmzf = null, double? dimaltmzf = null, string? dimmzs = null, string? dimaltmzs = null, [Rest(typeof(DimStyleTableRecord), "Dim")] Dictionary<PropertyInfo, JsonElement>? vars = null)
     {
-        var problems = "";
+        var problems = new List<string>();
         return Tables.Upsert<DimStyleTableRecord>(job, job.Db.DimStyleTableId, name, "dimstyles_after", (style, _) =>
         {
             Factor("Dimmzf", dimmzf);
@@ -53,16 +53,22 @@ static unsafe class Styles
                 if (value.Length == 0) return null;
                 if (variable.EndsWith("blk") || variable.StartsWith("Dimblk"))
                 {
-                    if (SetText(style, variable, value) != 0) problems += $"{variable.ToLowerInvariant()} '{value}' could not be resolved; ";
+                    if (SetText(style, variable, value) != 0) Missing($"{variable.ToLowerInvariant()} '{value}' could not be resolved");
                     return null;
                 }
                 var isText = variable == "Dimtxsty";
                 var id = isText ? Tables.Find(job, job.Db.TextStyleTableId, value) : Tables.Linetype(job, value);
                 if (!id.IsNull) return id;
-                problems += $"{variable.ToLowerInvariant()} '{value}' not found {(isText ? "in TEXTSTYLE table" : "and could not be loaded from acad.lin")}; ";
+                Missing($"{variable.ToLowerInvariant()} '{value}' not found {(isText ? "in TEXTSTYLE table" : "and could not be loaded from acad.lin")}");
                 return null;
             }
-        }).With(new { resolution_error = problems });
+
+            void Missing(string what)
+            {
+                problems.Add(what);
+                Warnings.Add(what);
+            }
+        }).With(new { resolution_error = string.Concat(problems.Select(p => p + "; ")) });
     }
 
     static nint Setter(string variable, string takes) => NativeLibrary.GetExport(Acdb, $"?set{variable}@AcDbDimStyleTableRecord@@UEAA?AW4ErrorStatus@Acad@@{takes}@Z");
@@ -80,6 +86,7 @@ static unsafe class Styles
             var dashes = dashLengths is { Length: > 0 } ? dashLengths : description is null ? null : [.. Enumerable.Range(0, linetype.NumDashes).Select(linetype.DashLengthAt)];
             if (dashes is null) return;
             if (dashes.Length > 12) throw new OpError("INVALID_ARGUMENT", $"AutoCAD keeps at most 12 dash_lengths, not {dashes.Length}");
+            if (dashes.Length > 0 && dashes.All(d => d == 0)) throw new OpError("INVALID_ARGUMENT", "one of dash_lengths must differ from 0");
             linetype.NumDashes = dashes.Length;
             for (var i = 0; i < dashes.Length; i++) linetype.SetDashLengthAt(i, dashes[i]);
             linetype.PatternLength = dashes.Sum(Math.Abs);
