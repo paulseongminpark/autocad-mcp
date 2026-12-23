@@ -64,7 +64,7 @@ sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> sour
         var cuts = edges.Select(edge => edge.GetInterval()).Select(span => new List<double> { span.LowerBound, span.UpperBound }).ToArray();
         var nearby = new Nearby(edges.Select(Box.Of));
         foreach (var end in whole.Pieces.SelectMany(piece => new[] { piece.StartPoint, piece.EndPoint }).Select(p => p.In(plane)))
-            foreach (var i in nearby.Around(end, was.Near).Where(i => edges[i].GetDistanceTo(end) <= was.Near)) cuts[i].Add(edges[i].GetClosestPointTo(end).Parameter);
+            foreach (var i in nearby.Around(end, was.Near).Where(i => edges[i].GetDistanceTo(end) <= was.Near)) cuts[i].Add(edges[i].Nearest(end).Parameter);
         var back = plane.Inverse();
         return from cut in cuts.Index()
                let edge = edges[cut.Index]

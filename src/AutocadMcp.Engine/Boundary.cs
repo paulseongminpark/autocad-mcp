@@ -102,7 +102,8 @@ sealed record Boundary(Point3d[][] Loops, ObjectId[][] Sources, bool[] Outer, Ve
     public static IEnumerable<Curve2d> Edges(Hatch hatch, int index)
     {
         var loop = hatch.GetLoopAt(index);
-        if (!loop.IsPolyline) return loop.Curves.Cast<Curve2d>();
+        using var curves = loop.Curves;
+        if (!loop.IsPolyline) return [.. curves.Cast<Curve2d>().Select(curve => (Curve2d)curve.Clone())];
         var corners = loop.Polyline.Cast<BulgeVertex>().ToList();
         if (corners.Count > 1 && corners[0].Vertex != corners[^1].Vertex) corners.Add(corners[0]);
         return corners.Zip(corners.Skip(1), (a, b) => a.Bulge == 0 ? (Curve2d)new LineSegment2d(a.Vertex, b.Vertex) : new CircularArc2d(a.Vertex, b.Vertex, a.Bulge, false));

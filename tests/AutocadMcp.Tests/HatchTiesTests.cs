@@ -298,6 +298,26 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
         Assert.True((bool)hatch["is_associative"]!);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(16)]
+    public async Task A_field_between_lines_whose_loops_are_made_of_edges_is_tied_and_followed(int type)
+    {
+        var saved = Live.New("변으로 된 고리");
+        await Did(Live.Blank, saved, Chain("0,0 10,0 10,10 0,10", true), Chain("5,-1 5,11"), Add("""{"kind":"circle","center":[2,5,0],"radius":1}"""),
+            Add($$"""
+                {"kind":"hatch","pattern_name":"SOLID","is_solid_fill":true,"loops":[
+                    {"loop_type":{{type}},"edges":[{"type":"line","start":[0,0],"end":[5,0]},{"type":"line","start":[5,0],"end":[5,10]},{"type":"line","start":[5,10],"end":[0,10]},{"type":"line","start":[0,10],"end":[0,0]}]},
+                    {"loop_type":{{type}},"edges":[{"type":"arc","center":[2,5],"radius":1,"start_angle":0,"end_angle":6.283185307179586,"ccw":true}]}]}
+                """),
+            Tie(Made(3), [Made(0), Made(1)], [Made(2)]), Move(1, 1, 0));
+        var hatch = await Hatch(saved);
+        Assert.Contains((0, 6), Spans(hatch));
+        Assert.Equal(2, hatch["loops"]!.AsArray().Count);
+        Assert.True((bool)hatch["is_associative"]!);
+    }
+
     [Fact]
     public async Task A_hatch_keeps_a_pattern_AutoCAD_does_not_know_while_it_is_tied_and_followed()
     {
@@ -404,6 +424,19 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
         await Did(Live.Blank, saved, Chain(points, true), Fill(points), Tie(Made(1), [Made(0)]), Move(0, 7, 0));
         var hatch = await Hatch(saved);
         Assert.Equal([(-993, 1007)], Spans(hatch));
+        Assert.True((bool)hatch["is_associative"]!);
+    }
+
+    [Fact]
+    public async Task A_hatch_is_tied_to_thousands_of_separate_lines()
+    {
+        const int sides = 3000;
+        var corners = Enumerable.Range(0, sides).Select(i => 2 * Math.PI * i / sides).Select(turn => string.Create(CultureInfo.InvariantCulture, $"{1000 * Math.Cos(turn)},{1000 * Math.Sin(turn)}")).ToArray();
+        var saved = Live.New("선많음");
+        await Did(Live.Blank, saved, [.. corners.Zip([.. corners.Skip(1), corners[0]], (start, end) => Add($$"""{"kind":"line","start":[{{start}},0],"end":[{{end}},0]}""")),
+            Fill(string.Join(' ', corners)), Tie(Made(sides), [.. Enumerable.Range(0, sides).Select(Made)])]);
+        var hatch = await Hatch(saved);
+        Assert.Equal(sides, Sources(hatch).Length);
         Assert.True((bool)hatch["is_associative"]!);
     }
 

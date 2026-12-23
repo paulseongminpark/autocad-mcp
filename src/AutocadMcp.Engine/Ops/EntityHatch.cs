@@ -38,13 +38,14 @@ public sealed partial class EntityWriter
     {
         var kind = x.LoopTypeAt(index);
         var ok = Ask(() => x.GetLoopAt(index), out var loop);
+        using var curves = ok ? loop.Curves : null;
         using var _ = w.Object();
         w.Put("index", index).Put("loop_type", (int)kind).Put("closed", !kind.HasFlag(HatchLoopTypes.NotClosed)).Put("status", ok ? "ok" : "unavailable");
         using (w.List(kind.HasFlag(HatchLoopTypes.Polyline) ? "vertices" : "edges"))
             if (ok && loop.IsPolyline)
                 foreach (BulgeVertex v in loop.Polyline) Bulge(v, x.Elevation);
             else if (ok)
-                foreach (Curve2d edge in loop.Curves) Edge(edge, x.Normal);
+                foreach (Curve2d edge in curves!) Edge(edge, x.Normal);
         return ok;
     }
 

@@ -37,7 +37,7 @@ sealed record HatchBoundary(HatchLoopTypes? LoopType = null, HatchVertex[]? Vert
         else
         {
             if (Edges!.Length == 0) throw new OpError("HATCH_EDGE_LOOP_MALFORMED", "edges is empty");
-            var curves = new Curve2dCollection();
+            using var curves = new Curve2dCollection();
             var types = new IntegerCollection();
             foreach (var (curve, kind) in Edges.Select(e => e.Build()))
             {

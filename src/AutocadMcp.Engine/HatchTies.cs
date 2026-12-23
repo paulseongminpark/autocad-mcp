@@ -43,7 +43,7 @@ static class HatchTies
             var was = hatch.GetLoopAt(i);
             var face = new HatchLoop(was.LoopType | HatchLoopTypes.Derived | outer);
             if (was.IsPolyline) foreach (BulgeVertex corner in was.Polyline) face.Polyline.Add(corner);
-            else foreach (Curve2d edge in was.Curves) face.Curves.Add(edge);
+            else foreach (Curve2d edge in was.Curves) face.Curves.Add((Curve2d)edge.Clone());
             hatch.RemoveLoopAt(i);
             hatch.InsertLoopAt(i, face);
         }
@@ -80,7 +80,12 @@ static class HatchTies
     {
         hatch.Associative = false;
         while (hatch.NumberOfLoops > 0) hatch.RemoveLoopAt(0);
-        for (var i = 0; i < before.NumberOfLoops; i++) hatch.InsertLoopAt(i, before.GetLoopAt(i));
+        for (var i = 0; i < before.NumberOfLoops; i++)
+        {
+            var loop = before.GetLoopAt(i);
+            using var curves = loop.Curves;
+            hatch.InsertLoopAt(i, loop);
+        }
         PlaceInside(hatch, Inside(before));
         hatch.EvaluateHatch(false);
     }

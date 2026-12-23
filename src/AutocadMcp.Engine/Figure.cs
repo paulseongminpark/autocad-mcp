@@ -58,9 +58,9 @@ sealed class Figure(Curve3d[] pieces, Point3d[] marks, string rest = "")
     {
         foreach (var i in Around(point, normal, near))
         {
-            if (On(pieces[i], point, normal, near) is not { } on) continue;
+            if (On(pieces[i], point, normal, near) is not { } at) continue;
             var span = pieces[i].GetInterval();
-            yield return (i, (on.Parameter - span.LowerBound) / (span.UpperBound - span.LowerBound));
+            yield return (i, (at - span.LowerBound) / (span.UpperBound - span.LowerBound));
         }
     }
 
@@ -76,16 +76,16 @@ sealed class Figure(Curve3d[] pieces, Point3d[] marks, string rest = "")
         return known.Pieces.Around(point.In(known.Plane), near);
     }
 
-    static PointOnCurve3d? On(Curve3d piece, Point3d point, Vector3d normal, double near)
+    static double? On(Curve3d piece, Point3d point, Vector3d normal, double near)
     {
         var level = point + normal * (piece.StartPoint - point).DotProduct(normal);
-        return Found(() => piece.GetClosestPointTo(level)) ?? Found(() => piece.GetProjectedClosestPointTo(point, normal));
+        return Found(() => piece.Nearest(level)) ?? Found(() => piece.Nearest(point, normal));
 
-        PointOnCurve3d? Found(Func<PointOnCurve3d> nearest)
+        double? Found(Func<(double Parameter, Point3d Point)> nearest)
         {
             if (!ObjectReading.Ask(nearest, out var on)) return null;
             var away = on.Point - point;
-            return (away - normal * away.DotProduct(normal)).Length <= near ? on : null;
+            return (away - normal * away.DotProduct(normal)).Length <= near ? on.Parameter : null;
         }
     }
 
@@ -98,7 +98,7 @@ sealed class Figure(Curve3d[] pieces, Point3d[] marks, string rest = "")
 
     public static Point3d At(Curve3d piece, double share) => piece.EvaluatePoint(Parameter(piece, share));
 
-    public static Vector3d Way(Curve3d piece, double share) => PointOnCurve3d.GetDerivative(1, piece, Parameter(piece, share));
+    public static Vector3d Way(Curve3d piece, double share) => piece.Way(Parameter(piece, share));
 
     static double Parameter(Curve3d piece, double share)
     {

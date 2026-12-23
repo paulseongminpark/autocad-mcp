@@ -40,7 +40,7 @@ static class GeometryCurves
     {
         var requested = Math.Clamp(count, 2, 1024);
         using var arc = Circle(center, radius);
-        var points = arc.GetSamplePoints(requested).Select(p => p.Point).ToArray();
+        var points = arc.Spread(requested);
         return new { requested, point_count = points.Length, points };
     }
 
@@ -48,7 +48,7 @@ static class GeometryCurves
     static object Closest(Job job, Point3d query, Point3d center = default, double radius = 1)
     {
         using var arc = Circle(center, radius);
-        var closest = arc.GetClosestPointTo(query).Point;
+        var closest = arc.Nearest(query).Point;
         return new { query, closest_point = closest, distance = query.DistanceTo(closest) };
     }
 
