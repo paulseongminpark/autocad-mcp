@@ -11,8 +11,8 @@ static class CustomEntities
     static object Create(Job job, Point3d? center = null, [Also("x")] double cx = 0, [Also("y")] double cy = 0, [Also("z")] double cz = 0, double size = 1)
     {
         var at = center ?? new(cx, cy, cz);
-        job.Append(CustomObjects.CreateProbe(at, size));
-        return new { created = true, errorstatus = 0, center = at, size, autocad_mcp_probes_after = CustomObjects.Count(job) };
+        var handle = job.Append(CustomObjects.CreateProbe(at, size));
+        return new { created = true, errorstatus = 0, handle, center = at, size, autocad_mcp_probes_after = CustomObjects.Count(job) };
     }
 
     [Op("inspect.customclass.count", "Count the probes in model space")]

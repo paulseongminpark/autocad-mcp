@@ -26,7 +26,7 @@ static class CustomRecords
         var record = Make(value);
         var stored = Stored(job, true) ?? Put(job, Root(job, true), Home, new DBDictionary());
         Put(job, stored, key, record);
-        return new { created = true, errorstatus = 0, key, value, autocad_mcp_records_after = Count(stored) };
+        return new { created = true, errorstatus = 0, handle = record.ObjectId, key, value, autocad_mcp_records_after = Count(stored) };
     }
 
     [Op("inspect.customobject.count", "Count the records of the drawing")]
