@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Make fixtures/pilot_cleared_seed.dwg once."""
+"""Make lab/fixtures/pilot_cleared_seed.dwg once."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +17,7 @@ from typing import Any
 
 from places import ROOT
 ROUTER_HOME = ROOT
-FIXTURES_DIR = ROUTER_HOME / "fixtures"
+FIXTURES_DIR = ROUTER_HOME / "lab" / "fixtures"
 
 
 from operation_provenance import ExecutionReceiptError, parse_execution_receipt
@@ -160,7 +160,7 @@ PINNED_CLEAR_PROCEDURE = [
         "action": "compute_sha256_and_write_sidecar",
         "op_id": None,
         "method": "hashlib.sha256 over the final fixture bytes -> "
-                  "fixtures/pilot_cleared_seed.dwg.sha256",
+                  "lab/fixtures/pilot_cleared_seed.dwg.sha256",
         "note": None,
     },
     {
@@ -168,7 +168,7 @@ PINNED_CLEAR_PROCEDURE = [
         "action": "write_baseline_json",
         "op_id": None,
         "method": "build_baseline_document(...) -> "
-                  "fixtures/pilot_cleared_seed.baseline.json",
+                  "lab/fixtures/pilot_cleared_seed.baseline.json",
         "note": "Schema: lab/schemas/pilot_cleared_seed_baseline.v1.schema.json.",
     },
 ]
@@ -263,7 +263,7 @@ def build_baseline_document(
 ) -> dict:
     return {
         "schema": BASELINE_SCHEMA_ID,
-        "fixture": "fixtures/" + FIXTURE_NAME,
+        "fixture": "lab/fixtures/" + FIXTURE_NAME,
         "minted_at": minted_at or datetime.now(timezone.utc).isoformat(),
         "clear_scope": "modelspace_entities_only",
         "source": {

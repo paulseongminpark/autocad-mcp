@@ -364,7 +364,7 @@ public sealed class TemplatesLiveTests
     public async Task An_empty_drawing_is_audited_but_cannot_be_arrayed()
     {
         var services = Live();
-        var blank = Repository.At("fixtures", "blank_seed.dwg");
+        var blank = Repository.At("tests", "fixtures", "blank_seed.dwg");
         var audited = await Run(services, "maintenance.drawing.audit", blank);
         Assert.True((string?)audited["status"] == "ok", audited.ToJsonString());
         var arrayed = await Run(services, "define.arraypolar", blank, """{"item_count":6}""");

@@ -14,13 +14,13 @@
       "seed_baseline_mask": { "enabled": false }
     },
     "full_database": {
-      "description": "Keep entities from every space (no space filter) -- the freeze scope. Additionally subtract any entity matching the seed_baseline_mask passed to compute_diff(): the blank-seed's default symbol-table/block-definition records (fixtures/blank_seed.dwg, node F4) that would otherwise show up as diff noise (H-R18 measured on the pilot seed: ~91 layers, 8 text styles, 6 dim styles, 18 linetypes, 140 block defs). T5 (symbol-table & dictionary record-diff) is a prerequisite for a genuinely complete full_database diff; until it lands this scope only widens cad_diff.py's existing entities[] population (no space filter) plus honest mask subtraction -- it does not yet diff symbol_tables/block_definitions/dictionaries themselves.",
+      "description": "Keep entities from every space (no space filter) -- the freeze scope. Additionally subtract any entity matching the seed_baseline_mask passed to compute_diff(): the blank-seed's default symbol-table/block-definition records (lab/fixtures/blank_seed.dwg, node F4) that would otherwise show up as diff noise (H-R18 measured on the pilot seed: ~91 layers, 8 text styles, 6 dim styles, 18 linetypes, 140 block defs). T5 (symbol-table & dictionary record-diff) is a prerequisite for a genuinely complete full_database diff; until it lands this scope only widens cad_diff.py's existing entities[] population (no space filter) plus honest mask subtraction -- it does not yet diff symbol_tables/block_definitions/dictionaries themselves.",
       "entity_filter": null,
       "seed_baseline_mask": {
         "enabled": true,
         "match_on": ["dxf_name", "layer", "geometry"],
         "match_semantics": "A mask entry WITHOUT a \"geometry\" key matches ANY geometry for its (dxf_name, layer) pair (a symbol-table-record-style wildcard -- most seed default records are not shaped like a graphical entity at all). A mask entry WITH a \"geometry\" key matches only entities whose geometry fingerprint is equal within the active tolerance profile (an exact graphical-entity match).",
-        "source": "Not yet minted -- node F4/F4b mint fixtures/blank_seed.dwg (+ its symbol-table baseline) separately. Until then callers pass seed_baseline_mask explicitly to compute_diff(); no mask means no subtraction (no-fake-success: this module never fabricates an exclusion it cannot justify)."
+        "source": "Not yet minted -- node F4/F4b mint lab/fixtures/blank_seed.dwg (+ its symbol-table baseline) separately. Until then callers pass seed_baseline_mask explicitly to compute_diff(); no mask means no subtraction (no-fake-success: this module never fabricates an exclusion it cannot justify)."
       }
     }
   }
