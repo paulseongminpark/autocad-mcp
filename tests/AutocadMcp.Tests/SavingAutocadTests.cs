@@ -58,7 +58,7 @@ public sealed class SavingAutocadTests(LiveEngine live) : IClassFixture<LiveEngi
         string[] Texts(IEnumerable<JsonObject> entities) => [.. entities.Select(e => (string?)e["text"]).OfType<string>()];
         var circle = before.Single(e => e.ContainsKey("radius"));
         await live.Did(seed, copy, LiveEngine.Make("automate.property.set", $$"""{"handle":"{{circle["handle"]}}","property":"Radius","value":"20"}"""));
-        Assert.Contains("area 314.16 in named_before", Texts(before));
+        Assert.Contains("area 314.16 in fields_seed", Texts(before));
         Assert.Equal(Texts(before).Select(t => t.Replace("314.16", "1256.64")), Texts(await live.Entities(copy)));
     }
 

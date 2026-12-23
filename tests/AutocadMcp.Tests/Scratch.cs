@@ -11,7 +11,11 @@ public sealed class Scratch : IAsyncDisposable
     static int made;
 
     [ModuleInitializer]
-    internal static void LetConsolesRestSoon() => Environment.SetEnvironmentVariable("AUTOCAD_MCP_IDLE", "5");
+    internal static void SettingsOfThisPcDoNotCount()
+    {
+        foreach (var name in (string[])["RUNS", "HOME", "CONSOLES"]) Environment.SetEnvironmentVariable($"AUTOCAD_MCP_{name}", null);
+        Environment.SetEnvironmentVariable("AUTOCAD_MCP_IDLE", "5");
+    }
 
     public static string New(string name) => Root.CreateSubdirectory($"{name} {Interlocked.Increment(ref made)}").FullName;
 
@@ -20,7 +24,7 @@ public sealed class Scratch : IAsyncDisposable
         for (var tries = 0; ; tries++)
         {
             try { ClearAllButDrawings(Root); return; }
-            catch (Exception e) when (tries < 60 && e is IOException or UnauthorizedAccessException) { await Task.Delay(250); }
+            catch (Exception e) when (tries < 240 && e is IOException or UnauthorizedAccessException) { await Task.Delay(250); }
         }
     }
 
