@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -285,12 +286,16 @@ class Built(unittest.TestCase):
     def test_the_program_of_the_repository_can_be_replaced_while_a_server_runs(self):
         os.environ.pop("AUTOCAD_MCP_EXE", None)
         with tempfile.TemporaryDirectory(prefix="서버-", ignore_cleanup_errors=True) as folder:
-            os.environ["AUTOCAD_MCP_LOCAL"] = folder
-            with subprocess.Popen([sys.executable, str(TOOLS / "cadagent_mcp.py"), "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as server:
+            os.environ["AUTOCAD_MCP_LOCAL"] = str(Path(folder, "local"))
+            shutil.copytree(exe.PROGRAM.parent, Path(folder, "prebuilt"), copy_function=shutil.copyfile)
+            for file in ("tools/cadagent_mcp.py", "tools/autocad_mcp_exe.py", "config/operations.json"):
+                Path(folder, file).parent.mkdir(exist_ok=True)
+                shutil.copyfile(TOOLS.parent / file, Path(folder, file))
+            with subprocess.Popen([sys.executable, str(Path(folder, "tools", "cadagent_mcp.py")), "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as server:
                 server.stdin.write('{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
                 server.stdin.flush()
                 self.assertEqual(1, json.loads(server.stdout.readline())["id"])
-                for file in exe.PROGRAM.parent.rglob("*.*"):
+                for file in Path(folder, "prebuilt").rglob("*.*"):
                     with open(file, "r+b"):
                         pass
                 server.stdin.close()
