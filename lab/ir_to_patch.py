@@ -229,9 +229,23 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             xdata_op["step_id"] = "xd%d" % j
             ops.append(xdata_op)
         deferred.extend(xdata_deferred)
-    for j, relink_op in enumerate(relink_ops):
-        relink_op["step_id"] = "rl%d" % j
+    rebuilt = {(op.get("source") or {}).get("handle") for op in ops}
+    relinked = 0
+    for relink_op in relink_ops:
+        args = relink_op["args"]
+        if args["hatch_handle"] not in rebuilt:
+            continue
+        lost = sorted({h for loop in args["loops_source_handles"] for h in loop} - rebuilt)
+        if lost:
+            deferred.append({
+                "block_name": args["block_name"], "handle": args["hatch_handle"],
+                "kind": "hatch_association",
+                "reason": "boundary not rebuilt: %s" % ", ".join(lost),
+            })
+            continue
+        relink_op["step_id"] = "rl%d" % relinked
         ops.append(relink_op)
+        relinked += 1
     patch = {
         "schema": "autocad_mcp.cad_patch.v1",
         "patch_id": patch_id,

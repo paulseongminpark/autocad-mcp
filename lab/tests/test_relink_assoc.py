@@ -105,3 +105,31 @@ def test_relink_ops_are_stream_tail():
                        if op["operation"] == "relink_hatch_assoc")
     assert last_append < first_relink
 
+
+def _relinks_and_deferred(def_entities):
+    ir = _ir_with_assoc_def()
+    ir["block_definitions"][0]["def_entities"] = def_entities
+    patch, deferred = ir_to_patch.build_patch_from_ir(ir, {"path": "x.dwg"}, "p-test")
+    return [op for op in patch["operations"] if op["operation"] == "relink_hatch_assoc"], deferred
+
+
+def test_a_hatch_that_is_not_rebuilt_is_not_relinked():
+    gradient = _assoc_hatch("1BD8", [["1BD9"]])
+    gradient["geometry"]["is_gradient"] = True
+    relinks, deferred = _relinks_and_deferred([
+        _boundary_lw("1BD9"), gradient, _boundary_lw("1BE1"), _assoc_hatch("1BE0", [["1BE1"]])])
+
+    assert [op["args"]["hatch_handle"] for op in relinks] == ["1BE0"]
+    assert [op["step_id"] for op in relinks] == ["rl0"]
+    assert [(d["handle"], d["kind"]) for d in deferred] == [("1BD8", "hatch")]
+
+
+def test_a_hatch_whose_boundary_is_not_rebuilt_loses_its_association_and_says_so():
+    boundary = {"handle": "1BD9", "dxf_name": "ATTDEF", "layer": "L1",
+                "geometry": {"kind": "attribute", "position": [0.0, 0.0, 0.0]}}
+    relinks, deferred = _relinks_and_deferred([boundary, _assoc_hatch("1BD8", [["1BD9"]])])
+
+    assert relinks == []
+    assert [(d["handle"], d["kind"]) for d in deferred] == [
+        ("1BD9", "attribute"), ("1BD8", "hatch_association")]
+    assert deferred[-1]["reason"] == "boundary not rebuilt: 1BD9"
