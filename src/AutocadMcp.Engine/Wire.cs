@@ -16,13 +16,16 @@ public readonly record struct Vertex(double X, double Y, double Z = 0, double Bu
 
 public static class Wire
 {
+    public const string Range = "from -1e15 to 1e15";
+    const double Largest = 1e15;
+
     public static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters =
         {
-            new Number(), new Whole<int>(), new Whole<short>(), new Choices(), new Flag(), new Words(),
+            new Real(), new Whole<int>(), new Whole<short>(), new Choices(), new Flag(), new Words(),
             new Tuple<Point3d>(3, v => new(v[0], v[1], v[2]), p => [p.X, p.Y, p.Z]),
             new Tuple<Vector3d>(3, v => new(v[0], v[1], v[2]), p => [p.X, p.Y, p.Z]),
             new Tuple<Point2d>(2, v => new(v[0], v[1]), p => [p.X, p.Y]),
@@ -60,17 +63,27 @@ public static class Wire
     static T ReadWhole<T>(ref Utf8JsonReader r) where T : INumberBase<T>
     {
         var value = ReadNumber(ref r);
-        if (!double.IsInteger(value)) throw new JsonException("whole number expected", new FormatException("whole number expected"));
+        if (!double.IsInteger(value)) throw Unusable("whole number expected");
         try { return T.CreateChecked(value); }
-        catch (OverflowException e) { throw new JsonException(e.Message, new FormatException($"{value} is out of range")); }
+        catch (OverflowException) { throw Unusable($"{value} is out of range"); }
     }
+
+    public static bool Fits(double number) => Math.Abs(number) <= Largest;
+
+    public static double Number(JsonElement given)
+    {
+        try { return given.Deserialize<double>(Options); }
+        catch (JsonException e) { throw new OpError("INVALID_ARGUMENT", (e.InnerException ?? e).Message); }
+    }
+
+    static JsonException Unusable(string why) => new(why, new FormatException(why));
 
     static double ReadNumber(ref Utf8JsonReader r) => r.TokenType switch
     {
-        JsonTokenType.Number => r.GetDouble(),
+        JsonTokenType.Number => r.GetDouble() is var n && Fits(n) ? n : throw Unusable($"{n} is out of range; a number must be {Range}"),
         JsonTokenType.True => 1,
         JsonTokenType.False => 0,
-        _ => throw new JsonException("number expected", new FormatException("number expected"))
+        _ => throw Unusable("number expected")
     };
 
     static void WriteNumber(Utf8JsonWriter w, double v)
@@ -78,7 +91,7 @@ public static class Wire
         if (double.IsFinite(v)) w.WriteNumberValue(v == 0 ? 0 : v); else w.WriteNullValue();
     }
 
-    sealed class Number : JsonConverter<double>
+    sealed class Real : JsonConverter<double>
     {
         public override double Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => ReadNumber(ref r);
         public override void Write(Utf8JsonWriter w, double v, JsonSerializerOptions o) => WriteNumber(w, v);
@@ -105,8 +118,7 @@ public static class Wire
             var value = ReadWhole<int>(ref r);
             var choice = (T)Enum.ToObject(typeof(T), value);
             if (Combines || Enum.IsDefined(choice)) return choice;
-            var problem = $"{value} is none of {string.Join(", ", Enum.GetValues<T>().Select(v => $"{v:D} ({v})"))}";
-            throw new JsonException(problem, new FormatException(problem));
+            throw Unusable($"{value} is none of {string.Join(", ", Enum.GetValues<T>().Select(v => $"{v:D} ({v})"))}");
         }
 
         public override void Write(Utf8JsonWriter w, T v, JsonSerializerOptions o) => w.WriteNumberValue(Convert.ToInt32(v));
@@ -121,7 +133,7 @@ public static class Wire
     sealed class Words : JsonConverter<string>
     {
         public override string Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => r.TokenType == JsonTokenType.String ? r.GetString()!
-            : throw new JsonException("string expected", new FormatException("string expected"));
+            : throw Unusable("string expected");
         public override void Write(Utf8JsonWriter w, string v, JsonSerializerOptions o) => w.WriteStringValue(v);
     }
 
@@ -150,7 +162,7 @@ public static class Wire
                     r.Read();
                     if (Array.IndexOf(Axes, name) is >= 0 and var i) axes[i] = ReadNumber(ref r);
                     else if (extras is not null && Array.IndexOf(extras, name) is >= 0 and var k) more[k] = ReadNumber(ref r);
-                    else throw new JsonException($"unknown field {name}", new FormatException($"unknown field {name}"));
+                    else throw Unusable($"unknown field {name}");
                 }
             else throw Wrong();
             var made = make(axes);
@@ -164,7 +176,7 @@ public static class Wire
             w.WriteEndArray();
         }
 
-        static JsonException Wrong() => new("point expected", new FormatException("[x, y], [x, y, z] or {x, y, z} expected"));
+        static JsonException Wrong() => Unusable("[x, y], [x, y, z] or {x, y, z} expected");
     }
 
     sealed class Named<T>(Func<T, string> text) : JsonConverter<T>

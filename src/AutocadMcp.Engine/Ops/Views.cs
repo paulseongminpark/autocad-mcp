@@ -12,6 +12,7 @@ static class Views
             if (origin is { } o) ucs.Origin = o;
             if (xAxis is { } x) ucs.XAxis = x;
             if (yAxis is { } y) ucs.YAxis = y;
+            if (ucs.XAxis.CrossProduct(ucs.YAxis).IsZeroLength()) throw new OpError("INVALID_ARGUMENT", "x_axis and y_axis must be two directions that are not parallel");
         });
 
     [Op("write.view.create", "Create a named view, or change only the given properties of an existing one", Writes = true)]
@@ -58,8 +59,8 @@ static class Views
     static void Aim(AbstractViewTableRecord view, Point2d? center, double? height, double? width, Point3d? target, Vector3d? direction, double? twist)
     {
         if (center is { } c) view.CenterPoint = c;
-        if (height is { } h) view.Height = h;
-        if (width is { } w) view.Width = w;
+        if (height is { } h) view.Height = Entities.Positive(h, "height");
+        if (width is { } w) view.Width = Entities.Positive(w, "width");
         if (target is { } t) view.Target = t;
         if (direction is { } d) view.ViewDirection = d;
         if (twist is { } a) view.ViewTwist = a;

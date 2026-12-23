@@ -161,13 +161,13 @@ sealed record InsertContent(string BlockName = "", Point3d Position = default, J
     Scale3d Factors()
     {
         if (Scale.ValueKind == JsonValueKind.Undefined) return new(1);
-        if (Scale.ValueKind == JsonValueKind.Number) return new(Scale.GetDouble());
+        if (Scale.ValueKind == JsonValueKind.Number) return new(Wire.Number(Scale));
         if (Scale.ValueKind == JsonValueKind.Object) return new(Axis("x"), Axis("y"), Axis("z"));
         var all = Scale.Deserialize<Vector3d>(Wire.Options);
         return new(all.X, all.Y, all.Z);
     }
 
-    double Axis(string name) => Scale.TryGetProperty(name, out var value) ? value.GetDouble() : 1;
+    double Axis(string name) => Scale.TryGetProperty(name, out var value) ? Wire.Number(value) : 1;
 }
 
 sealed record WipeoutContent(Point3d Origin = default, Vector3d? UVector = null, Vector3d? VVector = null, Point2d[]? ClipBoundary = null, ClipBoundaryType ClipBoundaryType = ClipBoundaryType.Poly) : Content

@@ -42,6 +42,8 @@ readonly unsafe record struct RxProperty(nint Pointer)
         return Text(value);
     }
 
+    ObjectId Referred(DBObject on) => Text(on) is { } text && Handled(on.Database, text) is { } id ? id : ObjectId.Null;
+
     static string Text(RxValue* value)
     {
         var text = new char[Math.Max(toString(value, null, 0, 0) + 1, 1)];
@@ -57,6 +59,7 @@ readonly unsafe record struct RxProperty(nint Pointer)
             var (kind, numbers, choices) = (type(Pointer), Numbers(text), Choices(type(Pointer)));
             using var color = TypeName == "AcCmColor" ? Colored(text) : null;
             var id = TypeName == "AcDbObjectId" && Handled(on.Database, text) is { } found ? found : ObjectId.Null;
+            if (!id.IsNull && References.Refuse(Name, Referred(on), id) is { } wanted) return Wrong($"is {id.ObjectClass.Name}, not {wanted}");
             RxValue? given = TypeName switch
             {
                 "AcString" => new(kind, (long)wide),
@@ -74,7 +77,8 @@ readonly unsafe record struct RxProperty(nint Pointer)
             if (given is not { } value)
                 return TypeName switch
                 {
-                    "double" or "int" or "float" => Wrong($"is not a valid {TypeName}"),
+                    "double" or "float" => Wrong($"is not a valid {TypeName} {Wire.Range}"),
+                    "int" => Wrong("is not a valid int"),
                     "bool" => Wrong("is not a valid bool (use true/false/1/0)"),
                     "AcGePoint3d" => Wrong("is not a valid 'x,y,z' point"),
                     "AcGeVector3d" or "AcGeScale3d" => Wrong("is not a valid 'x,y,z'"),
@@ -108,7 +112,7 @@ readonly unsafe record struct RxProperty(nint Pointer)
     {
         var parts = text.Split(',');
         var numbers = new double[parts.Length];
-        return parts.Index().All(p => double.TryParse(p.Item, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[p.Index]) && double.IsFinite(numbers[p.Index])) ? numbers : [];
+        return parts.Index().All(p => double.TryParse(p.Item, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[p.Index]) && Wire.Fits(numbers[p.Index])) ? numbers : [];
     }
 
     static ObjectId? Handled(Database db, string text) =>

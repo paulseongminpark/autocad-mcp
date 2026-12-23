@@ -145,7 +145,7 @@ static class DynamicBlocks
     {
         if (type == "text") return given.ValueKind == JsonValueKind.String ? given.GetString() : null;
         if (given.ValueKind == JsonValueKind.String) return null;
-        var number = given.ValueKind == JsonValueKind.Number ? given.GetDouble() : given.GetBoolean() ? 1 : 0;
+        var number = Wire.Number(given);
         return type switch
         {
             "real" => number,

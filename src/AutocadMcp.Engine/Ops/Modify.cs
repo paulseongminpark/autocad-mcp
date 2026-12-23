@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -85,9 +86,10 @@ static class Modify
         {
             return datum.Code switch
             {
-                1000 or 1003 or 1005 => Of<string>(),
+                1000 or 1003 => Of<string>(),
+                1005 => ulong.TryParse(datum.Value.GetString(), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _) ? Of<string>() : throw new FormatException("a handle in hexadecimal expected"),
                 >= 1010 and <= 1013 => Of<Point3d>(),
-                >= 1040 and <= 1042 => Of<double>(),
+                >= 1040 and <= 1042 => datum.Value.GetDouble() is var n && double.IsFinite(n) ? new(datum.Code.Value, n) : throw new FormatException("this number is out of range"),
                 1070 => new(1070, checked((short)Whole())),
                 1071 => new(1071, checked((int)Whole())),
                 null => throw new FormatException("code is missing"),
