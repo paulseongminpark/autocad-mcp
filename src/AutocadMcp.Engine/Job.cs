@@ -12,6 +12,7 @@ public sealed class Job(Database db, Transaction tr, string host)
     public Database Db => db;
     public Transaction Tr => tr;
     public string Host => host;
+    internal Followers? Followers { get; init; }
 
     public T Open<T>(ObjectId id, bool write = false) where T : DBObject =>
         tr.GetObject(id, write ? OpenMode.ForWrite : OpenMode.ForRead, false, true) as T

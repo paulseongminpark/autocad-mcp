@@ -13,6 +13,7 @@ public sealed class OpAttribute(string id, string summary = "") : Attribute
     public string Id => id;
     public string Summary => summary;
     public bool Writes { get; init; }
+    public bool Settles { get; init; }
     public Needs Needs { get; init; }
 }
 

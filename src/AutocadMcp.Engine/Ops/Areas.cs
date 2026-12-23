@@ -25,7 +25,7 @@ static class Areas
         return job.Create(new Trace(p0, p1, p2, p3), layer);
     }
 
-    [Op("write.entity.region", "Create regions from closed coplanar curves; the curves stay", Writes = true)]
+    [Op("write.entity.region", "Create regions from closed coplanar curves; the curves stay", Writes = true, Settles = true)]
     static object Region(Job job, [Description("Handles of the boundary curves")] string[] curves, string layer = "")
     {
         if (curves.Length == 0) throw new OpError("MISSING_ARG", "curves needs at least one handle");

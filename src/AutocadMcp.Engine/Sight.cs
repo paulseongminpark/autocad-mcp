@@ -1,30 +1,45 @@
-using Autodesk.AutoCAD.ApplicationServices.Core;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.EditorInput;
+using Application = Autodesk.AutoCAD.ApplicationServices.Core.Application;
 
 namespace AutocadMcp.Engine;
 
 sealed class Sight : IDisposable
 {
-    readonly Editor editor = Application.DocumentManager.MdiActiveDocument.Editor;
+    readonly Document document = Application.DocumentManager.MdiActiveDocument;
     ViewTableRecord? shown;
-    int power;
 
-    public static int Power(double size) => (int)Math.Round(Math.Log10(size));
-
-    public void Show(int height)
+    public static double HeightSavedIn(Database db)
     {
-        if (shown is not null && height == power) return;
-        shown ??= editor.GetCurrentView();
-        using var near = new ViewTableRecord { Height = Math.Pow(10, height), Width = Math.Pow(10, height), IsPaperspaceView = shown.IsPaperspaceView };
-        editor.SetCurrentView(near);
-        power = height;
+        using var tr = db.TransactionManager.StartOpenCloseTransaction();
+        if (db.TileMode) return ((ViewportTableRecord)tr.GetObject(((ViewportTable)tr.GetObject(db.ViewportTableId, OpenMode.ForRead))["*Active"], OpenMode.ForRead)).Height;
+        var paper = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))[BlockTableRecord.PaperSpace];
+        var layout = (Layout)tr.GetObject(((BlockTableRecord)tr.GetObject(paper, OpenMode.ForRead)).LayoutId, OpenMode.ForRead);
+        return layout.GetViewports().Cast<ObjectId>().Select(id => ((Viewport)tr.GetObject(id, OpenMode.ForRead)).ViewHeight).FirstOrDefault();
+    }
+
+    public void Show(double height)
+    {
+        InTheDocument(() =>
+        {
+            shown ??= document.Editor.GetCurrentView();
+            using var near = new ViewTableRecord { Height = height, Width = height, IsPaperspaceView = shown.IsPaperspaceView };
+            document.Editor.SetCurrentView(near);
+        });
     }
 
     public void Dispose()
     {
         if (shown is null) return;
-        editor.SetCurrentView(shown);
+        InTheDocument(() => document.Editor.SetCurrentView(shown));
         shown.Dispose();
+    }
+
+    void InTheDocument(Action act)
+    {
+        var before = HostApplicationServices.WorkingDatabase;
+        HostApplicationServices.WorkingDatabase = document.Database;
+        try { act(); }
+        finally { HostApplicationServices.WorkingDatabase = before; }
     }
 }

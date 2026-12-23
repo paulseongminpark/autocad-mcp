@@ -26,7 +26,7 @@ public static class Session
     {
         var request = JsonElement.Parse(File.ReadAllBytes(input));
         return new Step(request.GetProperty("operation").GetString()!, request);
-    }, new(), true) is null;
+    }, new()) is null;
 
     public static void Serve(string name, TimeSpan idle)
     {
@@ -113,11 +113,12 @@ public static class Session
             System.Exception? failure = null;
             var done = 0;
             var trail = new Trail();
+            using var followers = new Followers(db);
             w.WriteStartArray("steps");
             foreach (var step in order.Steps ?? [])
             {
                 w.WriteStartObject();
-                var fault = step.Answer is null ? Run(step, db, w, trail) : Filed(step, db, w, trail);
+                var fault = step.Answer is null ? Run(step, db, w, trail, followers) : Filed(step, db, w, trail, followers);
                 w.WriteEndObject();
                 if (fault is null && step.Answer is null) done++;
                 failure = fault ?? failure;
@@ -127,6 +128,7 @@ public static class Session
             var ran = clock.Elapsed.TotalMilliseconds;
             if (order.SaveAs is not null && (failure is null || order.CarryOn && done > 0))
             {
+                followers.Update();
                 Followers.EvaluateFields(db);
                 w.WritePropertyName("saved");
                 JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft), Wire.Options);
@@ -140,9 +142,9 @@ public static class Session
         finally { (HostApplicationServices.WorkingDatabase, Tolerance.Global) = (before, tolerance); }
     }
 
-    static System.Exception? Filed(Step step, Database db, Utf8JsonWriter w, Trail trail)
+    static System.Exception? Filed(Step step, Database db, Utf8JsonWriter w, Trail trail, Followers followers)
     {
-        var failure = Filed(step.Answer!, db, () => step, trail);
+        var failure = Filed(step.Answer!, db, () => step, trail, followers);
         w.WriteString("operation", step.Operation);
         w.WriteString("answer", step.Answer);
         w.WriteNumber("bytes", new FileInfo(step.Answer!).Length);
@@ -151,7 +153,7 @@ public static class Session
         return null;
     }
 
-    static System.Exception? Filed(string output, Database db, Func<Step> step, Trail trail, bool command = false)
+    static System.Exception? Filed(string output, Database db, Func<Step> step, Trail trail, Followers? followers = null)
     {
         using var file = File.Create(output);
         return Reply(file, w =>
@@ -159,11 +161,11 @@ public static class Session
             var asked = step();
             w.WriteString("schema", ResultSchema);
             w.WriteString("engine", Native);
-            return Run(asked, db, w, trail, command);
+            return Run(asked, db, w, trail, followers);
         });
     }
 
-    static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail, bool command = false)
+    static System.Exception? Run(Step step, Database db, Utf8JsonWriter w, Trail trail, Followers? followers)
     {
         w.WriteString("operation", step.Operation);
         using var asserted = new Asserted();
@@ -179,13 +181,12 @@ public static class Session
                 w.WritePropertyName("ignored");
                 JsonSerializer.Serialize(w, ignored, Wire.Options);
             }
-            using var followers = op.Declared.Writes && !command ? new Followers(db) : null;
+            if (!op.Declared.Writes || op.Declared.Settles) followers?.Update();
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                result = Result(w, op.Run(new Job(db, tr, host), args));
+                result = Result(w, op.Run(new Job(db, tr, host) { Followers = followers }, args));
                 tr.Commit();
             }
-            followers?.Update();
             asserted.Tell(w);
             w.WriteString("status", "ok");
             return null;

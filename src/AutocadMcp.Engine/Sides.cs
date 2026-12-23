@@ -1,0 +1,103 @@
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+
+namespace AutocadMcp.Engine;
+
+sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> source)
+{
+    sealed record Side(bool Known, List<Point2d> Places, List<(Point2d Start, Point2d End)> Straights);
+
+    const int Tried = 12, Choices = 3;
+
+    readonly Dictionary<ObjectId, (Figure? Was, Figure? Now)> figures = was.Sources.SelectMany(ids => ids).Distinct().ToDictionary(id => id, source);
+    readonly Matrix3d plane = Matrix3d.WorldToPlane(was.Normal);
+    Side[][]? loops;
+
+    public static Point2d[] InsideOf(Hatch hatch)
+    {
+        if (Boundary.Of(hatch) is not { } now) return [];
+        var outline = new Figure(Boundary.Outline(hatch), []);
+        return new Sides(now with { Sources = [.. now.Loops.Select(_ => new[] { hatch.ObjectId })] }, _ => (outline, outline)).Insides() is [var points, ..] ? points : [];
+    }
+
+    public bool KeptBy(Hatch hatch)
+    {
+        loops ??= [.. was.Loops.Select((points, i) => points.Chunk(3).Select(side => Now(side[1], was.Sources[i])).ToArray())];
+        return hatch.NumberOfLoops == loops.Length && loops.Index().All(loop =>
+        {
+            var edges = Boundary.Edges(hatch, loop.Index).ToArray();
+            var nearby = new Nearby(edges.Select(Box.Of));
+            var straights = edges.OfType<LineSegment2d>().Where(e => e.Length > was.Near).Select(e => (e.StartPoint, e.EndPoint)).ToArray();
+            return loop.Item.Where(side => side.Known).All(side => side.Places.Any(p => nearby.Around(p, was.Near).Any(i => edges[i].GetDistanceTo(p) <= was.Near))
+                || side.Straights.Any(s => straights.Any(e => s.DistanceTo(e.StartPoint) <= was.Near && s.DistanceTo(e.EndPoint) <= was.Near)));
+        });
+    }
+
+    public Point2d[][] Insides()
+    {
+        var found = was.Loops.Index().Where(loop => was.Outer[loop.Index]).Select(loop => Inside(loop.Item, was.Sources[loop.Index]).Select(p => p.In(plane)).ToArray()).Where(points => points.Length > 0).ToArray();
+        return [.. Enumerable.Range(0, found.Select(points => points.Length).DefaultIfEmpty().Max()).Select(i => found.Select(points => points[Math.Min(i, points.Length - 1)]).ToArray())];
+    }
+
+    Side Now(Point3d middle, ObjectId[] sources)
+    {
+        var side = new Side(sources.All(id => figures[id].Was is not null) || sources.Any(id => figures[id].Was?.Carries(middle, was.Normal, was.Near) == true), [], []);
+        foreach (var (old, now) in sources.Select(id => figures[id]))
+        {
+            if (old is null || now is null) continue;
+            if (old.Pieces.Length == 0) side.Places.Add((middle + (now.Marks[0] - old.Marks[0])).In(plane));
+            foreach (var (i, share) in On(old, middle))
+            {
+                if (now.Carries(middle, was.Normal, was.Near)) side.Places.Add(middle.In(plane));
+                if (now.Pieces.Length != old.Pieces.Length) continue;
+                side.Places.Add(Figure.At(now.Pieces[i], share).In(plane));
+                if (now.Pieces[i] is LineSegment3d straight) side.Straights.Add((straight.StartPoint.In(plane), straight.EndPoint.In(plane)));
+            }
+        }
+        return side;
+    }
+
+    Point3d[] Inside(Point3d[] loop, ObjectId[] sources)
+    {
+        var turn = loop.Zip(loop.Skip(1).Append(loop[0]), (a, b) => (a - loop[0]).CrossProduct(b - loop[0]).DotProduct(was.Normal)).Sum() < 0 ? -1 : 1;
+        var pieces = sources.SelectMany(id => figures[id].Now?.Pieces ?? []).ToArray();
+        var known = sources.Select(id => figures[id]).Where(f => f is ({ } old, { } now) && now.Pieces.Length == old.Pieces.Length).ToArray();
+        var starts = from side in loop.Chunk(3).OrderByDescending(side => side[0].DistanceTo(side[1]))
+                     from figure in known
+                     from at in On(figure.Was!, side[1])
+                     let along = side[2].DistanceTo(side[0]) > was.Near ? side[2] - side[0] : was.Normal.CrossProduct(side[1] - side[0]) * turn
+                     let way = Math.Sign(along.DotProduct(Figure.Way(figure.Was!.Pieces[at.Piece], at.Share))) * turn
+                     let inward = was.Normal.CrossProduct(Figure.Way(figure.Now!.Pieces[at.Piece], at.Share)) * way
+                     where inward.Length > 0
+                     select (Changed: !ReferenceEquals(figure.Was, figure.Now), Point: Figure.At(figure.Now.Pieces[at.Piece], at.Share), Inward: inward.GetNormal());
+        var points = from start in starts.OrderByDescending(s => s.Changed).Take(Tried)
+                     let width = Width(start.Point, start.Inward, pieces)
+                     where width > 0
+                     orderby start.Changed descending, width descending
+                     select start.Point + start.Inward * (width / 2);
+        var chosen = new List<Point3d>();
+        foreach (var point in points)
+            if (chosen.Count < Choices && !chosen.Any(c => Sees(c, point, pieces))) chosen.Add(point);
+        return [.. chosen];
+    }
+
+    IEnumerable<(int Piece, double Share)> On(Figure figure, Point3d point) => figure.At(point, was.Normal, was.Near);
+
+    double Width(Point3d from, Vector3d inward, Curve3d[] pieces)
+    {
+        using var ray = new Ray3d(from, inward);
+        return pieces.SelectMany(piece => Meets(ray, piece)).Select(p => p.DistanceTo(from)).Where(d => d > 10 * was.Near).DefaultIfEmpty().Min();
+    }
+
+    bool Sees(Point3d one, Point3d other, Curve3d[] pieces)
+    {
+        using var between = new LineSegment3d(one, other);
+        return !pieces.Any(piece => Meets(between, piece).Length > 0);
+    }
+
+    Point3d[] Meets(Curve3d line, Curve3d piece)
+    {
+        using var meet = new CurveCurveIntersector3d(line, piece, was.Normal);
+        return [.. Enumerable.Range(0, meet.NumberOfIntersectionPoints).Select(meet.GetIntersectionPoint)];
+    }
+}

@@ -68,14 +68,14 @@ static class DatabaseFiles
         value = name.Length > 0 ? Setting(job, name) : null
     };
 
-    [Op("transform.database.save_as", "Save a copy of the drawing as DWG", Writes = true)]
+    [Op("transform.database.save_as", "Save a copy of the drawing as DWG", Writes = true, Settles = true)]
     static object SaveAs(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
         Save(job, job.Db, @out, inputPath, overwrite, path => Dwg(job.Db, path));
 
-    [Op("transform.database.save_as_simple", "Save a copy of the drawing as DWG", Writes = true)]
+    [Op("transform.database.save_as_simple", "Save a copy of the drawing as DWG", Writes = true, Settles = true)]
     static object SaveAsSimple(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) => SaveAs(job, @out, inputPath, overwrite);
 
-    [Op("transform.database.dxf_out", "Save a copy of the drawing as DXF", Writes = true)]
+    [Op("transform.database.dxf_out", "Save a copy of the drawing as DXF", Writes = true, Settles = true)]
     static object DxfOut(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
         Save(job, job.Db, @out, inputPath, overwrite, path => job.Db.DxfOut(path, 16, DwgVersion.Current));
 
@@ -87,7 +87,7 @@ static class DatabaseFiles
         return new { wblock_ok = true, errorstatus = 0, cloned_modelspace_entities = Count(copy), output_saved = @out.Length > 0 };
     }
 
-    [Op("transform.database.wblock_clone", "Copy objects into the model space of a new drawing, and save it when out is given", Writes = true)]
+    [Op("transform.database.wblock_clone", "Copy objects into the model space of a new drawing, and save it when out is given", Writes = true, Settles = true)]
     static object WblockClone(Job job, string[]? handles = null, [Also("object_handle")] string handle = "", [Also("output_path", "output")] string @out = "", bool overwrite = false)
     {
         var ids = Ids(job, handles, handle);
@@ -99,7 +99,7 @@ static class DatabaseFiles
         }, status => new { cloned = status == 0, errorstatus = status, input_count = ids.Count, dest_modelspace_entities = Count(copy), output_saved = status == 0 && @out.Length > 0 });
     }
 
-    [Op("transform.database.deep_clone", "Copy objects inside the drawing, into its current space", Writes = true)]
+    [Op("transform.database.deep_clone", "Copy objects inside the drawing, into its current space", Writes = true, Settles = true)]
     static object DeepClone(Job job, string[]? handles = null, [Also("object_handle")] string handle = "")
     {
         var ids = Ids(job, handles, handle);

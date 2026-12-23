@@ -6,7 +6,7 @@ namespace AutocadMcp.Engine.Ops;
 
 static class CurveEdits
 {
-    [Op("modify.curve.offset", "Create curves parallel to a curve; the curve stays", Writes = true)]
+    [Op("modify.curve.offset", "Create curves parallel to a curve; the curve stays", Writes = true, Settles = true)]
     static object Offset(Job job, string handle, [Description("Positive makes circles larger; the sign picks the side of open curves")] double distance)
     {
         if (distance == 0) throw new OpError("MISSING_ARG", "distance must not be 0");
@@ -15,7 +15,7 @@ static class CurveEdits
         return new { created = true, offset_count = handles.Length, handles, source = handle, distance, modelspace_entities_after = job.ModelSpaceCount };
     }
 
-    [Op("modify.curve.split", "Create the pieces of a curve cut at curve parameters; the curve stays", Writes = true)]
+    [Op("modify.curve.split", "Create the pieces of a curve cut at curve parameters; the curve stays", Writes = true, Settles = true)]
     static object Split(Job job, string handle, [Description("Curve parameters")] double[] @params)
     {
         if (@params.Length == 0) throw new OpError("MISSING_ARG", "params needs at least one curve parameter");
@@ -24,7 +24,7 @@ static class CurveEdits
         return new { created = true, segment_count = handles.Length, handles, source = handle, modelspace_entities_after = job.ModelSpaceCount };
     }
 
-    [Op("modify.curve.to_spline", "Create the spline equal to a curve; the curve stays", Writes = true)]
+    [Op("modify.curve.to_spline", "Create the spline equal to a curve; the curve stays", Writes = true, Settles = true)]
     static object ToSpline(Job job, string handle, string layer = "")
     {
         var curve = job.Source<Curve>(handle);

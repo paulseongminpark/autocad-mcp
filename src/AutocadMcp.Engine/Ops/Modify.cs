@@ -22,7 +22,7 @@ static class Modify
         return new { transformed = true, errorstatus = 0, handle };
     }
 
-    [Op("modify.entity.copy_transformed", "Copy an entity into model space, scaled, then rotated, then moved", Writes = true)]
+    [Op("modify.entity.copy_transformed", "Copy an entity into model space, scaled, then rotated, then moved", Writes = true, Settles = true)]
     static object CopyTransformed(Job job, string handle, Vector3d? translate = null, [Description("Radians around z")] double? rotate = null, double? scale = null, [Description("Center of scale and rotate")] Point3d pivot = default)
     {
         var motion = Motion(translate, rotate, scale, pivot);
@@ -103,7 +103,7 @@ static class Modify
         double Whole() => datum.Value.Deserialize<double>(Wire.Options) is var n && double.IsInteger(n) ? n : throw new FormatException("whole number expected");
     }
 
-    [Op("modify.entity.explode", "Put an entity's exploded pieces in model space; the entity stays", Writes = true)]
+    [Op("modify.entity.explode", "Put an entity's exploded pieces in model space; the entity stays", Writes = true, Settles = true)]
     static object Explode(Job job, string handle)
     {
         var source = job.Source<Entity>(handle);

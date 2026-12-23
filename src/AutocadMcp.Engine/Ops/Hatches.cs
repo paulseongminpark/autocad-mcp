@@ -97,30 +97,56 @@ sealed record HatchContent(string PatternName = "", string PatternPatPath = "", 
 
 static class Hatches
 {
-    static readonly RXClass Filled = RXObject.GetClass(typeof(Hatch));
+    static readonly RXClass Filled = RXObject.GetClass(typeof(Hatch)), Drawn = RXObject.GetClass(typeof(Entity));
 
     [Op("write.block.relink_hatch_assoc", "Tie the loops of a hatch to the entities they came from, so that it follows them", Writes = true)]
     static object Relink(Job job, string hatchHandle, string[][] loopsSourceHandles)
     {
         var target = job.Id(hatchHandle, "ASSOC_RELINK_HATCH_NOT_FOUND");
         if (!target.ObjectClass.IsDerivedFrom(Filled)) throw new OpError("ASSOC_RELINK_NOT_A_HATCH", $"{hatchHandle} is {target.ObjectClass.Name}");
-        var (loops, old) = Tied(target);
+        var (loops, near, old) = Tables.Coded("ASSOC_RELINK_HATCH_OPEN_FAILED", () => Tied(target));
         if (loopsSourceHandles.Length != loops) throw new OpError(loopsSourceHandles.Length == 0 ? "MISSING_ARG" : "ASSOC_RELINK_LOOP_MISMATCH", $"the hatch has {loops} loops, loops_source_handles has {loopsSourceHandles.Length}");
-        var given = loopsSourceHandles.Select(loop => loop.Select(h => job.Id(h, "ASSOC_RELINK_SOURCE_NOT_FOUND")).ToArray()).ToArray();
+        var given = loopsSourceHandles.Select(loop => loop.Select(Source).ToArray()).ToArray();
         var linked = given.SelectMany(ids => ids).ToArray();
-        Tables.Coded("ASSOC_RELINK_SOURCE_OPEN_FAILED", () => HatchTies.Tie(target, [.. given.Select((ids, i) => ids.Length > 0 ? ids : old?[i] ?? [])]));
-        if (linked.Length > 0) HatchTies.Follow([(target, linked[0])]);
+        var sources = given.Select((ids, i) => ids.Length > 0 ? ids : old?[i] ?? []).ToArray();
+        var faces = given.Index().Where(loop => Boundary.LiesBetween(loop.Item, near)).Select(loop => loop.Index).ToArray();
+        using var before = Copy(target);
+        Tables.Coded("ASSOC_RELINK_SOURCE_OPEN_FAILED", () => HatchTies.Tie(target, sources, false, faces));
+        HatchTies.Change(target, KeepInside);
+        if (linked.Length > 0 && !Boundary.RunsAlong(target, given))
+        {
+            job.Followers?.LeaveToUs();
+            HatchTrace.Follow(new Astray(target, linked[0], hatch => hatch.NumberOfLoops == loops));
+            HatchTies.Change(target, KeepInside);
+        }
         if (HatchTies.Sources(target) is null)
         {
+            HatchTies.Change(target, hatch => hatch.CopyFrom(before));
             if (old is not null) HatchTies.Tie(target, old);
             throw new OpError("ASSOC_RELINK_INSERT_LOOP_FAILED", $"{string.Join(", ", linked.Select(id => id.Handle))} do not close a boundary");
         }
-        return new { relinked = true, hatch_handle = hatchHandle, loops, loops_replaced = given.Count(ids => ids.Length > 0), sources_linked = linked.Length, reactors_added = linked.Length, associative_after = true, errorstatus = 0 };
+        job.Followers?.Settled(target);
+        return new { relinked = true, hatch_handle = hatchHandle, loops, loops_replaced = given.Count(ids => ids.Length > 0), sources_linked = linked.Length, reactors_added = linked.Distinct().Count(), associative_after = true, errorstatus = 0 };
 
-        static (int Loops, ObjectId[][]? Sources) Tied(ObjectId id)
+        ObjectId Source(string handle) => job.Id(handle, "ASSOC_RELINK_SOURCE_NOT_FOUND") is var id && id.ObjectClass.IsDerivedFrom(Drawn) ? id
+            : throw new OpError("ASSOC_RELINK_INSERT_LOOP_FAILED", $"{handle} is {id.ObjectClass.Name}, which bounds nothing");
+
+        static (int Loops, double Near, ObjectId[][]? Sources) Tied(ObjectId id)
+        {
+            using var tr = id.Database.TransactionManager.StartOpenCloseTransaction();
+            var hatch = (Hatch)tr.GetObject(id, OpenMode.ForWrite);
+            return (hatch.NumberOfLoops, Boundary.Tolerance(hatch), HatchTies.Sources(hatch));
+        }
+
+        static Hatch Copy(ObjectId id)
         {
             using var hatch = id.Read<Hatch>()!;
-            return (hatch.NumberOfLoops, HatchTies.Sources(hatch));
+            return (Hatch)hatch.Clone();
+        }
+
+        static void KeepInside(Hatch hatch)
+        {
+            if (Sides.InsideOf(hatch) is { Length: > 0 } points) HatchTies.PlaceInside(hatch, points);
         }
     }
 }
