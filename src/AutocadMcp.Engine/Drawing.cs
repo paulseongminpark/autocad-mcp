@@ -1,12 +1,19 @@
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
 
 namespace AutocadMcp.Engine;
 
 public static class Drawing
 {
+    const int Everything = 2;
+
+    [DllImport(Libraries.Acdb, EntryPoint = "?undoController@AcDbDatabase@@QEBAPEAVAcDbUndoController@@XZ")] static extern nint Undo(nint database);
+    [DllImport(Libraries.Acdb, EntryPoint = "?setControlFlag@AcDbImpUndoController@@UEAA?AW4ErrorStatus@Acad@@W4undoControl@AcDbUndoController@@@Z")] static extern int Keep(nint undo, int what);
+
     public static Database Open(string path)
     {
         if (!File.Exists(path)) throw new OpError("DRAWING_NOT_FOUND", path);
@@ -28,6 +35,7 @@ public static class Drawing
             if (IsDxf(path)) ReadDxf(db, path);
             else { db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, null); db.CloseInput(true); }
             db.DisableUndoRecording(false);
+            Interop.Check(Keep(Undo(db.UnmanagedObject), Everything));
             return db;
         }
         catch { db.Dispose(); throw; }

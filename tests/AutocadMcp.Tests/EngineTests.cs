@@ -291,4 +291,16 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal("error", (string?)body["status"]);
         Assert.False(File.Exists(saved));
     }
+
+    [Fact]
+    public async Task Nothing_a_failed_step_began_is_left_in_the_drawing()
+    {
+        var saved = live.New("되돌림");
+        Step names = Make("inspect.dictionary.named_objects", "{}"), radius = Make("define.constraint.dimensional.radiusDiameter", """{"handle":{"$step":0}}""");
+        var steps = (await live.Run(new Order(live.Blank, [LiveEngine.Line(1), radius, names, LiveEngine.Line(2)], saved) { CarryOn = true }))["steps"]!;
+        Assert.Equal("DIMENSIONAL_CONSTRAINT_FAILED", (string?)steps[1]!["error_code"]);
+        Assert.DoesNotContain("ASSOCNETWORK", steps[2]!.ToJsonString());
+        Assert.DoesNotContain("ASSOCNETWORK", (await live.Did(saved, null, names)).ToJsonString());
+        Assert.Equal(2, (await live.Entities(saved)).Length);
+    }
 }
