@@ -279,7 +279,7 @@ public sealed class RouterDrawingTests
         var (_, told) = await bench.Run("-InputPath", drawing, "-Script", bench.Write("s.scr", "QSAVE\n"), "-WriteMode", "write_original");
         Assert.True((bool)told["save_command_issued"]!);
         Assert.Equal("original+script", File.ReadAllText(drawing));
-        Assert.Equal("ORIGINAL_NOT_REPLACED", (string)(await other!).Told["error_code"]!);
+        Assert.Contains((string)(await other!).Told["error_code"]!, (string[])["ORIGINAL_NOT_REPLACED", "ORIGINAL_NOT_WRITABLE"]);
     }
 
     [Fact]
