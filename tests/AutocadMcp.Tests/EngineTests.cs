@@ -260,6 +260,45 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Theory]
+    [InlineData("write.layer.create", """{"name":"벽","linetype":"NOLT"}""", "linetype 'NOLT' not found and could not be loaded from acad.lin")]
+    [InlineData("write.dimstyle.create", """{"name":"치수","dimltype":"NOLT"}""", "dimltype 'NOLT' not found and could not be loaded from acad.lin")]
+    public async Task What_the_drawing_does_not_have_is_told_as_a_warning(string operation, string args, string warning)
+    {
+        var step = (await live.Did(live.Blank, null, Make(operation, args)))["steps"]![0]!;
+        Assert.Equal([warning], step["warnings"]?.AsArray().Select(w => (string)w!) ?? []);
+    }
+
+    [Theory]
+    [InlineData("write.entity.spline", """{"points":[[0,0,0],[1e16,0,0],[5,5,0],[9,9,0]]}""", "points: 10000000000000000 is out of range; a number must be from -1e15 to 1e15")]
+    [InlineData("write.entity.line", """{"start":[0,0,0],"end":[-1e400,0,0]}""", "end: -Infinity is out of range; a number must be from -1e15 to 1e15")]
+    [InlineData("write.ucs.create", """{"name":"U","x_axis":[1,0,0],"y_axis":[2,0,0]}""", "x_axis and y_axis must be two directions that are not parallel")]
+    [InlineData("write.view.create", """{"name":"V","height":-5}""", "height must be greater than 0")]
+    [InlineData("write.linetype.create", """{"name":"L","dash_lengths":[0,0]}""", "one of dash_lengths must differ from 0")]
+    public async Task What_AutoCAD_could_not_open_or_draw_again_is_refused(string operation, string args, string error)
+    {
+        var step = (await live.Run(live.Blank, null, Make(operation, args)))["steps"]![0]!;
+        Assert.Equal(("INVALID_ARGUMENT", error), ((string?)step["error_code"], (string?)step["error"]));
+    }
+
+    [Fact]
+    public async Task A_drawing_is_saved_though_AutoCAD_names_a_nameless_block_anew()
+    {
+        var saved = live.New("이름없는블록");
+        await live.Did(live.Sample("ko-KR", "Dynamic Blocks", "Structural - Metric.dwg"), saved, LiveEngine.Line(1));
+        Assert.True(File.Exists(saved));
+    }
+
+    [Theory]
+    [InlineData("벽")]
+    [InlineData("0x1F")]
+    [InlineData("")]
+    public async Task Xdata_takes_only_a_handle_where_a_handle_belongs(string value)
+    {
+        var steps = (await live.Run(live.Blank, null, LiveEngine.Line(1), Xdata($$"""[{"code":1005,"value":"{{value}}"}]""")))["steps"]!;
+        Assert.Equal("MALFORMED_XDATA_CODE", (string?)steps[1]!["error_code"]);
+    }
+
+    [Theory]
     [InlineData("Thickness", "2", "2.000000", null)]
     [InlineData("Thickness", "0", "0.000000", null)]
     [InlineData("Thickness", "nan", "0.000000", "InvalidInput")]
@@ -274,6 +313,7 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     [InlineData("Color", "256", "BYLAYER", "InvalidInput")]
     [InlineData("LayerId", "10", "10", null)]
     [InlineData("LinetypeId", "FFFF", "15", "InvalidInput")]
+    [InlineData("LinetypeId", "10", "15", "InvalidInput")]
     [InlineData("Normal", "0,0,-1", "0.000000 0.000000 -1.000000", null)]
     public async Task A_property_is_set_only_when_the_drawing_keeps_it(string property, string value, string shown, string? error)
     {

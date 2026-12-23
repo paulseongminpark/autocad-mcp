@@ -107,7 +107,7 @@ public static class Drawing
     static (int Blocks, int Entities) Contents(Database db)
     {
         using var tr = db.TransactionManager.StartOpenCloseTransaction();
-        var blocks = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Where(b => !b.IsDependent && !b.IsAnonymous).ToArray();
+        var blocks = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Where(b => !b.IsDependent && (b.IsLayout || !b.Name.StartsWith('*'))).ToArray();
         return (blocks.Length, blocks.Where(b => !b.IsFromExternalReference).Sum(b => b.Cast<ObjectId>().Count()));
     }
 }

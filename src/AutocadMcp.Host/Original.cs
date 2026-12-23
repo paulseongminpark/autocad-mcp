@@ -129,7 +129,7 @@ public sealed class Original
         {
             FileCopy.ByReading(path, before);
             try { File.Move(next, path, true); }
-            catch { File.Delete(before); throw; }
+            catch { if (File.Exists(path)) File.Delete(before); throw; }
         }
         catch (IOException) when (File.Exists(before) && !File.Exists(path))
         {
