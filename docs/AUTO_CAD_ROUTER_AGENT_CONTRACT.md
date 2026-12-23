@@ -91,7 +91,7 @@ autocad-mcp router -Action run-native-write-batch -InputPath D:\work\copy.dwg -J
 
 `ops.json` is a list of operation names, or of `{"operation": ..., "args": ...}`. The drawing is opened once. A failed operation does not stop the others; the answer is then `COMPLETED_WITH_ERRORS`.
 
-`jobs.json` is a list of `{"index": 0, "job_file": "D:\\work\\b1.json", "result_file": "D:\\work\\r1.json"}`, where each job file has the form shown above. **The result is saved into the file given as `-InputPath`, without asking for `write_original`, so give a copy.** What it held before is kept in the file named by `before_dwg`. At the first failure the batch stops, saves nothing and answers `PARTIAL` or `FAILED`.
+`jobs.json` is a list of `{"index": 0, "job_file": "D:\\work\\b1.json", "result_file": "D:\\work\\r1.json"}`, where each job file has the form shown above. **The result is saved into the file given as `-InputPath`, without asking for `write_original`, so give a copy.** What it held before is kept in the file named by `before_dwg`. `associations_lost` lists the hatches, dimensions and leaders that no longer follow the objects they were tied to. At the first failure the batch stops, saves nothing and answers `PARTIAL` or `FAILED`.
 
 ## Other files
 

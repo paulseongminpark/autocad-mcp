@@ -22,9 +22,15 @@ static class DimensionTies
 
     public static ObjectId Of(ObjectId dimension) => Present(dimension, out var link) == ErrorStatus.OK ? link : ObjectId.Null;
 
+    public static ObjectId On(DBObject link)
+    {
+        Dimension(link.UnmanagedObject, out var dimension);
+        return dimension;
+    }
+
     public static bool IsAway(DBObject link, Transaction tr)
     {
-        Dimension(link.UnmanagedObject, out var id);
+        var id = On(link);
         return !id.IsNull && !id.IsErased && !Points(tr.GetObject(id, OpenMode.ForRead)).Any(point =>
         {
             var at = Point3d.Origin;

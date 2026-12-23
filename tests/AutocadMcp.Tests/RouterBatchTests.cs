@@ -139,6 +139,18 @@ public sealed class RouterBatchTests
     }
 
     [Fact]
+    public async Task What_let_go_while_the_batch_ran_is_named()
+    {
+        bench.Instead = order =>
+        {
+            var answer = bench.Work(order);
+            if (order.SaveAs is not null) answer.Body["associations_lost"] = new JsonArray("2E4");
+            return answer;
+        };
+        Assert.Equal("""["2E4"]""", (await Write(Jobs(2)))["associations_lost"]!.ToJsonString());
+    }
+
+    [Fact]
     public async Task One_failed_write_saves_nothing()
     {
         bench.Does = step => (int)step.Args!["args"]!["n"]! == 2 ? RouterBench.Error("INVALID_ARGUMENT", "n") : new() { ["result"] = 1, ["status"] = "ok" };

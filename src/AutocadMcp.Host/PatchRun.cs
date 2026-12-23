@@ -151,6 +151,7 @@ public sealed class PatchRun
         journal["op_count_applied"] = operations.Count;
         if (!options.Batch) journal["applied_ops"] = operations;
         if (failed.Count > 0) journal["failed_ops"] = failed;
+        if (receipt[Answer.Lost] is { } lost) journal[Answer.Lost] = lost;
         Json.Save(PatchSave.HandleMap(patch, operations), folder.HandleMap);
     }
 

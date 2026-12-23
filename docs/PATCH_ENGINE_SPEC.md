@@ -68,7 +68,7 @@ All operations run in one AutoCAD session and are saved once, at the end. If one
 "reason": "operation [1] set_layer (modify.entity.common) failed, nothing was saved: ENTITY_NOT_FOUND: no object for handle ZZZZ"
 ```
 
-`failed_op` is the operation that stopped the patch. A patch that goes on after a failure and is saved has `failed_ops` instead, with every operation that was left out. An operation that AutoCAD carried out with a complaint has `warnings` in the answer.
+`failed_op` is the operation that stopped the patch. A patch that goes on after a failure and is saved has `failed_ops` instead, with every operation that was left out. An operation that AutoCAD carried out with a complaint has `warnings` in the answer. `associations_lost` lists the hatches, dimensions and leaders that are no longer tied to the objects they followed.
 
 `status` answers whether the patch did what it said. `validation_status` is the verdict of the gates in [VALIDATION_SPEC.md](VALIDATION_SPEC.md).
 

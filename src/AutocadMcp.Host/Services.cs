@@ -17,6 +17,8 @@ public sealed record Order(string? Drawing, IReadOnlyList<Step> Steps, string? S
 
 public sealed record Answer(JsonObject Body, string Console, double Milliseconds)
 {
+    public const string Lost = "associations_lost";
+
     public int Process { get; init; }
     public Maker? By { get; init; }
     public bool Ok => (string?)Body["status"] == "ok";

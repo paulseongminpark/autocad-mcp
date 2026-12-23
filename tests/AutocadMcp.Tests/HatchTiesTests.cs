@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using AutocadMcp.Host;
+using AutocadMcp.Ir;
 
 namespace AutocadMcp.Tests;
 
@@ -38,6 +39,8 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     static IEnumerable<(double X, double Y)> Points(JsonNode loop) =>
         (loop["vertices"] ?? loop["edges"])!.AsArray().SelectMany(v => new[] { "point", "start", "end", "center" }.Select(at => v![at])).OfType<JsonArray>().Select(p => ((double)p[0]!, (double)p[1]!));
 
+    protected static string[] Lost(JsonObject body) => [.. (body["associations_lost"] as JsonArray ?? []).Select(h => (string)h!)];
+
     protected Task<JsonObject> Did(string drawing, string? saved, params Step[] steps) => live.Did(new Order(drawing, steps, saved) { AsDocument = asDocument });
 
     protected async Task<JsonObject> Hatch(string drawing, string? handle = null) =>
@@ -47,7 +50,7 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     public async Task A_hatch_follows_lines_that_cross()
     {
         var saved = live.New("따라옴");
-        await Did(Seed, saved, Move("2DB", -4, 0));
+        Assert.Empty(Lost(await Did(Seed, saved, Move("2DB", -4, 0))));
         var hatch = await Hatch(saved, "2E4");
         Assert.Equal("7: [6,10,0] [0,10,0] [0,0,0] [6,0,0] [6,10,0]", Boundary(hatch));
         Assert.True((bool)hatch["is_associative"]!);
@@ -73,7 +76,7 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     public async Task A_hatch_that_leaves_its_boundary_stays_where_it_was_put()
     {
         var saved = live.New("혼자");
-        await Did(Seed, saved, Move("2E4", 3, 3), Move("2DB", -4, 0));
+        Assert.Equal(["2E4"], Lost(await Did(Seed, saved, Move("2E4", 3, 3), Move("2DB", -4, 0))));
         var hatch = await Hatch(saved, "2E4");
         Assert.Equal([(3, 13)], Spans(hatch));
         Assert.False((bool)hatch["is_associative"]!);
@@ -112,7 +115,7 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
     public async Task A_hatch_whose_boundary_opens_keeps_its_shape_and_lets_go()
     {
         var saved = Live.New("열림");
-        await Did(Seed, saved, Move("2DB", 40, 0));
+        Assert.Equal(["2E4"], Lost(await Did(Seed, saved, Move("2DB", 40, 0))));
         var hatch = await Hatch(saved, "2E4");
         Assert.Equal("7: [10,10,0] [0,10,0] [0,0,0] [10,0,0] [10,10,0]", Boundary(hatch));
         Assert.False((bool)hatch["is_associative"]!);
@@ -257,6 +260,30 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
     }
 
     [Fact]
+    public async Task What_let_go_is_named_in_the_answer_to_an_operation_and_to_a_patch()
+    {
+        var open = Move("2DB", 40, 0).Args!.AsObject();
+        var one = await Answer("cad.run_operation", new() { ["op_id"] = "modify.entity.transform", ["dwg"] = Seed, ["write_mode"] = "write_copy", ["args"] = open.DeepClone() });
+        var patch = new JsonObject
+        {
+            ["schema"] = Names.Of("cad_patch.v1"), ["patch_id"] = "loose", ["idempotency_key"] = "loose", ["target_dwg"] = new JsonObject { ["staged_path"] = "staged_output.dwg" },
+            ["operations"] = new JsonArray(new JsonObject { ["operation"] = "move_entity", ["args"] = open.DeepClone() }),
+            ["postconditions"] = new JsonArray(new JsonObject { ["subject"] = "entity_count", ["op"] = "delta_eq", ["value"] = 0 }), ["policy"] = new JsonObject { ["staged_copy"] = true, ["write_mode"] = "write_copy" }
+        };
+        var many = await Answer("cad.patch_apply_staged", new() { ["patch"] = patch, ["dwg_path"] = Seed });
+        Assert.Equal(["""["2E4"]""", """["2E4"]"""], new[] { one, many }.Select(a => a["associations_lost"]?.ToJsonString()));
+
+        async Task<JsonObject> Answer(string tool, JsonObject given)
+        {
+            var folder = Path.Combine(Live.Folder, $"답 {Guid.NewGuid():N}");
+            given[tool == "cad.run_operation" ? "out" : "out_dir"] = folder;
+            var answer = await Tools.Find(tool)!.Answer(given, Live.Services, TestContext.Current.CancellationToken);
+            Assert.True((string?)answer["status"] == "ok", answer.ToJsonString());
+            return answer;
+        }
+    }
+
+    [Fact]
     public async Task A_layer_does_not_bound_a_hatch()
     {
         var saved = Live.New("레이어");
@@ -281,7 +308,7 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
     public async Task A_hatch_whose_side_is_erased_keeps_its_shape_and_lets_go()
     {
         var saved = Live.New("지움");
-        await Did(Seed, saved, Erase("2DB"));
+        Assert.Equal(["2E4"], Lost(await Did(Seed, saved, Erase("2DB"))));
         var hatch = await Hatch(saved, "2E4");
         Assert.Equal(Corners(await Hatch(Seed, "2E4")), Corners(hatch));
         Assert.False((bool)hatch["is_associative"]!);

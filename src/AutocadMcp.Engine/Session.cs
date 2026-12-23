@@ -133,6 +133,11 @@ public static class Session
                 w.WritePropertyName("saved");
                 JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft), Wire.Options);
             }
+            if (followers.Untied is { Length: > 0 } untied)
+            {
+                w.WritePropertyName("associations_lost");
+                JsonSerializer.Serialize(w, untied, Wire.Options);
+            }
             w.WriteNumber("open_ms", Math.Round(opened, 1));
             w.WriteNumber("run_ms", Math.Round(ran - opened, 1));
             w.WriteNumber("save_ms", Math.Round(clock.Elapsed.TotalMilliseconds - ran, 1));

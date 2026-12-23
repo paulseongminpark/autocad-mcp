@@ -29,11 +29,13 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         var failed = steps.Zip(results).Where(p => !Passed(p.Second)).Select(p => Fault(p.First, p.Second!)).ToArray();
         if (failed.Length > 0 && (done == 0 || !patch.CarriesOn)) return Stopped(failed[0], done);
         if (failed.Length == 0 && !answer.Ok || results.Length < steps.Count || !File.Exists(file)) return Broken((string?)answer.Body?["error_code"], (string?)answer.Body?["error"] ?? "it saved no drawing", done);
-        return (new()
+        var receipt = new JsonObject
         {
             ["patch_sha256"] = Digest.Of(patch.Given), ["original_sha256"] = hash, ["output_sha256"] = Digest.OfFile(file), ["saved_as"] = file,
             ["operations"] = new JsonArray([.. steps.Zip(results).Where(p => Passed(p.Second)).Select(p => Applied(p.First, p.Second!))]), ["failed"] = new JsonArray([.. failed])
-        }, null);
+        };
+        if (answer.Body?[Answer.Lost] is { } lost) receipt[Answer.Lost] = lost.DeepClone();
+        return (receipt, null);
     }
 
     static JsonObject Fault(PatchStep step, JsonNode result) => new()

@@ -14,7 +14,7 @@ sealed class Followers : IDisposable
     readonly Database db;
     readonly List<ObjectId> stale = [];
     readonly HashSet<ObjectId> seen = [];
-    readonly HashSet<ObjectId> moved = [], filled = [], changed = [];
+    readonly HashSet<ObjectId> moved = [], filled = [], changed = [], tied = [];
     readonly Dictionary<ObjectId, Boundary?> bounds = [];
     readonly Dictionary<ObjectId, Figure?> figures = [];
     bool behind;
@@ -26,6 +26,10 @@ sealed class Followers : IDisposable
         db.ObjectModified += Changed;
         db.ObjectErased += Erased;
     }
+
+    public ObjectId[] Untied => [.. tied.Where(id => !id.IsNull && !id.IsErased && !IsTied(id)).OrderBy(id => id.Handle.Value)];
+
+    static bool IsTied(ObjectId id) => id.ObjectClass == Filled ? id.Read<Hatch>()!.Associative : !DimensionTies.Of(id).IsNull;
 
     public void Dispose()
     {
@@ -94,16 +98,25 @@ sealed class Followers : IDisposable
                 if (stale[i].IsErased) continue;
                 var follower = tr.GetObject(stale[i], OpenMode.ForWrite, false, true);
                 if (follower is Leader leader) leader.EvaluateLeader();
-                else DimensionTies.Measure(follower);
+                else
+                {
+                    tied.Add(DimensionTies.On(follower));
+                    DimensionTies.Measure(follower);
+                }
             }
             foreach (var id in moved.Except(seen).ToArray())
-                if (!id.IsErased && tr.GetObject(id, OpenMode.ForWrite, false, true) is var link && DimensionTies.IsAway(link, tr)) DimensionTies.Remove(link);
+                if (!id.IsErased && tr.GetObject(id, OpenMode.ForWrite, false, true) is var link && DimensionTies.IsAway(link, tr))
+                {
+                    tied.Add(DimensionTies.On(link));
+                    DimensionTies.Remove(link);
+                }
             tr.Commit();
         }
         var astray = new List<Astray>();
         foreach (var id in filled.ToArray())
         {
             if (id.IsErased || Boundary.Of(id) is not { } now) continue;
+            tied.Add(id);
             var was = bounds.GetValueOrDefault(id, now) is { } old && now.HasTheSourcesOf(old) ? old : null;
             if (was is not null && now.MovedAsOneSince(was, Source, changed)) continue;
             var sources = now.Sources.SelectMany(ids => ids).ToArray();

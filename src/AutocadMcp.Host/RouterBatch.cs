@@ -73,6 +73,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         foreach (var item in items) File.Delete(item.File);
         Outcome[] done;
         string? code = null, why = null, backup = null;
+        JsonNode? lost = null;
         try
         {
             var drawing = new Original(asked.InputPath, folder);
@@ -86,7 +87,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
                 var kept = Path.Combine(folder, $"before.{Guid.NewGuid().ToString("N")[..8]}.dwg");
                 try { await drawing.Replace(saveAs, kept, services.Engine, stop); }
                 catch { drawing.PutAside(saveAs); throw; }
-                backup = kept;
+                (backup, lost) = (kept, answer.Body[Answer.Lost]?.DeepClone());
             }
         }
         catch (EngineFailure e)
@@ -112,6 +113,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
             ["results"] = Rows(done, true)
         };
         if (code is not null) (told["error_code"], told["detail"]) = (code, why);
+        if (lost is not null) told[Answer.Lost] = lost;
         Json.Save(told, Path.Combine(folder, "write_batch_result.json"));
         return told;
     }

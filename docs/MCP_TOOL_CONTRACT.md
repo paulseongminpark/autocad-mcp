@@ -54,6 +54,8 @@ The original drawing is only read. A tool that changes something saves a new dra
 
 The result is in the answer up to 1 MB. A larger one is only in the file named by `result_ref`. `cad.registry_explain` gives the arguments of an operation and whether it needs an AutoCAD window. Operations that need a window answer `HOST_UNAVAILABLE` here; run them with the router.
 
+Hatches, dimensions and leaders that are tied to other objects follow them when they change, as they do in a window. `associations_lost` lists the handles of those that AutoCAD could not keep tied, for example a hatch whose boundary is no longer closed. They stay in the drawing and no longer follow.
+
 `transform.database.dxf_out`, `save_as` and `save_as_simple` write the file you name in `args.out`. It must be a full path to a file that does not exist, in a folder that does.
 
 ## Python scripts

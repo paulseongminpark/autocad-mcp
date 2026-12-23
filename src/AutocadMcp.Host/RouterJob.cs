@@ -41,7 +41,7 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             answer.Saved = saves;
             answer.Input = saves && !inPlace ? saveAs : drawing;
             answer.After = Digest.OfFile(answer.Input!);
-            return Told("ok", 0);
+            return Told("ok", 0, ran.Body[Answer.Lost] is { } lost ? [(Answer.Lost, lost.DeepClone())] : []);
         }
         catch (EngineFailure e) { return Failed(e.Code, e.Message, e.Log); }
 

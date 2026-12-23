@@ -42,6 +42,19 @@ public sealed class RouterDrawingTests
     }
 
     [Fact]
+    public async Task What_let_go_while_a_copy_was_written_is_named()
+    {
+        bench.Instead = order =>
+        {
+            var answer = bench.Work(order);
+            answer.Body["associations_lost"] = new JsonArray("2E4");
+            return answer;
+        };
+        var (_, told) = await bench.Run("-InputPath", bench.Drawing(), "-Operation", "write.line", "-WriteMode", "write_copy");
+        Assert.Equal("""["2E4"]""", told["associations_lost"]!.ToJsonString());
+    }
+
+    [Fact]
     public async Task An_operation_that_only_reads_never_saves()
     {
         var (_, told) = await bench.Run("-InputPath", bench.Drawing(), "-Operation", "inspect.view", "-WriteMode", "write_original");

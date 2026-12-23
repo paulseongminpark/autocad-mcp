@@ -16,8 +16,9 @@ public sealed class DimensionTiesTests(LiveEngine live) : IClassFixture<LiveEngi
     async Task<(bool Tied, (double, double) First, (double, double) Last)> After(string seed, string handle, params Step[] steps)
     {
         var saved = live.New("치수");
-        await live.Did(Repository.At("tests", "fixtures", seed), saved, steps);
+        var body = await live.Did(Repository.At("tests", "fixtures", seed), saved, steps);
         var one = (await live.Entities(saved)).Single(e => (string)e["handle"]! == handle);
+        Assert.Equal(one["extension_dictionary_handle"] is null ? $"""["{handle}"]""" : null, body["associations_lost"]?.ToJsonString());
         return one["vertices"] is JsonArray vertices
             ? (one["extension_dictionary_handle"] is not null, At(vertices[0] as JsonArray ?? vertices[0]!["point"]), At(vertices[^1] as JsonArray ?? vertices[^1]!["point"]))
             : (one["extension_dictionary_handle"] is not null, At(one["xline1_point"]), At(one["xline2_point"]));
@@ -30,6 +31,10 @@ public sealed class DimensionTiesTests(LiveEngine live) : IClassFixture<LiveEngi
     [Fact]
     public async Task A_dimension_that_moves_by_its_own_length_lets_go_though_a_point_lands_on_the_line() =>
         Assert.Equal((false, (40, 0), (50, 0)), await After("associations_seed.dwg", Dimension, Move(Dimension, 10, 0)));
+
+    [Fact]
+    public async Task A_dimension_whose_line_is_erased_stays_and_says_that_it_let_go() =>
+        Assert.Equal((false, (30, 0), (40, 0)), await After("associations_seed.dwg", Dimension, new Step("modify.entity.erase", new JsonObject { ["handle"] = Line })));
 
     [Fact]
     public async Task A_dimension_that_turns_about_one_of_its_points_stays_turned_and_tied() =>
