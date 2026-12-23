@@ -5,13 +5,11 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Layers
 {
-    const string Default = "AUTOCAD_MCP_P2";
-
     [Op("write.layer.create", "Create a layer, or change only the given properties of an existing one", Writes = true)]
-    static object Create(Job job, string name = Default, short colorIndex = 0, string linetype = "", int? lineweight = null, bool? plottable = null, bool? frozen = null, bool? off = null, bool? locked = null)
+    static object Create(Job job, string name, short colorIndex = 0, string linetype = "", int? lineweight = null, bool? plottable = null, bool? frozen = null, bool? off = null, bool? locked = null)
     {
         var problem = "";
-        return Tables.Upsert<LayerTableRecord>(job, job.Db.LayerTableId, name, Default, "layers_after", (layer, created) =>
+        return Tables.Upsert<LayerTableRecord>(job, job.Db.LayerTableId, name, "layers_after", (layer, created) =>
         {
             if (colorIndex > 0 || created) layer.Color = Color.FromColorIndex(ColorMethod.ByAci, colorIndex > 0 ? colorIndex : (short)7);
             if (linetype.Length > 0)

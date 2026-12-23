@@ -25,7 +25,7 @@ static class Blocks
     }
 
     [Op("write.entity.attribute", "Add an attribute to a block reference", Writes = true)]
-    static object Attribute(Job job, [Also("handle")] string blockrefHandle, Point3d position, string text = "VALUE", string tag = "AUTOCAD_MCP", double height = 1, string layer = "")
+    static object Attribute(Job job, [Also("handle")] string blockrefHandle, Point3d position, string text, string tag, double height = 1, string layer = "")
     {
         var owner = job.Edit<BlockReference>(blockrefHandle, "BLOCKREF_NOT_FOUND", "BLOCKREF_OPEN_FAILED");
         var attribute = new AttributeReference(position, text, tag, job.Db.Textstyle) { Height = Entities.Positive(height, nameof(height)) };

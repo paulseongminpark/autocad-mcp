@@ -6,9 +6,9 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Tables
 {
-    public static Dictionary<string, object?> Upsert<T>(Job job, ObjectId tableId, string name, string fallback, string after, Action<T, bool> set) where T : SymbolTableRecord, new()
+    public static Dictionary<string, object?> Upsert<T>(Job job, ObjectId tableId, string name, string after, Action<T, bool> set) where T : SymbolTableRecord, new()
     {
-        if (name.Length == 0) name = fallback;
+        if (name.Length == 0) throw new OpError("MISSING_ARG", "name is required");
         var table = job.Open<SymbolTable>(tableId, true);
         var created = !table.Has(name);
         var record = created ? new T { Name = name } : job.Open<T>(table[name], true);
