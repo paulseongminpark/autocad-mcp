@@ -26,7 +26,7 @@ static class Fields
         return named?.Contains("ACAD_FIELDLIST") == true ? [.. DrawingVariables.Groups(named.GetAt("ACAD_FIELDLIST")).Select(g => g.Value).OfType<ObjectId>()] : [];
     }
 
-    static bool AsksTheOpenDocument(Field field) => field.EvaluatorId switch
+    static bool AsksTheOpenDocument(Field field) => field.EvaluatorId.Split('.')[0] switch
     {
         "_text" or "AcObjProp" or "AcExpr" => false,
         "AcVar" => field.GetFieldCode(FieldCodeFlags.FieldCode).Split([' ', '\\'], StringSplitOptions.RemoveEmptyEntries) is not [_, var name, ..]

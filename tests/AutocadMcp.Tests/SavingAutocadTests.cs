@@ -63,6 +63,35 @@ public sealed class SavingAutocadTests(LiveEngine live) : IClassFixture<LiveEngi
     }
 
     [Fact]
+    public async Task Fields_are_computed_whatever_version_their_evaluator_is_named_after()
+    {
+        var (seed, exchanged, copy) = (live.New("필드"), Path.ChangeExtension(live.New("속성"), ".dxf"), live.New("copy"));
+        await live.Did(live.Blank, seed, LiveEngine.Make("write.block.append_entity", """{"entity":{"kind":"circle","center":[0,0,0],"radius":10}}"""));
+        string[] codes =
+        [
+            .. ((string[])["AcObjProp", "AcObjProp.16.2"]).Select(by => $"""%<\\{by} Object(%<\\_ObjId " id ">%).Area \\f \"%lu2%pr2\">%"""),
+            .. ((string[])["AcVar Author", "AcVar.17.0 Author", "AcVar.17.0 Filename"]).Select(asked => $@"%<\\{asked}>%")
+        ];
+        var played = await live.Services.Engine.Play(new Script(seed,
+        [
+            """(defun number (s / n c) (setq n 0.0) (foreach c (vl-string->list (strcase s)) (setq n (+ (* n 16.0) (if (> c 57) (- c 55) (- c 48))))) (rtos n 2 0))""",
+            """(setq name (vl-prin1-to-string (ssname (ssget "_X" '((0 . "CIRCLE"))) 0)) id (number (vl-string-trim " >" (substr name (+ 2 (vl-string-search ":" name))))))""",
+            .. codes.Select((code, i) => $"""(command "_.-MTEXT" "0,{-10 * i}" "_H" 2.5 "300,{-10 * i - 8}" (strcat "{code}") "")"""),
+            "_.QSAVE", "QUIT"
+        ]) { Writes = true }, TestContext.Current.CancellationToken);
+        Assert.True(played.ExitCode == 0, played.Output);
+        await live.Did(seed, null, new Step("transform.database.dxf_out", new JsonObject { ["out"] = exchanged }));
+        await File.WriteAllTextAsync(exchanged, (await File.ReadAllTextAsync(exchanged, TestContext.Current.CancellationToken)).Replace("  9\r\n$LASTSAVEDBY", "  9\r\n$AUTHOR\r\n  1\r\n새 사람\r\n  9\r\n$LASTSAVEDBY"), TestContext.Current.CancellationToken);
+        var before = Texts(await live.Entities(exchanged));
+        await live.Did(exchanged, copy, new Step("automate.property.set", new JsonObject { ["handle"] = Circle(await live.Entities(exchanged)), ["property"] = "Radius", ["value"] = "20" }));
+        Assert.Equal(["314.16", "314.16"], before[..2]);
+        Assert.Equal(["1256.64", "1256.64", "새 사람", "새 사람", before[4]], Texts(await live.Entities(copy)));
+
+        static string[] Texts(IEnumerable<JsonObject> entities) => [.. entities.Select(e => (string?)e["text"]).OfType<string>()];
+        static string Circle(IEnumerable<JsonObject> entities) => (string)entities.Single(e => e.ContainsKey("radius"))["handle"]!;
+    }
+
+    [Fact]
     public async Task An_order_that_AutoCAD_needs_twice_saves_its_copy_once()
     {
         var copy = live.New("copy");
