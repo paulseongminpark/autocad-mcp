@@ -18,7 +18,7 @@ public static class Drawing
     public static Database Open(string path, bool aside = true)
     {
         if (!File.Exists(path)) throw new OpError("DRAWING_NOT_FOUND", path);
-        if (path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal)) path = @"\\?\" + path;
+        path = Reachable(path);
         var tolerance = Tolerance.Global;
         var db = Read(path, aside);
         if ((Tolerance.Global.EqualPoint, Tolerance.Global.EqualVector) == (tolerance.EqualPoint, tolerance.EqualVector)) return db;
@@ -26,6 +26,8 @@ public static class Drawing
         db.Dispose();
         return Read(path, aside);
     }
+
+    static string Reachable(string path) => path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\" + path : path;
 
     static Database Read(string path, bool aside)
     {
@@ -83,16 +85,22 @@ public static class Drawing
         Apart(write);
     }
 
-    public static object Save(Database db, string path, string? draft)
+    public static object Save(Database db, string path, string? draft, Action? stillWanted)
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
         var made = draft ?? path;
-        Write(db, () => { if (IsDxf(path)) db.DxfOut(made, 16, DwgVersion.Current); else db.SaveAs(made, DwgVersion.Current); });
-        using (var again = Open(made, IsAside(db)))
-            if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
-        if (made != path) File.Move(made, path);
-        using var file = File.OpenRead(path);
-        return new { path, bytes = file.Length, sha256 = Convert.ToHexStringLower(SHA256.HashData(file)) };
+        try
+        {
+            var file = Reachable(made);
+            Write(db, () => { if (IsDxf(path)) db.DxfOut(file, 16, DwgVersion.Current); else db.SaveAs(file, DwgVersion.Current); });
+            using (var again = Open(made, IsAside(db)))
+                if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
+            stillWanted?.Invoke();
+            if (made != path) File.Move(made, path);
+        }
+        catch when (File.Exists(made)) { File.Delete(made); throw; }
+        using var saved = File.OpenRead(path);
+        return new { path, bytes = saved.Length, sha256 = Convert.ToHexStringLower(SHA256.HashData(saved)) };
     }
 
     static (int Blocks, int Entities) Contents(Database db)

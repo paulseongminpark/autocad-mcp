@@ -68,7 +68,7 @@ public static class Session
             var order = JsonSerializer.Deserialize<Order>(line, Wire.Options)!;
             admit?.Invoke(order);
             stop = order.Stop;
-            if (!stop) return Run(order, w);
+            if (!stop) return Run(order, w, () => to.WriteByte((byte)' '));
             w.WriteString("status", "ok");
             return null;
         });
@@ -97,7 +97,7 @@ public static class Session
         }
     }
 
-    static System.Exception? Run(Order order, Utf8JsonWriter w)
+    static System.Exception? Run(Order order, Utf8JsonWriter w, Action stillWanted)
     {
         var clock = Stopwatch.StartNew();
         if (order.Opened is not null && Application.GetSystemVariable("DWGTITLED") is (short)0) throw new OpError("DRAWING_NOT_OPENED", $"AutoCAD did not open {order.Opened}");
@@ -131,7 +131,7 @@ public static class Session
                 followers.Update();
                 Fields.EvaluateOwn(db);
                 w.WritePropertyName("saved");
-                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft), Wire.Options);
+                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft, stillWanted), Wire.Options);
             }
             if (followers.Untied is { Length: > 0 } untied)
             {
