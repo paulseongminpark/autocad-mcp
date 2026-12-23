@@ -108,7 +108,7 @@ readonly unsafe record struct RxProperty(nint Pointer)
     {
         var parts = text.Split(',');
         var numbers = new double[parts.Length];
-        return parts.Index().All(p => double.TryParse(p.Item, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[p.Index])) ? numbers : [];
+        return parts.Index().All(p => double.TryParse(p.Item, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[p.Index]) && double.IsFinite(numbers[p.Index])) ? numbers : [];
     }
 
     static ObjectId? Handled(Database db, string text) =>

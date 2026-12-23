@@ -255,6 +255,8 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     [Theory]
     [InlineData("Thickness", "2", "2.000000", null)]
     [InlineData("Thickness", "0", "0.000000", null)]
+    [InlineData("Thickness", "nan", "0.000000", "InvalidInput")]
+    [InlineData("Thickness", "1e999", "0.000000", "InvalidInput")]
     [InlineData("CastShadows", "true", "0", "PROPERTY_NOT_KEPT")]
     [InlineData("HasSaveVersionOverride", "true", "0", "PROPERTY_NOT_KEPT")]
     [InlineData("LineWeight", "30", "30", null)]
