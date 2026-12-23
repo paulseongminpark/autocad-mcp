@@ -18,7 +18,7 @@ static class Properties
         var on = handle.Length > 0 ? job.Open<DBObject>(handle) : null;
         var owner = @class.Length > 0 ? RxProperty.Class(@class) : on?.GetRXClass() ?? RxProperty.Class(Entity);
         if (on is not null && !on.GetRXClass().IsDerivedFrom(owner)) throw new OpError("WRONG_OBJECT_TYPE", $"{handle} is {on.GetRXClass().Name}, not {owner.Name}");
-        return RxProperty.Find(owner, property) is { } p
+        return (@class.Length == 0 && on is not null ? RxProperty.Find(on, property) : RxProperty.Find(owner, property)) is { } p
             ? new { @class = owner.Name, property, found = true, read_only = p.IsReadOnly(on), evaluated_on_instance = on is not null }
             : new { @class = owner.Name, property, found = false };
     }
@@ -97,7 +97,7 @@ static class Properties
     static object Set(Job job, string handle, [Description("Name as inspect.entity.properties lists it, such as Thickness")] string property, [Description("What the value type of the property asks for: text, a number, true/false, x,y,z, a handle, a color, or the number or name of a choice")] string value)
     {
         var on = job.Open<DBObject>(handle, true);
-        if (RxProperty.Find(on.GetRXClass(), property) is not { } p)
+        if (RxProperty.Find(on, property) is not { } p)
             throw new OpError("PROPERTY_NOT_FOUND", $"{on.GetRXClass().Name} has no property '{property}'", new { handle, property, found = false });
         var (read_only, passing) = (p.IsReadOnly(on), IsNeverStored(on, property));
         var before = p.Text(on);

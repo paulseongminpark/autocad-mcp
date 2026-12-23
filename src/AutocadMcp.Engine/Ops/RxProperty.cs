@@ -171,6 +171,9 @@ readonly unsafe record struct RxProperty(nint Pointer)
         return null;
     }
 
+    public static RxProperty? Find(DBObject on, string name) =>
+        Find(on.GetRXClass(), name) ?? On(on).Properties.Where(p => p.Name == name).Cast<RxProperty?>().FirstOrDefault();
+
     public static bool HasEngine => theEngine() != 0;
 
     static RxProperty[] OnlyProperties(IEnumerable<nint> all) => [.. all.Where(m => RXObject.Create(m, false).GetRXClass().IsDerivedFrom(Base)).Select(m => new RxProperty(m))];

@@ -33,9 +33,9 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
     [GeneratedRegex(@"(-?\d+) \(")] private static partial Regex Choice();
 
     [Theory]
-    [InlineData("every_kind", "AcDbLight.LampIntensity")]
+    [InlineData("every_kind", "AcDbLight.LampIntensity", "AcDbRotatedDimension.Dimexe")]
     [InlineData("graph_kinds", "AcDbRasterVariables.ImageQuality")]
-    public async Task Every_property_that_was_set_is_in_the_saved_drawing(string name, string among)
+    public async Task Every_property_that_was_set_is_in_the_saved_drawing(string name, params string[] among)
     {
         var drawing = Repository.At("tests", "fixtures", name + ".dwg");
         Step[] all = [.. Enumerable.Range(1, Last).Select(h => Look(h.ToString("X", CultureInfo.InvariantCulture)))];
@@ -45,7 +45,7 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
         var checks = await Task.WhenAll(kinds.Select(k => Check(drawing, k.Kind, k.Handle, k.Had)));
         string[] lost = [.. checks.SelectMany(c => c.Lost)];
         Assert.True(lost.Length == 0, string.Join('\n', lost));
-        Assert.Contains(among, checks.SelectMany(c => c.Kept));
+        Assert.Empty(among.Except(checks.SelectMany(c => c.Kept)));
         TestContext.Current.SendDiagnosticMessage($"{name}: {kinds.Length} kinds, {checks.Sum(c => c.Kept.Length)} properties kept");
         Assert.Equal(before.ToJsonString(), (await live.Run(drawing, null, all))["steps"]!.ToJsonString());
     }
