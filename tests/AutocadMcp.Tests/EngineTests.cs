@@ -80,6 +80,17 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal("AcDbLine", (string?)body["steps"]![1]!["result"]!["class"]);
     }
 
+    [Fact]
+    public async Task An_attribute_that_was_erased_is_no_part_of_its_insert_any_more()
+    {
+        var made = live.New("속성");
+        await live.Did(live.Blank, made, Make("write.block.simple_create", """{"name":"B","seed_line":1}"""), Make("write.entity.attribdef", """{"position":[1,1,0],"tag":"NO","text":"d","height":2,"block":"B"}"""),
+            Make("write.entity.blockref", """{"name":"B","position":[10,20,0],"attributes":[{"tag":"NO","value":"7"}]}"""));
+        var attribute = (string)Assert.Single(Assert.Single(await live.Entities(made))["attributes"]!.AsArray())!["handle"]!;
+        var read = await live.Did(made, null, Make("modify.entity.erase", $$"""{"handle":"{{attribute}}"}"""), Make("inspect.database.graph"));
+        Assert.Empty(Assert.Single(read["steps"]![1]!["result"]!["entities"]!.AsArray())!["attributes"]!.AsArray());
+    }
+
     [Theory]
     [InlineData("41 1", new double[] { 10, 20, 0, 211, 70, 0 })]
     [InlineData("41 2 42 3 50 30", new double[] { -15, 20, 0, 184.937, 164.301, 0 })]

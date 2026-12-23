@@ -1,6 +1,7 @@
 using System.Drawing;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
+using AutocadMcp.Engine.Ops;
 using AcadException = Autodesk.AutoCAD.Runtime.Exception;
 
 namespace AutocadMcp.Engine;
@@ -19,7 +20,7 @@ static class MissingFonts
         foreach (var block in Read<BlockTable>(db.BlockTableId).Cast<ObjectId>().Select(Read<BlockTableRecord>).Where(b => !b.IsLayout || b.ObjectId == model))
             foreach (ObjectId id in block)
             {
-                if (id.ObjectClass.IsDerivedFrom(Insert)) foreach (ObjectId attribute in Read<BlockReference>(id).AttributeCollection) Align(attribute);
+                if (id.ObjectClass.IsDerivedFrom(Insert)) foreach (var attribute in Read<BlockReference>(id).Attributes) Align(attribute);
                 else if (id.ObjectClass.IsDerivedFrom(Text) && !id.ObjectClass.IsDerivedFrom(Definition)) Align(id);
             }
         tr.Commit();

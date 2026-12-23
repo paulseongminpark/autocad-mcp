@@ -30,6 +30,11 @@ public static class ObjectReading
         }
     }
 
+    extension(BlockReference insert)
+    {
+        public IEnumerable<ObjectId> Attributes => insert.AttributeCollection.Cast<ObjectId>().Where(id => !id.IsErased);
+    }
+
     extension(DBDictionary? dictionary)
     {
         public T? Child<T>(string name) where T : DBObject => dictionary?.Contains(name) == true ? dictionary.GetAt(name).Read<T>() : null;

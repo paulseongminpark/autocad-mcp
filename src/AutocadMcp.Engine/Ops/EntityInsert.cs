@@ -16,7 +16,7 @@ public sealed partial class EntityWriter
         w.Put("transform_convention", "row_major; q=M@[x,y,z,1]; definition_to_immediate_owner; btr_origin_included_once")
             .Put("block_name", name ?? "").Put("effective_name", (isDynamic ? Block(x.DynamicBlockTableRecord) : name) ?? name ?? "").Put("block_record_handle", x.BlockTableRecord);
         using (w.List("attributes"))
-            foreach (ObjectId id in x.AttributeCollection)
+            foreach (var id in x.Attributes)
             {
                 using var a = Need<AttributeReference>(id);
                 if (a is not null)

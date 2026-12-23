@@ -58,7 +58,7 @@ public sealed unsafe class EntityExtents
         var inside = Block(x.BlockTableRecord);
         var move = x.BlockTransform;
         var all = new Reach(inside.Known, Moved(inside.Box, move), Clipped(x, Moved(inside.Shown, move)));
-        foreach (ObjectId id in x.AttributeCollection) all += Of(id, false);
+        foreach (var id in x.Attributes) all += Of(id, false);
         return x is MInsertBlock grid ? Repeated(all, grid) : all;
     }
 
