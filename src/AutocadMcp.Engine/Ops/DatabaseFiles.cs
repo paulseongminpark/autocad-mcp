@@ -191,6 +191,7 @@ static class DatabaseFiles
         if (new[] { input, job.Db.OriginalFileName, Copies.Contains(full) ? "" : job.Db.Filename }.Any(o => o.Length > 0 && string.Equals(Path.GetFullPath(o), full, StringComparison.OrdinalIgnoreCase)))
             throw new OpError("ORIGINAL_WRITE_FORBIDDEN", $"{output} is the drawing itself");
         if (!overwrite && File.Exists(full)) throw new OpError("OUTPUT_EXISTS", $"{output} exists; pass overwrite to replace it");
+        if (job.Host == "side_database" && !job.Alone) throw new OpError(OpError.DocumentRequired, "among other steps a copy is saved only from an open document");
         return Tables.Attempt(() => { Drawing.Write(written, () => write(full)); Copies.Add(full); }, status => new { written = status == 0, errorstatus = status, output_path = output, staged_db_only = true });
     }
 

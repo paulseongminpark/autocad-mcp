@@ -49,4 +49,14 @@ public sealed class SavingAutocadTests(LiveEngine live) : IClassFixture<LiveEngi
         Assert.Equal(first, Digest.OfFile(Path.ChangeExtension(copy, ".bak")));
         Assert.NotEqual(first, Digest.OfFile(copy));
     }
+
+    [Fact]
+    public async Task An_order_that_AutoCAD_needs_twice_saves_its_copy_once()
+    {
+        var copy = live.New("copy");
+        await Save(live.Blank, copy);
+        var first = Digest.OfFile(copy);
+        await live.Did(live.Blank, null, new Step("transform.database.save_as", new JsonObject { ["out"] = copy, ["overwrite"] = true }), LiveEngine.Make("inspect.database.sysvar", """{"name":"CLAYER"}"""));
+        Assert.Equal(first, Digest.OfFile(Path.ChangeExtension(copy, ".bak")));
+    }
 }

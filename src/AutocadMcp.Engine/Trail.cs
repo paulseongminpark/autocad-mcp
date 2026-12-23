@@ -7,6 +7,8 @@ sealed class Trail
     const string Step = "$step";
     readonly List<byte[]?> results = [];
 
+    public bool Alone { get; init; }
+
     public void Add(byte[]? result) => results.Add(result);
 
     public JsonElement Fill(JsonElement args) =>

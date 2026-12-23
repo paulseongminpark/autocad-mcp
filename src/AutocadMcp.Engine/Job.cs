@@ -13,6 +13,7 @@ public sealed class Job(Database db, Transaction tr, string host)
     public Transaction Tr => tr;
     public string Host => host;
     internal Followers? Followers { get; init; }
+    internal bool Alone { get; init; }
 
     internal Scratch Empty(bool furnished = true) => new(Drawing.Empty(furnished), Followers);
 
