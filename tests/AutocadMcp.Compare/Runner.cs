@@ -113,7 +113,8 @@ sealed partial class Runner
         for (var (rest, barren) = (lot, 0); rest.Length > 0 && barren < 3;)
         {
             var played = await Batch(side, rest, mode);
-            var unanswered = rest.SkipWhile(one => File.Exists($"{side.Of(one)}/state.json")).ToArray();
+            var unanswered = rest.SkipWhile(one => File.Exists($"{side.Of(one)}/state.json") || File.Exists($"{side.Of(one)}/failure.txt")).ToArray();
+            foreach (var failed in rest.Except(unanswered).Where(one => File.Exists($"{side.Of(one)}/failure.txt"))) Deaths.Enqueue($"{Path.GetFileName(side.Folder)} {failed.Id}: {File.ReadAllText($"{side.Of(failed)}/failure.txt")}");
             var silent = unanswered.Length > 0 && !File.Exists($"{side.Of(unanswered[0])}/answer.json");
             if (silent && played.ExitCode == 0) Died($"{Path.GetFileName(side.Folder)} {unanswered[0].Id}", "no answer", played);
             barren = silent ? barren + 1 : 0;

@@ -34,9 +34,14 @@ public static unsafe class Watch
         foreach (var line in File.ReadLines((string)document.GetLispSymbol("COMPARE_LIST")))
         {
             var (folder, drawing) = (line.Split('|')[0], line.Split('|')[1]);
-            var before = HostApplicationServices.WorkingDatabase;
-            using var opened = drawing.Length == 0 ? null : (Database)open.Invoke(null, [drawing])!;
-            var db = opened ?? document.Database;
+            try { One(folder, drawing.Length == 0 ? null : (Database)open.Invoke(null, [drawing])!); }
+            catch (System.Exception failure) { File.WriteAllText(Path.Combine(folder, "failure.txt"), failure.ToString()); }
+        }
+
+        void One(string folder, Database? opened)
+        {
+            using var beside = opened;
+            var (before, db) = (HostApplicationServices.WorkingDatabase, opened ?? document.Database);
             HostApplicationServices.WorkingDatabase = db;
             try
             {
