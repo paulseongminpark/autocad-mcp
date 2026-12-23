@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 
@@ -53,26 +54,74 @@ readonly unsafe record struct RxProperty(nint Pointer)
         fixed (char* characters = text)
         {
             var wide = stackalloc long[6] { (long)(0x80000000u | (uint)text.Length) << 32, (long)characters, 0, text.Length + 1, 0, 0 };
-            var kind = type(Pointer);
-            RxValue value;
-            switch (TypeName)
+            var (kind, numbers, choices) = (type(Pointer), Numbers(text), Choices(type(Pointer)));
+            using var color = TypeName == "AcCmColor" ? Colored(text) : null;
+            var id = TypeName == "AcDbObjectId" && Handled(on.Database, text) is { } found ? found : ObjectId.Null;
+            RxValue? given = TypeName switch
             {
-                case "AcString": value = new(kind, (long)wide); break;
-                case "double" when Number(text, out var n): value = new(kind, n); break;
-                case "int" when int.TryParse(text, CultureInfo.InvariantCulture, out var n): value = new(kind, n); break;
-                case "bool" when Flag(text) is { } flag: value = new(kind, flag ? 1L : 0L); break;
-                case "AcGePoint3d" when text.Split(',') is [var a, var b, var c] && Number(a, out var x) && Number(b, out var y) && Number(c, out var z): value = new(kind, x, y, z); break;
-                case "double" or "int": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid {TypeName}", text);
-                case "bool": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid bool (use true/false/1/0)", text);
-                case "AcGePoint3d": return (ErrorStatus.InvalidInput, $"value '{text}' is not a valid 'x,y,z' point", text);
-                default: return (ErrorStatus.NotImplementedYet, "", text);
-            }
+                "AcString" => new(kind, (long)wide),
+                "double" when numbers is [var x] => new(kind, x),
+                "float" when numbers is [var x] => new(kind, BitConverter.SingleToInt32Bits((float)x)),
+                "int" when int.TryParse(text, CultureInfo.InvariantCulture, out var n) => new(kind, n),
+                "bool" when Flag(text) is { } flag => new(kind, flag ? 1L : 0L),
+                "AcGePoint3d" or "AcGeVector3d" or "AcGeScale3d" when numbers is [var x, var y, var z] => new(kind, x, y, z),
+                "AcGePoint2d" when numbers is [var x, var y] => new(kind, x, y),
+                "AcDbObjectId" when !id.IsNull => new(kind, id.OldIdPtr),
+                "AcCmColor" when color is not null => new(kind, color.UnmanagedObject),
+                _ when choices.FirstOrDefault(c => c.Name.Equals(text, StringComparison.OrdinalIgnoreCase) || c.Number.ToString(CultureInfo.InvariantCulture) == text) is { Name: not null } choice => new(kind, choice.Number),
+                _ => null
+            };
+            if (given is not { } value)
+                return TypeName switch
+                {
+                    "double" or "int" or "float" => Wrong($"is not a valid {TypeName}"),
+                    "bool" => Wrong("is not a valid bool (use true/false/1/0)"),
+                    "AcGePoint3d" => Wrong("is not a valid 'x,y,z' point"),
+                    "AcGeVector3d" or "AcGeScale3d" => Wrong("is not a valid 'x,y,z'"),
+                    "AcGePoint2d" => Wrong("is not a valid 'x,y' point"),
+                    "AcDbObjectId" => Wrong("is no handle of this drawing"),
+                    "AcCmColor" => Wrong("is not a valid color (use BYLAYER, BYBLOCK, a number from 1 to 255, or r,g,b)"),
+                    _ when choices.Length > 0 => Wrong($"is none of {string.Join(", ", choices.Select(c => $"{c.Number} ({c.Name})"))}"),
+                    _ => (ErrorStatus.NotImplementedYet, "", text)
+                };
             var status = setValue(Pointer, on.UnmanagedObject, &value);
-            return (status == EditorAccepted ? ErrorStatus.OK : status, null, TypeName == "AcString" ? text : Text(&value));
+            return (status == EditorAccepted ? ErrorStatus.OK : status, null, TypeName switch { "AcString" => text, "AcDbObjectId" => id.Handle.ToString(), _ => Text(&value) });
+
+            (ErrorStatus, string?, string) Wrong(string how) => (ErrorStatus.InvalidInput, $"value '{text}' {how}", text);
         }
     }
 
-    static bool Number(string text, out double value) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    static (string Name, int Number)[] Choices(nint kind)
+    {
+        var found = new List<(string, int)>();
+        for (var number = -3; number <= byte.MaxValue; number++)
+        {
+            var value = new RxValue(kind, number);
+            if (getEnumTag(&value) is not 0 and var tag) found.Add((Short(new(name(tag))), number));
+        }
+        return [.. found];
+
+        static string Short(string name) => name[(name.LastIndexOf(':') + 1)..] is ['k', var next, ..] own && char.IsUpper(next) ? own[1..] : name;
+    }
+
+    static double[] Numbers(string text)
+    {
+        var parts = text.Split(',');
+        var numbers = new double[parts.Length];
+        return parts.Index().All(p => double.TryParse(p.Item, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[p.Index])) ? numbers : [];
+    }
+
+    static ObjectId? Handled(Database db, string text) =>
+        long.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var handle) && db.TryGetObjectId(new Handle(handle), out var id) && !id.IsErased ? id : null;
+
+    static Color? Colored(string text) => text.Split(',').Select(p => byte.TryParse(p, CultureInfo.InvariantCulture, out var n) ? n : (byte?)null).ToArray() switch
+    {
+        [{ } r, { } g, { } b] => Color.FromRgb(r, g, b),
+        [{ } index and > 0] => Color.FromColorIndex(ColorMethod.ByAci, index),
+        _ when text.Equals("BYLAYER", StringComparison.OrdinalIgnoreCase) => Color.FromColorIndex(ColorMethod.ByLayer, 256),
+        _ when text.Equals("BYBLOCK", StringComparison.OrdinalIgnoreCase) => Color.FromColorIndex(ColorMethod.ByBlock, 0),
+        _ => null
+    };
 
     static bool? Flag(string text) => text.ToLowerInvariant() switch { "true" or "1" or "yes" => true, "false" or "0" or "no" => false, _ => null };
 
@@ -134,6 +183,7 @@ readonly unsafe record struct RxProperty(nint Pointer)
     [DllImport(Core, EntryPoint = "?empty@AcRxValue@@SAAEBV1@XZ")] static extern RxValue* empty();
     [DllImport(Core, EntryPoint = "?newBoxedValueOnHeap@AcRxBoxedValue@@SAPEAV1@AEBVAcRxValue@@@Z")] static extern nint newBoxedValueOnHeap(RxValue* value);
     [DllImport(Core, EntryPoint = "?unbox@AcRxValue@@SAPEAV1@PEAVAcRxObject@@@Z")] static extern RxValue* unbox(nint box);
+    [DllImport(Core, EntryPoint = "?getEnumTag@AcRxValue@@QEBAPEBVAcRxEnumTag@@XZ")] static extern nint getEnumTag(RxValue* value);
     [DllImport(Core, EntryPoint = "?toString@AcRxValue@@QEBAHPEA_W_KW4StringFormat@AcRxValueType@@@Z")] static extern int toString(RxValue* value, char* buffer, long size, int format);
     [DllImport(Core, EntryPoint = "?value@?$Desc@PEB_W@AcRxValueType@@SAAEBV2@XZ")] static extern nint textType();
     [DllImport(Core, EntryPoint = "?theEngine@AcRxMemberQueryEngine@@SAPEAV1@XZ")] static extern nint theEngine();

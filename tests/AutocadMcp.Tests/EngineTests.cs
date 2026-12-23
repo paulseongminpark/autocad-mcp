@@ -252,6 +252,15 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     [InlineData("Thickness", "0", "0.000000", null)]
     [InlineData("CastShadows", "true", "0", "PROPERTY_NOT_KEPT")]
     [InlineData("HasSaveVersionOverride", "true", "0", "PROPERTY_NOT_KEPT")]
+    [InlineData("LineWeight", "30", "30", null)]
+    [InlineData("LineWeight", "LnWtByBlock", "-2", null)]
+    [InlineData("LineWeight", "31", "-1", "InvalidInput")]
+    [InlineData("Color", "255,0,0", "255,0,0", null)]
+    [InlineData("Color", "BYBLOCK", "BYBLOCK", null)]
+    [InlineData("Color", "256", "BYLAYER", "InvalidInput")]
+    [InlineData("LayerId", "10", "10", null)]
+    [InlineData("LinetypeId", "FFFF", "15", "InvalidInput")]
+    [InlineData("Normal", "0,0,-1", "0.000000 0.000000 -1.000000", null)]
     public async Task A_property_is_set_only_when_the_drawing_keeps_it(string property, string value, string shown, string? error)
     {
         var saved = live.New("속성");
@@ -261,6 +270,13 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         var line = Assert.Single(await live.Entities(saved));
         var properties = (await live.Did(saved, null, Make("inspect.entity.properties", $$"""{"handle":"{{line["handle"]}}"}""")))["steps"]![0]!["result"]!["properties"]!.AsArray();
         Assert.Equal(shown, (string?)properties.Single(p => (string?)p!["name"] == property)!["value_string"]);
+    }
+
+    [Fact]
+    public async Task A_value_that_is_no_choice_of_the_property_gets_the_choices_back()
+    {
+        var body = await live.Run(live.Blank, null, Make("write.entity.text", """{"position":[0,0,0],"text":"가"}"""), Make("automate.property.set", """{"handle":{"$step":0},"property":"HorizontalMode","value":"9"}"""));
+        Assert.Equal("value '9' is none of 0 (TextLeft), 1 (TextCenter), 2 (TextRight), 3 (TextAlign), 4 (TextMid), 5 (TextFit)", (string?)body["steps"]![1]!["error"]);
     }
 
     [Theory]

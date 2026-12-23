@@ -94,7 +94,7 @@ static class Properties
     }
 
     [Op("automate.property.set", "Set one property of an object by name", Writes = true)]
-    static object Set(Job job, string handle, [Description("Name as inspect.entity.properties lists it, such as Thickness")] string property, [Description("Text, number, true/false, or x,y,z, matching the value type of the property")] string value)
+    static object Set(Job job, string handle, [Description("Name as inspect.entity.properties lists it, such as Thickness")] string property, [Description("What the value type of the property asks for: text, a number, true/false, x,y,z, a handle, a color, or the number or name of a choice")] string value)
     {
         var on = job.Open<DBObject>(handle, true);
         if (RxProperty.Find(on.GetRXClass(), property) is not { } p)
@@ -105,6 +105,7 @@ static class Properties
         var elsewhere = Read(apart);
         var (status, fault, meant) = read_only ? (ErrorStatus.NotApplicable, null, value) : p.Set(on, value);
         if (status == ErrorStatus.OK && on is Dimension dimension) dimension.RecomputeDimensionBlock(true);
+        if (status == ErrorStatus.OK) Annotations.Measure(on);
         var after = p.Text(on);
         var report = new Dictionary<string, object?>
         {
