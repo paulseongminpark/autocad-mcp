@@ -1,5 +1,6 @@
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using Application = Autodesk.AutoCAD.ApplicationServices.Core.Application;
 
 namespace AutocadMcp.Engine;
@@ -8,6 +9,8 @@ sealed class Sight : IDisposable
 {
     readonly Document document = Application.DocumentManager.MdiActiveDocument;
     ViewTableRecord? shown;
+
+    public static double Pixels => ((Point2d)Application.GetSystemVariable("SCREENSIZE")).Y;
 
     public static double HeightSavedIn(Database db)
     {

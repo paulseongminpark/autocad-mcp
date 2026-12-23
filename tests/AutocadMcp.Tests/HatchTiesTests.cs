@@ -122,6 +122,39 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
     }
 
     [Fact]
+    public async Task A_hatch_that_lets_go_keeps_its_data_and_its_group()
+    {
+        var (drawing, saved) = (Live.New("딸린것"), Live.New("놓음"));
+        await Did(Seed, drawing, LiveEngine.Make("write.object.create_ext_dict", """{"handle":"2E4"}"""));
+        var played = await Live.Services.Engine.Play(new Script(drawing,
+        [
+            "(dictadd (cdr (assoc 360 (entget (handent \"2E4\")))) \"K\" (entmakex '((0 . \"XRECORD\") (100 . \"AcDbXrecord\") (1 . \"V\"))))",
+            "(command \"_.-GROUP\" \"_Create\" \"G\" \"\" (handent \"2E4\") (handent \"2DC\") \"\")", "_.QSAVE", "QUIT"
+        ]) { Writes = true }, TestContext.Current.CancellationToken);
+        Assert.True(played.ExitCode == 0, played.Output);
+        Assert.Equal(["2E4"], Lost(await Did(drawing, saved, Move("2DB", 40, 0))));
+        var (before, after) = (await Live.Records(drawing), await Live.Records(saved));
+        var data = Assert.Single(before["2E4"].Within("ACAD_XDICTIONARY"));
+        Assert.Contains(("3", "K"), before[data]);
+        Assert.Equal("GROUP", before[Assert.Single(before["2E4"].Within("ACAD_REACTORS"))][0].Value);
+        foreach (var kept in new[] { "ACAD_XDICTIONARY", "ACAD_REACTORS" }) Assert.Equal(before["2E4"].Within(kept), after["2E4"].Within(kept));
+        Assert.Equal(before[data], after[data]);
+    }
+
+    [Theory]
+    [InlineData(5, 100)]
+    [InlineData(20, 0)]
+    public async Task A_new_gap_is_closed_only_when_it_is_under_a_pixel_of_a_screen_that_shows_the_whole_hatch(double gap, double left)
+    {
+        var saved = Live.New("틈");
+        var body = await Did(Live.Blank, saved, Chain("0,0 3000,0"), Chain("3000,0 3000,300"), Chain("3000,300 0,300"), Chain("0,300 0,0"),
+            Fill("0,0 3000,0 3000,300 0,300 0,0"), Tie(Made(4), [Made(0), Made(1), Made(2), Made(3)]), Move(3, 100, gap));
+        var hatch = await Hatch(saved);
+        Assert.Equal([(left, 3000)], Spans(hatch));
+        Assert.Equal((left > 0, left > 0 ? 0 : 1), ((bool)hatch["is_associative"]!, Lost(body).Length));
+    }
+
+    [Fact]
     public async Task A_hatch_tied_to_lines_and_an_arc_keeps_the_kind_of_its_boundary()
     {
         var drawing = Live.New("선과호");
@@ -348,14 +381,16 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
         Assert.True((bool)hatch["is_associative"]!);
     }
 
-    [Fact]
-    public async Task A_line_that_misses_its_corner_a_little_does_not_hand_the_hatch_to_the_next_field()
+    [Theory]
+    [InlineData(0.05, 0.0381, 0.1905)]
+    [InlineData(0.127, 0.09525, 0)]
+    public async Task A_line_that_misses_its_corner_does_not_hand_the_hatch_to_the_next_field(double line, double around, double followed)
     {
         var saved = Live.New("옆칸");
         await Did(Live.Blank, saved, Chain("0,9.525 25.4,9.525 25.4,-9.525 0,-9.525", true), Chain("3.175,-9.525 3.175,9.525"), Chain("22.225,-9.525 22.225,9.525"),
             Fill("0,-9.525 3.175,-9.525 3.175,9.525 0,9.525 0,-9.525", "22.225,-9.525 25.4,-9.525 25.4,9.525 22.225,9.525 22.225,-9.525"),
-            Tie(Made(3), [Made(0), Made(1)], [Made(0), Made(2)]), Move(1, 0.254, 0.127), Move(0, 0.1905, 0.09525));
-        Assert.Equal([(0.1905, 3.429), (22.225, 25.5905)], Spans(await Hatch(saved)));
+            Tie(Made(3), [Made(0), Made(1)], [Made(0), Made(2)]), Move(1, 0.254, line), Move(0, 0.1905, around));
+        Assert.Equal(followed > 0 ? [(followed, 3.429), (22.225, 25.4 + followed)] : [(0, 3.175), (22.225, 25.4)], Spans(await Hatch(saved)));
     }
 
     [Fact]

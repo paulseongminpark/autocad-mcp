@@ -12,6 +12,7 @@ sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> sour
     readonly Dictionary<ObjectId, (Figure? Was, Figure? Now)> figures = was.Sources.SelectMany(ids => ids).Distinct().ToDictionary(id => id, source);
     readonly Matrix3d plane = Matrix3d.WorldToPlane(was.Normal);
     Side[][]? loops;
+    double? open;
 
     public static Point2d[] InsideOf(Hatch hatch)
     {
@@ -31,6 +32,30 @@ sealed class Sides(Boundary was, Func<ObjectId, (Figure? Was, Figure? Now)> sour
             return loop.Item.Where(side => side.Known).All(side => side.Places.Any(p => nearby.Around(p, was.Near).Any(i => edges[i].GetDistanceTo(p) <= was.Near))
                 || side.Straights.Any(s => straights.Any(e => s.DistanceTo(e.StartPoint) <= was.Near && s.DistanceTo(e.EndPoint) <= was.Near)));
         });
+    }
+
+    public bool OpensNoGap(Hatch before, Hatch now) =>
+        Gap(now, HatchTies.Sources(now)!, id => figures.TryGetValue(id, out var known) ? known.Now : Figure.Of(id)) <= Math.Max(open ??= Gap(before, was.Sources, id => figures[id].Was), was.Size / Sight.Pixels);
+
+    double Gap(Hatch hatch, ObjectId[][] sources, Func<ObjectId, Figure?> figure) =>
+        sources.Index().SelectMany(loop => Gaps([.. Boundary.Edges(hatch, loop.Index)], [.. loop.Item.Select(figure)])).DefaultIfEmpty().Max();
+
+    IEnumerable<double> Gaps(Curve2d[] edges, Figure?[] lines)
+    {
+        if (lines.Length == 0 || lines.Any(line => line is not { Pieces.Length: > 0 })) return [];
+        var whole = new Figure([.. lines.SelectMany(line => line!.Pieces)], []);
+        var cuts = edges.Select(edge => edge.GetInterval()).Select(span => new List<double> { span.LowerBound, span.UpperBound }).ToArray();
+        var nearby = new Nearby(edges.Select(Box.Of));
+        foreach (var end in whole.Pieces.SelectMany(piece => new[] { piece.StartPoint, piece.EndPoint }).Select(p => p.In(plane)))
+            foreach (var i in nearby.Around(end, was.Near).Where(i => edges[i].GetDistanceTo(end) <= was.Near)) cuts[i].Add(edges[i].GetClosestPointTo(end).Parameter);
+        var back = plane.Inverse();
+        return from cut in cuts.Index()
+               let edge = edges[cut.Index]
+               let at = cut.Item.Order().ToArray()
+               from part in at.Zip(at.Skip(1))
+               let middle = edge.EvaluatePoint((part.First + part.Second) / 2)
+               where !whole.Carries(new Point3d(middle.X, middle.Y, 0).TransformBy(back), was.Normal, was.Near)
+               select edge.GetLength(part.First, part.Second);
     }
 
     public Point2d[][] Insides()

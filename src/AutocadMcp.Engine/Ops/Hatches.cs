@@ -121,7 +121,7 @@ static class Hatches
         }
         if (HatchTies.Sources(target) is null)
         {
-            HatchTies.Change(target, hatch => hatch.CopyFrom(before));
+            HatchTies.Change(target, hatch => HatchTies.Restore(hatch, before));
             if (old is not null) HatchTies.Tie(target, old);
             throw new OpError("ASSOC_RELINK_INSERT_LOOP_FAILED", $"{string.Join(", ", linked.Select(id => id.Handle))} do not close a boundary");
         }

@@ -76,13 +76,12 @@ sealed class Followers : IDisposable
     {
         changed.Add(one.ObjectId);
         filled.UnionWith(one is Hatch ? [one.ObjectId] : Hatches(one));
-        foreach (ObjectId id in one.GetPersistentReactorIds() ?? [])
-            if (id.IsErased) continue;
-            else if (id.ObjectClass == DimensionTies.Link && one is Dimension or Leader or MLeader) moved.Add(id);
+        foreach (var id in Listeners.Of(one))
+            if (id.ObjectClass == DimensionTies.Link && one is Dimension or Leader or MLeader) moved.Add(id);
             else if ((id.ObjectClass == DimensionTies.Link || id.ObjectClass == Arrow) && seen.Add(id)) stale.Add(id);
     }
 
-    static IEnumerable<ObjectId> Hatches(DBObject one) => (one.GetPersistentReactorIds() ?? []).Cast<ObjectId>().Where(id => !id.IsErased && id.ObjectClass == Filled);
+    static IEnumerable<ObjectId> Hatches(DBObject one) => Listeners.Of(one).Where(id => id.ObjectClass == Filled);
 
     public void Settled(ObjectId hatch)
     {
@@ -137,7 +136,7 @@ sealed class Followers : IDisposable
             var sources = now.Sources.SelectMany(ids => ids).ToArray();
             var stayed = was is null || now.IsWhere(was);
             if (!stayed && !sources.All(changed.Contains)) HatchTies.Change(id, hatch => hatch.Associative = false);
-            else if (sources.FirstOrDefault(changed.Contains) is { IsNull: false } source) astray.Add(stayed && was is not null && new Sides(was, Source) is var sides ? new(id, source, sides.KeptBy, sides.Insides) : new(id, source));
+            else if (sources.FirstOrDefault(changed.Contains) is { IsNull: false } source) astray.Add(stayed && was is not null && new Sides(was, Source) is var sides ? new(id, source, sides.KeptBy, sides.OpensNoGap, sides.Insides) : new(id, source));
         }
         LeaveToUs();
         HatchTrace.Follow(astray);

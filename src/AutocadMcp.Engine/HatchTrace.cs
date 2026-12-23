@@ -4,7 +4,7 @@ using AutocadMcp.Engine.Ops;
 
 namespace AutocadMcp.Engine;
 
-sealed record Astray(ObjectId Hatch, ObjectId Changed, Func<Hatch, bool>? IsRight = null, Func<Point2d[][]>? Insides = null);
+sealed record Astray(ObjectId Hatch, ObjectId Changed, Func<Hatch, bool>? IsRight = null, Func<Hatch, Hatch, bool>? OpensNoGap = null, Func<Point2d[][]>? Insides = null);
 
 sealed class HatchTrace : IDisposable
 {
@@ -16,6 +16,7 @@ sealed class HatchTrace : IDisposable
     readonly Hatch before;
     readonly Point2d[] inside;
     readonly IEnumerator<(double Height, Point2d[] Inside)> tries;
+    bool again;
 
     HatchTrace(Astray astray)
     {
@@ -73,10 +74,11 @@ sealed class HatchTrace : IDisposable
             if (tries.Current.Inside.Length > 0) HatchTies.Change(id, hatch => HatchTies.PlaceInside(hatch, inside));
             return true;
         }
+        again = true;
         if (!tries.MoveNext()) return true;
         HatchTies.Change(id, hatch =>
         {
-            hatch.CopyFrom(before);
+            HatchTies.Restore(hatch, before);
             if (tries.Current.Inside is { Length: > 0 } points) HatchTies.PlaceInside(hatch, points);
         });
         HatchTies.Tie(id, sources, true);
@@ -86,6 +88,6 @@ sealed class HatchTrace : IDisposable
     bool IsRight()
     {
         using var hatch = id.Read<Hatch>()!;
-        return hatch.Associative && astray.IsRight?.Invoke(hatch) != false;
+        return hatch.Associative && astray.IsRight?.Invoke(hatch) != false && (!again || astray.OpensNoGap?.Invoke(before, hatch) != false);
     }
 }

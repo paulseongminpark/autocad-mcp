@@ -4,8 +4,12 @@ using AutocadMcp.Engine.Ops;
 
 namespace AutocadMcp.Engine;
 
-sealed record Boundary(Point3d[][] Loops, ObjectId[][] Sources, bool[] Outer, Vector3d Normal, double Near)
+sealed record Boundary(Point3d[][] Loops, ObjectId[][] Sources, bool[] Outer, Vector3d Normal, double Size)
 {
+    public double Near => Close * Size;
+
+    const double Close = 1e-6;
+
     public static Boundary? Of(ObjectId id)
     {
         using var hatch = id.Read<Hatch>();
@@ -16,7 +20,7 @@ sealed record Boundary(Point3d[][] Loops, ObjectId[][] Sources, bool[] Outer, Ve
     {
         if (HatchTies.Sources(hatch) is not { } tied) return null;
         var outer = Enumerable.Range(0, tied.Length).Select(i => hatch!.LoopTypeAt(i).HasFlag(HatchLoopTypes.External)).ToArray();
-        return new([.. Enumerable.Range(0, tied.Length).Select(i => Along(hatch!, i, 2).ToArray())], tied, outer.Contains(true) ? outer : [.. outer.Select(_ => true)], hatch!.Normal, Tolerance(hatch));
+        return new([.. Enumerable.Range(0, tied.Length).Select(i => Along(hatch!, i, 2).ToArray())], tied, outer.Contains(true) ? outer : [.. outer.Select(_ => true)], hatch!.Normal, HatchTies.Size(hatch));
     }
 
     public static bool LiesBetween(ObjectId[] sources, double near)
@@ -71,7 +75,7 @@ sealed record Boundary(Point3d[][] Loops, ObjectId[][] Sources, bool[] Outer, Ve
         bool Kept((Point3d First, Point3d Second) p, (Point3d First, Point3d Second) mark) => Math.Abs(p.Second.DistanceTo(mark.Second) - grown * p.First.DistanceTo(mark.First)) <= near;
     }
 
-    public static double Tolerance(Hatch hatch) => 1e-6 * HatchTies.Size(hatch);
+    public static double Tolerance(Hatch hatch) => Close * HatchTies.Size(hatch);
 
     public static Curve3d[] Outline(Hatch hatch) =>
         [.. from i in Enumerable.Range(0, hatch.NumberOfLoops)
