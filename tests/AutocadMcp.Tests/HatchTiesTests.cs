@@ -262,6 +262,7 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
     [Fact]
     public async Task What_let_go_is_named_in_the_answer_to_an_operation_and_to_a_patch()
     {
+        Live.NeedsAutocad();
         var open = Move("2DB", 40, 0).Args!.AsObject();
         var one = await Answer("cad.run_operation", new() { ["op_id"] = "modify.entity.transform", ["dwg"] = Seed, ["write_mode"] = "write_copy", ["args"] = open.DeepClone() });
         var patch = new JsonObject

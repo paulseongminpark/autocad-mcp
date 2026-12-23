@@ -13,8 +13,7 @@ public sealed class ReadingAutocadTests(LiveEngine live) : IClassFixture<LiveEng
 
     async Task<JsonObject> Read(string fixture)
     {
-        try { _ = live.Services.Home.Autocad.Engine.Version; }
-        catch (EngineFailure e) { Assert.Skip(e.Message); }
+        live.NeedsAutocad();
         var args = new JsonObject { ["dwg"] = Repository.At("tests", "fixtures", fixture + ".dwg"), ["out"] = Path.Combine(live.Folder, $"read {fixture} {Guid.NewGuid():N}") };
         return await Tools.Find("cad.inspect_drawing")!.Answer(args, live.Services, Stop);
     }

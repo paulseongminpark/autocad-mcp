@@ -65,8 +65,7 @@ public sealed class ChangingAutocadTests(LiveEngine live) : IClassFixture<LiveEn
     [Fact]
     public async Task A_dynamic_block_with_constraints_takes_a_new_width()
     {
-        var sample = Path.Combine(live.Services.Home.Autocad.At.Folder, "Sample", "ko-KR", "Dynamic Blocks", "Architectural - Metric.dwg");
-        Assert.SkipUnless(File.Exists(sample), "this AutoCAD has no sample drawings");
+        var sample = live.Sample("ko-KR", "Dynamic Blocks", "Architectural - Metric.dwg");
         var listed = await live.Did(sample, null, Make("inspect.dynblock.references", """{"dynamic_only":true}"""));
         var doors = listed["steps"]![0]!["result"]!["references"]!.AsArray().Where(r => r!["properties"]!.AsArray().Any(p => (string)p!["name"]! == "Width" && !(bool)p["read_only"]!)).Select(r => (string)r!["handle"]!).ToArray();
         Assert.NotEmpty(doors);

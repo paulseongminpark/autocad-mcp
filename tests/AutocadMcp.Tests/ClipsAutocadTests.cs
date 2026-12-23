@@ -19,8 +19,7 @@ public sealed class ClipsAutocadTests(LiveEngine live) : IClassFixture<LiveEngin
 
     async Task<string> Clipped(params string[] more)
     {
-        try { _ = live.Services.Home.Autocad.Engine.Version; }
-        catch (EngineFailure e) { Assert.Skip(e.Message); }
+        live.NeedsAutocad();
         var drawing = live.New("clip");
         FileCopy.ByReading(live.Blank, drawing);
         var played = await live.Services.Engine.Play(new Script(drawing, [.. Door, .. more, "_.QSAVE", "QUIT"]) { Writes = true }, Stop);

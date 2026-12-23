@@ -18,12 +18,17 @@ public sealed class LiveEngine
 
     public string Blank => Repository.At("tests", "fixtures", "blank_seed.dwg");
 
+    public void NeedsAutocad()
+    {
+        try { _ = Services.Home.Autocad.Engine.Version; }
+        catch (EngineFailure e) { Assert.Skip(e.Message); }
+    }
+
     public Task<JsonObject> Run(string drawing, string? saved, params Step[] steps) => Run(new Order(drawing, steps, saved));
 
     public async Task<JsonObject> Run(Order order)
     {
-        try { _ = Services.Home.Autocad.Engine.Version; }
-        catch (EngineFailure e) { Assert.Skip(e.Message); }
+        NeedsAutocad();
         try { return (await Services.Engine.Run(order, TestContext.Current.CancellationToken)).Body; }
         catch (EngineFailure e) when (e.Log is { } log) { throw new EngineFailure(e.Code, $"{e.Message}: {log}"); }
     }

@@ -9,7 +9,9 @@ $ErrorActionPreference = 'Stop'
 $env:Path += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
 
 function Invoke-Checked([scriptblock]$Command) {
-  & $Command
+  Push-Location $PSScriptRoot
+  try { & $Command }
+  finally { Pop-Location }
   if ($LASTEXITCODE) { throw "failed: $Command" }
 }
 
