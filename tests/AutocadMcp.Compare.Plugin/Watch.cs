@@ -36,10 +36,11 @@ public static unsafe class Watch
         var engine = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "AutocadMcp.Engine");
         var answer = engine.GetType("AutocadMcp.Engine.Session")!.GetMethod("Answer")!;
         var open = engine.GetType("AutocadMcp.Engine.Drawing")!.GetMethod("Open")!;
+        object?[] usual = [.. open.GetParameters().Skip(1).Select(p => p.DefaultValue)];
         foreach (var line in File.ReadLines((string)document.GetLispSymbol("COMPARE_LIST")))
         {
             var (folder, drawing) = (line.Split('|')[0], line.Split('|')[1]);
-            try { One(folder, drawing.Length == 0 ? null : (Database)open.Invoke(null, [drawing])!); }
+            try { One(folder, drawing.Length == 0 ? null : (Database)open.Invoke(null, [drawing, .. usual])!); }
             catch (System.Exception failure) { File.WriteAllText(Path.Combine(folder, "failure.txt"), failure.ToString()); }
         }
 
