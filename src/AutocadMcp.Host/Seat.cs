@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
@@ -17,10 +16,10 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
         "(setvar \"SECURELOAD\" 1)"
     ];
 
-    Process? process;
+    Launch? console;
 
     public string Pipe { get; private set; } = "";
-    public bool Ended => process?.HasExited == true;
+    public bool Ended => console?.Process.HasExited == true;
     public bool WasReady => Log.Contains(Ready);
     public string Log => Read(folder);
     string Name => Path.GetFileName(folder);
@@ -43,7 +42,7 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
     {
         Pipe = pipes + Name;
         var engine = home.Autocad.Engine.Unpack(home.Local).Replace('\\', '/');
-        process = Start([
+        console = Start([
             $"(setvar \"TRUSTEDPATHS\" \"{engine}\")",
             $"(command \"_.NETLOAD\" \"{engine}/{EngineFiles.Name}\")",
             $"(setq AUTOCAD_MCP_PIPE \"{Pipe}\" AUTOCAD_MCP_IDLE \"{(int)idle.TotalSeconds}\")",
@@ -53,14 +52,14 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
         ], drawing is null ? [] : ["/i", drawing, "/readonly"]);
     }
 
-    public Process Start(IEnumerable<string> lines, string[] drawing, string? at = null)
+    public Launch Start(IEnumerable<string> lines, string[] drawing, string? at = null)
     {
         var script = Path.Combine(folder, "start.scr");
         File.WriteAllText(script, string.Join('\n', [.. Quiet, .. lines, ""]), Encoding.Unicode);
         return Launch.Start(home.Autocad.Console, ["/isolate", $"autocad-mcp-{Name}", Path.Combine(folder, $"user-{home.Autocad.At.Release}"), .. drawing, "/s", script], at ?? folder, log);
     }
 
-    public void Kill() => process?.Kill();
+    public void LetGo() => console?.LetGo();
 
     public static string End(Home home, string pipe) => Read(Folder(home, pipe[(pipe.LastIndexOf('.') + 1)..])) is var text && text.Length > Told ? text[^Told..] : text;
 
@@ -77,7 +76,7 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
 
     public void Dispose()
     {
-        process?.Dispose();
+        console?.Dispose();
         log.Dispose();
     }
 }

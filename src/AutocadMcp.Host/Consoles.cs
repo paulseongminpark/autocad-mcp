@@ -63,7 +63,11 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
             {
                 var found = order.AsDocument ? own is null ? [] : Pipes(own.Pipe) : Pipes(mine);
                 foreach (var name in found)
-                    if (await Line.Open(name, stop) is { } line) return line;
+                    if (await Line.Open(name, stop) is { } line)
+                    {
+                        own?.LetGo();
+                        return line;
+                    }
                 if (own is { Ended: true })
                 {
                     if (!own.WasReady) throw new EngineFailure("CONSOLE_DID_NOT_START", "the AutoCAD console ended before it was ready", Seat.End(home, own.Pipe));
@@ -72,15 +76,13 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                 }
                 else if (own is { WasReady: true } && !order.AsDocument)
                 {
+                    own.LetGo();
                     own.Dispose();
                     own = null;
                     waited.Restart();
                 }
                 else if (own is not null && waited.Elapsed > StartLimit)
-                {
-                    own.Kill();
                     throw new EngineFailure("CONSOLE_DID_NOT_START", $"the AutoCAD console was not ready after {StartLimit.TotalSeconds:0} s", Seat.End(home, own.Pipe));
-                }
                 else if (own is null && (found.Length == 0 || waited.Elapsed > Patience))
                 {
                     own = Seat.Take(home, most);
@@ -93,11 +95,6 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                 }
                 await Task.Delay(Pause, stop);
             }
-        }
-        catch when (order.AsDocument)
-        {
-            own?.Kill();
-            throw;
         }
         finally { own?.Dispose(); }
     }
@@ -132,18 +129,19 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         var at = Path.GetDirectoryName(Path.GetFullPath(script.Drawing))!;
         var reports = new DirectoryInfo(Path.Combine(at, "ErrorReports"));
         var reported = reports.Exists;
-        using var process = seat.Start(script.Lines, script.Writes ? opened : [.. opened, "/readonly"], at);
         int? code = null;
-        try
-        {
-            await process.WaitForExitAsync(limit.Token);
-            code = process.ExitCode;
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill();
-            await process.WaitForExitAsync(CancellationToken.None);
-        }
+        using (var console = seat.Start(script.Lines, script.Writes ? opened : [.. opened, "/readonly"], at))
+            try
+            {
+                await console.Process.WaitForExitAsync(limit.Token);
+                code = console.Process.ExitCode;
+                if (code == 0) console.LetGo();
+            }
+            catch (OperationCanceledException)
+            {
+                console.Process.Kill();
+                await console.Process.WaitForExitAsync(CancellationToken.None);
+            }
         await FileCopy.Released(script.Drawing);
         if (!reported) RemoveUnlessCrashed(reports);
         stop.ThrowIfCancellationRequested();

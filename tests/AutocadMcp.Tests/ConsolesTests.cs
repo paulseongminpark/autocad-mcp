@@ -261,6 +261,28 @@ public sealed class ScriptTests : ConsoleBench
     }
 
     [Fact]
+    public async Task What_a_console_starts_is_never_on_the_screen_and_ends_with_it()
+    {
+        const string Window = "winver";
+        var before = Process.GetProcessesByName(Window).Select(p => p.Id).ToHashSet();
+        var playing = new Consoles(Here()).Play(new Script(Drawing(),
+            ["(vl-load-com)", $"(vlax-invoke (vlax-create-object \"WScript.Shell\") 'Run \"{Window}.exe\")", "(while T (setq a 1))"]) { Limit = TimeSpan.FromSeconds(10) }, Stop);
+        Process? started = null;
+        var seen = false;
+        while (!playing.IsCompleted)
+        {
+            started ??= Process.GetProcessesByName(Window).FirstOrDefault(p => !before.Contains(p.Id));
+            started?.Refresh();
+            seen |= started is { HasExited: false } && started.MainWindowHandle != 0;
+            await Task.Delay(20, Stop);
+        }
+        Assert.True((await playing).TimedOut);
+        Assert.NotNull(started);
+        Assert.False(seen);
+        Assert.True(started.WaitForExit(TimeSpan.FromSeconds(2)));
+    }
+
+    [Fact]
     public async Task A_script_past_its_limit_is_ended()
     {
         var played = await new Consoles(Here()).Play(new Script(Drawing(), ["(while T (setq a 1))"]) { Limit = TimeSpan.FromSeconds(8) }, Stop);
