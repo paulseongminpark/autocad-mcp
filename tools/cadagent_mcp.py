@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import autocad_mcp_exe as exe
 
-TOOL_COUNT = 19
+TOOL_COUNT = 20
 
 
 def serve():

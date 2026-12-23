@@ -233,7 +233,7 @@ class Built(unittest.TestCase):
             code = cadagent_mcp.selftest()
         output.flush()
         self.assertEqual(0, code)
-        self.assertIn("SELFTEST_OK | tools=19", output.buffer.getvalue().decode("utf-8"))
+        self.assertIn("SELFTEST_OK | tools=20", output.buffer.getvalue().decode("utf-8"))
 
 
 if __name__ == "__main__":
