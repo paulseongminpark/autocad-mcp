@@ -99,11 +99,9 @@ static class Properties
         var on = job.Open<DBObject>(handle, true);
         if (RxProperty.Find(on.GetRXClass(), property) is not { } p)
             throw new OpError("PROPERTY_NOT_FOUND", $"{on.GetRXClass().Name} has no property '{property}'", new { handle, property, found = false });
-        var read_only = p.IsReadOnly(on);
+        var (read_only, passing) = (p.IsReadOnly(on), IsNeverStored(on, property));
         var before = p.Text(on);
-        using var apart = Copy(on);
-        var elsewhere = Read(apart);
-        var (status, fault, meant) = read_only ? (ErrorStatus.NotApplicable, null, value) : p.Set(on, value);
+        var (status, fault, meant) = read_only || passing ? (ErrorStatus.NotApplicable, null, value) : p.Set(on, value);
         if (status == ErrorStatus.OK && on is Dimension dimension) dimension.RecomputeDimensionBlock(true);
         if (status == ErrorStatus.OK) Annotations.Measure(on);
         var after = p.Text(on);
@@ -114,11 +112,11 @@ static class Properties
         };
         if (!read_only) report["marshalled"] = fault is null;
         if (fault is { Length: > 0 }) report["marshal_note"] = fault;
-        var lost = status == ErrorStatus.OK ? Lost() : null;
+        var lost = passing ? $"AutoCAD does not store {property} in the drawing" : status == ErrorStatus.OK ? Lost() : null;
         report["staged_rolled_back"] = status != ErrorStatus.OK || lost is not null;
         if (lost is not null)
         {
-            if (before is not null) p.Set(on, before);
+            if (!passing && before is not null) p.Set(on, before);
             throw new OpError("PROPERTY_NOT_KEPT", lost, report);
         }
         return status == ErrorStatus.OK ? report
@@ -127,17 +125,22 @@ static class Properties
         string? Lost()
         {
             if (after is null) return $"{property} does not apply to {handle}: AutoCAD took the value and changed nothing";
-            if (after == before) return after.Equals(meant, StringComparison.OrdinalIgnoreCase) ? null : $"AutoCAD left {property} of {handle} at {after}";
-            using var copy = Copy(on);
-            return Read(apart) != elsewhere || Read(copy) is { } stored && stored != after ? $"AutoCAD does not store {property} in the drawing" : null;
+            return after != before || after.Equals(meant, StringComparison.OrdinalIgnoreCase) ? null : $"AutoCAD left {property} of {handle} at {after}";
         }
-
-        string? Read(DBObject? copy) => copy is null ? null : p.Text(copy);
     }
 
-    static DBObject? Copy(DBObject on)
+    static bool IsNeverStored(DBObject on, string property) => property switch
     {
-        try { return on.Clone() as DBObject; }
-        catch (Autodesk.AutoCAD.Runtime.Exception) { return null; }
-    }
+        "HasSaveVersionOverride" => true,
+        "DrawOrder" => on is Hatch,
+        "Direction" => on is Light,
+        "SplineFrame" => on is Spline,
+        "CvHullDisplay" or "WireframeType" => on is NurbSurface,
+        "RegenerateTableSuppressed" => on is Table,
+        "ImageModified" or "UndoStoreSize" => on is RasterImageDef,
+        "UserScale" => on is RasterVariables,
+        "TabSelected" => on is Layout,
+        "IsPaperspaceView" => on is ViewTableRecord,
+        _ => false
+    };
 }

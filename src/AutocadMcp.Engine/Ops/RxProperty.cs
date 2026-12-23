@@ -34,6 +34,7 @@ readonly unsafe record struct RxProperty(nint Pointer)
 
     public string? Text(DBObject on)
     {
+        if (TypeName == "AcCellRange") return null;
         var box = newBoxedValueOnHeap(empty());
         using var owner = RXObject.Create(box, true);
         var value = unbox(box);
