@@ -145,7 +145,7 @@ static class Monitors
     static Document? Current => Application.DocumentManager.MdiActiveDocument;
 
     static Document Needed(Job job) => job.Host != "side_database" && Current is { } open ? open
-        : throw new OpError("DOCUMENT_REQUIRED", "this needs the drawing open as a document");
+        : throw new OpError(OpError.DocumentRequired, "this needs the drawing open as a document");
 
     static object NoEvent() => new { probe_name = "none", probe_attempted = false, probe_status = NoProbe, probe_restore_status = NoProbe };
 

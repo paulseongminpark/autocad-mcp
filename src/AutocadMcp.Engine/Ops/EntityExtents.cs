@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.DatabaseServices.Filters;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using AcadException = Autodesk.AutoCAD.Runtime.Exception;
@@ -132,15 +131,13 @@ public sealed unsafe class EntityExtents
     static Extents3d? Clipped(BlockReference x, Extents3d? shown)
     {
         if (shown is not { MinPoint: var low, MaxPoint: var high }) return null;
-        using var extension = x.ExtensionDictionary.Read<DBDictionary>();
-        using var filters = extension.Child<DBDictionary>("ACAD_FILTER");
-        using var filter = filters.Child<SpatialFilter>("SPATIAL");
-        if (filter is null || filter.Inverted || !filter.Definition.Enabled) return shown;
+        using var filter = x.ReadClip();
+        if (filter is null || !ObjectReading.Ask(() => filter.Definition, out var clip) || filter.Inverted || !clip.Enabled) return shown;
         using var block = x.BlockTableRecord.Read<BlockTableRecord>();
         if (block is { IsFromExternalReference: true, XrefStatus: not XrefStatus.Resolved }) return shown;
         var move = x.BlockTransform * filter.OriginalInverseBlockTransform;
         var window = new Extents3d();
-        foreach (var p in filter.Definition.Ring()) window.AddPoint(new Point3d(p.X, p.Y, 0).TransformBy(move));
+        foreach (var p in clip.Ring()) window.AddPoint(new Point3d(p.X, p.Y, 0).TransformBy(move));
         low = new(Math.Max(low.X, window.MinPoint.X), Math.Max(low.Y, window.MinPoint.Y), low.Z);
         high = new(Math.Min(high.X, window.MaxPoint.X), Math.Min(high.Y, window.MaxPoint.Y), high.Z);
         return low.X <= high.X && low.Y <= high.Y ? new(low, high) : null;

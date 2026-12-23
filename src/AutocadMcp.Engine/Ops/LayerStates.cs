@@ -34,7 +34,7 @@ static class LayerStates
 
     static LayerStateManager Manager(Job job) =>
         job.Host == "side_database" && job.Open<BlockTable>(job.Db.BlockTableId).Cast<ObjectId>().Any(id => job.Open<BlockTableRecord>(id).IsFromExternalReference)
-            ? throw new OpError("DOCUMENT_REQUIRED", "layer states of a drawing with external references need an open document")
+            ? throw new OpError(OpError.DocumentRequired, "layer states of a drawing with external references need an open document")
             : job.Db.LayerStateManager;
 
     static LayerStateManager Saved(Job job, string name)

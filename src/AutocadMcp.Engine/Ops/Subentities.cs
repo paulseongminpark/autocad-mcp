@@ -101,7 +101,7 @@ static class Subentities
     static object Paths(Job job, string handle, int subentIndex = 1, [Description(Kinds)] string subentType = "face")
     {
         var (entity, _, report, kind) = Pick(job, handle, subentIndex, subentType);
-        if (entity is Hatch && job.Host == "side_database") throw new OpError("DOCUMENT_REQUIRED", "a hatch has graphics markers only in an open document");
+        if (entity is Hatch && job.Host == "side_database") throw new OpError(OpError.DocumentRequired, "a hatch has graphics markers only in an open document");
         var (found, status) = Reading.Get(() => entity.GetSubentityPathsAtGraphicsMarker(kind, new IntPtr(subentIndex), Point3d.Origin, Matrix3d.Identity, null));
         return report.With(new { path_status = status, path_count = found?.Length ?? 0, pick_point = Point3d.Origin });
     }

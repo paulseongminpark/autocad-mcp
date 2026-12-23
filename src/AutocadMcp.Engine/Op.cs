@@ -28,6 +28,8 @@ public sealed class RestAttribute(Type of, string prefix = "") : Attribute
 
 public sealed class OpError(string code, string message, object? result = null) : Exception(message)
 {
+    public const string DocumentRequired = "DOCUMENT_REQUIRED";
+
     public string Code => code;
     public object? Result => result;
 }
@@ -62,7 +64,7 @@ public sealed class Op
     public void Admit(string host)
     {
         if (Declared.Needs == Needs.Window && !Screen.Here) throw new OpError("HOST_UNAVAILABLE", $"{Declared.Id} needs the full AutoCAD window");
-        if (Declared.Needs != Needs.Database && host == "side_database") throw new OpError("DOCUMENT_REQUIRED", $"{Declared.Id} works on an open document, not on a side database");
+        if (Declared.Needs != Needs.Database && host == "side_database") throw new OpError(OpError.DocumentRequired, $"{Declared.Id} works on an open document, not on a side database");
     }
 
     public (JsonElement Args, string[] Ignored) Given(JsonElement request)

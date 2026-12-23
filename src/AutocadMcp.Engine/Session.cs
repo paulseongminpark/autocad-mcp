@@ -228,7 +228,7 @@ public static class Session
     }
 
     static string Host(Database db) =>
-        Application.DocumentManager.MdiActiveDocument?.Database != db ? "side_database"
+        Drawing.IsAside(db) ? "side_database"
         : Screen.Here ? "full_autocad" : "coreconsole";
 
     static System.Exception Fault(Utf8JsonWriter w, System.Exception e)

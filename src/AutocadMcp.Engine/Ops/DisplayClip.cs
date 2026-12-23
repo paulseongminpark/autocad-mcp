@@ -25,7 +25,7 @@ sealed record BlockClip(string Insert, Point3d[] Boundary, bool Inverted)
         if (!extension.Contains("ACAD_FILTER")) return null;
         using var filters = extension.GetAt("ACAD_FILTER").Need<DBDictionary>("XCLIP_FILTER_DICTIONARY_OPEN_FAILED");
         if (!filters.Contains("SPATIAL")) return null;
-        using var filter = filters.GetAt("SPATIAL").Need<SpatialFilter>("XCLIP_SPATIAL_FILTER_OPEN_FAILED");
+        using var filter = filters.GetAt("SPATIAL").ReadClip() ?? throw new OpError("XCLIP_SPATIAL_FILTER_OPEN_FAILED", $"could not open the clip of insert {insert.Handle}");
         var clip = filter.Definition;
         if (!clip.Enabled) return null;
         if (!clip.Normal.IsEqualTo(Vector3d.ZAxis)) throw Unsupported("XCLIP_NORMAL_UNSUPPORTED", "its normal is not the world Z axis");

@@ -22,7 +22,9 @@ public sealed record Answer(JsonObject Body, string Console, double Milliseconds
     public int Process { get; init; }
     public Maker? By { get; init; }
     public bool Ok => (string?)Body["status"] == "ok";
-    public bool NeedsDocument => Body["steps"] is JsonArray steps && steps.Any(s => (string?)s?["error_code"] == "DOCUMENT_REQUIRED");
+    public bool NeedsDocument => Refused(Body) || Body["steps"] is JsonArray steps && steps.Any(Refused);
+
+    static bool Refused(JsonNode? said) => (string?)said?["error_code"] == "DOCUMENT_REQUIRED";
 }
 
 public sealed record Maker(string Autocad, string? AutocadVersion, string Engine, string EngineSha256);

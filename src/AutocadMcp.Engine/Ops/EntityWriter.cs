@@ -29,18 +29,18 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
         return false;
     }
 
-    public bool Write(Entity e, string space, string? layout = null)
+    public bool Write(Entity entity, string space, string? layout = null)
     {
         whole = true;
-        Reach = extents.Of(e, space == "block");
+        Reach = extents.Of(entity, space == "block");
         using (w.Object())
             try
             {
-                Header(e, space, layout);
-                Shape(e, !e.ExtensionDictionary.IsNull && Clip(e));
+                Header(entity, space, layout);
+                Shape(entity, !entity.ExtensionDictionary.IsNull && Clip(entity));
                 if (Reach is { Known: true, Box: { MinPoint: var low, MaxPoint: var high } }) w.Put("bbox", low.X, low.Y, low.Z, high.X, high.Y, high.Z);
             }
-            catch (System.Exception) { whole = false; }
+            catch (System.Exception e) when (e is not OpError { Code: OpError.DocumentRequired }) { whole = false; }
         return whole;
     }
 

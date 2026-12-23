@@ -167,7 +167,7 @@ static class DatabaseFiles
             bool on => on ? 1 : 0,
             Enum choice => Convert.ToInt32(choice),
             IConvertible and not DateTime and var value => value,
-            _ => throw new OpError("DOCUMENT_REQUIRED", $"{name} is read from an open document")
+            _ => throw new OpError(OpError.DocumentRequired, $"{name} is read from an open document")
         };
     }
 

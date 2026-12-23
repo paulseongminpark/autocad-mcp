@@ -1,6 +1,7 @@
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.DatabaseServices.Filters;
 using Autodesk.AutoCAD.Geometry;
+using static AutocadMcp.Engine.Ops.ObjectReading;
 
 namespace AutocadMcp.Engine.Ops;
 
@@ -49,10 +50,9 @@ public sealed partial class EntityWriter
         if (extension is null || !extension.Contains("ACAD_FILTER")) return false;
         using var filters = Need<DBDictionary>(extension.GetAt("ACAD_FILTER"));
         if (filters is null || !filters.Contains("SPATIAL")) return false;
-        using var filter = Need<SpatialFilter>(filters.GetAt("SPATIAL"));
-        if (filter is null) return false;
+        using var filter = filters.GetAt("SPATIAL").ReadClip();
+        if (filter is null || !Ask(() => filter.Definition, out var clip)) return whole = false;
 
-        var clip = filter.Definition;
         var toBlock = filter.OriginalInverseBlockTransform;
         var toWorld = filter.ClipSpaceToWorldCoordinateSystemTransform;
         var points = clip.GetPoints().Cast<Point2d>().ToArray();

@@ -4,6 +4,7 @@ using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using AutocadMcp.Engine.Ops;
 
 namespace AutocadMcp.Engine;
 
@@ -14,21 +15,21 @@ public static class Drawing
     [DllImport(Libraries.Acdb, EntryPoint = "?undoController@AcDbDatabase@@QEBAPEAVAcDbUndoController@@XZ")] static extern nint Undo(nint database);
     [DllImport(Libraries.Acdb, EntryPoint = "?setControlFlag@AcDbImpUndoController@@UEAA?AW4ErrorStatus@Acad@@W4undoControl@AcDbUndoController@@@Z")] static extern int Keep(nint undo, int what);
 
-    public static Database Open(string path)
+    public static Database Open(string path, bool aside = true)
     {
         if (!File.Exists(path)) throw new OpError("DRAWING_NOT_FOUND", path);
         if (path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal)) path = @"\\?\" + path;
         var tolerance = Tolerance.Global;
-        var db = Read(path);
+        var db = Read(path, aside);
         if ((Tolerance.Global.EqualPoint, Tolerance.Global.EqualVector) == (tolerance.EqualPoint, tolerance.EqualVector)) return db;
         Tolerance.Global = tolerance;
         db.Dispose();
-        return Read(path);
+        return Read(path, aside);
     }
 
-    static Database Read(string path)
+    static Database Read(string path, bool aside)
     {
-        var db = Empty(false);
+        var db = Empty(false, aside);
         db.DatabaseToBeDestroyed += (_, _) => LastFont.BecomeOurs();
         try
         {
@@ -38,14 +39,21 @@ public static class Drawing
             Interop.Check(Keep(Undo(db.UnmanagedObject), Everything));
             return db;
         }
+        catch (Autodesk.AutoCAD.Runtime.Exception) when (aside && IsDxf(path) && BlockClips.AreIn(path))
+        {
+            db.Dispose();
+            throw BlockClips.NeedsDocument();
+        }
         catch { db.Dispose(); throw; }
     }
 
 #pragma warning disable RS0030
-    public static Database Empty(bool furnished = true) => new(furnished, true);
+    public static Database Empty(bool furnished = true, bool aside = true) => new(furnished, aside);
 
     public static Database Copy(Database source, ObjectIdCollection? only) => only is null ? source.Wblock() : source.Wblock(only, Point3d.Origin);
 #pragma warning restore RS0030
+
+    public static bool IsAside(Database db) => db != Application.DocumentManager.MdiActiveDocument?.Database;
 
     static bool IsDxf(string path) => Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase);
 
@@ -67,7 +75,11 @@ public static class Drawing
 
     public static void Write(Database db, Action write)
     {
-        if (db != Application.DocumentManager.MdiActiveDocument?.Database) db.UpdateExt(false);
+        if (IsAside(db))
+        {
+            BlockClips.NeedAll(db);
+            db.UpdateExt(false);
+        }
         Apart(write);
     }
 
@@ -76,7 +88,7 @@ public static class Drawing
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
         var made = draft ?? path;
         Write(db, () => { if (IsDxf(path)) db.DxfOut(made, 16, DwgVersion.Current); else db.SaveAs(made, DwgVersion.Current); });
-        using (var again = Open(made))
+        using (var again = Open(made, IsAside(db)))
             if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
         if (made != path) File.Move(made, path);
         using var file = File.OpenRead(path);
