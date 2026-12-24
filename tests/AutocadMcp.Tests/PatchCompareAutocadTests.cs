@@ -92,6 +92,16 @@ public sealed class PatchCompareAutocadTests
     }
 
     [Fact]
+    public async Task A_patch_leaves_the_walls_of_an_architectural_drawing_alone()
+    {
+        var folder = Scratch.New("patch");
+        var line = new JsonObject { ["operation"] = "create_line", ["args"] = new JsonObject { ["start"] = new JsonArray(0, 0, 0), ["end"] = new JsonArray(10, 0, 0) } };
+        var made = await Apply(Real(folder), new LiveEngine().Sample("Sample Drawings", "Stairs Roof Plan.dwg"), Path.Combine(folder, "o"), 1, line);
+        Assert.Equal("added", (string?)Change(made)["change"]);
+        Assert.Equal("pass", (string?)made["validation_status"]);
+    }
+
+    [Fact]
     public async Task A_drawing_kept_in_an_old_format_loses_nothing_when_it_is_patched()
     {
         var folder = Scratch.New("patch");

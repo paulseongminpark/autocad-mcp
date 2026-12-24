@@ -52,15 +52,13 @@ public sealed class PatchRun
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new("blocked", $"input DWG cannot be read: {e.Message}"); }
         journal["inspects"] = new JsonObject { ["pre"] = options.ReadBefore ? "full" : "skip", ["post"] = options.ReadAfter ? "full" : "skip" };
 
-        var saves = journal.Applied is null;
-        var together = saves && options.ReadBefore && patch.Before.Count == 0;
-        if (!together && (await Read("pre", drawing, options.ReadBefore) ?? Admit()) is { } refused) return refused;
-        if (saves)
+        if ((await Read("pre", drawing, options.ReadBefore) ?? Admit()) is { } refused) return refused;
+        if (journal.Applied is null)
         {
-            var save = new PatchSave(patch, folder, journal, options);
-            var (receipt, failure) = await save.Run(services.Engine, drawing, hash, together ? [Graph("pre")] : [], stop);
+            var save = new PatchSave(patch, folder, journal, options, remarks);
+            var (receipt, failure) = await save.Run(services.Engine, drawing, hash, stop);
             by = save.By;
-            if ((failure ?? (together ? Admit() : null)) is { } stopped) return stopped;
+            if (failure is not null) return failure;
             journal.Step("apply", "pass", ("op_count", patch.Runnable.Count), ("staged_output", folder.Output));
             journal.Commit(receipt!);
             File.Move((string)receipt!["saved_as"]!, folder.Output);
@@ -87,30 +85,26 @@ public sealed class PatchRun
         return nothing ? new("not_implemented", $"unknown patch operation {string.Join(", ", unknown.Select(u => $"'{u.Name}'").Distinct())}, nothing was applied (known: {string.Join(", ", PatchOps.All.Select(o => o.Name).Order())})") : null;
     }
 
-    Step Graph(string when)
-    {
-        var file = folder.Graph(when);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return new("inspect.database.graph", new JsonObject { ["xrefs"] = false }) { Answer = file };
-    }
-
     async Task<PatchEnd?> Read(string when, string file, bool wanted)
     {
         if (!wanted) return null;
+        var graph = folder.Graph(when);
+        Directory.CreateDirectory(Path.GetDirectoryName(graph)!);
         try
         {
-            var answer = await services.Engine.Run(new(file, [Graph(when)]), stop);
+            var answer = await services.Engine.Run(new(file, [new("inspect.database.graph", new JsonObject { ["xrefs"] = false }) { Answer = graph }]), stop);
             by = answer.By;
             answer.Tell(remarks);
             if (answer.Ok) return null;
             var fault = (answer.Body?["steps"] as JsonArray)?.FirstOrDefault() ?? answer.Body;
-            return Unread(when, $"{(string?)fault?["error_code"]}: {(string?)fault?["error"]}");
+            return Unread(when, (string?)fault?["error"], (string?)fault?["error_code"]);
         }
-        catch (EngineFailure e) { return Unread(when, $"{e.Code}: {e.Message}"); }
+        catch (EngineFailure e) { return Unread(when, e.Message, e.Code); }
     }
 
-    PatchEnd Unread(string when, string why)
+    PatchEnd Unread(string when, string? why, string? code = null)
     {
+        if (code is not null) (journal["error_code"], why) = (code, $"{code}: {why}");
         journal.Step($"{when}_inspect", "fail", ("reason", why));
         return new(when == "pre" ? "error" : "partial", $"{when}-inspect failed: {why}");
     }

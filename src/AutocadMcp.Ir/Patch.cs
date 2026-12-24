@@ -16,7 +16,6 @@ public sealed class Patch
     static readonly string[] Modes = ["write_copy", "write_original", "live_edit"], Conditions = ["preconditions", "postconditions"];
 
     readonly List<string> errors = [], warnings = [];
-    PatchLinks? links;
 
     Patch(JsonNode? given) => Given = given;
 
@@ -49,8 +48,6 @@ public sealed class Patch
         return patch;
     }
 
-    public void RunAfter(int steps) => links?.Shift(steps);
-
     void Read(JsonObject body)
     {
         if (!Names.Is(Text(body["schema"]), Kind)) errors.Add($"schema must be '{Names.Of(Kind)}' (got {Shown(body["schema"])})");
@@ -69,7 +66,7 @@ public sealed class Patch
             else
             {
                 var steps = ReadSteps(list);
-                links = new PatchLinks(steps, errors.Add).Tie();
+                new PatchLinks(steps, errors.Add).Tie();
                 Steps = steps;
             }
         if (body.TryGetPropertyValue("policy", out var policy))

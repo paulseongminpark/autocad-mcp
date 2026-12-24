@@ -7,15 +7,9 @@ sealed class PatchLinks(List<PatchStep> steps, Action<string> problem)
 {
     const string Ask = "$handle", Step = "$step";
 
-    readonly List<JsonObject> links = [];
     readonly Dictionary<string, List<PatchStep>> byId = steps.Where(s => s.Id is not null).GroupBy(s => s.Id!).ToDictionary(g => g.Key, g => g.ToList());
 
-    public void Shift(int by)
-    {
-        foreach (var link in links) link[Step] = (int)link[Step]! + by;
-    }
-
-    public PatchLinks Tie()
+    public void Tie()
     {
         var made = new Dictionary<string, PatchStep>();
         foreach (var step in steps)
@@ -24,7 +18,6 @@ sealed class PatchLinks(List<PatchStep> steps, Action<string> problem)
             Follow(step, step.Sent, $"operations[{step.Index}].args");
             if (step is { Source: { } source, Op.Made: not null }) made[Probe.Bare(source)] = step;
         }
-        return this;
     }
 
     void Follow(PatchStep step, JsonNode? node, string at)
@@ -71,10 +64,5 @@ sealed class PatchLinks(List<PatchStep> steps, Action<string> problem)
         }
     }
 
-    JsonObject Link(PatchStep maker)
-    {
-        var link = new JsonObject { [Step] = maker.Position, ["at"] = maker.Op!.Made };
-        links.Add(link);
-        return link;
-    }
+    static JsonObject Link(PatchStep maker) => new() { [Step] = maker.Position, ["at"] = maker.Op!.Made };
 }

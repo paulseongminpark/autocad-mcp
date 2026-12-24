@@ -6,35 +6,33 @@ namespace AutocadMcp.Host;
 
 public sealed record PatchEnd(string Status, string? Reason);
 
-public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal journal, PatchOptions options)
+public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal journal, PatchOptions options, JsonObject remarks)
 {
     readonly IReadOnlyList<PatchStep> steps = patch.Runnable;
 
     public Maker? By { get; private set; }
 
-    public async Task<(JsonObject? Receipt, PatchEnd? Failure)> Run(IEngine engine, string drawing, string hash, Step[] first, CancellationToken stop)
+    public async Task<(JsonObject? Receipt, PatchEnd? Failure)> Run(IEngine engine, string drawing, string hash, CancellationToken stop)
     {
         WritePatterns();
-        patch.RunAfter(first.Length);
         var file = folder.NewOutput();
-        var order = new Order(drawing, [.. first, .. steps.Select(s => new Step(s.Engine, s.Sent))], file) { CarryOn = patch.CarriesOn };
+        var order = new Order(drawing, [.. steps.Select(s => new Step(s.Engine, s.Sent))], file) { CarryOn = patch.CarriesOn };
         Answer answer;
         try { answer = await engine.Run(options.Limit is { } limit ? order with { Limit = limit } : order, stop); }
         catch (EngineFailure e) { return Broken(e.Code, e.Message, 0); }
         By = answer.By;
-        var ran = answer.Body?["steps"] as JsonArray ?? [];
-        var results = ran.Skip(first.Length).ToArray();
+        Answer.Pass(answer.Body, remarks);
+        var results = answer.Body["steps"] as JsonArray ?? [];
         var done = results.Count(Passed);
-        if (ran.Take(first.Length).FirstOrDefault(r => !Passed(r)) is { } unread) return Broken((string?)unread["error_code"], (string?)unread["error"], 0);
         var failed = steps.Zip(results).Where(p => !Passed(p.Second)).Select(p => Fault(p.First, p.Second!)).ToArray();
         if (failed.Length > 0 && (done == 0 || !patch.CarriesOn)) return Stopped(failed[0], done);
-        if (failed.Length == 0 && !answer.Ok || results.Length < steps.Count || !File.Exists(file)) return Broken((string?)answer.Body?["error_code"], (string?)answer.Body?["error"] ?? "it saved no drawing", done);
+        if (failed.Length == 0 && !answer.Ok || results.Count < steps.Count || !File.Exists(file)) return Broken((string?)answer.Body["error_code"], (string?)answer.Body["error"] ?? "it saved no drawing", done);
         var receipt = new JsonObject
         {
             ["patch_sha256"] = Digest.Of(patch.Given), ["original_sha256"] = hash, ["output_sha256"] = Digest.OfFile(file), ["saved_as"] = file,
             ["operations"] = new JsonArray([.. steps.Zip(results).Where(p => Passed(p.Second)).Select(p => Applied(p.First, p.Second!))]), ["failed"] = new JsonArray([.. failed])
         };
-        foreach (var said in ran.Take(first.Length).Append(answer.Body)) Answer.Pass(said!.AsObject(), receipt);
+        Answer.Pass(answer.Body, receipt);
         return (receipt, null);
     }
 

@@ -40,13 +40,12 @@ public class PatchRunTests
     }
 
     [Fact]
-    public async Task One_order_reads_the_drawing_and_writes_the_patch()
+    public async Task The_drawing_is_read_before_and_after_by_orders_that_only_read()
     {
         var bench = new PatchBench();
         await bench.Apply(Make(Line));
-        Assert.Equal(["inspect.database.graph", "write.entity.line", "inspect.database.graph"], bench.Engine.Operations);
-        Assert.Equal(2, bench.Engine.Orders.Count);
-        Assert.Equal((bench.Drawing, bench.Output), (bench.Engine.Orders[0].Drawing, bench.Engine.Orders[1].Drawing));
+        Assert.Equal([(bench.Drawing, "inspect.database.graph", false), (bench.Drawing, "write.entity.line", true), (bench.Output, "inspect.database.graph", false)],
+            bench.Engine.Orders.Select(o => (o.Drawing!, Assert.Single(o.Steps).Operation, o.SaveAs is not null)));
     }
 
     [Fact]
@@ -150,14 +149,27 @@ public class PatchRunTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
+    [InlineData(2)]
     public async Task A_patch_that_was_done_again_says_so(int which)
     {
         var bench = new PatchBench();
         var asked = 0;
         bench.Engine.Answers = answer => asked++ == which ? answer.Warn(Answer.Restarted) : answer;
         var result = await bench.Apply(Make(Line));
-        Assert.Equal((2, $"[\"{Answer.Restarted}\"]", null), (asked, result["warnings"]!.ToJsonString(), result["applied_ops"]![0]!["warnings"]));
+        Assert.Equal((3, $"[\"{Answer.Restarted}\"]", null), (asked, result["warnings"]!.ToJsonString(), result["applied_ops"]![0]!["warnings"]));
         Assert.Equal(result.ToJsonString(), Json.ReadObject((string)result["out_dir"]! + "/result.json").ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task A_patch_that_failed_says_that_it_was_done_again(int which)
+    {
+        var bench = new PatchBench();
+        var asked = 0;
+        bench.Engine.Answers = answer => asked++ == which ? answer.Warn(Answer.Restarted) : answer;
+        var result = await bench.Apply(Make(BadHandle));
+        Assert.Equal(("partial", 2, $"[\"{Answer.Restarted}\"]"), (Status(result), asked, result["warnings"]?.ToJsonString()));
     }
 
     [Theory]
@@ -321,7 +333,7 @@ public class PatchRunTests
     {
         var bench = new PatchBench("7F");
         var result = await bench.Apply(Make("""{"operation":"create_hatch"},""" + Line + """,{"operation":"set_layer","args":{"handle":{"$handle":"line"},"layer":"WALL"}}"""));
-        Assert.Equal("""{"handle":{"$step":1,"at":"handle"},"set_layer":"WALL"}""", bench.Engine.Writing.Steps[2].Args!.ToJsonString());
+        Assert.Equal("""{"handle":{"$step":0,"at":"handle"},"set_layer":"WALL"}""", bench.Engine.Writing.Steps[1].Args!.ToJsonString());
         Assert.Equal("WALL", (string?)bench.Entities()[1]!["layer"]);
         Assert.Equal((string?)bench.Entities()[1]!["handle"], (string?)result["applied_ops"]![0]!["handle"]);
     }
