@@ -241,6 +241,8 @@ public sealed class ConsoleEndsTests : ConsoleBench
         Assert.Equal($"[\"{Answer.Restarted}\"]", answer.Body[Answer.Warnings]?.ToJsonString());
     }
 
+    static string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
+
     static string Walls
     {
         get
@@ -254,21 +256,20 @@ public sealed class ConsoleEndsTests : ConsoleBench
     [Fact]
     public async Task Drawings_with_walls_that_attach_each_other_are_the_same_in_a_console_that_has_never_seen_walls()
     {
-        string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
         foreach (var (from, to) in ((string, string)[])[(Fixture("membership_xref.dwg"), "ring.dwg"), (Fixture("membership_ring.dwg"), "membership_part.dwg"), (Fixture("membership_xref.dwg"), "membership_xref.dwg"), (Walls, "membership_walls.dwg")])
             FileCopy.ByReading(from, Path.Combine(folder, to));
         var consoles = new Consoles(Here(), seats: 1);
-        async Task<string[]> Read(string name)
+        async Task<string[]> Boxes(string name)
         {
             var body = (await consoles.Run(new Order(Path.Combine(folder, name), [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body;
             Assert.Null(body[Answer.Warnings]);
-            var blocks = body["steps"]![0]!["result"]!["block_definitions"]!.AsArray();
-            return [.. blocks.SelectMany(b => b!["def_entities"]!.AsArray()).Where(e => (string)e!["dxf_name"]! == "AecDbWall").Select(e => $"{e!["handle"]} {e["bbox"]}").Order()];
+            return [.. body["steps"]![0]!["result"]!["block_definitions"]!.AsArray().SelectMany(b => b!["def_entities"]!.AsArray())
+                .Where(e => (string)e!["dxf_name"]! == "AecDbWall").Select(e => e!["bbox"]!.ToJsonString()).Order()];
         }
-        var found = await Read("ring.dwg");
+        var found = await Boxes("ring.dwg");
         Assert.NotEmpty(found);
-        await Read("membership_walls.dwg");
-        Assert.Equal(found, await Read("ring.dwg"));
+        Assert.Equal(await Boxes("membership_walls.dwg"), found);
+        Assert.Equal(await Boxes("ring.dwg"), found);
     }
 
     [Fact]
@@ -327,16 +328,19 @@ public sealed class ConsoleEndsTests : ConsoleBench
         Assert.True((await consoles.Run(Draw(drawing) with { Limit = TimeSpan.FromMinutes(1) }, Stop)).Ok);
     }
 
-    [Fact]
-    public async Task An_idle_console_ends_and_gives_its_seat_back()
+    [Theory]
+    [InlineData("blank_seed.dwg")]
+    [InlineData("membership_xref.dwg")]
+    public async Task An_idle_console_ends_and_gives_its_seat_back(string read)
     {
         var drawing = Drawing();
         var consoles = new Consoles(Here(), seats: 1, rest: TimeSpan.FromSeconds(1));
-        var first = await consoles.Run(Draw(drawing), Stop);
+        var first = await consoles.Run(new Order(Fixture(read), [new("inspect.database.graph")]), Stop);
         using (var process = Process.GetProcessById(first.Process))
         {
             using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             await process.WaitForExitAsync(limit.Token);
+            Assert.Equal(0, process.ExitCode);
         }
         var second = await consoles.Run(Draw(drawing), Stop);
         Assert.True(second.Ok);

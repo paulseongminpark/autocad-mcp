@@ -25,7 +25,7 @@ static class ArchitecturalObjects
         loaded = true;
         Drawing.Apart(() =>
         {
-            foreach (var module in Directory.GetFiles(Path.GetDirectoryName(typeof(Database).Assembly.Location)!, "Aec*.dbx")) SystemObjects.DynamicLinker.LoadModule(Path.GetFileName(module), false, false);
+            foreach (var module in Directory.GetFiles(Path.GetDirectoryName(typeof(Database).Assembly.Location)!, "Aec*.dbx")) SystemObjects.DynamicLinker.LoadModule(Path.GetFileName(module), false, true);
         });
     }
 
