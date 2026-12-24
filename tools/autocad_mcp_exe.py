@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -9,6 +10,7 @@ from pathlib import Path
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA = "autocad_mcp."
 PROGRAM = Path(HOME, "prebuilt", "autocad-mcp.exe")
+COPY = re.compile(r"[0-9a-f]{12}(\.\d+)?")
 UNUSED = 30 * 24 * 3600
 
 
@@ -47,7 +49,7 @@ def _place(files, copy):
         shutil.rmtree(made, ignore_errors=True)
         raise
     for old in copy.parent.iterdir():
-        if time.time() - old.stat().st_mtime > UNUSED:
+        if COPY.fullmatch(old.name) and time.time() - old.stat().st_mtime > UNUSED:
             _forget(old)
 
 
