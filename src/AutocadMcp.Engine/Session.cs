@@ -34,6 +34,7 @@ public static class Session
     {
         var pipe = Listen(name);
         Deadline.EndTheProcessWhenPassed(() => IsConnected(pipe));
+        Deadline.EndTheProcessWhenAutocadGivesUp();
         Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage("\nAUTOCAD_MCP_SERVE: ready\n");
         try
         {

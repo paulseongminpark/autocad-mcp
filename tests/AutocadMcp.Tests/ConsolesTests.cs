@@ -272,6 +272,16 @@ public sealed class ConsoleEndsTests : ConsoleBench
     }
 
     [Fact]
+    public async Task Every_console_brings_an_architectural_drawing_in_as_a_block()
+    {
+        var consoles = new Consoles(Here(), seats: 4);
+        var order = new Order(Drawing(), [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = Walls })]);
+        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => consoles.Run(order with { SaveAs = Path.Combine(folder, $"{i}.dwg") }, Stop)));
+        Assert.All(answers, answer => Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString())));
+        Assert.Equal(4, answers.Select(answer => answer.Process).Distinct().Count());
+    }
+
+    [Fact]
     public async Task The_seat_of_a_console_that_still_reads_its_script_is_not_taken()
     {
         var script = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "consoles", "1")).FullName, "start.scr");

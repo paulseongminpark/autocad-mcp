@@ -5,7 +5,7 @@ namespace AutocadMcp.Engine;
 
 static class Deadline
 {
-    const uint Passed = 1, StackOverflow = 0xC00000FD;
+    const uint Passed = 1, GaveUp = 0xE0000002, StackOverflow = 0xC00000FD;
     const int Committed = 0x1000, Guarded = 0x100;
     const nint ThisProcess = -1;
     static readonly TimeSpan Look = TimeSpan.FromMilliseconds(500), Alone = TimeSpan.FromSeconds(5);
@@ -46,6 +46,9 @@ static class Deadline
             }
         }) { IsBackground = true }.Start();
     }
+
+    public static void EndTheProcessWhenAutocadGivesUp() =>
+        AppDomain.CurrentDomain.FirstChanceException += (_, thrown) => { if (thrown.Exception is SEHException) TerminateProcess(ThisProcess, GaveUp); };
 
     static bool IsInUse(nint page) => VirtualQuery(page, out var memory, Marshal.SizeOf<Memory>()) != 0 && memory.State == Committed && (memory.Protection & Guarded) == 0;
 
