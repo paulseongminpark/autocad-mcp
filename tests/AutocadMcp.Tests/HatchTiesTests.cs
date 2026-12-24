@@ -363,6 +363,15 @@ public sealed class HatchTiesTests(LiveEngine live) : HatchFollowing(live, false
         }
     }
 
+    [Theory]
+    [InlineData(true, "[]")]
+    [InlineData(false, """["2E4"]""")]
+    public async Task What_let_go_is_named_only_when_the_drawing_kept_it(bool asked_to_save, string expected)
+    {
+        var body = await Live.Run(Seed, asked_to_save ? Live.New("멈춤") : null, Move("2DB", 40, 0), LiveEngine.Make("inspect.layers"), Erase("FFFF"));
+        Assert.Equal(("ENTITY_NOT_FOUND", expected), ((string?)body["steps"]![2]!["error_code"], (body["associations_lost"] ?? new JsonArray()).ToJsonString()));
+    }
+
     [Fact]
     public async Task A_layer_does_not_bound_a_hatch()
     {

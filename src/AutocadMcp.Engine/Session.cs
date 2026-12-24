@@ -141,7 +141,8 @@ public static class Session
             }
             w.WriteEndArray();
             var ran = clock.Elapsed.TotalMilliseconds;
-            if (order.SaveAs is not null && (failure is null || order.CarryOn && done > 0))
+            var saves = order.SaveAs is not null && (failure is null || order.CarryOn && done > 0);
+            if (saves)
             {
                 using var warnings = new Warnings();
                 trail.Promises.Update(() =>
@@ -150,10 +151,10 @@ public static class Session
                     Fields.EvaluateOwn(db);
                 });
                 w.WritePropertyName("saved");
-                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft, trail.Promises.Keep(), stillWanted), Wire.Options);
+                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs!, order.Draft, trail.Promises.Keep(), stillWanted), Wire.Options);
                 warnings.Tell(w);
             }
-            if (followers.Untied is { Length: > 0 } untied)
+            if ((saves || order.SaveAs is null) && followers.Untied is { Length: > 0 } untied)
             {
                 w.WritePropertyName("associations_lost");
                 JsonSerializer.Serialize(w, untied, Wire.Options);
