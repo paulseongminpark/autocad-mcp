@@ -32,7 +32,11 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                     if (answered) return (died ? answer.Warn(Answer.Restarted) : answer) with { By = home.Autocad.Maker };
                     order = order with { AsDocument = true };
                 }
-                catch (IOException) when (!again && !File.Exists(order.SaveAs)) { died = true; }
+                catch (IOException) when (!again && !File.Exists(order.SaveAs))
+                {
+                    died = true;
+                    if (line.RanOutOfStack) order = order with { AsDocument = order.Drawing is not null };
+                }
                 catch (IOException e) { throw new EngineFailure("CONSOLE_DIED", e.Message, Seat.End(home, line.Name)); }
             }
         }

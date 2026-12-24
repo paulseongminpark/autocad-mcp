@@ -242,6 +242,30 @@ public sealed class ConsoleEndsTests : ConsoleBench
     }
 
     [Fact]
+    public async Task Drawings_that_attach_each_other_are_read_even_when_autocad_runs_out_of_stack()
+    {
+        var walls = Path.Combine(Repository.Autocad.At.Folder, "Sample", "Sample Drawings", "Furniture Plan.dwg");
+        Assert.SkipUnless(File.Exists(walls), $"this AutoCAD has no {walls}");
+        string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
+        foreach (var (from, to) in ((string, string)[])[(Fixture("membership_xref.dwg"), "ring.dwg"), (Fixture("membership_ring.dwg"), "membership_part.dwg"), (Fixture("membership_xref.dwg"), "membership_xref.dwg"), (walls, "membership_walls.dwg")])
+            FileCopy.ByReading(from, Path.Combine(folder, to));
+        var consoles = new Consoles(Here(), seats: 1);
+        async Task<(string? Warned, string[] Walls)> Read(string name)
+        {
+            var body = (await consoles.Run(new Order(Path.Combine(folder, name), [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body;
+            var blocks = body["steps"]![0]!["result"]!["block_definitions"]!.AsArray();
+            return (body[Answer.Warnings]?.ToJsonString(), [.. blocks.SelectMany(b => b!["def_entities"]!.AsArray()).Where(e => (string)e!["dxf_name"]! == "AecDbWall").Select(e => $"{e!["handle"]} {e["bbox"]}").Order()]);
+        }
+        var (warned, found) = await Read("ring.dwg");
+        Assert.Equal($"[\"{Answer.Restarted}\"]", warned);
+        Assert.NotEmpty(found);
+        Assert.Null((await Read("membership_walls.dwg")).Warned);
+        var (quiet, again) = await Read("ring.dwg");
+        Assert.Null(quiet);
+        Assert.Equal(found, again);
+    }
+
+    [Fact]
     public async Task The_seat_of_a_console_that_still_reads_its_script_is_not_taken()
     {
         var script = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "consoles", "1")).FullName, "start.scr");
