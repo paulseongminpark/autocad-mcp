@@ -247,12 +247,13 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     [Theory]
     [InlineData("AecDbWall", true, "write.layer.create", """{"name":"NEW"}""")]
     [InlineData("AecsDbMember", true, "write.layer.create", """{"name":"NEW"}""")]
-    [InlineData("AecDbWall", true, "inspect.layers", "{}")]
-    [InlineData("AecDbWall", false, "transform.database.save_as", """{"out":"$"}""")]
+    [InlineData("AecsDbMember", true, "inspect.layers", "{}")]
+    [InlineData("AecsDbMember", false, "transform.database.save_as", """{"out":"$"}""")]
     public async Task Saving_leaves_the_boxes_of_an_architectural_drawing_alone(string kind, bool by_the_order, string operation, string args)
     {
         var (drawing, saved) = (live.Sample("Sample Drawings", "Furniture Plan.dwg"), live.New("건축"));
-        await live.Did(drawing, by_the_order ? saved : null, Make(operation, args.Replace("$", saved.Replace('\\', '/'))), Make("inspect.database.summary"));
+        var step = Make(operation, args.Replace("$", saved.Replace('\\', '/')));
+        await (by_the_order ? live.Did(drawing, saved, step, Make("inspect.database.summary")) : live.Did(drawing, null, step));
         var boxes = await Boxes(saved, kind);
         Assert.NotEmpty(boxes);
         Assert.Equal(await Boxes(drawing, kind), boxes);
@@ -261,14 +262,14 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     [Fact]
     public async Task Saving_leaves_the_boxes_of_an_architectural_drawing_alone_when_another_is_attached()
     {
-        var host = Attached(live.Sample("Sample Drawings", "Furniture Plan.dwg"));
-        var (own, saved) = (Path.Combine(Path.GetDirectoryName(host)!, "own.dwg"), Path.Combine(Path.GetDirectoryName(host)!, "saved.dwg"));
-        var insert = Make("transform.database.insert_block", new JsonObject { ["name"] = "own", ["path"] = Path.Combine(Path.GetDirectoryName(host)!, "membership_part.dwg") }.ToJsonString());
-        await live.Did(host, own, insert, Make("write.block.insert", """{"name":"own","position":[0,0,0]}"""));
-        await live.Did(own, saved, Make("inspect.database.graph"), Make("write.layer.create", """{"name":"NEW"}"""));
-        var boxes = await Boxes(saved, "AecDbWall");
-        Assert.NotEmpty(boxes);
-        Assert.Equal(await Boxes(own, "AecDbWall"), boxes);
+        var folder = Scratch.New("attached");
+        var (host, part, saved) = (Path.Combine(folder, "host.dwg"), Path.Combine(folder, "part.dwg"), Path.Combine(folder, "saved.dwg"));
+        foreach (var copy in (string[])[host, part]) FileCopy.ByReading(live.Sample("Sample Drawings", "Furniture Plan.dwg"), copy);
+        await live.Services.Engine.Play(new Script(host, ["_.-XREF", "_A", $"\"{part}\"", "0,0,0", "1", "1", "0", "_.QSAVE", "QUIT"]) { Writes = true }, TestContext.Current.CancellationToken);
+        await live.Did(host, saved, Make("inspect.database.graph"), Make("write.layer.create", """{"name":"NEW"}"""));
+        var boxes = await Boxes(saved, "AecsDbMember");
+        Assert.Contains(boxes.Values, of_both => of_both.Contains('|'));
+        Assert.Equal(await Boxes(host, "AecsDbMember"), boxes);
     }
 
     static string Attached(string part)
@@ -284,7 +285,8 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     {
         var graph = (await live.Run(new Order(drawing, [Make("inspect.database.graph")]) { AsDocument = asDocument }))["steps"]![0]!["result"]!;
         return graph["block_definitions"]!.AsArray().SelectMany(b => b!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray()).Where(e => ((string)e!["dxf_name"]!).StartsWith(kind, StringComparison.Ordinal))
-            .ToDictionary(e => (string)e!["handle"]!, e => string.Join(' ', e!["bbox"]!.AsArray().Select(x => Math.Round((double)x!, 6) + 0)));
+            .GroupBy(e => (string)e!["handle"]!, e => string.Join(' ', e!["bbox"]!.AsArray().Select(x => Math.Round((double)x!, 6) + 0)))
+            .ToDictionary(same => same.Key, same => string.Join('|', same.Order()));
     }
 
     [Fact]

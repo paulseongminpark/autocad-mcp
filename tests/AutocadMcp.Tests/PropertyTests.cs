@@ -62,7 +62,7 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
     [InlineData("314", "Normal", "1,1,2", "Normal of 314 is 0.000000 0.000000 1.000000, not 0.408248 0.408248 0.816497")]
     public async Task A_value_that_AutoCAD_changes_after_the_step_is_named(string handle, string property, string value, string? warning)
     {
-        foreach (var after in (Step[][])[[], [LiveEngine.Make("inspect.layers")]])
+        foreach (var after in (Step[][])[[], [LiveEngine.Make("inspect.layers")], [LiveEngine.Make("modify.entity.transform", """{"handle":"27B","translate":[0,-2,0]}""")]])
             Assert.Equal(warning is null ? [] : [warning], Warnings(await live.Did(Fixture("associations_seed"), live.New("속성"), [Set(handle, property, value), .. after])));
     }
 
