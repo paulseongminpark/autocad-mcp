@@ -121,7 +121,7 @@ static class DatabaseFiles
         {
             SymbolUtilityServices.ValidateSymbolName(name, false);
             if (job.Open<BlockTable>(job.Db.BlockTableId).Has(name)) throw new Exception(Autodesk.AutoCAD.Runtime.ErrorStatus.DuplicateRecordName, $"the drawing already has a block '{name}'");
-            id = job.Db.Insert(name, source, false);
+            id = job.Db.Insert(name, source, preserveSourceDatabase: ArchitecturalObjects.BreakWhenMoved(source));
         }, status => new
         {
             block_name = name,
