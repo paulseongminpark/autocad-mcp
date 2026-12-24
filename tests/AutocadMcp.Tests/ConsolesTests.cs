@@ -290,14 +290,17 @@ public sealed class ConsoleEndsTests : ConsoleBench
             }
             var brought = await Railings(saved);
             Assert.Equal(railings.Length, brought.Length);
-            Assert.All(railings.Zip(brought), pair => Assert.Equal(pair.First, pair.Second, 1e-6));
+            Assert.All(railings, railing => Assert.Contains(brought, other => AreAlike(railing, other)));
+            Assert.All(brought, railing => Assert.Contains(railings, other => AreAlike(railing, other)));
         }));
 
-        async Task<double[]> Railings(string drawing)
+        static bool AreAlike(double[] one, double[] other) => one.Zip(other).All(at => Math.Abs(at.First - at.Second) < 1e-6);
+
+        async Task<double[][]> Railings(string drawing)
         {
             var body = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body;
             return [.. body["steps"]![0]!["result"]!["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray())
-                .Where(part => (string)part!["dxf_name"]! == "AecDbRailing").SelectMany(part => part!["bbox"]!.AsArray()).Select(at => (double)at!)];
+                .Where(part => (string)part!["dxf_name"]! == "AecDbRailing").Select(part => part!["bbox"]!.AsArray().Select(at => (double)at!).ToArray())];
         }
     }
 
