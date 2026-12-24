@@ -10,7 +10,7 @@ from pathlib import Path
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA = "autocad_mcp."
 PROGRAM = Path(HOME, "prebuilt", "autocad-mcp.exe")
-COPY = re.compile(r"[0-9a-f]{12}(\.\d+)?")
+COPY, MADE = re.compile(r"[0-9a-f]{12}(\.\d+)?"), "AutocadMcp.*.dll"
 UNUSED = 30 * 24 * 3600
 
 
@@ -49,7 +49,7 @@ def _place(files, copy):
         shutil.rmtree(made, ignore_errors=True)
         raise
     for old in copy.parent.iterdir():
-        if COPY.fullmatch(old.name) and time.time() - old.stat().st_mtime > UNUSED:
+        if COPY.fullmatch(old.name) and time.time() - old.stat().st_mtime > UNUSED and any(old.rglob(MADE)):
             _forget(old)
 
 

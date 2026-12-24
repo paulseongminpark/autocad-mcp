@@ -237,12 +237,13 @@ class LastingCopy(unittest.TestCase):
         self.assertEqual(2, len(self.copies()))
 
     def test_only_our_copies_that_nobody_used_for_a_month_go_when_a_new_one_comes(self):
-        for name, days in (("0123456789ab", 31), ("0123456789ab.4321", 31), ("0123456789ac", 29), ("housing 2025", 400), ("0123456789ab2", 400)):
+        for name, days, holds in (("0123456789ab", 31, "2025/AutocadMcp.Engine.dll"), ("0123456789ab.4321", 31, "2027/AutocadMcp.Engine.dll"), ("0123456789ac", 29, "2027/AutocadMcp.Engine.dll"),
+                                  ("housing 2025", 400, "2027/AutocadMcp.Engine.dll"), ("0123456789ab2", 400, "2027/AutocadMcp.Engine.dll"), ("202511010930", 400, "areas.txt")):
             copy = self.folder / "local" / "program" / name
-            copy.mkdir(parents=True)
-            (copy / "autocad-mcp.exe").write_bytes(b"")
+            (copy / holds).parent.mkdir(parents=True)
+            (copy / holds).write_bytes(b"")
             os.utime(copy, (time.time() - days * 86400,) * 2)
-        self.assertEqual(sorted([Path(*exe.lasting_command()).parent.name, "0123456789ac", "0123456789ab2", "housing 2025"]), self.copies())
+        self.assertEqual(sorted([Path(*exe.lasting_command()).parent.name, "0123456789ac", "0123456789ab2", "202511010930", "housing 2025"]), self.copies())
 
     def test_the_original_serves_where_no_copy_can_be_made(self):
         (self.folder / "local").write_text("not a folder", encoding="utf-8")
