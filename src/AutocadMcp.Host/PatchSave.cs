@@ -19,7 +19,7 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         var file = folder.NewOutput();
         var order = new Order(drawing, [.. steps.Select(s => new Step(s.Engine, s.Sent))], file) { CarryOn = patch.CarriesOn };
         Answer answer;
-        try { answer = await engine.Run(options.Limit is { } limit ? order with { Limit = limit } : order, stop); }
+        try { answer = await engine.Run(options.Limited(order), stop); }
         catch (EngineFailure e) { return Broken(e.Code, e.Message, 0); }
         By = answer.By;
         Answer.Pass(answer.Body, remarks);

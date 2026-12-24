@@ -92,7 +92,7 @@ public sealed class PatchRun
         Directory.CreateDirectory(Path.GetDirectoryName(graph)!);
         try
         {
-            var answer = await services.Engine.Run(new(file, [new("inspect.database.graph", new JsonObject { ["xrefs"] = false }) { Answer = graph }]), stop);
+            var answer = await services.Engine.Run(options.Limited(new(file, [new("inspect.database.graph", new JsonObject { ["xrefs"] = false }) { Answer = graph }])), stop);
             by = answer.By;
             answer.Tell(remarks);
             if (answer.Ok) return null;

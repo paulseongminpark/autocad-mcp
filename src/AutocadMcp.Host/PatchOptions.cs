@@ -6,6 +6,8 @@ namespace AutocadMcp.Host;
 
 public sealed record PatchOptions(bool Batch, bool ReadBefore, bool ReadAfter, bool Resume, TimeSpan? Limit)
 {
+    public Order Limited(Order order) => Limit is { } limit ? order with { Limit = limit } : order;
+
     static readonly string[] Known = ["enabled", "max_ops_per_batch", "pre_inspect", "post_inspect", "resume", "batch_timeout_ms"];
 
     public static PatchOptions Read(JsonObject? given, Patch patch)

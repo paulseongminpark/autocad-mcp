@@ -73,8 +73,9 @@ public class PatchRunTests
     public async Task The_time_limit_reaches_the_engine()
     {
         var bench = new PatchBench();
-        await bench.Apply(Make(Line), """{"enabled":true,"batch_timeout_ms":1500.0}""");
-        Assert.Equal(TimeSpan.FromMilliseconds(1500), bench.Engine.Writing.Limit);
+        await bench.Apply(Make(Line), """{"enabled":true,"pre_inspect":"full","post_inspect":"full","batch_timeout_ms":1500.0}""");
+        Assert.Equal(3, bench.Engine.Orders.Count);
+        Assert.All(bench.Engine.Orders, order => Assert.Equal(TimeSpan.FromMilliseconds(1500), order.Limit));
     }
 
     [Theory]
@@ -329,7 +330,6 @@ public class PatchRunTests
     }
 
     [Fact]
-    [Fact]
     public async Task Nothing_made_of_a_changed_original_is_kept_when_the_original_comes_back()
     {
         var bench = new PatchBench("7F");
@@ -349,6 +349,7 @@ public class PatchRunTests
         Assert.Equal(["7F", "N1"], bench.Entities().Select(e => (string)e!["handle"]!));
     }
 
+    [Fact]
     public async Task A_later_operation_uses_the_entity_an_earlier_one_made()
     {
         var bench = new PatchBench("7F");

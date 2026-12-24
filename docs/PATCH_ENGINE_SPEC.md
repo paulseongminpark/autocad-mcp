@@ -99,5 +99,5 @@ Calling again with the same patch, drawing and folder does not apply it twice: t
 | `enabled` | makes both inspects default to `skip`; without it the inspects are always `full` and `batch_timeout_ms` is ignored |
 | `pre_inspect`, `post_inspect` | `skip` or `full` |
 | `resume` | `false` applies again and keeps the earlier drawing under another name |
-| `batch_timeout_ms` | time limit for the whole session |
+| `batch_timeout_ms` | time limit for each of the three jobs: read the drawing, change and save it, read the result |
 | `max_ops_per_batch` | accepted, has no effect: there is always one session |
