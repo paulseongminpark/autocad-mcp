@@ -9,7 +9,10 @@ public static class ObjectReading
     {
         public Database Resolved()
         {
-            if (job.Host == "side_database") job.Db.ResolveXrefs(false, true);
+            if (job.Host != "side_database") return job.Db;
+            var tab = job.Db.TileMode;
+            job.Db.ResolveXrefs(false, true);
+            if (job.Db.TileMode != tab) job.Db.TileMode = tab;
             return job.Db;
         }
     }

@@ -214,6 +214,28 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Fact]
+    public async Task A_drawing_stays_in_its_layout_when_its_references_are_loaded()
+    {
+        var saved = live.New("배치");
+        var steps = (await live.Did(live.Sample("Sheet Sets", "Architectural", "S-02.dwg"), saved, Make("inspect.database.summary"), LiveEngine.Line(1), Make("transform.database.deep_clone", """{"handle":{"$step":1}}""")))["steps"]!;
+        Assert.False((bool)steps[0]!["result"]!["tilemode"]!);
+        var copy = (string?)steps[2]!["result"]!["clone_handle"];
+        Assert.Equal("paper", (string?)(await live.Entities(saved)).Single(e => (string?)e["handle"] == copy)["space"]);
+    }
+
+    [Fact]
+    public async Task A_text_has_the_same_angle_whatever_the_coordinate_system_of_the_open_drawing()
+    {
+        var drawing = live.Sample("Mechanical Sample", "Mechanical - Xref.dwg");
+        async Task<(string?, double)[]> Angles(bool as_document) =>
+            [.. (await live.Run(new Order(drawing, [Make("inspect.database.graph")]) { AsDocument = as_document }))["steps"]![0]!["result"]!["entities"]!.AsArray()
+                .Where(e => (string?)e!["dxf_name"] == "AcDbMText").Select(e => ((string?)e!["handle"], Math.Round((double)e["rotation"]!, 9)))];
+        var angles = await Angles(false);
+        Assert.Contains(angles, a => a.Item2 != 0);
+        Assert.Equal(angles, await Angles(true));
+    }
+
+    [Fact]
     public async Task A_dimension_that_was_never_drawn_tells_what_it_measures()
     {
         var graph = (await live.Did(live.Sample("ko-KR", "Dynamic Blocks", "Structural - Metric.dwg"), null, Make("inspect.database.graph")))["steps"]![0]!["result"]!;

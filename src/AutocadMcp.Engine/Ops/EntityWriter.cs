@@ -100,7 +100,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
                 break;
             case MText x:
                 w.Put("position", x.Location).Put("text", x.Contents).Put("height", x.TextHeight)
-                    .Put("attachment_point", (int)x.Attachment).Put("rotation", x.Rotation).Put("normal", x.Normal).Put("width", x.Width);
+                    .Put("attachment_point", (int)x.Attachment).Put("rotation", Turned(x)).Put("normal", x.Normal).Put("width", x.Width);
                 break;
             case DBText x:
                 Words(x);
@@ -259,6 +259,13 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
 
         void Angle(Point3d center, Point3d first, Point3d second, Point3d arc) =>
             w.Put("center", center).Put("xline1_point", first).Put("xline2_point", second).Put("arc_point", arc);
+    }
+
+    static double Turned(MText e)
+    {
+        var along = e.Direction.TransformBy(Matrix3d.WorldToPlane(e.Normal));
+        var (whatever_the_ucs, in_the_ucs) = (new Vector2d(along.X, along.Y).Angle, e.Rotation);
+        return Math.Abs(Math.IEEERemainder(whatever_the_ucs - in_the_ucs, Math.Tau)) < 1e-9 ? in_the_ucs : whatever_the_ucs;
     }
 
     static bool Measured(Dimension e, out double value)
