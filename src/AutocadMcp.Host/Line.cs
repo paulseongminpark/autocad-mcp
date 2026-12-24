@@ -9,11 +9,9 @@ namespace AutocadMcp.Host;
 
 sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
 {
-    const int StackOverflow = unchecked((int)0xC00000FD);
     static readonly TimeSpan Grace = TimeSpan.FromSeconds(30);
 
     public string Name => name;
-    public bool RanOutOfStack { get; private set; }
 
     public static async Task<Line?> Open(string name, CancellationToken stop)
     {
@@ -50,7 +48,6 @@ sealed class Line(NamedPipeClientStream pipe, string name) : IDisposable
         {
             process!.Kill();
             await process.WaitForExitAsync(stop);
-            RanOutOfStack = process.ExitCode == StackOverflow;
             throw;
         }
     }

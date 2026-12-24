@@ -62,6 +62,17 @@ public sealed class RouterConsoleTests
     }
 
     [Fact]
+    public async Task Blocks_too_deep_for_autocad_cost_only_the_operation_that_goes_into_them()
+    {
+        const int depth = 1600;
+        var blocks = string.Concat(Enumerable.Range(0, depth).Select(i => $"0 BLOCK 8 0 2 N{i} 70 0 10 0 20 0 30 0 3 N{i} 0 POINT 8 0 10 1 20 1 {(i > 0 ? $"0 INSERT 8 0 2 N{i - 1} 10 0 20 0 30 0 " : "")}0 ENDBLK 8 0 "));
+        var deep = Write("deep.dxf", $"0 SECTION 2 HEADER 9 $ACADVER 1 AC1009 9 $HANDLING 70 1 9 $HANDSEED 5 FFFFF 0 ENDSEC 0 SECTION 2 BLOCKS {blocks}0 ENDSEC 0 SECTION 2 ENTITIES 0 INSERT 5 EEEEE 8 0 2 N{depth - 1} 10 0 20 0 30 0 0 ENDSEC 0 EOF ".Replace(' ', '\n'));
+        var list = Write("ops.json", """["inspect.layers",{"operation":"inspect.entity.geomextents","args":{"handle":"EEEEE"}},"inspect.layers"]""");
+        var told = await new RouterBatch(services, new(["-InputPath", deep, "-OpListPath", list, "-Out", Path.Combine(folder, "o")])).Read(Stop);
+        Assert.Equal([("ok", ""), ("no_result", "CONSOLE_DIED"), ("ok", "")], told["results"]!.AsArray().Select(r => ((string?)r!["status"], (string?)r["error_code"])));
+    }
+
+    [Fact]
     public async Task A_dxf_original_stays_a_dxf()
     {
         var dxf = Path.Combine(folder, "원본.dxf");

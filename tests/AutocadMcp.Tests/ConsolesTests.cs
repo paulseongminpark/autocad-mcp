@@ -241,28 +241,34 @@ public sealed class ConsoleEndsTests : ConsoleBench
         Assert.Equal($"[\"{Answer.Restarted}\"]", answer.Body[Answer.Warnings]?.ToJsonString());
     }
 
-    [Fact]
-    public async Task Drawings_that_attach_each_other_are_read_even_when_autocad_runs_out_of_stack()
+    static string Walls
     {
-        var walls = Path.Combine(Repository.Autocad.At.Folder, "Sample", "Sample Drawings", "Furniture Plan.dwg");
-        Assert.SkipUnless(File.Exists(walls), $"this AutoCAD has no {walls}");
+        get
+        {
+            var drawing = Path.Combine(Repository.Autocad.At.Folder, "Sample", "Sample Drawings", "Furniture Plan.dwg");
+            Assert.SkipUnless(File.Exists(drawing), $"this AutoCAD has no {drawing}");
+            return drawing;
+        }
+    }
+
+    [Fact]
+    public async Task Drawings_with_walls_that_attach_each_other_are_the_same_in_a_console_that_has_never_seen_walls()
+    {
         string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
-        foreach (var (from, to) in ((string, string)[])[(Fixture("membership_xref.dwg"), "ring.dwg"), (Fixture("membership_ring.dwg"), "membership_part.dwg"), (Fixture("membership_xref.dwg"), "membership_xref.dwg"), (walls, "membership_walls.dwg")])
+        foreach (var (from, to) in ((string, string)[])[(Fixture("membership_xref.dwg"), "ring.dwg"), (Fixture("membership_ring.dwg"), "membership_part.dwg"), (Fixture("membership_xref.dwg"), "membership_xref.dwg"), (Walls, "membership_walls.dwg")])
             FileCopy.ByReading(from, Path.Combine(folder, to));
         var consoles = new Consoles(Here(), seats: 1);
-        async Task<(string? Warned, string[] Walls)> Read(string name)
+        async Task<string[]> Read(string name)
         {
             var body = (await consoles.Run(new Order(Path.Combine(folder, name), [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body;
+            Assert.Null(body[Answer.Warnings]);
             var blocks = body["steps"]![0]!["result"]!["block_definitions"]!.AsArray();
-            return (body[Answer.Warnings]?.ToJsonString(), [.. blocks.SelectMany(b => b!["def_entities"]!.AsArray()).Where(e => (string)e!["dxf_name"]! == "AecDbWall").Select(e => $"{e!["handle"]} {e["bbox"]}").Order()]);
+            return [.. blocks.SelectMany(b => b!["def_entities"]!.AsArray()).Where(e => (string)e!["dxf_name"]! == "AecDbWall").Select(e => $"{e!["handle"]} {e["bbox"]}").Order()];
         }
-        var (warned, found) = await Read("ring.dwg");
-        Assert.Equal($"[\"{Answer.Restarted}\"]", warned);
+        var found = await Read("ring.dwg");
         Assert.NotEmpty(found);
-        Assert.Null((await Read("membership_walls.dwg")).Warned);
-        var (quiet, again) = await Read("ring.dwg");
-        Assert.Null(quiet);
-        Assert.Equal(found, again);
+        await Read("membership_walls.dwg");
+        Assert.Equal(found, await Read("ring.dwg"));
     }
 
     [Fact]

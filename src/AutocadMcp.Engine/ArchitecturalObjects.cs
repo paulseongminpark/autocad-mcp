@@ -8,12 +8,25 @@ namespace AutocadMcp.Engine;
 static class ArchitecturalObjects
 {
     static readonly RXClass Inserted = RXObject.GetClass(typeof(BlockReference));
+    static bool loaded;
 
     [DllImport("AecBase.dbx"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern void drawingPromoterAndInitialize(nint database, byte withTheViewOfTheWindow);
 
     public static void GetReady(Database aside)
     {
         if (AreIn(aside) && !BlocksHoldEachOther(aside)) drawingPromoterAndInitialize(aside.UnmanagedObject, 0);
+    }
+
+    public static bool MayCome(Database aside) => Look(aside, blocks => blocks.Any(b => b.IsFromExternalReference));
+
+    public static void Load()
+    {
+        if (loaded) return;
+        loaded = true;
+        Drawing.Apart(() =>
+        {
+            foreach (var module in Directory.GetFiles(Path.GetDirectoryName(typeof(Database).Assembly.Location)!, "Aec*.dbx")) SystemObjects.DynamicLinker.LoadModule(Path.GetFileName(module), false, false);
+        });
     }
 
     public static int Attached(Database aside) => Kind is null ? 0 : Look(aside, blocks => blocks.Count(b => b.IsFromExternalReference && b.GetXrefDatabase(false) is not null));

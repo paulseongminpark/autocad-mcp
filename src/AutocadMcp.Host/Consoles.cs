@@ -32,11 +32,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                     if (answered) return (died ? answer.Warn(Answer.Restarted) : answer) with { By = home.Autocad.Maker };
                     order = order with { AsDocument = true };
                 }
-                catch (IOException) when (!again && !File.Exists(order.SaveAs))
-                {
-                    died = true;
-                    if (line.RanOutOfStack) order = order with { AsDocument = order.Drawing is not null };
-                }
+                catch (IOException) when (!again && !File.Exists(order.SaveAs)) { died = true; }
                 catch (IOException e) { throw new EngineFailure("CONSOLE_DIED", e.Message, Seat.End(home, line.Name)); }
             }
         }
@@ -80,7 +76,9 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                     }
                 if (own is { Ended: true })
                 {
-                    if (!own.WasReady) throw new EngineFailure("CONSOLE_DID_NOT_START", "the AutoCAD console ended before it was ready", Seat.End(home, own.Pipe));
+                    if (!own.WasReady) throw order.AsDocument
+                        ? new EngineFailure("DRAWING_NOT_OPENED", $"AutoCAD ended while it opened {order.Drawing}", Seat.End(home, own.Pipe))
+                        : new EngineFailure("CONSOLE_DID_NOT_START", "the AutoCAD console ended before it was ready", Seat.End(home, own.Pipe));
                     own.Dispose();
                     own = null;
                 }

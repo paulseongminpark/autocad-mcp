@@ -11,6 +11,7 @@ public static class ObjectReading
         {
             if (job.Host != "side_database") return job.Db;
             var (tab, attached) = (job.Db.TileMode, ArchitecturalObjects.Attached(job.Db));
+            if (ArchitecturalObjects.MayCome(job.Db)) ArchitecturalObjects.Load();
             job.Db.ResolveXrefs(false, true);
             if (job.OnlyReads && ArchitecturalObjects.Attached(job.Db) != attached) ArchitecturalObjects.GetReady(job.Db);
             if (job.Db.TileMode != tab) job.Db.TileMode = tab;
