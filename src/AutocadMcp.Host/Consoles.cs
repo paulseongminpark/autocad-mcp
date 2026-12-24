@@ -7,11 +7,11 @@ namespace AutocadMcp.Host;
 public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null) : IEngine
 {
     static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(2), Patience = TimeSpan.FromSeconds(1), Pause = TimeSpan.FromMilliseconds(20), Unclaimed = TimeSpan.FromSeconds(30);
-    const int LongestPath = 260;
+    const int LongestPath = 260, LongestIdle = int.MaxValue / 1000;
 
     readonly string family = $"autocad-mcp.{Short(Path.GetFullPath(home.Local).ToLowerInvariant())}.";
     readonly int most = seats ?? Number("AUTOCAD_MCP_CONSOLES", Math.Clamp(Environment.ProcessorCount / 4, 1, 4));
-    readonly TimeSpan idle = rest ?? TimeSpan.FromSeconds(Number("AUTOCAD_MCP_IDLE", 600));
+    readonly TimeSpan idle = rest ?? TimeSpan.FromSeconds(Math.Min(Number("AUTOCAD_MCP_IDLE", 600), LongestIdle));
 
     public async Task<Answer> Run(Order order, CancellationToken stop)
     {

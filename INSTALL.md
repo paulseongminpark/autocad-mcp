@@ -84,7 +84,7 @@ All are environment variables, and none is needed for a normal installation.
 | `AUTOCAD_MCP_LOCAL` | where the program and the engine are copied to and the consoles keep their files. A full path with a drive letter | `%LOCALAPPDATA%\autocad-mcp` |
 | `AUTOCAD_MCP_HOME` | the repository, when the exe was copied out of it | found from where the exe is |
 | `AUTOCAD_MCP_CONSOLES` | how many AutoCAD consoles may run at once | a quarter of the processor cores, 1 to 4 |
-| `AUTOCAD_MCP_IDLE` | seconds an unused console stays ready | 600 |
+| `AUTOCAD_MCP_IDLE` | seconds an unused console stays ready, at most 24 days | 600 |
 | `AUTOCAD_MCP_PYTHON` | the `python.exe` for files that are not drawings | the `python` on `PATH`, then an installed one |
 | `AUTOCAD_MCP_LIBREDWG` | folder of `dwgread.exe` | `PATH` and a few known folders |
 | `AUTOCAD_MCP_PUMP_PIPE` | name of the pipe to an AutoCAD window. Set it for both programs | `autocad_mcp_cad_pump` |
