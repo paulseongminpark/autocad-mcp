@@ -254,11 +254,18 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
                 break;
             default: return;
         }
-        if (Ask(() => e.Measurement, out var measured)) w.Put("measurement", measured);
+        if (Measured(e, out var measured)) w.Put("measurement", measured);
         if (!e.DimBlockId.IsNull) w.Put("dim_block_handle", e.DimBlockId).Put("dim_block_name", Block(e.DimBlockId) ?? "");
 
         void Angle(Point3d center, Point3d first, Point3d second, Point3d arc) =>
             w.Put("center", center).Put("xline1_point", first).Put("xline2_point", second).Put("arc_point", arc);
+    }
+
+    static bool Measured(Dimension e, out double value)
+    {
+        if (Ask(() => e.Measurement, out value)) return true;
+        using var never_drawn = (Dimension)e.Clone();
+        return Ask(() => never_drawn.Measurement, out value);
     }
 
     void Notes(MLeader x)

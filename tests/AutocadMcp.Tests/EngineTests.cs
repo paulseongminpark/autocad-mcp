@@ -213,6 +213,15 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.All(frozen, list => Assert.Equal(list.Order(), list));
     }
 
+    [Fact]
+    public async Task A_dimension_that_was_never_drawn_tells_what_it_measures()
+    {
+        var graph = (await live.Did(live.Sample("ko-KR", "Dynamic Blocks", "Structural - Metric.dwg"), null, Make("inspect.database.graph")))["steps"]![0]!["result"]!;
+        var dimensions = graph["block_definitions"]!.AsArray().SelectMany(b => b!["def_entities"]!.AsArray()).Where(e => ((string)e!["dxf_name"]!).EndsWith("Dimension", StringComparison.Ordinal)).ToArray();
+        Assert.All(dimensions, d => Assert.Null(d!["dim_block_handle"]));
+        Assert.Equal([16.8333, 1.7359, 16.8333, 1.7359], dimensions.Select(d => Math.Round((double)d!["measurement"]!, 4)));
+    }
+
     string Dxf(string entities, string tables = "")
     {
         var path = Path.ChangeExtension(live.New("글"), ".dxf");
