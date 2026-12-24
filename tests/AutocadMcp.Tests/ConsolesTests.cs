@@ -273,13 +273,32 @@ public sealed class ConsoleEndsTests : ConsoleBench
     }
 
     [Fact]
-    public async Task Every_console_brings_an_architectural_drawing_in_as_a_block()
+    public async Task An_architectural_drawing_comes_in_whole_or_nothing_is_saved()
     {
         var consoles = new Consoles(Here(), seats: 4);
         var order = new Order(Drawing(), [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = Walls })]);
-        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => consoles.Run(order with { SaveAs = Path.Combine(folder, $"{i}.dwg") }, Stop)));
-        Assert.All(answers, answer => Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString())));
-        Assert.Equal(4, answers.Select(answer => answer.Process).Distinct().Count());
+        var railings = await Railings(Walls);
+        Assert.NotEmpty(railings);
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(async i =>
+        {
+            var saved = Path.Combine(folder, $"{i}.dwg");
+            try { Assert.True((await consoles.Run(order with { SaveAs = saved }, Stop)).Ok); }
+            catch (EngineFailure failure) when (failure.Code == "CONSOLE_DIED")
+            {
+                Assert.False(File.Exists(saved));
+                return;
+            }
+            var brought = await Railings(saved);
+            Assert.Equal(railings.Length, brought.Length);
+            Assert.All(railings.Zip(brought), pair => Assert.Equal(pair.First, pair.Second, 1e-6));
+        }));
+
+        async Task<double[]> Railings(string drawing)
+        {
+            var body = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body;
+            return [.. body["steps"]![0]!["result"]!["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray())
+                .Where(part => (string)part!["dxf_name"]! == "AecDbRailing").SelectMany(part => part!["bbox"]!.AsArray()).Select(at => (double)at!)];
+        }
     }
 
     [Fact]

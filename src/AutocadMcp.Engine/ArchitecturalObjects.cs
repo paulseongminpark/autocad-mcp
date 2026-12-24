@@ -51,6 +51,4 @@ static class ArchitecturalObjects
 
     static T Look<T>(Database aside, Func<IEnumerable<BlockTableRecord>, T> what) =>
         aside.OpenAndClose(tr => what(((BlockTable)tr.GetObject(aside.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead))));
-
-    public static bool BreakWhenMoved(Database aside) => SystemObjects.ClassDictionary["AecDbRailing"] is RXClass railing && Look(aside, blocks => blocks.Any(b => b.Cast<ObjectId>().Any(id => id.ObjectClass.IsDerivedFrom(railing))));
 }
