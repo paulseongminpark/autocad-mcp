@@ -61,6 +61,8 @@ public sealed class Op
 
     public static Op Find(string id) => Known.TryGetValue(id, out var op) ? op : throw new OpError("OPERATION_NOT_IMPLEMENTED", $"operation '{id}' is not implemented");
 
+    public static bool OnlyReads(string id) => !Known.TryGetValue(id, out var op) || !op.Declared.Writes;
+
     public void Admit(string host)
     {
         if (Declared.Needs == Needs.Window && !Screen.Here) throw new OpError("HOST_UNAVAILABLE", $"{Declared.Id} needs the full AutoCAD window");

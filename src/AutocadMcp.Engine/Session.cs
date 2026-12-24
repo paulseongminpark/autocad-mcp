@@ -119,11 +119,15 @@ public static class Session
         HostApplicationServices.WorkingDatabase = db;
         try
         {
-            if (side is not null) MissingFonts.AlignTextsAsAutocadDoesOnOpening(side);
+            var trail = new Trail { Alone = order.Steps is [_], OnlyReads = order.SaveAs is null && (order.Steps ?? []).All(step => Op.OnlyReads(step.Operation)) };
+            if (side is not null)
+            {
+                if (trail.OnlyReads) ArchitecturalObjects.GetReady(side);
+                MissingFonts.AlignTextsAsAutocadDoesOnOpening(side);
+            }
             var opened = clock.Elapsed.TotalMilliseconds;
             System.Exception? failure = null;
             var done = 0;
-            var trail = new Trail { Alone = order.Steps is [_] };
             using var followers = new Followers(db, side is not null);
             w.WriteStartArray("steps");
             foreach (var step in order.Steps ?? [])
@@ -208,7 +212,7 @@ public static class Session
             var erasures = followers?.Erasures;
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                try { result = Result(w, op.Run(new Job(db, tr, host) { Followers = followers, Alone = trail.Alone, Promises = trail.Promises }, args)); }
+                try { result = Result(w, op.Run(new Job(db, tr, host) { Followers = followers, Alone = trail.Alone, OnlyReads = trail.OnlyReads, Promises = trail.Promises }, args)); }
                 catch
                 {
                     if (followers is null || followers.Erasures != erasures) Commands.Finish(followers);

@@ -48,6 +48,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 - **`visible`** is there only as `false`, for an entity that somebody hid. Whether its layer is off or frozen is in `symbol_tables.layers`.
 - **`xdata`** is a list of `{app, items}`; each item is `{code, value}`.
 - **`xclip`** is there when the INSERT is clipped. `boundary_wcs` is the clip outline in world coordinates.
+- **Annotative objects**, which have one size for each annotation scale, have the size that the Model tab shows, also when the drawing was saved in a layout.
 - **`source.decoded: false`** with `geometry.kind: "unsupported"` means the entity exists and its shape is not read, for example a table, a tolerance, a light or an object of a program that is not installed. Such entities count in `diagnostics.coverage.proxy_or_undecoded_count`.
 
 **Blocks.** `definition_to_owner_transform` is the 4×4 matrix AutoCAD itself uses, row by row: multiply it by a point of the block and you get the point in the drawing that holds the INSERT. Use it instead of `position`, `scale` and `rotation`. For an array of inserts it is the first cell, and `instance_semantics` has the rows, columns and spacing. `effective_name` is the name of the dynamic block when `block_name` is an anonymous one such as `*U12`.

@@ -8,6 +8,7 @@ sealed class Trail
     readonly List<byte[]?> results = [];
 
     public bool Alone { get; init; }
+    public bool OnlyReads { get; init; }
     public Promises Promises { get; } = new();
 
     public void Add(byte[]? result) => results.Add(result);

@@ -223,6 +223,43 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal("paper", (string?)(await live.Entities(saved)).Single(e => (string?)e["handle"] == copy)["space"]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_walls_of_an_architectural_drawing_are_as_thick_as_in_an_open_drawing(bool attached)
+    {
+        var drawing = live.Sample("Sample Drawings", "Furniture Plan.dwg");
+        if (attached)
+        {
+            var folder = Scratch.New("attached");
+            FileCopy.ByReading(drawing, Path.Combine(folder, "membership_part.dwg"));
+            drawing = Path.Combine(folder, "host.dwg");
+            FileCopy.ByReading(Path.Combine(live.Services.Home.Root, "tests", "fixtures", "membership_xref.dwg"), drawing);
+        }
+        var boxes = await Boxes(drawing, "Aec");
+        Assert.NotEmpty(boxes);
+        Assert.Equal(await Boxes(drawing, "Aec", asDocument: true), boxes);
+    }
+
+    [Theory]
+    [InlineData("AecDbWall")]
+    [InlineData("AecsDbMember")]
+    public async Task A_new_layer_leaves_the_boxes_of_an_architectural_drawing_alone(string kind)
+    {
+        var (drawing, saved) = (live.Sample("Sample Drawings", "Furniture Plan.dwg"), live.New("건축"));
+        await live.Did(drawing, saved, Make("write.layer.create", """{"name":"NEW"}"""), Make("inspect.database.summary"));
+        var boxes = await Boxes(saved, kind);
+        Assert.NotEmpty(boxes);
+        Assert.Equal(await Boxes(drawing, kind), boxes);
+    }
+
+    async Task<Dictionary<string, string>> Boxes(string drawing, string kind, bool asDocument = false)
+    {
+        var graph = (await live.Run(new Order(drawing, [Make("inspect.database.graph")]) { AsDocument = asDocument }))["steps"]![0]!["result"]!;
+        return graph["block_definitions"]!.AsArray().SelectMany(b => b!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray()).Where(e => ((string)e!["dxf_name"]!).StartsWith(kind, StringComparison.Ordinal))
+            .ToDictionary(e => (string)e!["handle"]!, e => string.Join(' ', e!["bbox"]!.AsArray().Select(x => Math.Round((double)x!, 6) + 0)));
+    }
+
     [Fact]
     public async Task A_text_has_the_same_angle_whatever_the_coordinate_system_of_the_open_drawing()
     {

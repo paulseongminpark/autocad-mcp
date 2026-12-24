@@ -10,8 +10,9 @@ public static class ObjectReading
         public Database Resolved()
         {
             if (job.Host != "side_database") return job.Db;
-            var tab = job.Db.TileMode;
+            var (tab, attached) = (job.Db.TileMode, ArchitecturalObjects.Attached(job.Db));
             job.Db.ResolveXrefs(false, true);
+            if (job.OnlyReads && ArchitecturalObjects.Attached(job.Db) != attached) ArchitecturalObjects.GetReady(job.Db);
             if (job.Db.TileMode != tab) job.Db.TileMode = tab;
             return job.Db;
         }

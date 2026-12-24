@@ -14,6 +14,7 @@ public sealed class Job(Database db, Transaction tr, string host)
     public string Host => host;
     internal Followers? Followers { get; init; }
     internal bool Alone { get; init; }
+    internal bool OnlyReads { get; init; }
     internal Promises Promises { get; init; } = new();
 
     internal Scratch Empty(bool furnished = true) => new(Drawing.Empty(furnished), Followers);
