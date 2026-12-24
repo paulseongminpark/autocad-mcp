@@ -40,16 +40,16 @@ public static class Session
         {
             while (true)
             {
-                using var limit = new CancellationTokenSource(idle);
+                var connecting = pipe.WaitForConnectionAsync();
+                if (Task.WaitAny([connecting], idle) < 0 && !IsConnected(pipe)) return;
                 try
                 {
-                    pipe.WaitForConnectionAsync(limit.Token).GetAwaiter().GetResult();
+                    connecting.GetAwaiter().GetResult();
                     using var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 1 << 16, true);
                     while (reader.ReadLine() is { } line)
                         if (Answer(line, pipe)) return;
                     if (Environment.WorkingSet > Enough) return;
                 }
-                catch (OperationCanceledException) { return; }
                 catch (IOException) { }
                 var next = Listen(name);
                 pipe.Dispose();
