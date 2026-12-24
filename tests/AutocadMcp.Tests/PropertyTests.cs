@@ -60,8 +60,23 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
     [InlineData("283", "TextPosition", "0,0,0", "TextPosition of 283 is 10.704775 0.000000 0.000000, not 0.000000 0.000000 0.000000")]
     [InlineData("283", "TextPosition", "5,5,0", null)]
     [InlineData("314", "Normal", "1,1,2", "Normal of 314 is 0.000000 0.000000 1.000000, not 0.408248 0.408248 0.816497")]
-    public async Task A_value_that_AutoCAD_changes_after_the_step_is_named(string handle, string property, string value, string? warning) =>
-        Assert.Equal(warning is null ? [] : [warning], Warnings(await live.Did(Fixture("associations_seed"), live.New("속성"), Set(handle, property, value))));
+    public async Task A_value_that_AutoCAD_changes_after_the_step_is_named(string handle, string property, string value, string? warning)
+    {
+        foreach (var after in (Step[][])[[], [LiveEngine.Make("inspect.layers")]])
+            Assert.Equal(warning is null ? [] : [warning], Warnings(await live.Did(Fixture("associations_seed"), live.New("속성"), [Set(handle, property, value), .. after])));
+    }
+
+    [Theory]
+    [InlineData("associations_seed", "283", "TextPosition", "5,-9,0", "modify.entity.transform", """{"handle":"279","translate":[0,3,0]}""")]
+    [InlineData("associations_seed", "29F", "XLine2Point", "2,2,2", "modify.entity.transform", """{"handle":"27B","translate":[0,-2,0]}""")]
+    [InlineData("associations_seed", "29A", "Attachment", "1", "modify.entity.transform", """{"handle":"27A","translate":[2.5,3,0]}""")]
+    [InlineData("followers_seed", "294", "XLine2End", "2,2,2", "modify.entity.transform", """{"handle":"293","translate":[1,0,0]}""")]
+    [InlineData("text_fonts", "8B", "Rotation", "1.0", "modify.entity.erase", """{"handle":"89"}""")]
+    public async Task A_value_that_goes_with_what_a_later_step_does_is_not(string name, string handle, string property, string value, string operation, string args)
+    {
+        foreach (var between in (Step[][])[[], [LiveEngine.Make("inspect.layers")]])
+            Assert.Empty(Warnings(await live.Did(Fixture(name), live.New("속성"), [Set(handle, property, value), .. between, LiveEngine.Make(operation, args)])));
+    }
 
     [Theory]
     [InlineData("94", "UpperRightCorner", "2,2", "1,1")]

@@ -220,6 +220,7 @@ public static class Session
                     throw;
                 }
                 trail.Promises.Commit(tr.Commit);
+                if (followers is not null) trail.Promises.Release(followers.Stirred);
             }
             warnings.Tell(w);
             w.WriteString("status", "ok");

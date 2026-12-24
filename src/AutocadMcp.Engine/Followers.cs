@@ -27,6 +27,7 @@ sealed class Followers : IDisposable
     }
 
     public int Erasures { get; private set; }
+    public HashSet<ObjectId> Stirred { get; } = [];
 
     public ObjectId[] Untied => [.. tied.Where(id => !id.IsNull && !id.IsErased && !IsTied(id)).OrderBy(id => id.Handle.Value)];
 
@@ -75,10 +76,18 @@ sealed class Followers : IDisposable
     void Note(DBObject one)
     {
         changed.Add(one.ObjectId);
-        filled.UnionWith(one is Hatch ? [one.ObjectId] : Hatches(one));
+        if (one is Hatch) filled.Add(one.ObjectId);
         foreach (var id in Listeners.Of(one))
+        {
+            var (fills, points) = (id.ObjectClass == Filled, id.ObjectClass == DimensionTies.Link || id.ObjectClass == Arrow);
             if (id.ObjectClass == DimensionTies.Link && one is Dimension or Leader or MLeader) moved.Add(id);
-            else if ((id.ObjectClass == DimensionTies.Link || id.ObjectClass == Arrow) && seen.Add(id)) stale.Add(id);
+            else if (fills && one is not Hatch || points)
+            {
+                Stirred.Add(id);
+                if (fills) filled.Add(id);
+                else if (seen.Add(id)) stale.Add(id);
+            }
+        }
     }
 
     static IEnumerable<ObjectId> Hatches(DBObject one) => Listeners.Of(one).Where(id => id.ObjectClass == Filled);
