@@ -53,6 +53,14 @@ public sealed class ReadingTests
     }
 
     [Fact]
+    public async Task A_read_that_was_done_again_says_so()
+    {
+        var told = await Result(order => Gives("kinds")(order).Warn(Answer.Restarted));
+        Assert.Equal(("ok", $"[\"{Answer.Restarted}\"]"), ((string?)told["status"], told["warnings"]?.ToJsonString()));
+        Assert.Equal(told["warnings"]!.ToJsonString(), Json.ReadObject(At("cad_result.json"))["warnings"]?.ToJsonString());
+    }
+
+    [Fact]
     public async Task A_read_drawing_is_ok_and_names_its_files()
     {
         var before = Sha(Dwg);

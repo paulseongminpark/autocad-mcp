@@ -238,7 +238,7 @@ public sealed class ConsoleEndsTests : ConsoleBench
         var answer = await running;
         Assert.True(answer.Ok);
         Assert.NotEqual(first.Process, answer.Process);
-        Assert.Equal((Answer.Warnings, $"[\"{Answer.Restarted}\"]"), Assert.Single(answer.Remarks.Select(r => (r.Name, r.Value!.ToJsonString()))));
+        Assert.Equal($"[\"{Answer.Restarted}\"]", answer.Body[Answer.Warnings]?.ToJsonString());
     }
 
     [Fact]

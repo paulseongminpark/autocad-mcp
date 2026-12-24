@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -11,6 +12,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
     static readonly TimeSpan Usual = TimeSpan.FromMinutes(10);
 
     readonly Home home = services.Home;
+    readonly ConcurrentQueue<JsonObject> said = [];
 
     sealed record Item(JsonNode? Index, string Operation, JsonNode? Args, string File);
 
@@ -38,7 +40,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         var done = parts.SelectMany(p => p).OrderBy(o => (int)o.Item.Index!).ToArray();
         var missing = done.Count(o => o.Status == "no_result");
         var unchanged = Digest.OfFile(asked.InputPath) == before;
-        return new()
+        var told = new JsonObject
         {
             ["schema"] = Names.Of("autocad_native_batch.v1"),
             ["status"] = missing > 0 || !unchanged ? "PARTIAL" : done.All(o => o.Status == "ok") ? "PASS" : "COMPLETED_WITH_ERRORS",
@@ -52,6 +54,13 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
             ["bucket_counts"] = Buckets(done),
             ["results"] = Rows(done)
         };
+        Remark(told);
+        return told;
+    }
+
+    void Remark(JsonObject told)
+    {
+        foreach (var body in said) Answer.Pass(body, told);
     }
 
     public async Task<JsonObject> Write(CancellationToken stop)
@@ -76,7 +85,6 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         foreach (var item in items) File.Delete(item.File);
         Outcome[] done;
         string? code = null, why = null, backup = null;
-        JsonNode? lost = null;
         Original? drawing = null;
         try
         {
@@ -91,7 +99,8 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
                 if (answer.Ok)
                 {
                     backup = drawing.PutAside(await drawing.Replace(saveAs, services.Engine, stop), $"before.{Guid.NewGuid().ToString("N")[..8]}.dwg");
-                    lost = answer.Body[Answer.Lost]?.DeepClone();
+                    said.Enqueue(answer.Body);
+                    said.Enqueue(drawing.Opened!.Body);
                 }
             }
             finally { drawing.PutAside(saveAs); }
@@ -119,7 +128,7 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
             ["results"] = Rows(done)
         };
         if (code is not null) (told["error_code"], told["detail"]) = (code, why);
-        if (lost is not null) told[Answer.Lost] = lost;
+        Remark(told);
         if (drawing?.Aside is { } aside) told["set_aside"] = aside;
         Json.Save(told, Path.Combine(folder, "write_batch_result.json"));
         return told;
@@ -142,7 +151,12 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
         {
             var left = (asked.BatchLimit ?? Usual) - clock.Elapsed;
             if (left <= TimeSpan.Zero) return [.. done, .. items.Select(i => new Outcome(i, "no_result", "TIMEOUT"))];
-            try { return [.. done, .. Outcomes(items, await services.Engine.Run(new Order(Path.GetFullPath(asked.InputPath), Steps(items)) { AsDocument = asDocument, Limit = left }, stop))]; }
+            try
+            {
+                var answer = await services.Engine.Run(new Order(Path.GetFullPath(asked.InputPath), Steps(items)) { AsDocument = asDocument, Limit = left }, stop);
+                said.Enqueue(answer.Body);
+                return [.. done, .. Outcomes(items, answer)];
+            }
             catch (EngineFailure e)
             {
                 var finished = items.TakeWhile(i => NativeResult.Finished(i.File)).ToArray();

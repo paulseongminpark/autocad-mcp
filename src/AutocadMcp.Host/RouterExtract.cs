@@ -22,7 +22,7 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
             if (read is not { HasEntities: true }) return Failed((string?)said["error_code"], (string?)said["error"]);
             var extract = Path.Combine(folder, "extract.json");
             var (summary, incomplete) = Extract.Save(read, drawing, extract);
-            return new(0, new JsonObject
+            var told = new JsonObject
             {
                 ["status"] = incomplete.Length == 0 ? "ok" : "partial",
                 ["mode"] = asked.ExtractMode,
@@ -31,7 +31,9 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
                 ["extract_json"] = extract,
                 ["extract_summary"] = summary,
                 ["incomplete_entities"] = new JsonArray([.. incomplete.Select(h => JsonValue.Create(h))])
-            });
+            };
+            answer.Tell(told);
+            return new(0, told);
         }
         catch (EngineFailure e) { return Failed(e.Code, e.Message); }
         finally { File.Delete(graph); }

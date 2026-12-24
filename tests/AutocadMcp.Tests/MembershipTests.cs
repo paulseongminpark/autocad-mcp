@@ -85,6 +85,13 @@ public sealed class MembershipTests
     }
 
     [Fact]
+    public async Task Work_that_was_done_again_says_so()
+    {
+        var told = await Told(Args(), order => Finds(order).Warn(Answer.Restarted));
+        Assert.Equal(("PASS", $"[\"{Answer.Restarted}\"]"), ((string?)told["status"], told["warnings"]?.ToJsonString()));
+    }
+
+    [Fact]
     public async Task A_pass_binds_every_file_by_its_hash()
     {
         var told = await Told(Args());

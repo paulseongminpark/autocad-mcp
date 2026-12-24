@@ -10,6 +10,7 @@ sealed class FakeEngine : IEngine
     public List<Order> Orders { get; } = [];
     public Func<Order, Answer?> Instead { get; set; } = _ => null;
     public Action<Order> Afterwards { get; set; } = _ => { };
+    public Func<Answer, Answer> Answers { get; set; } = answer => answer;
     public string? Warning { get; set; }
     public IEnumerable<string> Operations => Orders.SelectMany(o => o.Steps).Select(s => s.Operation);
     public Order Writing => Orders.Single(o => o.SaveAs is not null);
@@ -19,7 +20,7 @@ sealed class FakeEngine : IEngine
         Orders.Add(new(order.Drawing, [.. order.Steps.Select(s => s with { Args = s.Args?.DeepClone() })], order.SaveAs) { Limit = order.Limit, CarryOn = order.CarryOn });
         var answer = Instead(order) ?? new(Work(order), "", 1);
         Afterwards(order);
-        return Task.FromResult(answer);
+        return Task.FromResult(Answers(answer));
     }
 
     public Task<Played> Play(Script script, CancellationToken stop) => throw new InvalidOperationException("a patch plays no script");

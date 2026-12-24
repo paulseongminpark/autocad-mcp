@@ -22,15 +22,29 @@ public sealed record Answer(JsonObject Body, string Console, double Milliseconds
     public int Process { get; init; }
     public Maker? By { get; init; }
     public bool Ok => (string?)Body["status"] == "ok";
-    public IEnumerable<(string Name, JsonNode? Value)> Remarks =>
-        new[] { (Lost, Body[Lost]), (Warnings, Body["steps"]?[0]?[Warnings]) }.Where(r => r.Item2 is not null).Select(r => (r.Item1, r.Item2?.DeepClone()));
+    public bool NeedsDocument => Refused(Body) || Body["steps"] is JsonArray steps && steps.Any(Refused);
+
     public Answer Warn(string warning)
     {
-        if (Body["steps"]?[0] is JsonObject first) (first[Warnings] ??= new JsonArray()).AsArray().Add((JsonNode)warning);
+        Pass(new() { [Warnings] = new JsonArray(warning) }, Body);
         return this;
     }
 
-    public bool NeedsDocument => Refused(Body) || Body["steps"] is JsonArray steps && steps.Any(Refused);
+    public void Tell(JsonObject told)
+    {
+        if (Body["steps"] is JsonArray { Count: > 0 } steps && steps[0] is JsonObject step) Pass(step, told);
+        Pass(Body, told);
+    }
+
+    public static void Pass(JsonObject from, JsonObject to)
+    {
+        foreach (var name in (string[])[Lost, Warnings])
+            foreach (var one in from[name] as JsonArray ?? [])
+            {
+                var known = (JsonArray)(to[name] ??= new JsonArray());
+                if (!known.Any(k => JsonNode.DeepEquals(k, one))) known.Add(one?.DeepClone());
+            }
+    }
 
     static bool Refused(JsonNode? said) => (string?)said?["error_code"] == "DOCUMENT_REQUIRED";
 }

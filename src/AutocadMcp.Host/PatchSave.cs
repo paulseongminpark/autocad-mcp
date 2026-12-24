@@ -34,7 +34,7 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
             ["patch_sha256"] = Digest.Of(patch.Given), ["original_sha256"] = hash, ["output_sha256"] = Digest.OfFile(file), ["saved_as"] = file,
             ["operations"] = new JsonArray([.. steps.Zip(results).Where(p => Passed(p.Second)).Select(p => Applied(p.First, p.Second!))]), ["failed"] = new JsonArray([.. failed])
         };
-        if (answer.Body?[Answer.Lost] is { } lost) receipt[Answer.Lost] = lost.DeepClone();
+        foreach (var said in ran.Take(first.Length).Append(answer.Body)) Answer.Pass(said!.AsObject(), receipt);
         return (receipt, null);
     }
 

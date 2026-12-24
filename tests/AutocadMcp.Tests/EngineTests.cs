@@ -32,7 +32,7 @@ public sealed class LiveEngine
         try
         {
             var answer = await Services.Engine.Run(order, TestContext.Current.CancellationToken);
-            Assert.DoesNotContain(answer.Remarks, r => r.Value!.ToJsonString().Contains(Answer.Restarted));
+            Assert.DoesNotContain(Answer.Restarted, answer.Body[Answer.Warnings]?.ToJsonString() ?? "");
             return answer.Body;
         }
         catch (EngineFailure e) when (e.Log is { } log) { throw new EngineFailure(e.Code, $"{e.Message}: {log}"); }

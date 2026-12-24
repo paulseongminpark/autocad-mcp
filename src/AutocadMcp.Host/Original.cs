@@ -13,6 +13,8 @@ public sealed class Original
 
     public string? Aside { get; private set; }
 
+    public Answer? Opened { get; private set; }
+
     public Original(string path, string folder)
     {
         (this.path, this.folder) = (Path.GetFullPath(path), folder);
@@ -148,10 +150,10 @@ public sealed class Original
         }
     }
 
-    static async Task MustOpen(string made, IEngine engine, CancellationToken stop)
+    async Task MustOpen(string made, IEngine engine, CancellationToken stop)
     {
-        var opened = await engine.Run(new Order(made, []), stop);
-        if (!opened.Ok) throw Kept($"the new drawing cannot be opened: {(string?)opened.Body["error"]}");
+        Opened = await engine.Run(new Order(made, []), stop);
+        if (!Opened.Ok) throw Kept($"the new drawing cannot be opened: {(string?)Opened.Body["error"]}");
     }
 
     static EngineFailure Kept(string why) => new("ORIGINAL_NOT_REPLACED", $"the original drawing was left as it was: {why}");

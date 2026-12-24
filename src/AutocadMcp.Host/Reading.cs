@@ -72,6 +72,7 @@ public static class Reading
         result["original"] = Original(before, after);
         if (code is not null) result["error"] = new JsonObject { ["code"] = code, ["message"] = message, ["retryable"] = false };
         result["artifacts"] = new JsonArray(new JsonObject { ["kind"] = "ir", ["ref"] = read.Ir });
+        answer.Tell(result);
         Json.Save(result, read.Result);
         var output = Output(code is null, dwg, read.Native, before, after, null);
         if (summary is not null)
@@ -87,6 +88,7 @@ public static class Reading
         told["entity_count"] = built.Entities;
         told["original_unchanged"] = after == before;
         if (reasons.Length > 0) told["reason"] = string.Join("; ", reasons);
+        answer.Tell(told);
         return told;
 
         JsonObject Blocked(string reason)

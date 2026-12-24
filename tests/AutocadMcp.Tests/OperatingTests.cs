@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AutocadMcp.Host;
 
 namespace AutocadMcp.Tests;
 
@@ -68,6 +69,15 @@ public sealed class OperatingTests
         var told = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => bench.Call("cad.run_operation", (JsonObject)given.DeepClone())));
         Assert.All(told, t => Assert.Equal(("ok", "inspect.layers"), ((string)t["status"]!, (string)t["result"]!["did"]!)));
         Assert.Equal(8, told.Select(t => (string)t["result_ref"]!).Distinct().Count(File.Exists));
+    }
+
+    [Fact]
+    public async Task Work_that_was_done_again_says_so()
+    {
+        var bench = new RouterBench();
+        bench.Instead = order => bench.Work(order).Warn(Answer.Restarted);
+        var told = await bench.Call("cad.run_operation", new() { ["op_id"] = "inspect.layers", ["dwg"] = bench.Drawing(), ["out"] = Path.Combine(bench.Folder, "out") });
+        Assert.Equal(("ok", $"[\"{Answer.Restarted}\"]"), ((string)told["status"]!, told["warnings"]?.ToJsonString()));
     }
 
     [Fact]

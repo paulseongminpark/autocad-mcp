@@ -42,6 +42,7 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         }
         catch (EngineFailure e) { ran = Failed(e, "write_original_script", told); }
         if (original?.Aside is { } aside) told["set_aside"] = aside;
+        original?.Opened?.Tell(told);
         return ran;
     }
 

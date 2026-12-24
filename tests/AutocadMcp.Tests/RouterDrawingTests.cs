@@ -57,6 +57,23 @@ public sealed class RouterDrawingTests
         Assert.Equal(("""["2E4"]""", """["NOLT"]"""), (told["associations_lost"]!.ToJsonString(), told["warnings"]!.ToJsonString()));
     }
 
+    [Theory]
+    [InlineData("-Operation", "inspect.layers")]
+    [InlineData("-Operation", "write.line", "-WriteMode", "write_copy")]
+    [InlineData("-Operation", "write.line", "-WriteMode", "write_original")]
+    [InlineData("-Script", "s.scr", "-WriteMode", "write_original")]
+    [InlineData]
+    public async Task Work_that_was_done_again_says_so(params string[] asked)
+    {
+        var drawing = bench.Drawing();
+        bench.Plays = script => { File.WriteAllText(script.Drawing, "by the script"); return new(0, "", 1); };
+        bench.Does = _ => new() { ["result"] = Drawn.Engine("kinds")["result"]!.DeepClone(), ["status"] = "ok" };
+        bench.Instead = order => bench.Work(order).Warn(Answer.Restarted);
+        var (_, told) = await bench.Run(["-InputPath", drawing, .. asked.Select(a => a == "s.scr" ? bench.Write(a, "QSAVE\n") : a)]);
+        Assert.Equal($"[\"{Answer.Restarted}\"]", told["warnings"]?.ToJsonString());
+        Assert.Equal(asked.Contains("write_original"), File.ReadAllText(drawing) != "original");
+    }
+
     [Fact]
     public async Task An_operation_that_only_reads_never_saves()
     {

@@ -44,7 +44,7 @@ Without `-Script`, `-Operation` or `-JobPath`, the router lists the entities of 
 autocad-mcp router -Action run -Intent dwg -InputPath D:\work\a.dwg -JobPath D:\work\job.json -WriteMode write_copy
 ```
 
-The answer can have `associations_lost` and `warnings`, which [MCP_TOOL_CONTRACT.md](MCP_TOOL_CONTRACT.md) explains. In a batch the `warnings` of an operation are in its row of `results`.
+The answer can have `associations_lost` and `warnings`, which [MCP_TOOL_CONTRACT.md](MCP_TOOL_CONTRACT.md) explains. In a batch the `warnings` of an operation are in its row of `results`, and those of the whole batch beside `results`.
 
 `-Script job.scr` runs an AutoCAD script instead. It must answer every prompt itself and must contain `_.QSAVE` if the result is to be kept. It works in the folder of the drawing it runs on, and it may load LISP files and programs from any folder. Everything the console printed is in the file named by `stdout_file`. Read it: AutoCAD goes on after a misspelled command, and `PASS` says only that the console ended normally. A script has 2 minutes on a copy and 40 minutes on the original; `-ScriptTimeoutMs` sets another limit.
 

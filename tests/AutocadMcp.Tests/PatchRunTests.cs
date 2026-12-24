@@ -144,6 +144,20 @@ public class PatchRunTests
         bench.Engine.Warning = "eDegenerateGeometry";
         var result = await bench.Apply(Make(Line));
         Assert.Equal("eDegenerateGeometry", (string?)result["applied_ops"]![0]!["warnings"]![0]);
+        Assert.Equal("[\"eDegenerateGeometry\"]", result["warnings"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task A_patch_that_was_done_again_says_so(int which)
+    {
+        var bench = new PatchBench();
+        var asked = 0;
+        bench.Engine.Answers = answer => asked++ == which ? answer.Warn(Answer.Restarted) : answer;
+        var result = await bench.Apply(Make(Line));
+        Assert.Equal((2, $"[\"{Answer.Restarted}\"]", null), (asked, result["warnings"]!.ToJsonString(), result["applied_ops"]![0]!["warnings"]));
+        Assert.Equal(result.ToJsonString(), Json.ReadObject((string)result["out_dir"]! + "/result.json").ToJsonString());
     }
 
     [Theory]

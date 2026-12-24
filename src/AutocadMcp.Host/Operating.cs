@@ -81,7 +81,7 @@ public static class Operating
                 report["staged_result"] = (string?)kept["path"];
                 report["staged_result_sha256"] = (string?)kept["sha256"];
             }
-            foreach (var (name, value) in answer.Remarks) report[name] = value;
+            answer.Tell(report);
             if (export is not null) report["authorized_native_output_path"] = answer.Ok ? Path.GetFullPath(export) : null;
         }
         catch (EngineFailure e)

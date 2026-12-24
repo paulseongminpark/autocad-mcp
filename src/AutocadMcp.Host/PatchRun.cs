@@ -15,7 +15,7 @@ public sealed class PatchRun
     readonly Patch patch;
     readonly string drawing;
     readonly CancellationToken stop;
-    readonly JsonObject conditions = [];
+    readonly JsonObject conditions = [], remarks = [];
     PatchFacts? before, after;
     string? hash;
     Maker? by;
@@ -101,6 +101,7 @@ public sealed class PatchRun
         {
             var answer = await services.Engine.Run(new(file, [Graph(when)]), stop);
             by = answer.By;
+            answer.Tell(remarks);
             if (answer.Ok) return null;
             var fault = (answer.Body?["steps"] as JsonArray)?.FirstOrDefault() ?? answer.Body;
             return Unread(when, $"{(string?)fault?["error_code"]}: {(string?)fault?["error"]}");
@@ -151,7 +152,7 @@ public sealed class PatchRun
         journal["op_count_applied"] = operations.Count;
         if (!options.Batch) journal["applied_ops"] = operations;
         if (failed.Count > 0) journal["failed_ops"] = failed;
-        if (receipt[Answer.Lost] is { } lost) journal[Answer.Lost] = lost;
+        Answer.Pass(receipt, remarks);
         Json.Save(PatchSave.HandleMap(patch, operations), folder.HandleMap);
     }
 
@@ -202,6 +203,7 @@ public sealed class PatchRun
 
     JsonObject Finish(PatchEnd end)
     {
+        foreach (var (name, value) in remarks) journal[name] = value;
         if (hash is not null) journal.Original ??= Original();
         if (journal.Original is not { } original) return journal.Finish(end);
         var unchanged = (bool)original["unchanged"]!;

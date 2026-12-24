@@ -59,6 +59,7 @@ sealed class MembershipRun(IEngine engine, string folder, string drawing, string
             told["executed"] = true;
             told["engine"] = By(answer);
             told["result_ref"] = File.Exists(raw) ? raw : null;
+            answer.Tell(told);
             return told;
         }
         catch (EngineFailure e)

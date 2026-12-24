@@ -43,7 +43,10 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             answer.Saved = saves;
             answer.Input = saves && !inPlace ? saveAs : drawing;
             answer.After = Digest.OfFile(answer.Input!);
-            return Told("ok", 0, [.. ran.Remarks]);
+            var remarks = new JsonObject();
+            ran.Tell(remarks);
+            original?.Opened?.Tell(remarks);
+            return Told("ok", 0, [.. remarks.Select(r => (r.Key, r.Value?.DeepClone()))]);
         }
         catch (EngineFailure e) { return Failed(e.Code, e.Message, e.Log); }
 
