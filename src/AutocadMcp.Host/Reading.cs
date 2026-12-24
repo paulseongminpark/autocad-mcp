@@ -44,7 +44,12 @@ public static class Reading
         var said = answer.Body?["steps"]?[0] ?? answer.Body;
         var (code, message) = ((string?)said?["error_code"], (string?)said?["error"]);
         var graph = File.Exists(read.Native) ? new GraphAnswer(await File.ReadAllBytesAsync(read.Native, call.Stop)) : null;
-        if (graph is not { HasEntities: true }) return await Failed(code ?? "ROUTE_NONZERO_EXIT", message ?? "the engine gave no drawing data", answer.Console);
+        if (graph is not { HasEntities: true })
+        {
+            var failed = await Failed(code ?? "ROUTE_NONZERO_EXIT", message ?? "the engine gave no drawing data", answer.Console);
+            answer.Tell(failed);
+            return failed;
+        }
 
         var rehash = Digest.OfFileAsync(dwg, call.Stop);
         var native = Task.Run(() => Native(graph, code, message, read.Native));

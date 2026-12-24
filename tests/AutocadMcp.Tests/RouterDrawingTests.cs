@@ -75,6 +75,19 @@ public sealed class RouterDrawingTests
     }
 
     [Theory]
+    [InlineData("-Operation", "inspect.layers")]
+    [InlineData("-Operation", "write.line", "-WriteMode", "write_copy")]
+    [InlineData("-Operation", "write.line", "-WriteMode", "write_original")]
+    [InlineData]
+    public async Task Work_that_failed_says_that_it_was_done_again(params string[] asked)
+    {
+        bench.Does = _ => RouterBench.Error("ENTITY_NOT_FOUND", "FFFF");
+        bench.Instead = order => bench.Work(order).Warn(Answer.Restarted);
+        var (code, told) = await bench.Run(["-InputPath", bench.Drawing(), .. asked]);
+        Assert.Equal((true, $"[\"{Answer.Restarted}\"]"), (code != 0 || (string?)told["status"] != "ok", told["warnings"]?.ToJsonString()));
+    }
+
+    [Theory]
     [InlineData("-Operation", "write.line")]
     [InlineData("-Script", "s.scr")]
     public async Task A_look_at_the_new_original_that_was_done_again_says_so(string how, string what)

@@ -199,6 +199,15 @@ public sealed class RouterBatchTests
     }
 
     [Fact]
+    public async Task A_batch_that_failed_says_that_it_was_done_again()
+    {
+        bench.Does = _ => RouterBench.Error("INVALID_ARGUMENT", "n");
+        bench.Instead = order => bench.Work(order).Warn(Answer.Restarted);
+        foreach (var told in new[] { await Write(Jobs(2)), await Read("[\"inspect.layers\"]") })
+            Assert.Equal((false, $"[\"{Answer.Restarted}\"]"), (Column(told, "status").Contains("ok"), told["warnings"]?.ToJsonString()));
+    }
+
+    [Fact]
     public async Task One_failed_write_saves_nothing()
     {
         bench.Does = step => (int)step.Args!["args"]!["n"]! == 2 ? RouterBench.Error("INVALID_ARGUMENT", "n") : new() { ["result"] = 1, ["status"] = "ok" };

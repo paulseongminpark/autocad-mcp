@@ -19,7 +19,7 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
             var answer = await services.Engine.Run(new Order(drawing, [new Step("inspect.database.graph") { Answer = graph }]) { Limit = Limit }, stop);
             var said = answer.Body["steps"]?[0] ?? answer.Body;
             var read = File.Exists(graph) ? new GraphAnswer(await File.ReadAllBytesAsync(graph, stop)) : null;
-            if (read is not { HasEntities: true }) return Failed((string?)said["error_code"], (string?)said["error"]);
+            if (read is not { HasEntities: true }) return Failed((string?)said["error_code"], (string?)said["error"], answer);
             var extract = Path.Combine(folder, "extract.json");
             var (summary, incomplete) = Extract.Save(read, drawing, extract);
             var told = new JsonObject
@@ -38,7 +38,11 @@ public sealed class RouterExtract(Services services, RouterArguments asked)
         catch (EngineFailure e) { return Failed(e.Code, e.Message); }
         finally { File.Delete(graph); }
 
-        Executed Failed(string? code, string? why) =>
-            new(-3, new JsonObject { ["status"] = "all_engines_failed", ["mode"] = asked.ExtractMode, ["input"] = drawing, ["error_code"] = code, ["detail"] = why });
+        Executed Failed(string? code, string? why, Answer? answer = null)
+        {
+            var told = new JsonObject { ["status"] = "all_engines_failed", ["mode"] = asked.ExtractMode, ["input"] = drawing, ["error_code"] = code, ["detail"] = why };
+            answer?.Tell(told);
+            return new(-3, told);
+        }
     }
 }

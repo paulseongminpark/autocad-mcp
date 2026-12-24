@@ -61,6 +61,13 @@ public sealed class ReadingTests
     }
 
     [Fact]
+    public async Task A_read_that_failed_says_that_it_was_done_again()
+    {
+        var told = await Read(_ => new Answer(new JsonObject { ["status"] = "error", ["error_code"] = "eBadDwgHeader", ["error"] = "not a drawing" }, "", 1).Warn(Answer.Restarted));
+        Assert.Equal(("error", $"[\"{Answer.Restarted}\"]"), ((string?)told["result"]!["status"], told["result"]!["warnings"]?.ToJsonString()));
+    }
+
+    [Fact]
     public async Task A_read_drawing_is_ok_and_names_its_files()
     {
         var before = Sha(Dwg);

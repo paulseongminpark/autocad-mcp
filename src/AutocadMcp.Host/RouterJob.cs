@@ -28,6 +28,7 @@ public sealed class RouterJob(Services services, RouterArguments asked)
 
         string? backup = null;
         Original? original = null;
+        var remarks = new JsonObject();
         try
         {
             original = inPlace ? new Original(drawing, folder) : null;
@@ -36,6 +37,7 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             try
             {
                 ran = await services.Engine.Run(new Order(drawing, [new Step(job.Id, job.Request) { Answer = result }], saveAs) { AsDocument = job.Known.Needs == "document", Limit = Limit }, stop);
+                ran.Tell(remarks);
                 if (!ran.Ok) return Failed((string?)(ran.Body["steps"]?[0] ?? ran.Body)["error_code"] ?? (string?)ran.Body["error_code"], (string?)(ran.Body["steps"]?[0] ?? ran.Body)["error"] ?? (string?)ran.Body["error"], null);
                 if (original is not null) backup = await original.Replace(saveAs!, services.Engine, stop);
             }
@@ -43,10 +45,8 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             answer.Saved = saves;
             answer.Input = saves && !inPlace ? saveAs : drawing;
             answer.After = Digest.OfFile(answer.Input!);
-            var remarks = new JsonObject();
-            ran.Tell(remarks);
             original?.Opened?.Tell(remarks);
-            return Told("ok", 0, [.. remarks.Select(r => (r.Key, r.Value?.DeepClone()))]);
+            return Told("ok", 0);
         }
         catch (EngineFailure e) { return Failed(e.Code, e.Message, e.Log); }
 
@@ -66,7 +66,8 @@ public sealed class RouterJob(Services services, RouterArguments asked)
             .. Modules(),
             .. backup is not null ? [("backup", backup)] : ((string, JsonNode?)[])[],
             .. original?.Aside is { } aside ? [("set_aside", aside)] : ((string, JsonNode?)[])[],
-            .. rest
+            .. rest,
+            .. remarks.Select(r => (r.Key, r.Value?.DeepClone()))
         ]);
     }
 

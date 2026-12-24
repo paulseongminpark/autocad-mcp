@@ -96,10 +96,10 @@ public sealed class RouterBatch(Services services, RouterArguments asked)
                 var answer = await services.Engine.Run(order, stop);
                 done = Outcomes(items, answer);
                 (code, why) = ((string?)answer.Body["error_code"], (string?)answer.Body["error"]);
+                said.Enqueue(answer.Body);
                 if (answer.Ok)
                 {
                     backup = drawing.PutAside(await drawing.Replace(saveAs, services.Engine, stop), $"before.{Guid.NewGuid().ToString("N")[..8]}.dwg");
-                    said.Enqueue(answer.Body);
                     said.Enqueue(drawing.Opened!.Body);
                 }
             }
