@@ -29,6 +29,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 - `database.extents` is the box around everything model space shows, measured while reading: hidden entities, frozen layers and what a clip cuts away do not count. In an empty drawing the smallest value is 1e20 and the largest -1e20, as in AutoCAD. `extents_stored` are `EXTMIN` and `EXTMAX` as somebody last saved them; AutoCAD does not always keep them up to date.
 - `modelspace_realized_extent_receipt` always says `BLOCKED`: the program does not compute the exact extent of all entities.
 - Linetypes, text styles and blocks of a loaded xref are listed under their `xref|name`. What an xref draws in its own model space is not in the file; run `inspect` on that drawing.
+- An xref to a file with the same name as the drawing itself is read like any other. An open drawing in AutoCAD leaves it out.
 - `sortents` on a block table record is the draw order, as pairs of entity handle and sort handle. It is there only when somebody changed the order.
 
 ## An entity

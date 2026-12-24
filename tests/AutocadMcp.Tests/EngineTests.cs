@@ -241,6 +241,15 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal(await Boxes(drawing, "Aec", asDocument: true), boxes);
     }
 
+    [Fact]
+    public async Task An_architectural_drawing_whose_blocks_hold_each_other_is_read()
+    {
+        var saved = live.New("고리");
+        var insert = Make("transform.database.insert_block", new JsonObject { ["name"] = "ring", ["path"] = Repository.At("tests", "fixtures", "membership_cycle.dwg") }.ToJsonString());
+        await live.Did(live.Sample("Sample Drawings", "Furniture Plan.dwg"), saved, insert, Make("write.block.insert", """{"name":"ring","position":[0,0,0]}"""));
+        await live.Did(new Order(saved, [Make("inspect.database.summary")]) { Limit = TimeSpan.FromMinutes(1) });
+    }
+
     [Theory]
     [InlineData("AecDbWall")]
     [InlineData("AecsDbMember")]

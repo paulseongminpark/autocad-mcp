@@ -10,9 +10,8 @@ static class MissingFonts
 {
     static readonly RXClass Text = RXObject.GetClass(typeof(DBText)), Definition = RXObject.GetClass(typeof(AttributeDefinition)), Insert = RXObject.GetClass(typeof(BlockReference));
 
-    public static void AlignTextsAsAutocadDoesOnOpening(Database db)
+    public static void AlignTextsAsAutocadDoesOnOpening(Database db) => db.OpenAndClose(tr =>
     {
-        using var tr = db.TransactionManager.StartOpenCloseTransaction();
         T Read<T>(ObjectId id) where T : DBObject => (T)tr.GetObject(id, OpenMode.ForRead);
         var without = Read<TextStyleTable>(db.TextStyleTableId).Cast<ObjectId>().Where(id => IsMissing(Read<TextStyleTableRecord>(id))).ToHashSet();
         if (without.Count == 0) return;
@@ -23,7 +22,6 @@ static class MissingFonts
                 if (id.ObjectClass.IsDerivedFrom(Insert)) foreach (var attribute in Read<BlockReference>(id).Attributes) Align(attribute);
                 else if (id.ObjectClass.IsDerivedFrom(Text) && !id.ObjectClass.IsDerivedFrom(Definition)) Align(id);
             }
-        tr.Commit();
 
         void Align(ObjectId id)
         {
@@ -33,7 +31,7 @@ static class MissingFonts
             try { text.AdjustAlignment(db); }
             catch (AcadException) { }
         }
-    }
+    });
 
     static bool IsMissing(TextStyleTableRecord style) => !(style.Font.TypeFace is { Length: > 0 } face ? IsInstalled(face) : IsFound(style.FileName, style.Database));
 

@@ -31,11 +31,8 @@ static class LiveDocument
     [Op("live.list_documents", "Every open drawing")]
     static object Documents(Job job) => new
     {
-        documents = Application.DocumentManager.Cast<Document>().Select(d =>
-        {
-            using var tr = d.Database.TransactionManager.StartOpenCloseTransaction();
-            return new { working_database = d.Database == job.Db, dwg_path = d.Name, modelspace_entities = new Job(d.Database, tr, job.Host).ModelSpaceCount };
-        }).ToArray()
+        documents = Application.DocumentManager.Cast<Document>()
+            .Select(d => d.Database.OpenAndClose(tr => new { working_database = d.Database == job.Db, dwg_path = d.Name, modelspace_entities = new Job(d.Database, tr, job.Host).ModelSpaceCount })).ToArray()
     };
 
     [Op("live.active_document", "File, model space and size of the drawing")]

@@ -18,6 +18,20 @@ public static class ObjectReading
         }
     }
 
+    extension(Database db)
+    {
+#pragma warning disable RS0030
+        internal T OpenAndClose<T>(Func<Transaction, T> use)
+        {
+            using var tr = db.TransactionManager.StartOpenCloseTransaction();
+            try { return use(tr); }
+            finally { tr.Commit(); }
+        }
+#pragma warning restore RS0030
+
+        internal void OpenAndClose(Action<Transaction> use) => db.OpenAndClose<object?>(tr => { use(tr); return null; });
+    }
+
     extension(ObjectId id)
     {
         public T? Read<T>() where T : DBObject

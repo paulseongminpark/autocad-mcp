@@ -1,6 +1,7 @@
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using AutocadMcp.Engine.Ops;
 using Application = Autodesk.AutoCAD.ApplicationServices.Core.Application;
 
 namespace AutocadMcp.Engine;
@@ -12,14 +13,13 @@ sealed class Sight : IDisposable
 
     public static double Pixels => ((Point2d)Application.GetSystemVariable("SCREENSIZE")).Y;
 
-    public static double HeightSavedIn(Database db)
+    public static double HeightSavedIn(Database db) => db.OpenAndClose(tr =>
     {
-        using var tr = db.TransactionManager.StartOpenCloseTransaction();
         if (db.TileMode) return ((ViewportTableRecord)tr.GetObject(((ViewportTable)tr.GetObject(db.ViewportTableId, OpenMode.ForRead))["*Active"], OpenMode.ForRead)).Height;
         var paper = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))[BlockTableRecord.PaperSpace];
         var layout = (Layout)tr.GetObject(((BlockTableRecord)tr.GetObject(paper, OpenMode.ForRead)).LayoutId, OpenMode.ForRead);
         return layout.GetViewports().Cast<ObjectId>().Select(id => ((Viewport)tr.GetObject(id, OpenMode.ForRead)).ViewHeight).FirstOrDefault();
-    }
+    });
 
     public void Show(double height)
     {

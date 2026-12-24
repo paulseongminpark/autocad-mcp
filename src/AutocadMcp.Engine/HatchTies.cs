@@ -52,9 +52,8 @@ static class HatchTies
 
     static nint Inner(Hatch hatch) => Marshal.ReadIntPtr(hatch.UnmanagedObject, nint.Size);
 
-    public static void Tie(ObjectId id, ObjectId[][] sources, bool locked = false, params int[] faces)
+    public static void Tie(ObjectId id, ObjectId[][] sources, bool locked = false, params int[] faces) => id.Database.OpenAndClose(tr =>
     {
-        using var tr = id.Database.TransactionManager.StartOpenCloseTransaction();
         var hatch = (Hatch)tr.GetObject(id, OpenMode.ForWrite, false, locked);
         hatch.Associative = false;
         MarkAsFaces(hatch, faces);
@@ -66,15 +65,9 @@ static class HatchTies
         }
         foreach (var source in sources.SelectMany(tied => tied).Where(s => !s.IsErased).Distinct())
             if (Listeners.Add(tr.GetObject(source, OpenMode.ForWrite, false, locked), id) is not (ErrorStatus.OK or ErrorStatus.DuplicateKey) and var refused) Interop.Check((int)refused);
-        tr.Commit();
-    }
+    });
 
-    public static void Change(ObjectId id, Action<Hatch> act)
-    {
-        using var tr = id.Database.TransactionManager.StartOpenCloseTransaction();
-        act((Hatch)tr.GetObject(id, OpenMode.ForWrite, false, true));
-        tr.Commit();
-    }
+    public static void Change(ObjectId id, Action<Hatch> act) => id.Database.OpenAndClose(tr => act((Hatch)tr.GetObject(id, OpenMode.ForWrite, false, true)));
 
     public static void Restore(Hatch hatch, Hatch before)
     {

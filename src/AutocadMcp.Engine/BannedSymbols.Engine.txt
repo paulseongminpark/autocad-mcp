@@ -4,3 +4,5 @@ M:Autodesk.AutoCAD.DatabaseServices.Database.Wblock(Autodesk.AutoCAD.DatabaseSer
 M:Autodesk.AutoCAD.DatabaseServices.Database.Wblock(Autodesk.AutoCAD.DatabaseServices.ObjectIdCollection,Autodesk.AutoCAD.Geometry.Point3d);a drawing made inside an operation leaves work that AutoCAD does when a command ends, and done after the drawing is closed it lands on objects of the next one, use Job.CopyOf
 T:Autodesk.AutoCAD.Geometry.PointOnCurve2d;it shares memory with its curve, and .NET frees a forgotten one on another thread while AutoCAD works, use OnCurve
 T:Autodesk.AutoCAD.Geometry.PointOnCurve3d;it shares memory with its curve, and .NET frees a forgotten one on another thread while AutoCAD works, use OnCurve
+M:Autodesk.AutoCAD.DatabaseServices.TransactionManager.StartOpenCloseTransaction;ended without Commit it undoes what the step around it has written, use OpenAndClose
+M:Autodesk.AutoCAD.DatabaseServices.OpenCloseTransaction.#ctor;ended without Commit it undoes what the step around it has written, use OpenAndClose

@@ -134,12 +134,10 @@ static class Live
         var created = probe.IsNull;
         if (created)
         {
-            using var tr = job.Db.TransactionManager.StartOpenCloseTransaction();
-            Op.Find("extend.customclass.create").Run(new Job(job.Db, tr, job.Host), JsonSerializer.SerializeToElement(new { x = 150000, y = 350000, size = 3000 }));
-            tr.Commit();
+            job.Db.OpenAndClose(tr => Op.Find("extend.customclass.create").Run(new Job(job.Db, tr, job.Host), JsonSerializer.SerializeToElement(new { x = 150000, y = 350000, size = 3000 })));
             probe = FirstProbe(job);
         }
-        using (var tr = job.Db.TransactionManager.StartOpenCloseTransaction()) tr.GetObject(probe, OpenMode.ForRead);
+        job.Db.OpenAndClose(tr => tr.GetObject(probe, OpenMode.ForRead));
         var editor = Application.DocumentManager.MdiActiveDocument.Editor;
         editor.SetImpliedSelection([probe]);
         return new
@@ -158,11 +156,8 @@ static class Live
         };
     }
 
-    static ObjectId FirstProbe(Job job)
-    {
-        using var tr = job.Db.TransactionManager.StartOpenCloseTransaction();
-        return new Job(job.Db, tr, job.Host).ModelSpace().Cast<ObjectId>().FirstOrDefault(id => id.ObjectClass.Name == ProbeOverrule.Probe);
-    }
+    static ObjectId FirstProbe(Job job) =>
+        job.Db.OpenAndClose(tr => new Job(job.Db, tr, job.Host).ModelSpace().Cast<ObjectId>().FirstOrDefault(id => id.ObjectClass.Name == ProbeOverrule.Probe));
 
     [Op("inspect.jig.host_support", "Whether this AutoCAD can drag a line and ask for a point")]
     static object JigSupport(Job job) => new

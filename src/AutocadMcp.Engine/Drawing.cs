@@ -117,10 +117,9 @@ public static class Drawing
         return $"{now.Blocks} blocks and {now.Entities.Length} entities, not {was.Blocks} and {was.Entities.Length}{(lost.Length > 0 ? $"; AutoCAD could not read {string.Join(", ", lost)}" : "")}";
     }
 
-    static (int Blocks, Handle[] Entities) Contents(Database db)
+    static (int Blocks, Handle[] Entities) Contents(Database db) => db.OpenAndClose<(int, Handle[])>(tr =>
     {
-        using var tr = db.TransactionManager.StartOpenCloseTransaction();
         var blocks = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Where(b => !b.IsDependent && (b.IsLayout || !b.Name.StartsWith('*'))).ToArray();
         return (blocks.Length, [.. blocks.Where(b => !b.IsFromExternalReference).SelectMany(b => b.Cast<ObjectId>()).Where(id => !id.IsEffectivelyErased).Select(id => id.Handle)]);
-    }
+    });
 }

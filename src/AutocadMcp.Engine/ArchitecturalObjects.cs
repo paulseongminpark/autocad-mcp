@@ -1,24 +1,41 @@
 using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
+using AutocadMcp.Engine.Ops;
 
 namespace AutocadMcp.Engine;
 
 static class ArchitecturalObjects
 {
+    static readonly RXClass Inserted = RXObject.GetClass(typeof(BlockReference));
+
     [DllImport("AecBase.dbx"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern void drawingPromoterAndInitialize(nint database, byte withTheViewOfTheWindow);
 
     public static void GetReady(Database aside)
     {
-        if (Blocks(aside, (block, kind) => block.Cast<ObjectId>().Any(id => id.ObjectClass.IsDerivedFrom(kind))) > 0) drawingPromoterAndInitialize(aside.UnmanagedObject, 0);
+        if (AreIn(aside) && !BlocksHoldEachOther(aside)) drawingPromoterAndInitialize(aside.UnmanagedObject, 0);
     }
 
-    public static int Attached(Database aside) => Blocks(aside, (block, _) => block.IsFromExternalReference && block.GetXrefDatabase(false) is not null);
+    public static int Attached(Database aside) => Kind is null ? 0 : Look(aside, blocks => blocks.Count(b => b.IsFromExternalReference && b.GetXrefDatabase(false) is not null));
 
-    static int Blocks(Database aside, Func<BlockTableRecord, RXClass, bool> wanted)
+    static RXClass? Kind => (RXClass?)SystemObjects.ClassDictionary["AecDbEntity"];
+
+    static bool AreIn(Database aside) => Kind is { } kind && Look(aside, blocks => blocks.Any(b => b.Cast<ObjectId>().Any(id => id.ObjectClass.IsDerivedFrom(kind))));
+
+    static bool BlocksHoldEachOther(Database aside) => Look(aside, blocks =>
     {
-        if (SystemObjects.ClassDictionary["AecDbEntity"] is not RXClass kind) return 0;
-        using var tr = aside.TransactionManager.StartOpenCloseTransaction();
-        return ((BlockTable)tr.GetObject(aside.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Count(id => wanted((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead), kind));
+        var held = blocks.Where(b => !b.IsFromExternalReference).ToDictionary(b => b.ObjectId, b => b.Cast<ObjectId>().Where(id => id.ObjectClass.IsDerivedFrom(Inserted)).Select(BlockOf).ToHashSet());
+        while (held.Where(b => !b.Value.Any(held.ContainsKey)).Select(b => b.Key).ToArray() is { Length: > 0 } ends)
+            foreach (var end in ends) held.Remove(end);
+        return held.Count > 0;
+    });
+
+    static ObjectId BlockOf(ObjectId insert)
+    {
+        using var read = insert.Read<BlockReference>();
+        return read?.BlockTableRecord ?? ObjectId.Null;
     }
+
+    static T Look<T>(Database aside, Func<IEnumerable<BlockTableRecord>, T> what) =>
+        aside.OpenAndClose(tr => what(((BlockTable)tr.GetObject(aside.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead))));
 }

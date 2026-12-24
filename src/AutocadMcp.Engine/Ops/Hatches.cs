@@ -131,12 +131,11 @@ static class Hatches
         ObjectId Source(string handle) => job.Id(handle, "ASSOC_RELINK_SOURCE_NOT_FOUND") is var id && id.ObjectClass.IsDerivedFrom(Drawn) ? id
             : throw new OpError("ASSOC_RELINK_INSERT_LOOP_FAILED", $"{handle} is {id.ObjectClass.Name}, which bounds nothing");
 
-        static (int Loops, double Near, ObjectId[][]? Sources) Tied(ObjectId id)
+        static (int Loops, double Near, ObjectId[][]? Sources) Tied(ObjectId id) => id.Database.OpenAndClose(tr =>
         {
-            using var tr = id.Database.TransactionManager.StartOpenCloseTransaction();
             var hatch = (Hatch)tr.GetObject(id, OpenMode.ForWrite);
             return (hatch.NumberOfLoops, Boundary.Tolerance(hatch), HatchTies.Sources(hatch));
-        }
+        });
 
         static Hatch Copy(ObjectId id)
         {
