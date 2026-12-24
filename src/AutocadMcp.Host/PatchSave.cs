@@ -8,6 +8,7 @@ public sealed record PatchEnd(string Status, string? Reason);
 
 public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal journal, PatchOptions options, JsonObject remarks)
 {
+    public const string Changed = "the original drawing changed while the patch ran (sha256 before and after differ)";
     readonly IReadOnlyList<PatchStep> steps = patch.Runnable;
 
     public Maker? By { get; private set; }
@@ -27,6 +28,11 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         var failed = steps.Zip(results).Where(p => !Passed(p.Second)).Select(p => Fault(p.First, p.Second!)).ToArray();
         if (failed.Length > 0 && (done == 0 || !patch.CarriesOn)) return Stopped(failed[0], done);
         if (failed.Length == 0 && !answer.Ok || results.Count < steps.Count || !File.Exists(file)) return Broken((string?)answer.Body["error_code"], (string?)answer.Body["error"] ?? "it saved no drawing", done);
+        if (Now(drawing) != hash)
+        {
+            File.Delete(file);
+            return Failed("blocked", Changed, done);
+        }
         var receipt = new JsonObject
         {
             ["patch_sha256"] = Digest.Of(patch.Given), ["original_sha256"] = hash, ["output_sha256"] = Digest.OfFile(file), ["saved_as"] = file,
@@ -34,6 +40,12 @@ public sealed class PatchSave(Patch patch, PatchFolder folder, PatchJournal jour
         };
         Answer.Pass(answer.Body, receipt);
         return (receipt, null);
+    }
+
+    public static string? Now(string drawing)
+    {
+        try { return Digest.OfFile(drawing); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     static JsonObject Fault(PatchStep step, JsonNode result) => new()

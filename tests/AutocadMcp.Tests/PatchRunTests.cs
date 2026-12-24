@@ -329,6 +329,26 @@ public class PatchRunTests
     }
 
     [Fact]
+    [Fact]
+    public async Task Nothing_made_of_a_changed_original_is_kept_when_the_original_comes_back()
+    {
+        var bench = new PatchBench("7F");
+        var original = File.ReadAllBytes(bench.Drawing);
+        bench.Engine.Afterwards = order =>
+        {
+            if (order.SaveAs is null) File.WriteAllBytes(bench.Drawing, File.ReadAllBytes(new PatchBench("7F", "80").Drawing));
+        };
+        var result = await bench.Apply(Make(Line));
+        Assert.Equal(("blocked", PatchSave.Changed), (Status(result), (string?)result["reason"]));
+        Assert.Empty(Directory.GetFiles(bench.Out, "*.dwg"));
+        bench.Engine.Afterwards = _ => { };
+        File.WriteAllBytes(bench.Drawing, original);
+        var again = await bench.Apply(Make(Line));
+        Assert.Equal("ok", Status(again));
+        Assert.Null(again["already_applied"]);
+        Assert.Equal(["7F", "N1"], bench.Entities().Select(e => (string)e!["handle"]!));
+    }
+
     public async Task A_later_operation_uses_the_entity_an_earlier_one_made()
     {
         var bench = new PatchBench("7F");

@@ -202,14 +202,12 @@ public sealed class PatchRun
         if (journal.Original is not { } original) return journal.Finish(end);
         var unchanged = (bool)original["unchanged"]!;
         journal.Step("original_unchanged_proof", unchanged ? "pass" : "fail");
-        return journal.Finish(unchanged ? end : new("blocked", "the original drawing changed while the patch ran (sha256 before and after differ)"));
+        return journal.Finish(unchanged ? end : new("blocked", PatchSave.Changed));
     }
 
     JsonObject Original()
     {
-        string? now;
-        try { now = Digest.OfFile(drawing); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { now = null; }
+        var now = PatchSave.Now(drawing);
         return new() { ["original_path"] = drawing, ["sha256_before"] = hash, ["sha256_after"] = now, ["unchanged"] = now == hash };
     }
 
