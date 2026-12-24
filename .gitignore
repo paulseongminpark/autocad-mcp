@@ -1,106 +1,45 @@
-# ── Build outputs (regenerable: tools/build_native_acad.ps1 + dotnet build) ──
 bin/
 obj/
-obj-crx/
-*.pdb
-*.ilk
 *.exp
-*.lib
-*.idb
-*.obj
-*.pch
-*.ipdb
 *.iobj
+*.ipdb
+*.lib
+*.obj
+*.pdb
 *.tlog
-*.lastbuildstate
 *.user
 
-# ── Large, regenerable run + staging evidence ──
 runs/
 staging/
 ErrorReports/
+/reports/
+/handoff/
 
-# e2e roundtrip: raw native IR extraction artifacts are large (measured:
-# 1.dwg rich IR 31 MB + native stdout 119 MB) -- keep only distilled
-# report .md / summary JSONs under reports/e2e_roundtrip_*/.
-reports/e2e_roundtrip_*/ir_a/
-
-# ── Caches / generated indexes ──
 .pytest_cache/
 __pycache__/
 *.pyc
-graphify-out/
 
-# ── CAD binaries: originals must never be committed; staged copies regenerate ──
+*.bak
 *.dwg
-*.dxf
-*.dwt
 *.dwl
 *.dwl2
-*.bak
-
-# ── EXCEPTION: tracked native test fixtures ───────────────────────────────────
-# A git worktree checks out only TRACKED files, so the staging/ DWG churn (above)
-# never reaches a worktree — which blocks native ObjectARX/DBX runtime smokes in
-# isolated ticket worktrees. We therefore track a small, CLEAN, canonical DWG (and
-# any future fixtures) under tests/fixtures/ ONLY. Everything else under staging/,
-# runs/, and every other *.dwg stays ignored. Originals are never mutated; this is
-# a read-only fixture copy.
+*.dwt
+*.dxf
+*.sv$
+!lab/fixtures/**/*.dwg
 !tests/fixtures/*.dwg
 !tests/fixtures/*.dxf
+!tools/e2/data/s2/packs/**/*.dxf
 
-# F10 fixture_foundry.py golden per-kind fixtures (Lane-A create -> re-inspect
-# -> commit; tools/fixture_foundry.py). Same reasoning as tests/fixtures/
-# above -- these are checked-in, read-only evidence, not staging churn.
-!fixtures/kinds/*.dwg
-*.sv$
-
-# ── EXCEPTION: WAVE-0 top-level fixtures/ (F4 blank-seed mint) ────────────────
-# fixtures/ is a NEW top-level fixture root (distinct from tests/fixtures/ above),
-# introduced by the CADOS Wave-0 plan (D:\dev\.build\cados_plan\final\PLAN.md,
-# F4/F4b/F10) for golden, committed-once DWGs minted by tools/*.py mint scripts.
-# Exempt this node's own fixture explicitly; sibling F4b/F10 nodes exempt theirs
-# the same way (kept narrow/disjoint to avoid cross-node .gitignore collisions).
-!fixtures/blank_seed.dwg
-
-# ── Secrets (defense-in-depth; none currently present) ──
 .env
 .env.*
 *.env
-*.pem
-*.p12
 *.key
+*.p12
+*.pem
 *credential*
 *secret*
 
-# ── Handoff bundles (regenerable zips; index.md stays tracked) ──
-handoff/zip/*.zip
-
-# ── Build-wave / session evidence scratch (not part of the distributable) ──
-docs/CADOS_ClaudeCode_Handoff_Report.md
-reports/M08_PARALLEL_BUILD_BOARD.*
-reports/WAVE4*
-reports/remaining_after_wave*
-reports/merge/MERGE_WAVE4*
-reports/merge/MAIN_DIRTY_STATE_*
-reports/tickets/WAVE4*
-# headless_safe certification: keep the small *.certification.json envelopes + the
-# report .md, but NOT the transient per-template IR artifacts (native inspect stdout
-# is ~169 MB each -> multi-GB) or the batch logs.
-reports/headless_cert_*/_ir/
-reports/headless_cert_*/_ir_baseline/
-reports/headless_cert_*/_batch_*
-
-# ── OS noise ──
-Thumbs.db
-desktop.ini
-.DS_Store
-build_iso/
-
-~$*.xlsx
-
-# Cert arc hygiene (2026-07-14): scratch dirs + regenerable code index (never source)
 .codegraph/
-/tmp/
-/tmpfe33cjfy/
-/tmp_extract_V00903.*
+.remember/
+graphify-out/

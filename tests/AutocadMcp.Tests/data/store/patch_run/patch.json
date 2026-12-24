@@ -1,0 +1,55 @@
+{
+ "schema": "autocad_mcp.cad_patch.v1",
+ "patch_id": "base",
+ "target_dwg": {
+  "staged_path": "staged.dwg"
+ },
+ "policy": {
+  "staged_copy": true,
+  "write_mode": "write_copy"
+ },
+ "operations": [
+  {
+   "operation": "create_layer",
+   "args": {
+    "name": "A-WALL",
+    "color_index": 1
+   }
+  },
+  {
+   "operation": "create_line",
+   "args": {
+    "start": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "end": {
+     "x": 100,
+     "y": 0,
+     "z": 0
+    },
+    "layer": "A-WALL"
+   }
+  },
+  {
+   "operation": "create_text",
+   "args": {
+    "position": {
+     "x": 5,
+     "y": 5,
+     "z": 0
+    },
+    "text": "방 101",
+    "height": 5
+   }
+  }
+ ],
+ "postconditions": [
+  {
+   "subject": "entity_count",
+   "op": "delta_ge",
+   "value": 2
+  }
+ ]
+}

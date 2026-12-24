@@ -1,0 +1,35 @@
+{
+  "schema": "autocad_mcp.cad_os.expected_counts.v1",
+  "description": "How many entities and records tests/fixtures/native_sample.dwg holds. by_type sums to modelspace_total. block_references counts the inserts of model space and of the block definitions.",
+  "modelspace_total": 21747,
+  "by_type": {
+    "LINE": 16276,
+    "INSERT": 2027,
+    "POLYLINE": 1874,
+    "ARC": 753,
+    "HATCH": 669,
+    "MTEXT": 106,
+    "CIRCLE": 33,
+    "TEXT": 9
+  },
+  "by_native_class": {
+    "AcDbLine": 16276,
+    "AcDbBlockReference": 2027,
+    "AcDb2dPolyline": 1874,
+    "AcDbArc": 753,
+    "AcDbHatch": 669,
+    "AcDbMText": 106,
+    "AcDbCircle": 33,
+    "AcDbText": 9
+  },
+  "native_full_rich_counts": {
+    "layers": 70,
+    "block_definitions": 245,
+    "block_table_records": 248,
+    "block_references": 2072,
+    "layouts": 3,
+    "dictionaries": 1,
+    "xrecords": 2,
+    "xrefs": 0
+  }
+}

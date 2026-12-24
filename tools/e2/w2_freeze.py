@@ -3,7 +3,7 @@
 """W2 — freeze the WSD-EVAL-v1 evaluation pack (G2 gate).
 
 Hashes every evaluation input so all S6+ experiments score against an
-immutable, named pack. Outputs reports/e2/WSD_EVAL_v1.manifest.json.
+immutable, named pack. Outputs runs/e2/WSD_EVAL_v1.manifest.json.
 
 Inputs frozen:
   - synthetic packs S/F/M (dxf + truth + pack manifests)
@@ -44,9 +44,9 @@ def main() -> int:
     ).stdout.strip()
 
     sections = {
-        "synth_packs": freeze_glob(r"reports/e2/s2/packs/**/*"),
+        "synth_packs": freeze_glob(r"tools/e2/data/s2/packs/**/*"),
         "real_staged_dxf": freeze_glob(r"runs/e2_b3_dxfout_20260717/1_export.dxf"),
-        "silver_raw": freeze_glob(r"reports/e1/annot_v1/raw/**/*.json"),
+        "silver_raw": freeze_glob(r"tools/e2/data/e1/annot_v1/raw/**/*.json"),
         "transform_code": freeze_glob(r"tools/e2/meta/*.py"),
         "detector_code": freeze_glob(r"tools/e2/detect/*.py"),
     }
@@ -68,7 +68,8 @@ def main() -> int:
         "files": sections,
         "rule": "S6+ experiments MUST score against these hashes; any drift = new pack version.",
     }
-    out = os.path.join(ROOT, "reports", "e2", "WSD_EVAL_v1.manifest.json")
+    out = os.path.join(ROOT, "runs", "e2", "WSD_EVAL_v1.manifest.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     json.dump(manifest, open(out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(json.dumps(counts, indent=1))
     print("frozen at commit:", git_head)

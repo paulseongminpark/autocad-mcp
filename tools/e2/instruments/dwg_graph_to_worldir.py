@@ -219,8 +219,8 @@ def _modelspace_btr(ir: Mapping[str, Any]) -> Mapping[str, Any]:
 
 
 def adapt(ir: Mapping[str, Any]) -> dict[str, Any]:
-    if ir.get("schema") != "ariadne.dwg_graph_ir.v1":
-        raise AdapterFailure("WRONG_SCHEMA", "input must be ariadne.dwg_graph_ir.v1")
+    if ir.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1"):
+        raise AdapterFailure("WRONG_SCHEMA", "input must be autocad_mcp.dwg_graph_ir.v1")
     if ir.get("coverage_level") != "native_full":
         raise AdapterFailure("INSUFFICIENT_COVERAGE", "input must declare coverage_level=native_full")
 

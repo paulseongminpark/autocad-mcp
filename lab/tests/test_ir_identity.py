@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import copy
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from places import ROOT
+
+import ir_builder
+import ir_identity
+
+
+def _source_meta() -> dict:
+    return {
+        "dwg_path": "staging/identity/input.dwg",
+        "original_path": "tests/fixtures/native_sample.dwg",
+        "dwg_name": "input.dwg",
+        "format": "dwg",
+        "byte_size": 123,
+        "sha256": "0" * 64,
+        "extractor": "fixture_synthetic",
+        "engine_tier": "native_arx",
+        "route": "dwg_truth_autocad",
+    }
+
+
+def _build_extract_ir(entities: list[dict]) -> dict:
+    return ir_builder.build_ir_from_extract(
+        {
+            "schema": "autocad_mcp.dwg_geometry_extract.v1",
+            "extractor": "fixture_synthetic",
+            "route": "dwg_truth_autocad",
+            "summary": {"modelspace_count": len(entities)},
+            "entities": entities,
+        },
+        summary=None,
+        source_meta=_source_meta(),
+    )
+
+
+def _schema_declared_ir_version() -> str:
+    schema = json.loads((ROOT / "schemas" / "dwg_graph_ir.v1.schema.json").read_text(encoding="utf-8"))
+    return schema["allOf"][0]["then"]["properties"]["ir_version"]["const"]
+
+
+class TestStableIdEmission(unittest.TestCase):
+    def test_float_normalization_collapses_epsilon_noise(self):
+        entity_a = {
+            "handle": "100",
+            "type": "LINE",
+            "layer": "0",
+            "geometry": {
+                "kind": "line",
+                "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                "end": {"x": 10.0, "y": 1.0, "z": 0.0},
+            },
+        }
+        entity_b = {
+            "handle": "101",
+            "type": "LINE",
+            "layer": "0",
+            "geometry": {
+                "kind": "line",
+                "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                "end": {"x": 10.0 + 4e-7, "y": 1.0 - 4e-7, "z": 0.0},
+            },
+        }
+
+        ir_a = _build_extract_ir([entity_a])
+        ir_b = _build_extract_ir([entity_b])
+
+        self.assertEqual(ir_a["entities"][0]["stable_id"], ir_b["entities"][0]["stable_id"])
+        self.assertEqual(ir_a["entities"][0]["stable_id_ordinal"], 0)
+        self.assertEqual(ir_b["entities"][0]["stable_id_ordinal"], 0)
+
+    def test_viewport_managed_fields_are_excluded_from_stable_id(self):
+        entity_a = {
+            "handle": "200",
+            "type": "VIEWPORT",
+            "layer": "0",
+            "geometry": {
+                "kind": "viewport",
+                "center": {"x": 100.0, "y": 50.0, "z": 0.0},
+                "height": 25.0,
+                "width": 50.0,
+                "view_direction": {"x": 0.0, "y": 0.0, "z": 1.0},
+            },
+        }
+        entity_b = copy.deepcopy(entity_a)
+        entity_b["handle"] = "201"
+        entity_b["geometry"]["center"] = {"x": 21.320188017861092, "y": 11.222682400458831, "z": 0.0}
+        entity_b["geometry"]["height"] = 25.401645837425974
+        entity_b["geometry"]["width"] = 44.846057660446235
+
+        ir_a = _build_extract_ir([entity_a])
+        ir_b = _build_extract_ir([entity_b])
+
+        self.assertEqual(ir_a["entities"][0]["stable_id"], ir_b["entities"][0]["stable_id"])
+
+    def test_duplicate_entities_share_stable_id_but_get_handle_sorted_ordinals(self):
+        ir = _build_extract_ir(
+            [
+                {
+                    "handle": "300",
+                    "type": "LINE",
+                    "layer": "DUP",
+                    "geometry": {
+                        "kind": "line",
+                        "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                        "end": {"x": 1.0, "y": 0.0, "z": 0.0},
+                    },
+                },
+                {
+                    "handle": "2FF",
+                    "type": "LINE",
+                    "layer": "DUP",
+                    "geometry": {
+                        "kind": "line",
+                        "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                        "end": {"x": 1.0, "y": 0.0, "z": 0.0},
+                    },
+                },
+            ]
+        )
+
+        by_handle = {entity["handle"]: entity for entity in ir["entities"]}
+        self.assertEqual(by_handle["2FF"]["stable_id"], by_handle["300"]["stable_id"])
+        self.assertEqual(by_handle["2FF"]["stable_id_ordinal"], 0)
+        self.assertEqual(by_handle["300"]["stable_id_ordinal"], 1)
+
+    def test_emitted_ir_version_matches_the_schema(self):
+        ir = ir_builder.make_fixture_ir()
+        self.assertEqual(ir["ir_version"], _schema_declared_ir_version())
+
+
+class TestIrIdentityMatcher(unittest.TestCase):
+    def test_matcher_reports_moved_added_and_removed_entities(self):
+        pre = _build_extract_ir(
+            [
+                {
+                    "handle": "010",
+                    "type": "LINE",
+                    "layer": "0",
+                    "geometry": {
+                        "kind": "line",
+                        "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                        "end": {"x": 1.0, "y": 0.0, "z": 0.0},
+                    },
+                },
+                {
+                    "handle": "011",
+                    "type": "CIRCLE",
+                    "layer": "0",
+                    "geometry": {
+                        "kind": "circle",
+                        "center": {"x": 5.0, "y": 5.0, "z": 0.0},
+                        "radius": 2.0,
+                    },
+                },
+            ]
+        )
+        post = _build_extract_ir(
+            [
+                {
+                    "handle": "0A0",
+                    "type": "LINE",
+                    "layer": "0",
+                    "geometry": {
+                        "kind": "line",
+                        "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                        "end": {"x": 1.0, "y": 0.0, "z": 0.0},
+                    },
+                },
+                {
+                    "handle": "0A1",
+                    "type": "ARC",
+                    "layer": "0",
+                    "geometry": {
+                        "kind": "arc",
+                        "center": {"x": 2.0, "y": 2.0, "z": 0.0},
+                        "radius": 1.0,
+                        "start_angle": 0.0,
+                        "end_angle": 1.57,
+                    },
+                },
+            ]
+        )
+
+        report = ir_identity.match_ir_documents(pre, post)
+
+        self.assertEqual(report["summary"]["matched"], 1)
+        self.assertEqual(report["summary"]["moved"], 1)
+        self.assertEqual(report["summary"]["added"], 1)
+        self.assertEqual(report["summary"]["removed"], 1)
+        self.assertEqual(len(report["lineage"]), 3)
+        moved = [row for row in report["lineage"] if row["status"] == "moved"]
+        self.assertEqual(len(moved), 1)
+        self.assertEqual(moved[0]["pre_handle"], "010")
+        self.assertEqual(moved[0]["post_handle"], "0A0")
+
+    def test_cli_writes_report_json(self):
+        pre = _build_extract_ir(
+            [
+                {
+                    "handle": "100",
+                    "type": "LINE",
+                    "layer": "0",
+                    "geometry": {
+                        "kind": "line",
+                        "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                        "end": {"x": 1.0, "y": 0.0, "z": 0.0},
+                    },
+                }
+            ]
+        )
+        post = _build_extract_ir(
+            [
+                {
+                    "handle": "101",
+                    "type": "LINE",
+                    "layer": "0",
+                    "geometry": {
+                        "kind": "line",
+                        "start": {"x": 0.0, "y": 0.0, "z": 0.0},
+                        "end": {"x": 1.0, "y": 0.0, "z": 0.0},
+                    },
+                }
+            ]
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pre_path = os.path.join(tmp, "pre.json")
+            post_path = os.path.join(tmp, "post.json")
+            out_path = os.path.join(tmp, "report.json")
+            Path(pre_path).write_text(json.dumps(pre), encoding="utf-8")
+            Path(post_path).write_text(json.dumps(post), encoding="utf-8")
+
+            rc = ir_identity.main(["--pre", pre_path, "--post", post_path, "--out", out_path])
+
+            self.assertEqual(rc, 0)
+            report = json.loads(Path(out_path).read_text(encoding="utf-8"))
+            self.assertEqual(report["summary"]["matched"], 1)
+            self.assertEqual(report["summary"]["moved"], 1)
+
+
+def test_two_lines_added_to_a_real_drawing_are_the_only_new_entities(cad, tmp_path):
+    line = {"operation": "create_line", "args": {"start": [0, 0, 0], "end": [100, 0, 0]}}
+    patch = {
+        "schema": "autocad_mcp.cad_patch.v1",
+        "patch_id": "two-lines",
+        "target_dwg": {"staged_path": "staged.dwg"},
+        "operations": [line, {**line, "args": {"start": [0, 50, 0], "end": [100, 50, 0]}}],
+        "postconditions": [{"subject": "entity_count", "op": "delta_eq", "value": 2}],
+        "policy": {"staged_copy": True},
+    }
+    applied = cad.patch_apply_staged(patch, ROOT / "tests" / "fixtures" / "native_sample.dwg", tmp_path)
+    assert applied["status"] == "ok", applied.get("reason")
+
+    report = ir_identity.match_ir_paths(str(tmp_path / "pre" / "dwg_graph_ir.json"),
+                                        str(tmp_path / "post" / "dwg_graph_ir.json"))
+
+    assert {name: report["summary"][name] for name in ("matched", "added", "removed", "moved")} == {
+        "matched": 21747, "added": 2, "removed": 0, "moved": 0}
+
+
+if __name__ == "__main__":
+    unittest.main()

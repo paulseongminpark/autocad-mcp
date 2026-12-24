@@ -1,0 +1,28 @@
+from __future__ import annotations
+
+import os
+import unittest
+
+
+import command_template_engine as cte
+
+
+class TestSurftrimTemplate(unittest.TestCase):
+    def test_template_loads_and_never_allows_write_original(self):
+        templates = cte.load_templates()
+        self.assertIn("define.surftrim", templates)
+        allowed = templates["define.surftrim"]["write_mode"]["allowed"]
+        self.assertNotIn("write_original", allowed)
+
+    def test_hostile_slot_value_is_rejected_before_execution(self):
+        template = cte.load_templates()["define.surftrim"]
+        with self.assertRaises(cte.TemplateError) as ctx:
+            cte.render_script(template, {
+                "extend": "Y;QUIT",
+                "projection_direction": "A",
+            })
+        self.assertEqual(ctx.exception.code, "INJECTION_REJECTED")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

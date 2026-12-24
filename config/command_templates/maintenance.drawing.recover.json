@@ -1,0 +1,25 @@
+{
+  "template_id": "maintenance.drawing.recover",
+  "op_id": "maintenance.drawing.recover",
+  "status": "catalogued",
+  "summary": "Run the built-in RECOVER command to audit and repair a possibly-damaged staged DWG copy: RECOVER discards the in-memory document and reopens the named file from disk, running the same audit-and-repair pass AUDIT does but unconditionally (no fix y/n prompt).",
+  "headless_safe": false,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "RECOVER" },
+    { "slot": "recover_target_path" }
+  ],
+  "slots": {
+    "recover_target_path": {
+      "type": "staged_path",
+      "description": "The drawing RECOVER reopens. It is filled with this run's copy; do not give it."
+    }
+  },
+  "postconditions": [
+    { "kind": "entity_count_probe", "expect_unchanged": true }
+  ],
+  "certification": {
+    "effect_mode": "diagnostic",
+    "diagnostic_stdout_pattern": "건의 오류를 찾아서 .*건이 수정됨|Total errors found .* fixed"
+  }
+}

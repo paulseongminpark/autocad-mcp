@@ -20,15 +20,15 @@ E2 = REPO / "tools" / "e2"
 if str(E2) not in sys.path:
     sys.path.insert(0, str(E2))
 
-from tools.e2.qualification.engine import (  # noqa: E402
+from tools.e2.qualification.engine import (
     _build_instrument_snapshot,
     _runtime_wall_guard_qualified,
     build_first_report,
     validate_downstream_qualification_receipt,
 )
-from tools.e2.qualification import cli as qualification_cli  # noqa: E402
-from tools.e2.qualification import engine as qualification_engine  # noqa: E402
-import run_guarded_experiment as guarded_runner  # noqa: E402
+from tools.e2.qualification import cli as qualification_cli
+from tools.e2.qualification import engine as qualification_engine
+import run_guarded_experiment as guarded_runner
 
 
 def _write_json(path: Path, value: object) -> None:
@@ -275,7 +275,7 @@ def _write_authorizing_bundle(
     source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
 
     native = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": source_sha256},
         "entities": [],
@@ -399,7 +399,7 @@ def _write_authorizing_bundle(
     _write_json(target_oracle_path, target_oracle)
     target_oracle_sha256 = hashlib.sha256(target_oracle_path.read_bytes()).hexdigest()
     target_receipt = {
-        "schema": "ariadne.cadctl.display_membership.v1",
+        "schema": "autocad_mcp.cadctl.display_membership.v1",
         "status": "PASS",
         "operation": "e2.inspect.xclip_membership",
         "geometry_scope": "linear_segments_v1",
@@ -1253,7 +1253,7 @@ def test_internal_instrument_snapshot_is_evidence_bound_and_schema_valid(tmp_pat
     source.write_bytes(b"fixture-dwg")
     source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
     native = {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": source_hash},
         "database": {"units": {"insunits": 4}},

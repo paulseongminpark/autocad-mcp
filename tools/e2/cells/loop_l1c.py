@@ -37,7 +37,7 @@ REPORT_PATH = CELL_DIR / "REPORT.md"
 PACKET_PATH = Path(r"D:\runs\e2_program\build\PACKET_loop_L1c_estimator_repair.md")
 LENS2_PATH = Path(r"D:\runs\e2_program\chainverify_L1b\lens2_stats.md")
 DOSSIER_PATH = Path(
-    r"D:\dev\99_tools\autocad-sdk-router\reports\e2\dossiers\feyerabend_P2.md"
+    r"D:\dev\99_tools\autocad-sdk-router\tools\e2\data\dossiers\feyerabend_P2.md"
 )
 REPO_C1_PATH = Path(
     r"D:\dev\99_tools\autocad-sdk-router\tools\e2\cells\feyerabend_c1.py"

@@ -13,7 +13,7 @@ carry explicit coordinates. Every other entity kind is projected as a bare
 structurally invisible to any coordinate-based wall detector.
 
 Usage:
-    python s1_entity_census.py                 # RUN on repo data, write reports
+    python s1_entity_census.py                 # RUN on repo data, write runs/e2/s1
     python s1_entity_census.py --selftest      # self-contained fixture in OS temp
     python s1_entity_census.py --root <path>   # census an alternate repo root
 
@@ -283,8 +283,8 @@ def load_shards(root):
 
 
 def load_judges(root, judges):
-    """Read reports/e1/annot_v1/raw/<judge>/shard_NN.json -> {judge: {def: role}}."""
-    base = os.path.join(root, "reports", "e1", "annot_v1", "raw")
+    """Read tools/e2/data/e1/annot_v1/raw/<judge>/shard_NN.json -> {judge: {def: role}}."""
+    base = os.path.join(root, "tools", "e2", "data", "e1", "annot_v1", "raw")
     out = {}
     for j in judges:
         jdir = os.path.join(base, j)
@@ -323,7 +323,7 @@ def normalize_handles(items):
 
 
 def load_clusters(root):
-    p = os.path.join(root, "reports", "e1", "annot_v1", "cluster_probe_v1.json")
+    p = os.path.join(root, "tools", "e2", "data", "e1", "annot_v1", "cluster_probe_v1.json")
     with open(p, encoding="utf-8") as fh:
         cp = json.load(fh)
     return cp, {"file": os.path.relpath(p, root).replace("\\", "/"),
@@ -332,7 +332,7 @@ def load_clusters(root):
 
 def load_v0_divergent(root):
     """calibration_v0.json MAY carry the divergent top-20 list. Return (list|None, reason)."""
-    p = os.path.join(root, "reports", "e1", "panel_20260717", "evidence",
+    p = os.path.join(root, "tools", "e2", "data", "e1", "panel_20260717", "evidence",
                      "calibration_v0.json")
     if not os.path.isfile(p):
         return None, "calibration_v0.json not found at %s" % p
@@ -839,8 +839,8 @@ def _mk_prompt(name, ecount, hist, layers, bbox, sampled):
 def build_fixture(root):
     """Self-contained fixture: 6 defs, 5 judges, a cluster probe, a v0 calib."""
     os.makedirs(os.path.join(root, "bench", "e1_shards"), exist_ok=True)
-    os.makedirs(os.path.join(root, "reports", "e1", "annot_v1"), exist_ok=True)
-    os.makedirs(os.path.join(root, "reports", "e1", "panel_20260717",
+    os.makedirs(os.path.join(root, "tools", "e2", "data", "e1", "annot_v1"), exist_ok=True)
+    os.makedirs(os.path.join(root, "tools", "e2", "data", "e1", "panel_20260717",
                              "evidence"), exist_ok=True)
 
     # 2 divergent defs: coordinate-blind (0 LINE, all LWPOLYLINE).
@@ -898,7 +898,7 @@ def build_fixture(root):
         "*M1": ["심볼", "기타", "심볼", "가구", "심볼"],
     }
     for ji, j in enumerate(JUDGES):
-        jdir = os.path.join(root, "reports", "e1", "annot_v1", "raw", j)
+        jdir = os.path.join(root, "tools", "e2", "data", "e1", "annot_v1", "raw", j)
         os.makedirs(jdir, exist_ok=True)
         recs = []
         for di, (d, rs) in enumerate(roles.items()):
@@ -913,7 +913,7 @@ def build_fixture(root):
                   encoding="utf-8") as fh:
             json.dump(recs, fh, ensure_ascii=False)
 
-    with open(os.path.join(root, "reports", "e1", "annot_v1",
+    with open(os.path.join(root, "tools", "e2", "data", "e1", "annot_v1",
                            "cluster_probe_v1.json"), "w",
               encoding="utf-8") as fh:
         json.dump({"n_defs": 6,
@@ -924,7 +924,7 @@ def build_fixture(root):
                    "soft_split_defs": ["*U2"]}, fh)
 
     # Aggregate-only, exactly like the real one -> v0 cross must degrade.
-    with open(os.path.join(root, "reports", "e1", "panel_20260717",
+    with open(os.path.join(root, "tools", "e2", "data", "e1", "panel_20260717",
                            "evidence", "calibration_v0.json"), "w",
               encoding="utf-8") as fh:
         json.dump({"schema": "ariadne.e1_calibration.v0", "common_defs": 6},
@@ -1128,7 +1128,7 @@ def main():
     if args.selftest:
         return selftest()
 
-    out_dir = args.out or os.path.join(args.root, "reports", "e2", "s1")
+    out_dir = args.out or os.path.join(args.root, "runs", "e2", "s1")
     res, jp, mp = main_run(args.root, out_dir)
     v = res["verdict"]
     print("defs censused      : %d" % res["integrity"]["n_defs_censused"])

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputPath>bin\$(AcadYear)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\AutocadMcp.Engine\Years\$(AcadYear)\*.cs" Exclude="..\..\src\AutocadMcp.Engine\Years\$(AcadYear)\DrawContext.cs" />
+  </ItemGroup>
+</Project>

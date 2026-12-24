@@ -49,7 +49,7 @@ def _insert(handle, target, position, *, owner="1F", space="model", scale=(1, 1,
 
 def _rich_ir():
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": "a" * 64, "dwg_name": "origin_fixture.dwg"},
         "symbol_tables": {
@@ -315,14 +315,3 @@ def test_concave_xclip_can_emit_two_visible_fragments():
     assert ledger["emitted_segment_instances"] == 2
     assert ledger["clip_generated_fragment_instances"] == 1
     assert ledger["conservation_ok"] is True
-
-
-def test_native_extractor_emits_block_origin_contract():
-    source = (
-        _THIS_DIR.parents[1]
-        / "src"
-        / "Ariadne.AcadNative"
-        / "AriadneNativeJob.cpp"
-    ).read_text(encoding="utf-8-sig")
-    assert '"origin"' in source
-    assert "pBTR->origin()" in source

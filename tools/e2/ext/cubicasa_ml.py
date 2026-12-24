@@ -11,7 +11,7 @@ Modes:
   train            — fit HistGradientBoosting + logistic on train rows, report
                      val P/R/F1 at 0.5 proba, plus anti-permutation control
                      (EXT-B3) trained on shuffled train labels. Writes
-                     reports/e2/ext/ml_val_v1.json (+xlsx). TEST IS NOT TOUCHED.
+                     runs/e2/ext/ml_val_v1.json (+xlsx). TEST IS NOT TOUCHED.
 
 Test-split contact happens only later via a dedicated eval, one shot per rung.
 """
@@ -33,13 +33,13 @@ import w1_real_defs  # noqa: E402
 import cubicasa_eval as ce  # noqa: E402
 
 FEAT_DIR = os.path.join(ROOT, "runs", "e2_ext_cubicasa", "features")
-REP = os.path.join(ROOT, "reports", "e2", "ext")
+REP = os.path.join(ROOT, "runs", "e2", "ext")
 SEED = 7
 FEATURE_NAMES = ("parallel", "thickness", "junction", "log10_len", "sin2t", "cos2t")
 
 
 def _frozen():
-    cal = json.load(open(os.path.join(REP, "calibration_v1.json"), encoding="utf-8"))
+    cal = json.load(open(ce.CALIBRATION, encoding="utf-8"))
     return cal["frozen"]["scale_mm_per_px"]
 
 

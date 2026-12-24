@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Generate ALM bench v0 READ tasks from a DWG graph IR JSON file.
-
-Every gold answer below is computed directly from the loaded IR -- never
-hand-typed -- so regenerating against the same IR always reproduces the
-same tasks byte-for-byte. Stdlib only.
-"""
+"""Write the READ tasks of the ALM bench from a drawing record; every answer is computed from that record."""
 from __future__ import annotations
 
 import argparse
@@ -135,7 +129,7 @@ def compute_tasks(ir: dict, source_ir: str) -> dict:
     ]
 
     return {
-        "schema": "ariadne.alm_bench.read.v0",
+        "schema": "autocad_mcp.alm_bench.read.v0",
         "source_ir": source_ir,
         "tasks": tasks,
     }

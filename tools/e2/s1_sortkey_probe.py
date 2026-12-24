@@ -2,7 +2,7 @@
 """S1-D: sort-key artifact probe for the E1 'divergent top-20'.
 
 Question: is the E1 divergent top-20 a product of the specific ``_score_divergence``
-sort design in ``reports/e1/panel_20260717/evidence/e1_crosscheck.py``, or a stable
+sort design in ``tools/e1_crosscheck.py``, or a stable
 phenomenon that survives a change of ranking key?
 
 Four rankings are recomputed over one controlled def universe:
@@ -934,7 +934,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "## Question",
         "",
         "Is the E1 'divergent top-20' a property of the drawings, or of the `_score_divergence`",
-        "sort design in `reports/e1/panel_20260717/evidence/e1_crosscheck.py`?",
+        "sort design in `tools/e1_crosscheck.py`?",
         "",
         "## Ranking keys",
         "",
@@ -1395,14 +1395,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
     repo = here.parents[2]
     parser = argparse.ArgumentParser(description="S1-D sort-key artifact probe.")
     parser.add_argument("--selftest", action="store_true", help="run self-contained checks and exit")
-    parser.add_argument("--v0", default=str(repo / "reports/e1/ornith_annot_v0.jsonl"))
-    parser.add_argument("--pairs", default=str(repo / "reports/e1/wall_pairs_v0.json"))
-    parser.add_argument("--judge-root", default=str(repo / "reports/e1/annot_v1/raw"))
+    parser.add_argument("--v0", default=str(repo / "tools/e2/data/e1/ornith_annot_v0.jsonl"))
+    parser.add_argument("--pairs", default=str(repo / "tools/e2/data/e1/wall_pairs_v0.json"))
+    parser.add_argument("--judge-root", default=str(repo / "tools/e2/data/e1/annot_v1/raw"))
     parser.add_argument("--shards", default=str(repo / "bench/e1_shards"))
-    parser.add_argument("--cluster", default=str(repo / "reports/e1/annot_v1/cluster_probe_v1.json"))
-    parser.add_argument("--crosscheck", default=str(repo / "reports/e1/panel_20260717/evidence/e1_crosscheck.py"))
-    parser.add_argument("--out", default=str(repo / "reports/e2/s1/sortkey_probe.json"))
-    parser.add_argument("--md", default=str(repo / "reports/e2/s1/sortkey_probe.md"))
+    parser.add_argument("--cluster", default=str(repo / "tools/e2/data/e1/annot_v1/cluster_probe_v1.json"))
+    parser.add_argument("--crosscheck", default=str(repo / "tools/e1_crosscheck.py"))
+    parser.add_argument("--out", default=str(repo / "runs/e2/s1/sortkey_probe.json"))
+    parser.add_argument("--md", default=str(repo / "runs/e2/s1/sortkey_probe.md"))
     return parser
 
 

@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""T1 (#49) regression: ezdxf's add_wipeout() silently resets dxf.layer to
-"0" -- Wipeout.set_masking_area() calls update_dxf_attribs(DEFAULT_ATTRIBS),
-where DEFAULT_ATTRIBS["layer"] == "0", AFTER new_entity() already applied the
-caller's dxfattribs. gen2.py's DrawingBuilder._add_profile_entity intends
-every filler entity (including WIPEOUT) to land on "PROFILE-FILL"
-(see LAYER_COLORS / the "layer = 'PROFILE-FILL'" assignment)."""
 from __future__ import annotations
 
 import os
@@ -18,7 +11,7 @@ for _p in (_GEN2_DIR,):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import gen2  # noqa: E402
+import gen2
 
 
 def test_wipeout_filler_entity_lands_on_profile_fill_layer():

@@ -1,11 +1,4 @@
-# Top-level dependencies for the complete non-live GitHub test suite.
-# CI-only direct packages are pinned below, while requirements.txt constraints
-# and transitive packages remain resolver-selected. This is a compatibility
-# manifest, not a fully reproducible lockfile. Unrelated optional geometry
-# engines stay on-demand.
-
 -r requirements.txt
-
 pytest==9.1.1
 PyYAML==6.0.3
 ezdxf==1.4.4

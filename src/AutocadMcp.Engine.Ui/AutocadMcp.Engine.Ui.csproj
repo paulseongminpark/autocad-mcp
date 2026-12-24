@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\AutocadMcp.Engine\AutocadMcp.Engine.csproj" Private="false" />
+    <Reference Include="acmgd"><HintPath>$(AcadApi)\acmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AcTcMgd"><HintPath>$(AcadApi)\AcTcMgd.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

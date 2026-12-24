@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.visual_artifact.v1",
-  "title": "Ariadne Visual Artifact v1",
+  "$id": "autocad_mcp.visual_artifact.v1",
+  "title": "Visual Artifact v1",
   "description": "Descriptor for a derived visual/output artifact produced by a CAD operation, extraction, patch, diff, or validation — e.g. a rendered PNG, an exported PDF/SVG, a DXF, a staged DWG copy, an IR JSON, or a diff overlay. Referenced from cad_result.v2.artifacts[] and validation_report.v1.artifacts[]. status follows the no-fake-success rule: an artifact that was requested but not produced records status not_implemented/blocked/error with no usable ref, never ok. additionalProperties true for kind-specific metadata.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "artifact_id", "kind", "status"],
   "properties": {
-    "schema": { "type": "string", "const": "ariadne.visual_artifact.v1" },
+    "schema": { "type": "string", "const": "autocad_mcp.visual_artifact.v1" },
     "artifact_id": { "type": "string", "minLength": 1 },
     "kind": {
       "type": "string",

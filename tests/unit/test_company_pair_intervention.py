@@ -9,15 +9,15 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools.e2.company_pair_intervention import (  # noqa: E402
+from tools.e2.company_pair_intervention import (
     PASS,
     derive_main_only,
     measure_interventions,
     scorer_parity,
 )
-from tools.e2 import company_pair_intervention as pair_runner  # noqa: E402
-from tools.e2 import w1_real_defs  # noqa: E402
-from tools.e2.qualification import engine  # noqa: E402
+from tools.e2 import company_pair_intervention as pair_runner
+from tools.e2 import w1_real_defs
+from tools.e2.qualification import engine
 
 
 def _segment(handle: str, lineage: list[str], y: float) -> dict:
@@ -102,9 +102,6 @@ def test_exact_vectorized_scorer_matches_reference_and_invariant_controls():
 
 
 def test_endpoint_contact_cannot_become_translation_dependent_thickness():
-    # Coordinates are the real counterexample found in the A30 implementation
-    # drawing.  The second segment begins exactly at the first segment's end.
-    # Their longitudinal overlap is zero in every coordinate frame.
     segments = [
         {
             "sid": "s0",

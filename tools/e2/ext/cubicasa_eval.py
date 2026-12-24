@@ -5,10 +5,10 @@
 Modes:
   calibrate  — val split only. Grid over scale (mm/px) x threshold; pick the
                (scale, threshold) maximizing micro-F1. Writes the frozen
-               calibration to reports/e2/ext/calibration_v1.json.
+               calibration to tools/e2/data/ext/calibration_v1.json.
   eval       — test split, SINGLE-SHOT. Loads the frozen calibration, scores
                every drawing once, folds micro/macro P/R/F1 + FP taxonomy.
-               Writes reports/e2/ext/eval_test_v1.json (+xlsx evidence).
+               Writes runs/e2/ext/eval_test_v1.json (+xlsx evidence).
 
 Scoring engine: fast_score from tools/e2/w1_real_defs.py — the NumPy exact
 replica of evidence_grid.score() (equivalence proven in Wave 1, dev 0.00).
@@ -30,7 +30,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "e2"))
 import w1_real_defs  # noqa: E402  (fast_score + evidence_grid import chain)
 
 IR_ROOT = os.path.join(ROOT, "runs", "e2_ext_cubicasa", "ir")
-REP = os.path.join(ROOT, "reports", "e2", "ext")
+CALIBRATION = os.path.join(ROOT, "tools", "e2", "data", "ext", "calibration_v1.json")
+REP = os.path.join(ROOT, "runs", "e2", "ext")
 SCALES = (2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0)   # mm per px
 THRESHOLDS = (0.4, 0.5, 0.6)
 SNAP_MM = 6.0
@@ -115,16 +116,14 @@ def calibrate(limit: int) -> int:
            "snap_mm": SNAP_MM, "grid": grid,
            "frozen": {"scale_mm_per_px": best["scale_mm_per_px"],
                       "threshold": best["threshold"], "val_f1": best["f1"]}}
-    os.makedirs(REP, exist_ok=True)
-    path = os.path.join(REP, "calibration_v1.json")
-    json.dump(out, open(path, "w", encoding="utf-8"), indent=1)
+    json.dump(out, open(CALIBRATION, "w", encoding="utf-8"), indent=1)
     print("FROZEN:", json.dumps(out["frozen"]))
-    print("->", path)
+    print("->", CALIBRATION)
     return 0
 
 
 def evaluate() -> int:
-    cal = json.load(open(os.path.join(REP, "calibration_v1.json"), encoding="utf-8"))
+    cal = json.load(open(CALIBRATION, encoding="utf-8"))
     s = cal["frozen"]["scale_mm_per_px"]
     thr = cal["frozen"]["threshold"]
     data = _load_split("test")
@@ -143,6 +142,7 @@ def evaluate() -> int:
            "verdicts": {"EXT-B1": {"rule": "micro-F1 >= 0.60",
                                    "f1": fold["f1"],
                                    "verdict": "PASS" if fold["f1"] >= 0.60 else "FAIL"}}}
+    os.makedirs(REP, exist_ok=True)
     path = os.path.join(REP, "eval_test_v1.json")
     json.dump(out, open(path, "w", encoding="utf-8"), indent=1)
 

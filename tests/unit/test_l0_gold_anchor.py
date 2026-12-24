@@ -52,7 +52,7 @@ def _definition(handle: str, name: str, entities, origin=(0.0, 0.0)):
 def _native(*, entities=None, definitions=None, btr_records=None, xrefs=None, layers=None, proxy_count=0):
     xref_values = list(xrefs or [])
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": "abc"},
         "entities": list(entities or []),

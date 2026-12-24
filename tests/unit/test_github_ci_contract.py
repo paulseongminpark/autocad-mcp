@@ -21,8 +21,6 @@ def _workflow() -> dict:
 
 
 def _triggers(workflow: dict) -> dict:
-    # PyYAML implements YAML 1.1 and therefore parses the YAML 1.2 key `on`
-    # as True. GitHub Actions correctly treats the source key as `on`.
     triggers = workflow.get("on", workflow.get(True))
     assert isinstance(triggers, dict)
     return triggers
@@ -50,11 +48,12 @@ def test_ci_has_all_four_release_contract_jobs() -> None:
     assert isinstance(jobs, dict)
     assert REQUIRED_JOBS <= set(jobs)
     assert "python -m pytest tests -q" in _run_text(jobs["python-tests"])
-    assert "test_cadagent_mcp_sdk_matrix.ps1" in _run_text(jobs["mcp-sdk-matrix"])
+    assert "python -m pytest lab/tests -q" in _run_text(jobs["python-tests"])
+    assert "test_cadagent_mcp_sdk_stdio.py" in _run_text(jobs["mcp-sdk-matrix"])
     assert "System.Management.Automation.Language.Parser" in _run_text(
         jobs["powershell-syntax"]
     )
-    assert "test_native_deployment_consumers.py" in _run_text(
+    assert "dotnet publish src/AutocadMcp.Host" in _run_text(
         jobs["native-integrity"]
     )
 
@@ -84,7 +83,18 @@ def test_ci_parses_every_tracked_powershell_file() -> None:
     assert "Get-ChildItem tools" not in run_text
 
 
-def test_ci_verifies_the_committed_native_bundle() -> None:
-    workflow = _workflow()
-    run_text = _run_text(workflow["jobs"]["native-integrity"])
-    assert "test_committed_native_deployment.py" in run_text
+def test_ci_runs_every_host_test_that_needs_no_autocad() -> None:
+    run_text = _run_text(_workflow()["jobs"]["native-integrity"])
+    assert "dotnet run --project tests/AutocadMcp.Tests -- -trait- needs=autocad" in run_text
+
+
+def test_the_python_jobs_use_the_exe_that_was_built() -> None:
+    jobs = _workflow()["jobs"]
+    for name in ("python-tests", "mcp-sdk-matrix"):
+        assert jobs[name]["needs"] == "native-integrity"
+        assert jobs[name]["env"]["AUTOCAD_MCP_EXE"].endswith("autocad-mcp.exe")
+
+
+def test_the_sdk_matrix_pins_the_versions_the_requirements_name() -> None:
+    for row in _workflow()["jobs"]["mcp-sdk-matrix"]["strategy"]["matrix"]["include"]:
+        assert f"mcp=={row['sdk']}" in (ROOT / row["requirements"]).read_text(encoding="utf-8")

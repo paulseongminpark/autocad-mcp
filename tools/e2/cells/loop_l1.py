@@ -43,14 +43,14 @@ REPORT_PATH = CELL_DIR / "REPORT.md"
 
 PACKET_PATH = Path(r"D:\runs\e2_program\build\PACKET_loop_L1_anchor_rich.md")
 REPO_ROOT = Path(r"D:\dev\99_tools\autocad-sdk-router")
-DOSSIER_PATH = REPO_ROOT / "reports" / "e2" / "dossiers" / "feyerabend_P2.md"
+DOSSIER_PATH = REPO_ROOT / "tools" / "e2" / "data" / "dossiers" / "feyerabend_P2.md"
 C0_PATH = REPO_ROOT / "tools" / "e2" / "cells" / "feyerabend_c0.py"
 C1_PATH = REPO_ROOT / "tools" / "e2" / "cells" / "feyerabend_c1.py"
 V1_C0_NUMBERS_PATH = (
-    REPO_ROOT / "reports" / "e2" / "cells" / "feyerabend_c0" / "coverage_numbers.json"
+    REPO_ROOT / "tools" / "e2" / "data" / "cells" / "feyerabend_c0" / "coverage_numbers.json"
 )
 V1_C1_REPORT_PATH = (
-    REPO_ROOT / "reports" / "e2" / "cells" / "feyerabend_c1" / "REPORT.md"
+    REPO_ROOT / "tools" / "e2" / "data" / "cells" / "feyerabend_c1" / "REPORT.md"
 )
 
 SOURCE_PATHS = (

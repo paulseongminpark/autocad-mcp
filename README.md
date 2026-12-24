@@ -1,91 +1,92 @@
-# CAD OS
+# autocad-mcp
 
-CAD OS는 AI 에이전트와 스크립트가 AutoCAD 작업을 하나의 통제된 경로로
-실행하도록 연결하는 Windows용 제어 계층입니다. 원본 CAD 파일은 읽기 전용이며,
-변경은 staging 사본이나 새 출력에만 적용합니다.
-
-## 안전 계약
-
-- 원본 DWG, DXF, 3DM, GH, RVT 파일은 수정하지 않습니다.
-- 실행은 MCP, `cadctl` 또는 라우터의 검증된 진입점을 거칩니다.
-- 구현되지 않았거나 증명되지 않은 상태는 `BLOCKED` 또는 `UNKNOWN` 그대로 반환합니다.
-- 과거 보고서의 파일명, 날짜 또는 `PASS` 판정만으로 현재 상태를 주장하지 않습니다.
-
-## 설치
-
-필수 조건은 Windows, AutoCAD, Python, Git입니다. 현재 저장소가 함께 제공하고
-증명하는 native bundle은 AutoCAD 2027용입니다.
+autocad-mcp는 AI 에이전트와 스크립트가 AutoCAD 도면을 읽고 고치게 해 주는 Windows 프로그램입니다. 화면 없이 AutoCAD를 켜서 일을 시키고, 결과를 JSON으로 답합니다. 원본 도면은 읽기만 하고, 바꾼 결과는 새 도면으로 저장합니다.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
+.\prebuilt\autocad-mcp.exe run --op inspect.layers --dwg D:\work\a.dwg
 ```
 
-설치기는 선택한 Python 환경에 의존성을 설치하고 MCP 등록용 JSON을 출력합니다.
-prebuilt 파일이 존재하거나 라우트 탐지가 성공했다는 사실만으로 설치 전체가 검증된
-것은 아닙니다.
+```json
+{ "status": "ok", "result": { "layers": 3, "records": [ { "name": "0", "off": false, "frozen": false, "locked": false, "color": 7 } ] }, "original_unchanged": true }
+```
 
-## 사용 인터페이스
+설치와 에이전트 등록은 [INSTALL.md](INSTALL.md)에 있습니다. AutoCAD 2025, 2026, 2027 가운데 하나가 필요합니다.
 
-| 목적 | 진입점 |
+## 부르는 방법
+
+| 누가 | 어떻게 |
 |---|---|
-| AI 에이전트 | `python tools\cadagent_mcp.py --serve` |
-| 셸과 자동화 | `python tools\cadctl_cli.py ...` |
-| CAD·파일 형식 라우팅 | `powershell tools\autocad-router.ps1 ...` |
+| AI 에이전트 | MCP 서버 `autocad-mcp serve`. 도구 목록은 서버의 `tools/list`에 있습니다 |
+| 셸 | `autocad-mcp <명령>`. 목록은 `autocad-mcp --help`에 있습니다 |
+| Python | `tools/cadctl.py`의 `Cad`. 안에서 같은 프로그램을 부릅니다 |
+| 원본 교체, 열린 창, DXF·IFC·STEP 파일 | [라우터](docs/AUTO_CAD_ROUTER_AGENT_CONTRACT.md) `autocad-mcp router` |
 
-도구와 연산의 실제 목록은 MCP `tools/list`와 operation-registry 검증 영수증에서
-조회합니다. README에는 쉽게 바뀌는 개수를 고정해 적지 않습니다.
+Windows PowerShell 5는 `--args-json '{...}'`에 준 큰따옴표를 지웁니다. 그럴 때는 인자를 모두 JSON 파일에 적고 `autocad-mcp run '@job.json'`처럼 넘깁니다. `router`와 `serve`를 뺀 모든 명령이 이 방법을 받습니다.
 
-## 현재 상태 확인
+보통은 이렇게 이어집니다. `inspect`로 도면을 JSON으로 옮기고, `query`로 필요한 것을 찾고, `patch dry-run`으로 바꿀 계획을 보고, `patch apply-staged`로 새 도면을 만들고, `diff`로 무엇이 바뀌었는지 확인합니다.
 
-```powershell
-python -B .\tools\cadctl_cli.py status --schema-version 2
-python -B .\tools\cadctl_cli.py status --schema-version 2 `
-  --expected-revision <외부에서 받은 40자 커밋 SHA>
+원본을 바꾸는 길은 라우터 하나뿐입니다. `-WriteMode write_original`은 백업을 남기고 바꿉니다. `run-native-write-batch`는 묻지 않고 준 파일에 바로 저장하므로 사본을 줍니다.
+
+## 문서
+
+- 도면을 읽을 때: [도면을 옮긴 JSON](docs/DWG_GRAPH_IR_SPEC.md), [그림](docs/VISUAL_VERIFICATION_SPEC.md)
+- 도면을 바꿀 때: [패치](docs/PATCH_ENGINE_SPEC.md), [명령 템플릿](docs/GOVERNED_COMMAND_TEMPLATES.md), [메모 붙이기](docs/SEMANTIC_ANCHOR_SPEC.md)
+- 결과를 확인할 때: [비교](docs/CAD_DIFF_SPEC.md), [검사](docs/VALIDATION_SPEC.md)
+- 프로그램을 붙일 때: [MCP 서버](docs/MCP_TOOL_CONTRACT.md), [연산 목록](docs/OPERATION_REGISTRY_SPEC.md), [상태](docs/CURRENT_STATUS_MODEL.md)
+
+## 코드를 고칠 때
+
+| 폴더 | 하는 일 |
+|---|---|
+| `src/AutocadMcp.Host` | `autocad-mcp.exe`. 명령, MCP 서버, 라우터가 있고 AutoCAD 콘솔을 켜고 끕니다 |
+| `src/AutocadMcp.Engine` | AutoCAD 안에서 도는 부분. 연산은 `Ops/`에 있습니다 |
+| `src/AutocadMcp.Engine.Ui` | 화면이 있는 AutoCAD에서만 되는 연산 |
+| `src/AutocadMcp.Ir` | 도면 JSON을 만들고 비교하고 그리는 부분. AutoCAD가 없어도 됩니다 |
+| `src/AutocadMcp.Objects` | 사용자 정의 객체. C++입니다 |
+| `tools/` | 예전 이름의 스크립트. 대부분 exe를 부르기만 합니다 |
+| `config/`, `schemas/` | 연산 목록, 명령 템플릿, 라우터 경로, JSON 형식 |
+| `lab/` | 제품에 들어가지 않는 실험 도구 |
+
+연산 하나는 `[Op]`를 붙인 static 메서드 하나입니다. 인자의 이름과 형은 메서드에서 그대로 옵니다. 도면을 바꾸는 연산에는 `Writes = true`를 더합니다.
+
+```csharp
+using Autodesk.AutoCAD.DatabaseServices;
+
+namespace AutocadMcp.Engine.Ops;
+
+static class LineLengths
+{
+    [Op("inspect.line.length", "Length of one line")]
+    static object Length(Job job, string handle)
+    {
+        var line = job.Open<Line>(handle);
+        return new { handle, line.Length };
+    }
+}
 ```
 
-`expected-revision`은 CI, 릴리스 또는 검토자가 제공해야 합니다. 현재 checkout에서
-읽은 HEAD를 그 checkout 자체의 증명으로 사용하지 않습니다. 최상위 `PASS`는 상태
-문서를 정상적으로 조립했다는 뜻일 뿐입니다. 실제 판단은 다음 항목을 따로 봅니다.
-
-- `anchor`: 어떤 Git revision과 checkout 상태에 결박됐는가
-- `capability`: 어떤 MCP 도구와 CAD 연산을 선언·구현하는가
-- `proof`: 그 선언을 어떤 소스·배포 바이트로 증명했는가
-- `runtime_observation`: 특정 머신과 시점에서 무엇을 실제로 관측했는가
-- `historical_snapshot`: 과거 기록이며 현재 상태로 승격되지 않는 증거
-
-등록된 MCP에서는 같은 인자로 `cad.status`를 호출합니다. CLI만 실행하면 MCP
-프로세스가 실제로 선언한 도구와 dispatch 함수를 볼 수 없으므로, MCP surface가
-`UNKNOWN` 또는 `BLOCKED`인 것이 정상입니다.
-
-실시간 라우트 탐지는 별도 명령으로 실행합니다.
-
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\autocad-router.ps1 -Action status
+.\build.ps1
+.\prebuilt\autocad-mcp.exe registry sync
+Set-Content -Encoding UTF8 job.json '{"op_id":"inspect.line.length","dwg":"D:/work/a.dwg","args":{"handle":"27E"}}'
+.\prebuilt\autocad-mcp.exe run '@job.json'
 ```
 
-이 결과는 해당 머신과 시점의 관측입니다. 전체 준비 상태나 특정 revision에 결박된
-증명은 아닙니다.
+빌드에는 .NET SDK 10, Visual Studio의 C++ 도구, AutoCAD 2027이 필요합니다. ObjectARX 2027이 `C:\ObjectARX 2027`에 없으면 C++ 부분은 있던 파일을 그대로 씁니다.
 
-기존 사용자는 인자 없이 `cad.status` 또는 `cadctl status`를 호출하면 호환용 v1
-형식을 받습니다. 이 형식의 라우트 정보는 `historical_unbound`로 표시되며 현재
-revision의 증명으로 사용할 수 없습니다. 새 자동화는 schema version 2를 사용합니다.
+AutoCAD 2025와 2026에서 도는 엔진은 따로 빌드합니다. .NET SDK 10과 AutoCAD 2025만 있으면 됩니다.
 
-## 저장소 지도
+```powershell
+.\build.ps1 -AutoCAD 'C:\Program Files\Autodesk\AutoCAD 2025' -EngineOnly
+```
 
-- `config/`: operation registry와 정책의 정본
-- `tools/`: MCP, CLI, 라우터, 검증기
-- `src/`: native·managed 구현
-- `prebuilt/2027/`: 배포 binary와 무결성 manifest
-- `schemas/`: 교환 형식
-- `tests/`: 자동 검증
-- `docs/`: 설계와 상세 계약
-- `reports/`: 과거 증거와 호환성 출력. 파일명의 `latest`를 현재 사실로 해석하지 않습니다.
+소스는 하나이고, 버전마다 다른 것은 `src/AutocadMcp.Engine/Years/<연도>`에 있습니다. 엔진을 고치면 두 엔진을 모두 빌드합니다.
 
-## 상세 문서
+```powershell
+dotnet run --project tests/AutocadMcp.Tests -- -trait- needs=autocad
+python -m pytest tests -q
+```
 
-- [현재 상태 용어와 경계](docs/CURRENT_STATUS_MODEL.md)
-- [MCP 계약](docs/MCP_TOOL_CONTRACT.md)
-- [operation registry 명세](docs/OPERATION_REGISTRY_SPEC.md)
-- [native ObjectARX·ObjectDBX 설계](docs/NATIVE_ARX_DBX_DESIGN.md)
-- [라우터 안전 계약](reports/AUTO_CAD_ROUTER_AGENT_CONTRACT.md)
-- [라이선스](LICENSE)
+첫 줄은 AutoCAD 없이 되는 검사이고, `--` 뒤를 빼면 AutoCAD를 켜는 검사까지 합니다. 둘째 줄은 `requirements-ci.txt`의 패키지가 필요합니다.
+
+엔진 둘의 답은 `dotnet run --project tests/AutocadMcp.Compare -c Release -- --old <폴더> --new <폴더>`로 비교합니다. `--window`를 붙이면 창이 있어야 되는 사례를 AutoCAD 창에서 비교하고, 그 창은 따로 만든 프로필을 써서 쓰던 설정을 그대로 둡니다.

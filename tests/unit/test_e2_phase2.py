@@ -11,8 +11,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools.e2.qualification._phase2_geometry import audit_unsupported_visibility  # noqa: E402
-from tools.e2.qualification._phase2_review import (  # noqa: E402
+from tools.e2.qualification._phase2_geometry import audit_unsupported_visibility
+from tools.e2.qualification._phase2_review import (
     build_hypotheses,
     build_review_queue,
     fuse_jury,
@@ -21,7 +21,7 @@ from tools.e2.qualification._phase2_review import (  # noqa: E402
 
 def _native_with_clipped_and_visible_circle() -> dict:
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "symbol_tables": {
             "block_table_records": [

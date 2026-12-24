@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import shutil
+import sys
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from places import ROOT
+ROUTER_HOME = str(ROOT)
+
+import cad_diff
+import cadctl
+
+FIXTURE = os.path.join(ROUTER_HOME, "tests", "fixtures", "native_sample.dwg")
+RUNS_ROOT = os.path.join(ROUTER_HOME, "runs", "waveS0_asmprobe")
+
+BREP_READ_OPS = [
+    "inspect.brep.from_entity",
+    "inspect.brep.validate",
+    "inspect.brep.bounds",
+    "compute.brep.volume",
+    "compute.brep.surface_area",
+    "compute.brep.massprops",
+]
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def read_ir(drawing: str, run_dir: str) -> Dict[str, Any]:
+    answer = cadctl.Cad().inspect(drawing, run_dir, mode="rich", include_rich=True)
+    if answer.get("status") != "ok":
+        return {"error": answer.get("reason") or answer.get("status")}
+    with open(answer["dwg_graph_ir"], encoding="utf-8-sig") as fh:
+        return json.load(fh)
+
+
+def run_native_write(drawing: str, op_id: str, args: Dict[str, Any], run_dir: str) -> Dict[str, Any]:
+    return cadctl.Cad().run_operation(op_id, args, "write_copy", drawing, run_dir)
+
+
+def run_brep_read(drawing: str, op_id: str, handle: str, run_dir: str) -> Dict[str, Any]:
+    return cadctl.Cad().run_operation(
+        op_id, {"handle": handle}, "read", drawing, os.path.join(run_dir, op_id.replace(".", "_")))
+
+
+def probe_one(op_id: str, tag: str, args: Dict[str, Any],
+              precreate_curve: bool = False, resume: bool = True) -> Dict[str, Any]:
+    run_dir = os.path.join(RUNS_ROOT, tag)
+    result_path = os.path.join(run_dir, "case_result.json")
+    if resume and os.path.isfile(result_path):
+        try:
+            with open(result_path, "r", encoding="utf-8") as fh:
+                cached = json.load(fh)
+            if cached.get("classification") not in (None, "DRIVER_EXCEPTION"):
+                print("  (resumed from disk: %s)" % result_path)
+                return cached
+        except (OSError, ValueError):
+            pass
+    out = _probe_one_inner(op_id, tag, args, precreate_curve=precreate_curve)
+    os.makedirs(run_dir, exist_ok=True)
+    with open(result_path, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=2)
+    return out
+
+
+def _probe_one_inner(op_id: str, tag: str, args: Dict[str, Any],
+                     precreate_curve: bool = False) -> Dict[str, Any]:
+    run_dir = os.path.join(RUNS_ROOT, tag)
+    if os.path.isdir(run_dir):
+        shutil.rmtree(run_dir)
+    os.makedirs(run_dir, exist_ok=True)
+
+    original_sha_before = sha256_file(FIXTURE)
+
+    out: Dict[str, Any] = {"op": op_id, "tag": tag, "args": args, "run_dir": run_dir}
+
+    pre_ir = read_ir(FIXTURE, os.path.join(run_dir, "pre"))
+    if "error" in pre_ir:
+        out["classification"] = "PROBE_ERROR"
+        out["reason"] = "pre-inspect produced no result (%s)" % pre_ir["error"]
+        return out
+
+    current_input = FIXTURE
+    curve_handle = None
+    if precreate_curve:
+        poly_dir = os.path.join(run_dir, "precreate_polyline")
+        poly_args = {"points": [{"x": 0.0, "y": 0.0, "bulge": 0.0},
+                                 {"x": 30.0, "y": 0.0, "bulge": 0.0},
+                                 {"x": 30.0, "y": 20.0, "bulge": 0.0},
+                                 {"x": 0.0, "y": 20.0, "bulge": 0.0}],
+                     "closed": 1, "layer": "AUTOCAD_MCP_ASM_PROBE"}
+        poly_res = run_native_write(current_input, "write.entity.polyline", poly_args, poly_dir)
+        out["precreate_polyline_result"] = {
+            "status": poly_res.get("status"), "error": poly_res.get("reason"),
+            "result": poly_res.get("result"),
+        }
+        if not poly_res.get("staged_result"):
+            out["classification"] = "PROBE_ERROR"
+            out["reason"] = "precreate polyline failed, cannot test write.entity.region"
+            return out
+        result_obj = poly_res.get("result") or {}
+        curve_handle = result_obj.get("handle")
+        if not curve_handle:
+            out["classification"] = "PROBE_ERROR"
+            out["reason"] = "precreate polyline returned no handle"
+            return out
+        current_input = poly_res["staged_result"]
+        args = dict(args)
+        args["curves"] = [curve_handle]
+        out["args"] = args
+        out["precreated_curve_handle"] = curve_handle
+
+    apply_dir = os.path.join(run_dir, "apply")
+    apply_res = run_native_write(current_input, op_id, args, apply_dir)
+    out["status"] = apply_res.get("status")
+    out["native_error"] = apply_res.get("reason")
+    out["native_result"] = apply_res.get("result")
+
+    original_sha_after = sha256_file(FIXTURE)
+    out["original_unchanged"] = (original_sha_after == original_sha_before)
+    out["original_sha_before"] = original_sha_before
+    out["original_sha_after"] = original_sha_after
+    if not out["original_unchanged"]:
+        out["classification"] = "CRITICAL_ORIGINAL_MUTATED"
+        return out
+
+    staged_output = apply_res.get("staged_result")
+    if not staged_output:
+        out["classification"] = "ENGINE_MISSING_OR_ERROR"
+        out["reason"] = apply_res.get("reason") or "no new drawing returned"
+        return out
+
+    post_ir = read_ir(staged_output, os.path.join(run_dir, "post"))
+    if "error" in post_ir:
+        out["classification"] = "PROBE_ERROR"
+        out["reason"] = "post-inspect produced no result (%s)" % post_ir["error"]
+        return out
+
+    diff = cad_diff.compute_diff(pre_ir, post_ir)
+    added = [r for r in diff["changed_handles"] if r["change"] == "added"]
+    if precreate_curve and curve_handle:
+        added = [r for r in added if r["handle"] != curve_handle]
+    out["diff_summary"] = diff.get("summary")
+    out["added_count"] = len(added)
+    out["added_records"] = added
+
+    result_obj = apply_res.get("result") or {}
+    native_created = bool(result_obj.get("created"))
+    out["native_created_flag"] = native_created
+    out["native_errorstatus"] = result_obj.get("errorstatus")
+
+    if not native_created or not added:
+        out["classification"] = "CREATE_FAILED_OR_NOOP"
+        return out
+
+    new_handle = added[0]["handle"]
+    post_entities = {e.get("handle"): e for e in (post_ir.get("entities") or [])}
+    new_record = post_entities.get(new_handle) or {}
+    out["new_handle"] = new_handle
+    out["new_entity_record"] = new_record
+
+    brep_dir = os.path.join(run_dir, "brep")
+    brep_results = {}
+    for brep_op in BREP_READ_OPS:
+        r = run_brep_read(staged_output, brep_op, new_handle, brep_dir)
+        brep_results[brep_op] = {
+            "status": r.get("status"), "error": r.get("reason"), "result": r.get("result"),
+        }
+    out["brep_results"] = brep_results
+
+    bind_ok = bool((brep_results.get("inspect.brep.from_entity", {}).get("result") or {}).get("bound"))
+    volume = (brep_results.get("compute.brep.volume", {}).get("result") or {}).get("volume")
+    area = (brep_results.get("compute.brep.surface_area", {}).get("result") or {}).get("surface_area")
+
+    out["brep_bind_ok"] = bind_ok
+    out["volume"] = volume
+    out["area"] = area
+
+    if bind_ok and ((isinstance(volume, (int, float)) and volume > 1e-9) or
+                     (isinstance(area, (int, float)) and area > 1e-9)):
+        out["classification"] = "CREATED_REAL"
+    elif bind_ok:
+        out["classification"] = "CREATED_DEGENERATE"
+    else:
+        out["classification"] = "CREATED_BUT_BREP_BIND_FAILED"
+    return out
+
+
+CASES = [
+    ("write.entity.solid3d.primitive", "solid3d_primitive_box",
+     {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.primitive", "solid3d_primitive_sphere",
+     {"primitive": "sphere", "radius": 25.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.primitive", "solid3d_primitive_torus",
+     {"primitive": "torus", "radius": 25.0, "minor_radius": 5.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.primitive", "solid3d_primitive_wedge",
+     {"primitive": "wedge", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.primitive", "solid3d_primitive_pyramid",
+     {"primitive": "pyramid", "height": 30.0, "radius": 15.0, "top_radius": 0.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.primitive", "solid3d_primitive_frustum",
+     {"primitive": "frustum", "height": 20.0, "radius": 15.0, "top_radius": 7.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.extrude", "solid3d_extrude",
+     {"width": 40.0, "depth": 30.0, "height": 50.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.revolve", "solid3d_revolve",
+     {"width": 8.0, "height": 15.0, "angle": 4.71238898038469, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.sweep", "solid3d_sweep",
+     {"width": 5.0, "height": 3.0, "length": 40.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.solid3d.loft", "solid3d_loft",
+     {"width": 40.0, "depth": 30.0, "top_width": 15.0, "top_depth": 10.0, "height": 60.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.region", "region_from_polyline",
+     {"layer": "AUTOCAD_MCP_ASM_PROBE"}, True),
+    ("write.entity.surface", "surface_from_profile",
+     {"width": 25.0, "height": 18.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.nurbsurface", "nurbsurface_hardcoded",
+     {"layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.nurbsurface", "nurbsurface_custom",
+     {"width": 7.0, "height": 4.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+    ("write.entity.body", "body_box",
+     {"primitive": "box", "x": 10.0, "y": 20.0, "z": 30.0, "layer": "AUTOCAD_MCP_ASM_PROBE"}, False),
+]
+
+
+TIER1_RELATIVE_TOLERANCE = 1e-6
+TIER2_RELATIVE_TOLERANCE = 1e-4
+NONDEGENERATE_ABS_FLOOR = 1e-9
+
+
+def _expected_solid3d_primitive(args: Dict[str, Any]) -> Dict[str, Any]:
+    primitive = args.get("primitive", "box")
+    if primitive == "sphere":
+        r = args["radius"]
+        return {"volume": (4.0 / 3.0) * math.pi * r ** 3, "surface_area": 4.0 * math.pi * r ** 2}
+    if primitive == "torus":
+        big_r, small_r = args["radius"], args["minor_radius"]
+        return {"volume": 2.0 * math.pi ** 2 * big_r * small_r ** 2,
+                "surface_area": 4.0 * math.pi ** 2 * big_r * small_r}
+    if primitive == "wedge":
+        x, y, z = args["x"], args["y"], args["z"]
+        return {"volume": 0.5 * x * y * z}
+    if primitive == "pyramid":
+        h, r = args["height"], args["radius"]
+        return {"volume": (1.0 / 3.0) * (2.0 * r ** 2) * h}
+    if primitive == "frustum":
+        h, big_r, small_r = args["height"], args["radius"], args["top_radius"]
+        return {"volume": (math.pi * h / 3.0) * (big_r ** 2 + big_r * small_r + small_r ** 2)}
+    x, y, z = args["x"], args["y"], args["z"]
+    return {"volume": x * y * z, "surface_area": 2.0 * (x * y + y * z + z * x)}
+
+
+def _expected_solid3d_extrude(args: Dict[str, Any]) -> Dict[str, Any]:
+    w, d, h = args["width"], args["depth"], args["height"]
+    return {"volume": w * d * h, "surface_area": 2.0 * (w * d) + 2.0 * (w + d) * h}
+
+
+def _expected_solid3d_revolve(args: Dict[str, Any]) -> Dict[str, Any]:
+    w, h, angle = args["width"], args["height"], args["angle"]
+    return {"volume": (angle / 2.0) * w ** 2 * h}
+
+
+def _expected_solid3d_sweep(args: Dict[str, Any]) -> Dict[str, Any]:
+    w, h, length = args["width"], args["height"], args["length"]
+    perimeter = 2.0 * (w + h)
+    area = w * h
+    return {"volume": area * length, "surface_area": perimeter * length + 2.0 * area}
+
+
+def _expected_solid3d_loft(args: Dict[str, Any]) -> Dict[str, Any]:
+    w1, d1 = args["width"], args["depth"]
+    w2, d2 = args["top_width"], args["top_depth"]
+    h = args["height"]
+    a_bottom = w1 * d1
+    a_top = w2 * d2
+    a_mid = ((w1 + w2) / 2.0) * ((d1 + d2) / 2.0)
+    return {"volume": (h / 6.0) * (a_bottom + 4.0 * a_mid + a_top)}
+
+
+def _expected_region(args: Dict[str, Any]) -> Dict[str, Any]:
+    return {"surface_area": 30.0 * 20.0}
+
+
+def _expected_surface(args: Dict[str, Any]) -> Dict[str, Any]:
+    w, h = args["width"], args["height"]
+    return {"surface_area": w * h}
+
+
+def _expected_nurbsurface(args: Dict[str, Any]) -> Dict[str, Any]:
+    w = args.get("width") or 1.0
+    h = args.get("height") or 1.0
+    if w <= 0.0:
+        w = 1.0
+    if h <= 0.0:
+        h = 1.0
+    return {"surface_area": w * h}
+
+
+_EXPECTED_BUILDERS = {
+    "write.entity.body": (_expected_solid3d_primitive, TIER1_RELATIVE_TOLERANCE),
+    "write.entity.solid3d.primitive": (_expected_solid3d_primitive, TIER1_RELATIVE_TOLERANCE),
+    "write.entity.solid3d.extrude": (_expected_solid3d_extrude, TIER1_RELATIVE_TOLERANCE),
+    "write.entity.solid3d.revolve": (_expected_solid3d_revolve, TIER1_RELATIVE_TOLERANCE),
+    "write.entity.solid3d.sweep": (_expected_solid3d_sweep, TIER1_RELATIVE_TOLERANCE),
+    "write.entity.solid3d.loft": (_expected_solid3d_loft, TIER2_RELATIVE_TOLERANCE),
+    "write.entity.region": (_expected_region, TIER1_RELATIVE_TOLERANCE),
+    "write.entity.surface": (_expected_surface, TIER1_RELATIVE_TOLERANCE),
+    "write.entity.nurbsurface": (_expected_nurbsurface, TIER1_RELATIVE_TOLERANCE),
+}
+
+
+def _rel_error(measured: Any, expected: Any) -> Optional[float]:
+    if not isinstance(measured, (int, float)) or not isinstance(expected, (int, float)):
+        return None
+    if expected == 0.0:
+        return None if measured == 0.0 else float("inf")
+    return abs(measured - expected) / abs(expected)
+
+
+def b6_gate(case: Dict[str, Any]) -> Dict[str, Any]:
+    op = case.get("op")
+    if case.get("classification") == "DRIVER_EXCEPTION":
+        return {"op": op, "tag": case.get("tag"), "gate": "DRIVER_EXCEPTION", "pass": False,
+                "reason": case.get("reason") or "probe_one raised before producing a result"}
+    builder = _EXPECTED_BUILDERS.get(op)
+    if builder is None:
+        return {"op": op, "tag": case.get("tag"), "gate": "NO_BUILDER", "pass": False,
+                "reason": "no expected-invariant builder wired for op_id %r" % op}
+    build_fn, tolerance = builder
+    expected = build_fn(case.get("args") or {})
+
+    bind_ok = bool(case.get("brep_bind_ok"))
+    if not bind_ok:
+        return {"op": op, "tag": case.get("tag"), "gate": "BIND_FAILED", "pass": False,
+                "expected": expected, "reason": "AcBr could not bind the created entity"}
+
+    brep = case.get("brep_results") or {}
+    vol_result = (brep.get("compute.brep.volume") or {}).get("result") or {}
+    area_result = (brep.get("compute.brep.surface_area") or {}).get("result") or {}
+
+    checks = []
+    for field, result_obj in (("volume", vol_result), ("surface_area", area_result)):
+        if field not in expected:
+            continue
+        status_code = result_obj.get("status_code")
+        measured = result_obj.get(field)
+        exp_val = expected[field]
+        if status_code != 0:
+            checks.append({"field": field, "ok": False,
+                           "reason": "status_code=%r (expected 0)" % status_code,
+                           "measured": measured, "expected": exp_val})
+            continue
+        if not (isinstance(measured, (int, float)) and measured > NONDEGENERATE_ABS_FLOOR):
+            checks.append({"field": field, "ok": False,
+                           "reason": "measured %r <= non-degeneracy floor %r" % (measured, NONDEGENERATE_ABS_FLOOR),
+                           "measured": measured, "expected": exp_val})
+            continue
+        rel_err = _rel_error(measured, exp_val)
+        ok = rel_err is not None and rel_err <= tolerance
+        checks.append({"field": field, "ok": ok, "measured": measured, "expected": exp_val,
+                       "rel_error": rel_err, "tolerance": tolerance})
+
+    all_ok = bool(checks) and all(c["ok"] for c in checks)
+    return {
+        "op": op, "tag": case.get("tag"), "gate": "B6", "pass": all_ok,
+        "tolerance_tier": tolerance, "expected": expected, "checks": checks,
+    }
+
+
+def extra_checks(case: Dict[str, Any]) -> Dict[str, Any]:
+    record = case.get("new_entity_record") or {}
+    args = case.get("args") or {}
+    out: Dict[str, Any] = {}
+    requested_layer = args.get("layer")
+    if requested_layer:
+        out["g2_layer_check"] = {
+            "requested": requested_layer, "actual": record.get("layer"),
+            "pass": record.get("layer") == requested_layer,
+        }
+    geometry = record.get("geometry") or {}
+    out["s8_kind"] = geometry.get("kind")
+    out["s8_bbox"] = record.get("bbox")
+    out["s8_bbox_populated"] = bool(record.get("bbox"))
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", help="comma-separated tag substrings to filter")
+    ap.add_argument("--force", action="store_true", help="ignore any cached case_result.json, re-run live")
+    ns = ap.parse_args(argv)
+
+    if not os.path.isfile(FIXTURE):
+        print("FIXTURE MISSING: %s" % FIXTURE, file=sys.stderr)
+        return 2
+
+    fixture_sha_start = sha256_file(FIXTURE)
+    cases = CASES
+    if ns.only:
+        substrs = ns.only.split(",")
+        cases = [c for c in CASES if any(s in c[1] for s in substrs)]
+
+    results: List[Dict[str, Any]] = []
+    gates: List[Dict[str, Any]] = []
+    for op_id, tag, args, precreate in cases:
+        print("=== %s (%s) ===" % (tag, op_id))
+        try:
+            res = probe_one(op_id, tag, args, precreate_curve=precreate, resume=not ns.force)
+        except Exception as exc:
+            res = {"op": op_id, "tag": tag, "classification": "DRIVER_EXCEPTION",
+                   "reason": "%s: %s" % (type(exc).__name__, exc)}
+        results.append(res)
+        print("  classification=%s" % res.get("classification"))
+        if res.get("reason"):
+            print("  reason=%s" % res.get("reason"))
+        if res.get("volume") is not None or res.get("area") is not None:
+            print("  volume=%r area=%r" % (res.get("volume"), res.get("area")))
+
+        gate = b6_gate(res)
+        extra = extra_checks(res)
+        gate["extra_checks"] = extra
+        gates.append(gate)
+        print("  B6_gate=%s pass=%s" % (gate.get("gate"), gate.get("pass")))
+        for chk in gate.get("checks") or []:
+            print("    %s: measured=%r expected=%r rel_error=%r ok=%s" % (
+                chk.get("field"), chk.get("measured"), chk.get("expected"),
+                chk.get("rel_error"), chk.get("ok")))
+        if "g2_layer_check" in extra:
+            print("    g2_layer_check: %s" % extra["g2_layer_check"])
+        print("    s8_kind=%r s8_bbox_populated=%s" % (extra.get("s8_kind"), extra.get("s8_bbox_populated")))
+
+    fixture_sha_end = sha256_file(FIXTURE)
+    summary = {
+        "schema": "s0_asmprobe.summary.v1",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "fixture": FIXTURE,
+        "fixture_sha256_start": fixture_sha_start,
+        "fixture_sha256_end": fixture_sha_end,
+        "fixture_unchanged_overall": fixture_sha_start == fixture_sha_end,
+        "results": results,
+        "gates": gates,
+        "all_gates_pass": all(g.get("pass") for g in gates) if gates else False,
+    }
+    os.makedirs(RUNS_ROOT, exist_ok=True)
+    summary_path = os.path.join(RUNS_ROOT, "summary.json")
+    with open(summary_path, "w", encoding="utf-8") as fh:
+        json.dump(summary, fh, ensure_ascii=False, indent=2)
+    print("\nSummary written to %s" % summary_path)
+    print("fixture_unchanged_overall=%s" % summary["fixture_unchanged_overall"])
+    print("all_gates_pass=%s" % summary["all_gates_pass"])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

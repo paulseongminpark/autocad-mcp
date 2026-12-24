@@ -48,7 +48,7 @@ EXIT_CODES = {
 }
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_OPERATIONS_PATH = _REPO_ROOT / "config" / "operations.v2.json"
+_OPERATIONS_PATH = _REPO_ROOT / "config" / "operations.json"
 
 
 # These are verified observation profiles, not claims that an executable can
@@ -892,7 +892,7 @@ def verify_probe(
             reason="The counts-only route has no qualified probe validator yet.",
         )
 
-    if probe_output.get("schema") != "ariadne.dwg_graph_ir.v1":
+    if probe_output.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1"):
         return _transition(
             base,
             NEEDS_BUILD,

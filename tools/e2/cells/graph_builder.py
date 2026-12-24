@@ -1888,7 +1888,7 @@ def audit_envelope(
     real_records: list[dict[str, Any]] = []
     real_fanouts: list[np.ndarray] = []
     real_boundary: dict[str, Any]
-    census_path = repo / "reports" / "e2" / "s4" / "real_defs_v1.json"
+    census_path = repo / "tools" / "e2" / "data" / "s4" / "real_defs_v1.json"
     if real_top <= 0:
         real_boundary = {"status": "NOT_REQUESTED", "definitions_processed": 0}
     elif not census_path.is_file():

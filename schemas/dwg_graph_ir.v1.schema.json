@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "ariadne.dwg_graph_ir.v1",
-  "title": "Ariadne DWG Graph IR v1",
+  "$id": "autocad_mcp.dwg_graph_ir.v1",
+  "title": "DWG Graph IR v1",
   "description": "Engine-neutral intermediate representation of a DWG/DXF drawing as a graph of symbol-table records, block definitions, block references (with transforms), and per-entity geometry. Produced by any extraction lane (native ObjectARX, ObjectDBX, managed accoremgd, or DXF/ezdxf) and normalized to a single shape so downstream consumers (diff, validation, lineage) never depend on the producing engine. additionalProperties is true at object boundaries where richer engines may attach extra fields; the truth gate is diagnostics.entity_count vs the realized entities[] length.",
   "type": "object",
   "additionalProperties": true,
@@ -16,7 +16,7 @@
   "properties": {
     "schema": {
       "type": "string",
-      "const": "ariadne.dwg_graph_ir.v1"
+      "const": "autocad_mcp.dwg_graph_ir.v1"
     },
     "ir_version": {
       "type": "string",
@@ -24,7 +24,7 @@
     },
     "producer_profile": {
       "type": "string",
-      "const": "ariadne.dwg_graph_ir.e212_native_scene_v2",
+      "const": "autocad_mcp.dwg_graph_ir.e212_native_scene_v2",
       "description": "Pinned native scene-semantics profile. Its presence activates the profile metadata and receipt requirements below."
     },
     "producer_profile_version": {
@@ -101,13 +101,21 @@
         },
         "extents": {
           "type": "object",
-          "description": "Drawing extents (EXTMIN/EXTMAX) and limits (LIMMIN/LIMMAX). These header values are not the E212 realized-population extent receipt.",
+          "description": "The box around everything model space shows, measured while reading. Not the E212 realized-population extent receipt.",
           "additionalProperties": true,
           "properties": {
             "extmin": { "$ref": "#/$defs/point3" },
             "extmax": { "$ref": "#/$defs/point3" },
             "limmin": { "$ref": "#/$defs/point2" },
             "limmax": { "$ref": "#/$defs/point2" }
+          }
+        },
+        "extents_stored": {
+          "type": "object",
+          "description": "EXTMIN and EXTMAX as they were last saved in the drawing.",
+          "properties": {
+            "extmin": { "$ref": "#/$defs/point3" },
+            "extmax": { "$ref": "#/$defs/point3" }
           }
         },
         "modelspace_realized_extent_receipt": {
@@ -308,7 +316,7 @@
     {
       "if": {
         "properties": {
-          "producer_profile": { "const": "ariadne.dwg_graph_ir.e212_native_scene_v2" }
+          "producer_profile": { "const": "autocad_mcp.dwg_graph_ir.e212_native_scene_v2" }
         },
         "required": ["producer_profile"]
       },
@@ -647,7 +655,7 @@
     },
     "bbox": {
       "type": "array",
-      "description": "Axis-aligned bounding box as [minX, minY, minZ, maxX, maxY, maxZ]. For 2D geometry minZ=maxZ=0. Empty array [] means 'no bbox computed' (e.g. for zero-extent or non-graphical objects).",
+      "description": "Axis-aligned bounding box as [minX, minY, minZ, maxX, maxY, maxZ]. In the coordinates of the space or block that holds the entity. Empty array [] for an entity without an extent, such as RAY and XLINE.",
       "minItems": 0,
       "items": { "type": "number" }
     },
@@ -754,6 +762,9 @@
         "name": { "type": "string" },
         "font_file": { "type": "string", "description": "SHX/TTF primary font file." },
         "big_font_file": { "type": "string", "description": "SHX bigfont (CJK) file." },
+        "typeface": { "type": "string", "description": "Name of the TrueType font; empty for an SHX font. AutoCAD finds the font by this name, and font_file can be empty." },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
         "height": { "type": "number" },
         "width_factor": { "type": "number" },
         "oblique_angle": { "type": "number" }
@@ -957,7 +968,7 @@
       "properties": {
         "handle": { "$ref": "#/$defs/handle" },
         "owner_handle": { "$ref": "#/$defs/handle" },
-        "dictionary": { "type": "string", "description": "Owning dictionary name/path if applicable (e.g. ARIADNE, ARIADNE_NATIVE)." },
+        "dictionary": { "type": "string", "description": "Owning dictionary name/path if applicable (e.g. AUTOCAD_MCP, AUTOCAD_MCP_NATIVE)." },
         "key": { "type": "string" },
         "resbuf": {
           "type": "array",
@@ -1260,7 +1271,7 @@
         "owner_handle": { "$ref": "#/$defs/handle", "description": "Handle of the owning BTR (model space, paper space, or a block definition). Empty string allowed when owner is not resolved." },
         "block_record_handle": { "$ref": "#/$defs/handle", "description": "For INSERT: compatibility copy of geometry.block_record_handle; profile validation/canonicalization requires equality." },
         "space": { "$ref": "#/$defs/space" },
-        "layout": { "type": "string", "description": "Layout/tab name when space == paper." },
+        "layout": { "type": "string", "description": "Name of the tab the entity is on: Model or the name of the paper layout. Absent for an entity of a block definition." },
         "layer": { "type": "string" },
         "linetype": { "type": "string", "description": "Entity linetype NAME as stored (ByLayer / ByBlock / Continuous or a named ltype like HID); the dash pattern lives in symbol_tables.linetypes. Display attribute, excluded from stable_id." },
         "color_index": { "type": "integer", "description": "Raw ACI color index, emitted verbatim (0=ByBlock, 256=ByLayer, 1-255=ACI); sentinels are not resolved. Display attribute, excluded from stable_id." },
@@ -1277,7 +1288,7 @@
           }
         },
         "lineweight": { "type": "integer", "description": "Lineweight in 1/100 mm, or the sentinels -1=ByLayer, -2=ByBlock, -3=Default. Display attribute, excluded from stable_id." },
-        "visible": { "type": "boolean" },
+        "visible": { "type": "boolean", "description": "false for an entity that somebody hid; absent otherwise. The state of its layer is in symbol_tables.layers." },
         "xclip": { "$ref": "#/$defs/xclip_filter", "description": "XCLIP spatial-filter clip (AcDbBlockReference only). Present only when the INSERT is XCLIP-clipped; a display/visibility attribute, excluded from stable_id." },
         "bbox": { "$ref": "#/$defs/bbox" },
         "geometry": { "$ref": "#/$defs/geometry" },

@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+
+import template_live_sweep as tls
+
+
+def _minimal_template(tid: str, *, headless_safe: bool = True, allowed=("read", "write_copy")):
+  return {
+      "template_id": tid,
+      "summary": f"Test template {tid}",
+      "headless_safe": headless_safe,
+      "write_mode": {"default": "read", "allowed": list(allowed)},
+      "command_sequence": [
+          {"literal": "AUDIT"},
+          {"slot": "fix_answer"},
+      ],
+      "slots": {
+          "fix_answer": {
+              "type": "enum",
+              "values": ["Y", "N"],
+              "default": "Y",
+          },
+      },
+      "postconditions": [
+          {
+              "kind": "entity_count_probe",
+              "expect_unchanged": True,
+              "required": False,
+          },
+      ],
+  }
+
+
+def _write_json(path: Path, doc) -> None:
+    path.write_text(json.dumps(doc), encoding="utf-8")
+
+
+def _synthetic_registry(tmp_path: Path, *templates: dict) -> Path:
+    folder = tmp_path / "config" / "command_templates"
+    folder.mkdir(parents=True)
+    for template in templates:
+        _write_json(folder / f"{template['template_id']}.json", template)
+    return tmp_path
+
+
+def test_plan_emits_one_row_per_template(capsys, tmp_path):
+    router = _synthetic_registry(tmp_path, _minimal_template("define.alpha"), _minimal_template("define.beta"))
+
+    exit_code = tls.main(["--router-home", str(router)])
+    out, err = capsys.readouterr()
+    rows = [json.loads(line) for line in out.splitlines()]
+
+    assert exit_code == 0
+    assert [r["template_id"] for r in rows] == ["define.alpha", "define.beta"]
+    for row in rows:
+        assert row["schema"] == tls.PLAN_SCHEMA
+        assert row["validation_status"] == "ok"
+        assert row["validation_reason"] is None
+        assert row["sample_args"] == {"fix_answer": "Y"}
+        assert row["required_args"] == []
+        assert row["expected_assertions"]
+    assert rows[0]["file"] == "command_templates/define.alpha.json"
+    summary = json.loads(err)
+    assert (summary["planned"], summary["ok"], summary["refused"]) == (2, 2, 0)
+
+
+def test_plan_reports_a_file_that_is_not_json(tmp_path):
+    router = _synthetic_registry(tmp_path, _minimal_template("define.alpha"))
+    (router / "config" / "command_templates" / "broken.json").write_text("{", encoding="utf-8")
+    rows = {r["file"]: r for r in tls.run_plan(router_home=router)}
+
+    assert rows["command_templates/broken.json"]["validation_status"] == "refused"
+    assert "parse error" in rows["command_templates/broken.json"]["validation_reason"]
+    assert rows["command_templates/define.alpha.json"]["validation_status"] == "refused"
+
+
+def test_every_template_of_the_repository_is_planned_ok():
+    assert {r["template_id"]: r["validation_reason"] for r in tls.run_plan() if r["validation_status"] != "ok"} == {}
+
+
+def test_malformed_template_refused_in_plan(tmp_path):
+    evil = _minimal_template("evil.write_original", allowed=("read", "write_original"))
+    router = _synthetic_registry(tmp_path, evil)
+    rows = tls.run_plan(router_home=router)
+
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["template_id"] == "evil.write_original"
+    assert row["validation_status"] == "refused"
+    assert "write_original" in (row["validation_reason"] or "")
+    assert row["sample_args"] is None or row["validation_status"] == "refused"
+
+
+def test_resume_skip_does_not_reinvoke_cadctl(monkeypatch, tmp_path):
+    router = _synthetic_registry(tmp_path, _minimal_template("sweep.one"))
+    dwg = tmp_path / "fixture.dwg"
+    dwg.write_bytes(b"FAKE_DWG_FOR_RESUME_TEST")
+    out_dir = tmp_path / "envelopes"
+    out_dir.mkdir()
+
+    prebuilt = {
+        "schema": tls.ENVELOPE_SCHEMA,
+        "template_id": "sweep.one",
+        "status": "ok",
+        "exit_code": 0,
+        "original_unchanged": True,
+        "original_sha256": tls.sha256_file(dwg),
+        "evidence_paths": {"envelope": "preexisting"},
+        "resumed": False,
+    }
+    env_path = tls.envelope_path(out_dir, "sweep.one")
+    env_path.write_text(json.dumps(prebuilt), encoding="utf-8")
+
+    calls: list[str] = []
+
+    class _FakeCad:
+        def __init__(self, _router_home):
+            pass
+
+        def run_command_template(self, template_id, slots, dwg=None):
+            calls.append(template_id)
+            raise AssertionError("must not execute when envelope already exists")
+
+    envelopes, exit_code = tls.run_live(
+        dwg, out_dir,
+        router_home=router,
+        cad_factory=lambda rh: _FakeCad(rh),
+    )
+
+    assert calls == []
+    assert len(envelopes) == 1
+    assert envelopes[0]["resumed"] is True
+    assert exit_code == 0
+
+
+def test_live_path_monkeypatch_cadctl(monkeypatch, tmp_path):
+    router = _synthetic_registry(tmp_path, _minimal_template("sweep.live", headless_safe=True))
+    dwg = tmp_path / "fixture.dwg"
+    dwg.write_bytes(b"FAKE_DWG_FOR_LIVE_MONKEYPATCH")
+    out_dir = tmp_path / "live_out"
+
+    calls: list[dict] = []
+
+    class _FakeCad:
+        def __init__(self, router_home):
+            self.router_home = router_home
+
+        def run_command_template(self, template_id, slots, dwg=None):
+            calls.append({
+                "template_id": template_id,
+                "slots": slots,
+                "dwg": dwg,
+            })
+            return {
+                "schema": "autocad_mcp.cadctl.run_command_template.v1",
+                "template_id": template_id,
+                "status": "ok",
+                "executed": True,
+                "staged_copy": str(tmp_path / "staged" / "input.dwg"),
+                "original_unchanged": True,
+                "stdout": str(tmp_path / "stdout.txt"),
+            }
+
+    envelopes, exit_code = tls.run_live(
+        dwg, out_dir,
+        router_home=router,
+        cad_factory=lambda rh: _FakeCad(rh),
+    )
+
+    assert len(calls) == 1
+    assert calls[0]["template_id"] == "sweep.live"
+    assert calls[0]["slots"] == {"fix_answer": "Y"}
+    assert calls[0]["dwg"] == str(dwg)
+
+    assert len(envelopes) == 1
+    env = envelopes[0]
+    assert env["status"] == "ok"
+    assert env["exit_code"] == 0
+    assert env["original_unchanged"] is True
+    assert env["evidence_paths"]["stdout"]
+    assert tls.envelope_path(out_dir, "sweep.live").is_file()
+    assert exit_code == 0
+
+
+def test_live_refusal_maps_to_exit_code_2(monkeypatch, tmp_path):
+    router = _synthetic_registry(tmp_path, _minimal_template("sweep.blocked"))
+    dwg = tmp_path / "fixture.dwg"
+    dwg.write_bytes(b"FAKE_DWG")
+    out_dir = tmp_path / "refusal_out"
+
+    class _FakeCad:
+        def __init__(self, _router_home):
+            pass
+
+        def run_command_template(self, template_id, slots, dwg=None):
+            return {
+                "status": "blocked",
+                "reason": "ATTENDED_ONLY_TEMPLATE",
+                "executed": False,
+            }
+
+    envelopes, exit_code = tls.run_live(
+        dwg, out_dir,
+        router_home=router,
+        cad_factory=lambda rh: _FakeCad(rh),
+    )
+
+    assert envelopes[0]["exit_code"] == 2
+    assert exit_code == 2
+
+
+def test_derive_sample_args_staged_path_is_engine_supplied():
+    template = {
+        "command_sequence": [{"literal": "RECOVER"}, {"slot": "recover_target_path"}],
+        "slots": {
+            "recover_target_path": {"type": "staged_path"},
+        },
+    }
+    sample, note = tls.derive_sample_args(template)
+    assert sample == {}
+    assert "recover_target_path" not in sample
+    assert note is None
+
+
+def test_status_to_exit_code_matrix():
+    assert tls.status_to_exit_code("ok") == 0
+    assert tls.status_to_exit_code("blocked") == 2
+    assert tls.status_to_exit_code("not_found") == 2
+    assert tls.status_to_exit_code("error") == 1
+    assert tls.status_to_exit_code("ok", original_unchanged=False) == 1

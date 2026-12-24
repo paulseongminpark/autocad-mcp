@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ariadne.local/schemas/world_geometry_ir.v1.schema.json",
+  "$id": "https://autocad-mcp.local/schemas/world_geometry_ir.v1.schema.json",
   "title": "World geometry segment projection",
   "type": "object",
   "required": ["oracle", "status", "drawing_id", "segments", "conservation_ledger", "failure_ledger"],

@@ -1,0 +1,40 @@
+{
+  "template_id": "define.assocarray.rectangular",
+  "op_id": "define.assocarray.rectangular",
+  "status": "implemented",
+  "summary": "Create an associative rectangular array (ARRAYRECT) from the drawing's last-created entity, via the explicit Count/Spacing/eXit command sub-options (never the dynamic corner-point default, which is ambiguous headless).",
+  "headless_safe": true,
+  "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
+  "command_sequence": [
+    { "literal": "ARRAYRECT" },
+    { "literal": "L" },
+    { "literal": "" },
+    { "literal": "C" },
+    { "slot": "rows" },
+    { "slot": "cols" },
+    { "literal": "S" },
+    { "slot": "row_spacing" },
+    { "slot": "col_spacing" },
+    { "literal": "X" }
+  ],
+  "slots": {
+    "rows": { "type": "int_range", "min": 1, "max": 1000, "description": "Number of rows." },
+    "cols": { "type": "int_range", "min": 1, "max": 1000, "description": "Number of columns." },
+    "row_spacing": {
+      "type": "float_range",
+      "min": -1000000,
+      "max": 1000000,
+      "description": "Distance between rows in drawing units."
+    },
+    "col_spacing": {
+      "type": "float_range",
+      "min": -1000000,
+      "max": 1000000,
+      "description": "Distance between columns in drawing units."
+    }
+  },
+  "makes_entity": true,
+  "postconditions": [
+    { "kind": "entity_count_probe", "expect_unchanged": true }
+  ]
+}

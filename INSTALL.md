@@ -1,33 +1,15 @@
-# CAD OS — Install & Use (team)
+# Installing autocad-mcp
 
-Let an AI agent (Claude / Codex / Pi / Gemini) **drive the AutoCAD SDK
-directly** — the native ObjectARX operations in the registry + inspect / patch / diff / validate /
-query — through one MCP server (`autocad-mcp`), safely (original DWGs stay read-only).
+autocad-mcp lets an AI agent or a script read and change AutoCAD drawings. It is one program, `prebuilt\autocad-mcp.exe`, that starts AutoCAD without a window, does the work and answers in JSON.
 
-> **What this is:** a control plane *on top of* AutoCAD. You still run your own
-> AutoCAD. This repo ships the router, the operation registry, the agent surface
-> (`cadctl` + the `cadagent` MCP server), and the compiled native modules.
+## What you need
 
----
+- Windows and **AutoCAD 2025, 2026 or 2027**.
+- git, with access to this repository.
 
-## 1. Prerequisites
+Drawings need nothing else: no Python, no Visual Studio, no ObjectARX.
 
-- **AutoCAD** (Windows). The team standard is **AutoCAD 2027** — prebuilt native
-  modules ship for it under `prebuilt/2027/`. Other versions: see *Other AutoCAD
-  versions* below.
-- **Python 3.10+** (3.12 recommended). The AutoCAD/DWG core is **pure stdlib**;
-  the shared MCP host additionally installs **jsonschema + MCP SDK v1**, with
-  the official Python SDK pinned to `mcp==1.27.1` (both come from
-  `requirements.txt`).
-- The compatibility matrix may install `mcp==2.0.0` only into a separate target
-  using `requirements-mcp-sdk-v2.txt`; it must not replace the shared v1 install.
-- **git** (with access to this private repo).
-
-Not required for AutoCAD control: Visual Studio, the ObjectARX SDK, the .NET SDK,
-or any heavy Python package. (Those are only for building binaries yourself, or for
-the optional non-AutoCAD geometry routes.)
-
-## 2. Quickstart
+## Install
 
 ```powershell
 git clone https://github.com/paulseongminpark/autocad-mcp.git
@@ -35,131 +17,110 @@ cd autocad-mcp
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-`install.ps1` detects your AutoCAD, verifies the prebuilt modules, installs the core
-dependencies (`jsonschema` + `mcp==1.27.1`), runs a status smoke, and **prints an MCP
-registration block**. Paste that block
-into your agent (section 3), start a **new** agent session, and you're done.
+`install.ps1` checks that AutoCAD and the engine for it are there, and prints the block that registers the server. It installs nothing.
 
-Smoke it yourself any time:
+Then read one of your drawings. The first call starts AutoCAD, so it takes longer than the ones after it.
 
 ```powershell
-powershell tools\autocad-router.ps1 -Action status
-python   tools\cadctl_cli.py run --op inspect.layers --dwg <your.dwg>
+.\prebuilt\autocad-mcp.exe run --op inspect.layers --dwg D:\work\a.dwg
 ```
 
-The original `<your.dwg>` is never modified — the router works on a staged copy.
+`autocad-mcp --help` lists the commands. These documents write `autocad-mcp` for `prebuilt\autocad-mcp.exe`.
 
-To verify or install the shared MCP SDK pin directly:
+## Register the server
 
-```powershell
-python -m pip install --disable-pip-version-check -r .\requirements.txt
-python -c "import importlib.metadata as m; assert m.version('mcp') == '1.27.1'; print(m.version('mcp'))"
-```
+Claude Code (`.mcp.json` in a project, or your user settings), and any other agent that uses `mcpServers`:
 
-For the isolated compatibility lane, keep the v2 package out of the shared
-interpreter and let the matrix create/use its target:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\test_cadagent_mcp_sdk_matrix.ps1 -InstallV2
-```
-
-## 3. Register the MCP server in your agent
-
-Same server (`tools/cadagent_mcp.py --serve`), each agent's own config format. Use
-the absolute paths `install.ps1` prints.
-
-**Claude Code** — `.mcp.json` (project) or your user config:
 ```json
 {
   "mcpServers": {
-    "autocad-mcp": {
-      "command": "C:/path/to/python.exe",
-      "args": ["C:/path/to/autocad-mcp/tools/cadagent_mcp.py", "--serve"],
-      "env": { "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8" }
-    }
+    "autocad-mcp": { "command": "python", "args": ["C:\\path\\to\\autocad-mcp\\tools\\cadagent_mcp.py", "--serve"] }
   }
 }
 ```
 
-**Codex** — `~/.codex/config.toml`:
+Codex (`~/.codex/config.toml`):
+
 ```toml
 [mcp_servers.autocad-mcp]
-command = "C:/path/to/python.exe"
-args = ["C:/path/to/autocad-mcp/tools/cadagent_mcp.py", "--serve"]
-[mcp_servers.autocad-mcp.env]
-PYTHONUTF8 = "1"
-PYTHONIOENCODING = "utf-8"
+command = "python"
+args = ['C:\path\to\autocad-mcp\tools\cadagent_mcp.py', "--serve"]
 ```
 
-**Pi** — `~/.pi/agent/mcp.json` → `mcpServers.autocad-mcp` (same command/args/env).
+Start a new session afterwards: agents load servers only when they start.
 
-**Gemini (reviewer, READ-ONLY)** — `~/.gemini/settings.json` → `mcpServers.autocad-mcp`
-with an `includeTools` whitelist that **excludes the two write-capable tools**
-(`cad.run_operation`, `cad.patch_apply_staged`):
-```json
-"includeTools": [
-  "cad.status", "cad.registry_status", "cad.registry_explain",
-  "cad.inspect_drawing", "cad.query_entities", "cad.get_entity",
-  "cad.patch_dry_run", "cad.diff_before_after",
-  "cad.validate_ir", "cad.visual_report", "cad.live_status"
-]
-```
+Without Python, register the program itself: the command is `C:\path\to\autocad-mcp\prebuilt\autocad-mcp.exe` and its argument `serve`. It then runs from the repository, and Windows does not let git replace a program that runs: end the agent sessions before every update.
 
-After registering, start a new session and confirm the tools load (Claude:
-`claude mcp list` → `autocad-mcp` connected).
+For an agent that should only read, leave out `cad.run_operation`, `cad.patch_apply_staged`, `cad.anchor_set`, `cad.anchor_clear` and `cad.run_command_template`. None of them changes an original drawing, but they make new ones.
 
-## 4. Use it
+## Update
 
-**Via the agent (natural language):** "extract this drawing's layers and blocks",
-"draw the wall centerlines on a copy". The agent calls:
-- read: `cad.inspect_drawing`, `cad.query_entities`, `cad.get_entity`
-- execute (any registered op): `cad.run_operation(op_id, args, write_mode)` — `write_mode`
-  must be in the op's `allowed_write_modes`; `write_original` is always refused.
-- change: `cad.patch_dry_run` → `cad.patch_apply_staged` (staged copy only) →
-  `cad.diff_before_after`
-- status/verify: `cad.status`, `cad.registry_status`, `cad.validate_ir`,
-  `cad.visual_report`, `cad.live_status`
-
-**Via CLI (scripts/batch):**
 ```powershell
-python tools\cadctl_cli.py run --op write.layer.create --dwg in.dwg --write-mode write_copy --args-json '{...}'
-powershell tools\autocad-router.ps1 -Action run -Intent ifc -InputPath model.ifc
+git pull
 ```
 
-Discover operations: `powershell tools\autocad-router.ps1 -Action explain -Operation <id>`.
+Then start new agent sessions. A server that is running goes on with the version it started with, from a copy in `%LOCALAPPDATA%\autocad-mcp\program`. A copy that nobody has used for a month is deleted when a newer one is made.
 
-## 5. Optional: non-AutoCAD geometry routes
+If a pull stops with `unable to unlink old 'prebuilt/autocad-mcp.exe'`, a server or a command is running from the repository. End it, then run `git stash -u` and pull again. The stash holds what the stopped pull had written, and your own changes if there were any.
 
-DXF / IFC / STEP / mesh / point-cloud / geo / PDF-SVG / raster routes need heavy
-Python packages (not required for AutoCAD control):
+## DXF, IFC, STEP and other files
+
+The router also reads files that are not drawings. That needs Python 3.10 or newer and these packages:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Full
 ```
 
-## 6. Other AutoCAD versions / upgrades
+`autocad-mcp router -Action status` then shows which kinds are ready.
 
-The code is **version-agnostic** — the router auto-detects your installed AutoCAD,
-and `Resolve-NativeAcadBinDir` auto-loads `prebuilt/<version>/`. Only the **native
-binaries** are version-coupled.
+## Settings
 
-- If `prebuilt/<your-version>/` exists → it just works.
-- If not, either ask the maintainer to add a build for your version, or build
-  locally: `tools\build_native_acad.ps1` (needs Visual Studio + the matching
-  ObjectARX SDK + .NET SDK). Then copy the canonical `.crx` + `.arx` + `.dbx` into
-  `prebuilt/<version>/` and commit.
+All are environment variables, and none is needed for a normal installation.
 
-An AutoCAD upgrade does **not** require reworking CAD OS — at most a native rebuild
-for a new ObjectARX ABI band. The registry, router, MCP surface, and Python layer
-are unchanged.
+| Variable | Meaning | Without it |
+|---|---|---|
+| `AUTOCAD_MCP_AUTOCAD` | the AutoCAD to use when there are several: its folder, or the `accoreconsole.exe` in it | the newest installed AutoCAD that has an engine |
+| `AUTOCAD_MCP_RUNS` | where result folders go | `runs` in the repository |
+| `AUTOCAD_MCP_LOCAL` | where the program and the engine are copied to and the consoles keep their files. A full path with a drive letter | `%LOCALAPPDATA%\autocad-mcp` |
+| `AUTOCAD_MCP_HOME` | the repository, when the exe was copied out of it | found from where the exe is |
+| `AUTOCAD_MCP_CONSOLES` | how many AutoCAD consoles may run at once | a quarter of the processor cores, 1 to 4 |
+| `AUTOCAD_MCP_IDLE` | seconds an unused console stays ready, at most 24 days | 600 |
+| `AUTOCAD_MCP_PYTHON` | the `python.exe` for files that are not drawings | the `python` on `PATH`, then an installed one |
+| `AUTOCAD_MCP_LIBREDWG` | folder of `dwgread.exe` | `PATH` and a few known folders |
+| `AUTOCAD_MCP_PUMP_PIPE` | name of the pipe to an AutoCAD window. Set it for both programs | `autocad_mcp_cad_pump` |
+| `AUTOCAD_MCP_PUMP_TIMEOUT` | seconds the window waits for a request; read by AutoCAD | 30 |
+| `AUTOCAD_MCP_EXE` | the exe that the Python files in `tools/` start | `prebuilt\autocad-mcp.exe`, and for the server a copy of it |
 
-## 7. Troubleshooting
+Each console starts with a fresh copy of your AutoCAD settings, so your own stay as they are. The copies are kept under `AUTOCAD_MCP_LOCAL` and in the registry, under `HKEY_CURRENT_USER\Software\appdatalow\software\Autodesk\AutoCAD\R26.0\CoreUser\autocad-mcp-<number>` (`R25.0` for AutoCAD 2025). One part of AutoCAD does not follow this: when it loads its AEC objects, they write their default values into your own profile.
 
-- **`autocad-mcp` not connected** — MCP loads at session start; start a **new**
-  session. Check the `command` path points at your Python and `cadagent_mcp.py`.
-- **`native_cad_job_failed` / engine not found** — `tools\autocad-router.ps1
-  -Action status`; confirm AutoCAD is installed and `prebuilt/<version>/` has all
-  three modules.
-- **Want a fresh local native build to win over `prebuilt/`** — set
-  `$env:ARIADNE_NATIVE_ACAD_BIN_DIR` to your build output dir.
-- **Schema-validation or MCP SDK warnings** — re-run `install.ps1`, or install
-  the pinned shared dependencies with `pip install -r requirements.txt`.
+The consoles run on a desktop of their own. Nothing they show reaches your screen, not even the error report of an AutoCAD that fails; the answer says what happened instead.
+
+## Remove it
+
+1. Take the registration out of `.mcp.json` or `config.toml` and end the agent sessions that use it.
+2. Wait until no `accoreconsole.exe` is left. An unused console ends by itself after 10 minutes.
+3. Keep the results you need from `runs` in the repository, then delete the repository and `%LOCALAPPDATA%\autocad-mcp`.
+4. Delete the keys `autocad-mcp-<number>` named above from the registry.
+
+## AutoCAD versions
+
+An engine works only with the AutoCAD it was built for. `prebuilt\2027` is for AutoCAD 2027, and `prebuilt\2025` is for 2025 and 2026. The program looks for AutoCAD in the registry, then under `Program Files\Autodesk`, then in `PATH`, and takes the newest that has an engine. `autocad-mcp status` shows its year. An open AutoCAD window gets the engine for its own version.
+
+Both engines have the same operations, but on 2025 and 2026 those that need the custom objects of autocad-mcp, such as `extend.customentity.*` and `extend.customobject.*`, answer `OBJECTS_MODULE_MISSING`. That part is C++ and is built only for 2027.
+
+The engine for 2025 was tried on AutoCAD 2025.1.4. It has not been tried on AutoCAD 2026, nor on a 2025 without that update.
+
+`build.ps1 -AutoCAD <folder> -EngineOnly` builds the engine for the AutoCAD in that folder. It needs the .NET SDK 10 and that AutoCAD, nothing else. AutoCAD 2024 and older cannot run it: they have no .NET 8.
+
+## When it does not work
+
+| You see | Do this |
+|---|---|
+| The agent has no `cad.` tools | start a new session; check the path in the registration |
+| `AUTOCAD_NOT_FOUND` | install AutoCAD 2025, 2026 or 2027, or set `AUTOCAD_MCP_AUTOCAD` |
+| `NO_ENGINE_FOR_AUTOCAD` | the message names the AutoCAD that was found and the years there are engines for. Set `AUTOCAD_MCP_AUTOCAD` to one of those |
+| `OBJECTS_MODULE_MISSING` | the operation needs AutoCAD 2027 |
+| `CONSOLE_DID_NOT_START`, `CONSOLE_DIED`, `DRAWING_NOT_OPENED` | `log` in the answer has what the console said last. Try the drawing in AutoCAD itself: one that ends AutoCAD ends the console too. When AutoCAD itself does not open either, restart the PC: at its start AutoCAD waits for parts of Windows that can get stuck, such as WMI and the fonts. If `AUTOCAD_MCP_LOCAL` is set, check that it has a drive letter |
+| `TIMEOUT` | the message says which of two things happened. AutoCAD did not answer in time: its console was closed, and the next call gets a new one. No console was free: run fewer jobs at once, or allow more consoles with `AUTOCAD_MCP_CONSOLES` |
+| `HOST_UNAVAILABLE` for an operation | it needs an AutoCAD window; see [the router](docs/AUTO_CAD_ROUTER_AGENT_CONTRACT.md) |
+| a route is `UNAVAILABLE` | run `install.ps1 -Full`; `router -Action status` names the missing package |

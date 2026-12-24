@@ -1,0 +1,927 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import ezdxf
+from ezdxf.document import Drawing
+from ezdxf.math import Vec2, Vec3, open_uniform_knot_vector
+from ezdxf.render.mleader import ConnectionSide
+
+DEFAULT_DXFVERSION = "AC1027"
+STANDARD = "Standard"
+
+_UNREBUILDABLE = {
+    "solid3d": "acis_binary_not_in_ir",
+    "region": "acis_binary_not_in_ir",
+    "surface": "acis_binary_not_in_ir",
+    "nurbsurface": "acis_binary_not_in_ir",
+    "body": "acis_binary_not_in_ir",
+    "ole2frame": "embedded_compound_document_needed",
+    "rasterimage": "external_raster_file_needed",
+    "image": "external_raster_file_needed",
+    "viewport": "layout_viewport_not_rebuilt",
+    "mline": "mlinestyle_table_not_rebuilt",
+    "polygon_mesh": "not_implemented",
+    "poly_face_mesh": "not_implemented",
+    "proxy": "proxy_graphics_only",
+    "unsupported": "kind_not_decoded_by_extractor",
+}
+
+
+@dataclass
+class BuildReport:
+    added: Counter = field(default_factory=Counter)
+    skipped: Counter = field(default_factory=Counter)
+    errors: Counter = field(default_factory=Counter)
+
+    @property
+    def total_added(self) -> int:
+        return sum(v for k, v in self.added.items() if k in SUPPORTED_KINDS)
+
+    @property
+    def total_skipped(self) -> int:
+        return sum(self.skipped.values())
+
+    @property
+    def total_errors(self) -> int:
+        return sum(self.errors.values())
+
+    def to_dict(self) -> dict:
+        return {
+            "added": dict(self.added),
+            "skipped": dict(self.skipped),
+            "errors": dict(self.errors),
+            "total_added": self.total_added,
+            "total_skipped": self.total_skipped,
+            "total_errors": self.total_errors,
+        }
+
+
+@dataclass
+class _Ctx:
+    doc: Drawing
+    report: BuildReport
+    dim_style_ref: str = STANDARD
+    inline_block_dims: bool = False
+    block_defs: dict = field(default_factory=dict)
+
+
+def _num(value, default=None):
+    if isinstance(value, bool) or value is None:
+        return default
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return default
+    return out if math.isfinite(out) else default
+
+
+def _p3(value, default=(0.0, 0.0, 0.0)):
+    if isinstance(value, dict):
+        return (_num(value.get("x"), 0.0), _num(value.get("y"), 0.0),
+                _num(value.get("z"), 0.0))
+    if isinstance(value, (list, tuple)) and len(value) >= 2:
+        return (_num(value[0], 0.0), _num(value[1], 0.0),
+                _num(value[2], 0.0) if len(value) > 2 else 0.0)
+    return default
+
+
+def _explicit_p3(value):
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        return None
+    point = tuple(_num(component) for component in value)
+    return None if any(component is None for component in point) else point
+
+
+def _p2(value, default=(0.0, 0.0)):
+    p = _p3(value, None)
+    return default if p is None else (p[0], p[1])
+
+
+def _deg(radians, default=0.0):
+    r = _num(radians, None)
+    return default if r is None else math.degrees(r)
+
+
+def _vertex_points(geom, *, with_bulge=False):
+    out = []
+    for v in geom.get("vertices") or []:
+        if isinstance(v, dict):
+            pt = _p3(v.get("point"))
+            bulge = _num(v.get("bulge"), 0.0)
+        else:
+            pt = _p3(v)
+            bulge = 0.0
+        if with_bulge:
+            out.append((pt[0], pt[1], bulge))
+        else:
+            out.append(pt)
+    return out
+
+
+def _layer_attribs(rec: dict) -> dict:
+    attrs: dict = {}
+    ci = rec.get("color_index")
+    if isinstance(ci, int) and -256 <= ci <= 256 and ci != 0:
+        attrs["color"] = abs(ci)
+    lw = rec.get("lineweight")
+    if isinstance(lw, int):
+        attrs["lineweight"] = lw
+    if rec.get("plottable") is False:
+        attrs["plot"] = 0
+    return attrs
+
+
+def _build_layers(doc: Drawing, ir: dict, report: BuildReport) -> None:
+    records = [r for r in ((ir.get("symbol_tables") or {}).get("layers") or [])
+               if isinstance(r, dict)]
+    ir_folded = {str(r.get("name") or "").strip().casefold() for r in records}
+    pre_created = {layer.dxf.name.casefold(): layer.dxf.name for layer in doc.layers}
+    seen = set()
+    for rec in records:
+        name = str(rec.get("name") or "").strip()
+        folded = name.casefold()
+        if not name or folded in seen:
+            continue
+        seen.add(folded)
+        pre_name = pre_created.get(folded)
+        if pre_name is not None and pre_name != name:
+            try:
+                doc.layers.discard(pre_name)
+                pre_created.pop(folded, None)
+                pre_name = None
+                report.added["table:layer_recased"] += 1
+            except Exception as ex:
+                report.errors[f"layer_recase:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+        try:
+            if pre_name is None:
+                layer = doc.layers.add(name, **_layer_attribs(rec))
+            else:
+                layer = doc.layers.get(pre_name)
+                for key, value in _layer_attribs(rec).items():
+                    layer.dxf.set(key, value)
+        except Exception as ex:
+            report.errors[f"layer:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+            continue
+        report.added["table:layer"] += 1
+        linetype = str(rec.get("linetype") or "")
+        if linetype and linetype in doc.linetypes:
+            layer.dxf.linetype = linetype
+        if rec.get("frozen"):
+            layer.freeze()
+        if rec.get("locked"):
+            layer.lock()
+        if rec.get("off"):
+            layer.off()
+    if ir_folded and "defpoints" not in ir_folded and "defpoints" in pre_created:
+        try:
+            doc.layers.discard(pre_created["defpoints"])
+            report.added["table:layer_pruned"] += 1
+        except Exception:
+            pass
+
+
+def _build_linetypes(doc: Drawing, ir: dict, report: BuildReport) -> None:
+    for rec in (ir.get("symbol_tables") or {}).get("linetypes") or []:
+        if not isinstance(rec, dict):
+            continue
+        name = str(rec.get("name") or "").strip()
+        if not name or name in doc.linetypes:
+            continue
+        dashes = [_num(d, 0.0) for d in rec.get("dash_lengths") or []]
+        total = _num(rec.get("pattern_length"), sum(abs(d) for d in dashes))
+        try:
+            if dashes:
+                doc.linetypes.add(name, pattern=[total] + dashes,
+                                  description=str(rec.get("description") or ""))
+            else:
+                doc.linetypes.add(name, pattern=[0.0],
+                                  description=str(rec.get("description") or ""))
+            report.added["table:linetype"] += 1
+        except Exception as ex:
+            report.errors[f"linetype:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+
+
+def _text_style_attribs(rec: dict) -> dict:
+    attrs: dict = {}
+    font = str(rec.get("font_file") or "")
+    if font:
+        attrs["font"] = font
+    big = str(rec.get("big_font_file") or "")
+    if big:
+        attrs["bigfont"] = big
+    height = _num(rec.get("height"))
+    if height is not None:
+        attrs["height"] = height
+    width = _num(rec.get("width_factor"))
+    if width:
+        attrs["width"] = width
+    oblique = _num(rec.get("oblique_angle"))
+    if oblique is not None:
+        attrs["oblique"] = math.degrees(oblique) if abs(oblique) <= math.pi else oblique
+    return attrs
+
+
+def _build_text_styles(doc: Drawing, ir: dict, report: BuildReport) -> None:
+    for rec in (ir.get("symbol_tables") or {}).get("text_styles") or []:
+        if not isinstance(rec, dict):
+            continue
+        font_file = str(rec.get("font_file") or "")
+        if rec.get("is_shape_file"):
+            if not font_file:
+                report.skipped["text_style:shape_record_without_font"] += 1
+                continue
+            try:
+                if doc.styles.find_shx(font_file) is None:
+                    doc.styles.add_shx(font_file)
+                    report.added["table:shape_file"] += 1
+            except Exception as ex:
+                report.errors[f"shape_file:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+            continue
+        name = str(rec.get("name") or "").strip()
+        if not name:
+            report.skipped["text_style:unnamed_record"] += 1
+            continue
+        attrs = _text_style_attribs(rec)
+        try:
+            if name in doc.styles:
+                style = doc.styles.get(name)
+                for key, value in attrs.items():
+                    style.dxf.set(key, value)
+            else:
+                doc.styles.add(name, font=attrs.pop("font", ""), dxfattribs=attrs)
+            report.added["table:text_style"] += 1
+        except Exception as ex:
+            report.errors[f"text_style:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+
+
+def _build_dim_styles(doc: Drawing, ir: dict, report: BuildReport) -> str:
+    records = [r for r in (ir.get("symbol_tables") or {}).get("dim_styles") or []
+               if isinstance(r, dict)]
+    ir_names = [str(r.get("name") or "").strip() for r in records]
+    ir_names = [n for n in ir_names if n]
+    for rec, name in zip(records, ir_names):
+        try:
+            style = doc.dimstyles.get(name) if name in doc.dimstyles \
+                else doc.dimstyles.add(name)
+            report.added["table:dim_style"] += 1
+        except Exception as ex:
+            report.errors[f"dim_style:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+            continue
+        for key, value in (rec.get("dim_vars") or {}).items():
+            attr = str(key).lower()
+            try:
+                if style.dxf.is_supported(attr):
+                    style.dxf.set(attr, value)
+            except Exception:
+                report.errors[f"dim_var:{attr}"] += 1
+    dim_style_ref = ir_names[0] if ir_names else STANDARD
+    if (ir_names and "standard" not in {n.casefold() for n in ir_names}
+            and dim_style_ref != STANDARD):
+        try:
+            doc.dimstyles.discard(STANDARD)
+            report.added["table:prune_dimstyle_std"] += 1
+        except Exception:
+            pass
+    if dim_style_ref not in doc.dimstyles:
+        dim_style_ref = STANDARD
+    return dim_style_ref
+
+
+def _ensure_layer(ctx: _Ctx, name: str) -> str:
+    if name and name not in ctx.doc.layers:
+        try:
+            ctx.doc.layers.add(name)
+            ctx.report.added["table:layer_implicit"] += 1
+        except Exception:
+            return name
+    return name
+
+
+def _entity_attribs(ctx: _Ctx, ent: dict) -> dict:
+    attr: dict = {}
+    layer = str(ent.get("layer") or "")
+    if layer:
+        attr["layer"] = _ensure_layer(ctx, layer)
+    color = ent.get("color_index")
+    if isinstance(color, int) and 0 <= color <= 256:
+        attr["color"] = color
+    true_color = ent.get("true_color")
+    if isinstance(true_color, dict):
+        rgb = tuple(true_color.get(k) for k in ("r", "g", "b"))
+        if all(isinstance(c, int) and 0 <= c <= 255 for c in rgb):
+            attr["true_color"] = ezdxf.colors.rgb2int(rgb)
+    linetype = str(ent.get("linetype") or "")
+    if linetype and linetype in ctx.doc.linetypes:
+        attr["linetype"] = linetype
+    lineweight = ent.get("lineweight")
+    if isinstance(lineweight, int):
+        attr["lineweight"] = lineweight
+    return attr
+
+
+def _h_line(ctx, space, ent, g, attr):
+    return space.add_line(_p3(g.get("start")), _p3(g.get("end")), dxfattribs=attr)
+
+
+def _h_arc(ctx, space, ent, g, attr):
+    return space.add_arc(_p3(g.get("center")), _num(g.get("radius"), 1.0),
+                         _deg(g.get("start_angle")), _deg(g.get("end_angle")),
+                         dxfattribs=attr)
+
+
+def _h_circle(ctx, space, ent, g, attr):
+    return space.add_circle(_p3(g.get("center")), _num(g.get("radius"), 1.0),
+                            dxfattribs=attr)
+
+
+def _h_ellipse(ctx, space, ent, g, attr):
+    major = _p3(g.get("major_axis"), (1.0, 0.0, 0.0))
+    ratio = _num(g.get("radius_ratio"), 1.0) or 1.0
+    ellipse = space.add_ellipse(_p3(g.get("center")), major,
+                                min(max(abs(ratio), 1e-9), 1.0),
+                                _num(g.get("start_angle"), 0.0),
+                                _num(g.get("end_angle"), math.tau),
+                                dxfattribs=attr)
+    normal = g.get("normal")
+    if normal is not None:
+        ellipse.dxf.extrusion = _p3(normal, (0.0, 0.0, 1.0))
+    return ellipse
+
+
+def _h_lwpolyline(ctx, space, ent, g, attr):
+    points = _vertex_points(g, with_bulge=True)
+    if not points:
+        ctx.report.skipped["lwpolyline:no_vertices"] += 1
+        return None
+    lw = space.add_lwpolyline(points, format="xyb", dxfattribs=attr)
+    lw.closed = bool(g.get("closed"))
+    const_width = _num(g.get("const_width"))
+    if const_width:
+        lw.dxf.const_width = const_width
+    elevation = _num(g.get("elevation"))
+    if elevation is None:
+        vertex_z = [p[2] for p in (_p3(v.get("point")) if isinstance(v, dict) else _p3(v)
+                                   for v in g.get("vertices") or [])]
+        elevation = vertex_z[0] if vertex_z else None
+    if elevation:
+        lw.dxf.elevation = elevation
+    return lw
+
+
+def _h_polyline(ctx, space, ent, g, attr):
+    points = _vertex_points(g)
+    if not points:
+        ctx.report.skipped["polyline:no_vertices"] += 1
+        return None
+    flat = all(abs(p[2]) < 1e-12 for p in points)
+    if flat:
+        poly = space.add_polyline2d(points, dxfattribs=attr)
+        elevation = _num(g.get("elevation"))
+        if elevation:
+            poly.dxf.elevation = (0.0, 0.0, elevation)
+    else:
+        poly = space.add_polyline3d(points, dxfattribs=attr)
+    if g.get("closed"):
+        poly.close(True)
+    return poly
+
+
+def _h_point(ctx, space, ent, g, attr):
+    return space.add_point(_p3(g.get("position")), dxfattribs=attr)
+
+
+def _h_text(ctx, space, ent, g, attr):
+    dxfattribs = dict(attr)
+    dxfattribs["insert"] = _p3(g.get("position"))
+    height = _num(g.get("height"))
+    if height:
+        dxfattribs["height"] = height
+    rotation = _num(g.get("rotation"))
+    if rotation:
+        dxfattribs["rotation"] = math.degrees(rotation)
+    horizontal_mode = _num(g.get("horizontal_mode"))
+    vertical_mode = _num(g.get("vertical_mode"))
+    state = g.get("is_default_alignment")
+    non_default_alignment = (
+        state is False
+        or (state is None and any(mode is not None and mode != 0.0
+                                  for mode in (horizontal_mode, vertical_mode)))
+    )
+    if non_default_alignment:
+        if horizontal_mode is not None:
+            dxfattribs["halign"] = int(horizontal_mode)
+        if vertical_mode is not None:
+            dxfattribs["valign"] = int(vertical_mode)
+        align = g.get("alignment_point")
+        if align is not None:
+            dxfattribs["align_point"] = _p3(align)
+    text = space.add_text(str(g.get("text") or ""), dxfattribs=dxfattribs)
+    return text
+
+
+def _h_mtext(ctx, space, ent, g, attr):
+    dxfattribs = dict(attr)
+    dxfattribs["insert"] = _p3(g.get("position"))
+    height = _num(g.get("height"))
+    if height:
+        dxfattribs["char_height"] = height
+    rotation = _num(g.get("rotation"))
+    if rotation:
+        dxfattribs["rotation"] = math.degrees(rotation)
+    width = _num(g.get("width"))
+    if width:
+        dxfattribs["width"] = width
+    attachment = g.get("attachment_point")
+    if isinstance(attachment, (int, float)) and 1 <= int(attachment) <= 9:
+        dxfattribs["attachment_point"] = int(attachment)
+    return space.add_mtext(str(g.get("text") or ""), dxfattribs=dxfattribs)
+
+
+def _h_attribute(ctx, space, ent, g, attr):
+    if not hasattr(space, "add_attdef"):
+        ctx.report.skipped["attribute:not_in_block_definition"] += 1
+        return None
+    dxfattribs = dict(attr)
+    dxfattribs["insert"] = _p3(g.get("position"))
+    height = _num(g.get("height"))
+    if height:
+        dxfattribs["height"] = height
+    attdef = space.add_attdef(str(g.get("tag") or ""),
+                              text=str(g.get("text") or ""), dxfattribs=dxfattribs)
+    if g.get("prompt"):
+        attdef.dxf.prompt = str(g.get("prompt"))
+    return attdef
+
+
+def _h_block_reference(ctx, space, ent, g, attr):
+    name = str(g.get("block_name") or "")
+    if not name:
+        ctx.report.skipped["block_reference:no_block_name"] += 1
+        return None
+    if name not in ctx.doc.blocks:
+        try:
+            ctx.doc.blocks.new(name=name)
+            ctx.report.added["table:block_implicit"] += 1
+        except Exception as ex:
+            ctx.report.errors[f"block_implicit:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+    scale = _p3(g.get("scale"), (1.0, 1.0, 1.0))
+    dxfattribs = dict(attr)
+    dxfattribs["xscale"], dxfattribs["yscale"], dxfattribs["zscale"] = (
+        scale[0] or 1.0, scale[1] or 1.0, scale[2] or 1.0)
+    rotation = _num(g.get("rotation"))
+    if rotation:
+        dxfattribs["rotation"] = math.degrees(rotation)
+    insert = space.add_blockref(name, _p3(g.get("position")), dxfattribs=dxfattribs)
+    for one in g.get("attributes") or []:
+        if not isinstance(one, dict):
+            continue
+        sub = {"insert": _p3(one.get("position"))}
+        height = _num(one.get("height"))
+        if height:
+            sub["height"] = height
+        try:
+            insert.add_attrib(str(one.get("tag") or ""), str(one.get("value") or ""),
+                              dxfattribs=sub)
+            ctx.report.added["attrib"] += 1
+        except Exception as ex:
+            ctx.report.errors[f"attrib:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+    return insert
+
+
+def _h_spline(ctx, space, ent, g, attr):
+    degree = int(_num(g.get("degree"), 3) or 3)
+    control = [_p3(p) for p in ent.get("spline_control_points") or []]
+    fit = [_p3(p) for p in g.get("fit_points") or []]
+    if not control and not fit:
+        ctx.report.skipped["spline:no_control_or_fit_points"] += 1
+        return None
+    spline = space.add_spline(dxfattribs=attr)
+    spline.dxf.degree = degree
+    if control:
+        knots = [_num(k, 0.0) for k in ent.get("spline_knots") or []]
+        clamped = len(control) + degree + 1
+        if len(knots) == clamped:
+            spline.control_points = control
+            spline.knots = knots
+        elif g.get("closed") and len(knots) == len(control) + 1:
+            spline.set_closed(control, degree)
+            ctx.report.added["spline_periodic"] += 1
+        else:
+            spline.control_points = control
+            spline.knots = open_uniform_knot_vector(len(control), degree + 1)
+            ctx.report.added["spline_knots_synthesized"] += 1
+    if fit:
+        spline.fit_points = fit
+    return spline
+
+
+def _h_solid(ctx, space, ent, g, attr):
+    return space.add_solid(_quad_points(g), dxfattribs=attr)
+
+
+def _h_trace(ctx, space, ent, g, attr):
+    return space.add_trace(_quad_points(g), dxfattribs=attr)
+
+
+def _quad_points(g) -> list:
+    return [_p3(g.get(key)) for key in ("p0", "p1", "p2", "p3")]
+
+
+def _h_wipeout(ctx, space, ent, g, attr):
+    points = _wipeout_wcs_vertices(g)
+    if len(points) < 3:
+        ctx.report.skipped["wipeout:no_clip_boundary"] += 1
+        return None
+    wipeout = space.add_wipeout(points, dxfattribs=attr)
+    layer = attr.get("layer")
+    if layer:
+        wipeout.dxf.layer = layer
+    return wipeout
+
+
+def _wipeout_wcs_vertices(g) -> list:
+    boundary = [_p2(p) for p in g.get("clip_boundary") or []
+                if isinstance(p, (list, tuple))]
+    if len(boundary) == 2:
+        (x0, y0), (x1, y1) = boundary
+        boundary = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    if len(boundary) < 3:
+        return []
+    u = Vec3(_p3(g.get("u_vector"), (1.0, 0.0, 0.0)))
+    v = Vec3(_p3(g.get("v_vector"), (0.0, 1.0, 0.0)))
+    origin = Vec3(_p3(g.get("origin"))) + u * 0.5 - v * 0.5
+    size = g.get("image_size") or [1.0, 1.0]
+    height = _num(size[1] if len(size) > 1 else 1.0, 1.0)
+    return [tuple(origin + u * x + v * (height - y)) for x, y in boundary]
+
+
+def _h_face3d(ctx, space, ent, g, attr):
+    face = space.add_3dface(_quad_points(g), dxfattribs=attr)
+    for index, visible in enumerate(g.get("edge_visibility") or []):
+        if index < 4 and not visible:
+            face.set_edge_visibility(index, False)
+    return face
+
+
+def _add_multileader_mtext(space, points, text, height, attr):
+    builder = space.add_multileader_mtext("Standard", dxfattribs=dict(attr))
+    builder.set_content(text, char_height=height or 0.0)
+    builder.set_connection_properties(landing_gap=0.0, dogleg_length=0.0)
+    reversed_points = [Vec2(p[0], p[1]) for p in reversed(points)]
+    side = (ConnectionSide.right if reversed_points[-1].x >= reversed_points[0].x
+            else ConnectionSide.left)
+    builder.add_leader_line(side, reversed_points)
+    builder.build(insert=Vec2(points[0][0], points[0][1]))
+    multileader = space[-1]
+    multileader.dxf.has_landing = 0
+    for leader in multileader.context.leaders:
+        leader.has_last_leader_line = 0
+    return multileader
+
+
+def _h_leader(ctx, space, ent, g, attr):
+    points = _vertex_points(g)
+    if len(points) < 2:
+        ctx.report.skipped["leader:too_few_vertices"] += 1
+        return None
+    if ent.get("dxf_name") == "MULTILEADER":
+        text = str(g.get("text") or "")
+        if not text:
+            ctx.report.skipped["leader:multileader_no_text"] += 1
+        else:
+            try:
+                return _add_multileader_mtext(space, points, text,
+                                              _num(g.get("height")), attr)
+            except Exception as ex:
+                ctx.report.errors[f"multileader:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+                ctx.report.skipped["leader:multileader_build_failed"] += 1
+    try:
+        leader = space.add_leader(points, dimstyle=ctx.dim_style_ref,
+                                 dxfattribs=dict(attr))
+    except Exception as ex:
+        ctx.report.errors[f"leader:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+        ctx.report.added["leader_polyline_fallback"] += 1
+        return space.add_polyline3d(points, dxfattribs=attr)
+    if isinstance(g.get("has_arrow_head"), bool):
+        leader.dxf.has_arrowhead = 1 if g["has_arrow_head"] else 0
+    leader.dxf.path_type = 1 if g.get("splined") else 0
+    return leader
+
+
+def _h_ray(ctx, space, ent, g, attr):
+    base_point = _explicit_p3(g.get("base_point"))
+    unit_dir = _explicit_p3(g.get("unit_dir"))
+    if base_point is None or unit_dir is None or not any(unit_dir):
+        ctx.report.skipped["ray:no_geom"] += 1
+        return None
+    return space.add_ray(base_point, unit_dir, dxfattribs=attr)
+
+
+def _h_xline(ctx, space, ent, g, attr):
+    base_point = _explicit_p3(g.get("base_point"))
+    unit_dir = _explicit_p3(g.get("unit_dir"))
+    if base_point is None or unit_dir is None or not any(unit_dir):
+        ctx.report.skipped["xline:no_geom"] += 1
+        return None
+    return space.add_xline(base_point, unit_dir, dxfattribs=attr)
+
+
+def _h_dimension(ctx, space, ent, g, attr):
+    block_name = str(ent.get("dim_block_name") or "")
+    if ctx.inline_block_dims and block_name in ctx.block_defs:
+        count = 0
+        for sub in ctx.block_defs[block_name].get("def_entities") or []:
+            if _add_entity(ctx, space, sub) is not None:
+                count += 1
+        ctx.report.added["dim_inlined"] += 1
+        if not count:
+            ctx.report.skipped["dimension:inlined_empty_block"] += 1
+        return None
+    p1, p2 = g.get("xline1_point"), g.get("xline2_point")
+    base = g.get("dim_line_point")
+    if p1 is None or p2 is None or base is None:
+        ctx.report.skipped["dimension:variant_not_rebuildable"] += 1
+        return None
+    override = space.add_linear_dim(
+        base=_p3(base), p1=_p3(p1), p2=_p3(p2),
+        angle=_deg(g.get("rotation")), dimstyle=ctx.dim_style_ref,
+        dxfattribs=dict(attr))
+    dim = override.dimension
+    if block_name:
+        dim.dxf.geometry = block_name
+    measurement = _num(g.get("measurement"))
+    if measurement is not None:
+        dim.dxf.actual_measurement = measurement
+    return dim
+
+
+def _edge_ccw(edge: dict) -> bool:
+    for key in ("counterclockwise", "ccw"):
+        if isinstance(edge.get(key), bool):
+            return edge[key]
+    return True
+
+
+def _edge_ellipse(ctx, path, edge) -> bool:
+    center = _p2(edge.get("center"))
+    full_major = edge.get("major")
+    if full_major is not None:
+        vector = _p2(full_major, (1.0, 0.0))
+        major_radius = math.hypot(vector[0], vector[1])
+    else:
+        unit = _p2(edge.get("major_axis"), (1.0, 0.0))
+        major_radius = abs(_num(edge.get("major_radius"), 1.0) or 1.0)
+        vector = (unit[0] * major_radius, unit[1] * major_radius)
+    if major_radius <= 0.0:
+        ctx.report.skipped["hatch_edge:ellipse_zero_major_radius"] += 1
+        return False
+    ratio = _num(edge.get("ratio"))
+    if ratio is None:
+        ratio = _num(edge.get("radius_ratio"))
+    if ratio is None:
+        minor_radius = abs(_num(edge.get("minor_radius"), major_radius) or major_radius)
+        ratio = minor_radius / major_radius
+    path.add_ellipse(center, vector, min(max(abs(ratio), 1e-9), 1.0),
+                     _deg(edge.get("start_angle")), _deg(edge.get("end_angle")),
+                     _edge_ccw(edge))
+    return True
+
+
+def _apply_edge_path(ctx, hatch, loop) -> int:
+    path = hatch.paths.add_edge_path(int(_num(loop.get("loop_type"), 1) or 1))
+    added = 0
+    for edge in loop.get("edges") or []:
+        if not isinstance(edge, dict):
+            continue
+        kind = str(edge.get("type") or "")
+        if kind == "line":
+            path.add_line(_p2(edge.get("start")), _p2(edge.get("end")))
+            added += 1
+        elif kind in ("circ_arc", "arc"):
+            path.add_arc(_p2(edge.get("center")), _num(edge.get("radius"), 1.0),
+                         _deg(edge.get("start_angle")), _deg(edge.get("end_angle")),
+                         _edge_ccw(edge))
+            added += 1
+        elif kind in ("ellipse_arc", "ell_arc", "ellipse"):
+            if _edge_ellipse(ctx, path, edge):
+                added += 1
+        elif kind == "spline":
+            control = [_p2(p) for p in edge.get("control_points") or []]
+            if control:
+                path.add_spline(
+                    control_points=control,
+                    knot_values=[_num(k, 0.0) for k in edge.get("knots") or []] or None,
+                    degree=int(_num(edge.get("degree"), 3) or 3),
+                    periodic=1 if edge.get("periodic") else 0)
+                added += 1
+            else:
+                ctx.report.skipped["hatch_edge:spline_without_control_points"] += 1
+        else:
+            ctx.report.skipped[f"hatch_edge:{kind or 'unnamed'}"] += 1
+    return added
+
+
+def _apply_boundaries(ctx, hatch, g) -> int:
+    loops = 0
+    for loop in g.get("loops") or []:
+        if not isinstance(loop, dict):
+            continue
+        vertices = loop.get("vertices")
+        if isinstance(vertices, list) and vertices:
+            points = []
+            for v in vertices:
+                pt = _p3(v) if not isinstance(v, dict) else _p3(v.get("point"))
+                bulge = _num(v.get("bulge"), 0.0) if isinstance(v, dict) else 0.0
+                points.append((pt[0], pt[1], bulge))
+            hatch.paths.add_polyline_path(
+                points, is_closed=bool(loop.get("closed", True)),
+                flags=int(_num(loop.get("loop_type"), 1) or 1))
+            loops += 1
+            continue
+        if _apply_edge_path(ctx, hatch, loop) > 0:
+            loops += 1
+        else:
+            hatch.paths.paths.pop()
+    return loops
+
+
+def _apply_hatch_pattern(ctx, hatch, g) -> None:
+    if g.get("is_solid_fill"):
+        hatch.set_solid_fill(color=hatch.dxf.color)
+        return
+    name = str(g.get("pattern_name") or "SOLID")
+    try:
+        hatch.set_pattern_fill(name, scale=_num(g.get("pattern_scale"), 1.0) or 1.0,
+                               angle=_deg(g.get("pattern_angle")))
+    except Exception as ex:
+        ctx.report.errors[f"hatch_pattern:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+    if g.get("is_gradient"):
+        ctx.report.skipped["hatch_gradient:not_implemented"] += 1
+
+
+def _h_hatch(ctx, space, ent, g, attr):
+    hatch = space.add_hatch(dxfattribs=dict(attr))
+    _apply_hatch_pattern(ctx, hatch, g)
+    if _apply_boundaries(ctx, hatch, g) == 0:
+        space.delete_entity(hatch)
+        ctx.report.skipped["hatch:hatch_no_boundary"] += 1
+        return None
+    return hatch
+
+
+def _h_mpolygon(ctx, space, ent, g, attr):
+    mpolygon = space.add_mpolygon(dxfattribs=dict(attr))
+    if _apply_boundaries(ctx, mpolygon, g) == 0:
+        space.delete_entity(mpolygon)
+        ctx.report.skipped["mpolygon:no_boundary"] += 1
+        return None
+    return mpolygon
+
+
+_HANDLERS = {
+    "line": _h_line,
+    "arc": _h_arc,
+    "circle": _h_circle,
+    "ellipse": _h_ellipse,
+    "lwpolyline": _h_lwpolyline,
+    "polyline": _h_polyline,
+    "point": _h_point,
+    "text": _h_text,
+    "mtext": _h_mtext,
+    "attribute": _h_attribute,
+    "block_reference": _h_block_reference,
+    "spline": _h_spline,
+    "hatch": _h_hatch,
+    "mpolygon": _h_mpolygon,
+    "solid": _h_solid,
+    "trace": _h_trace,
+    "face3d": _h_face3d,
+    "wipeout": _h_wipeout,
+    "leader": _h_leader,
+    "ray": _h_ray,
+    "xline": _h_xline,
+    "dimension": _h_dimension,
+}
+
+SUPPORTED_KINDS = frozenset(_HANDLERS)
+
+
+def _add_entity(ctx: _Ctx, space, ent: dict):
+    geom = ent.get("geometry") or {}
+    kind = str(geom.get("kind") or "unsupported")
+    reason = _UNREBUILDABLE.get(kind)
+    if reason is not None:
+        ctx.report.skipped[f"{kind}:{reason}"] += 1
+        return None
+    handler = _HANDLERS.get(kind)
+    if handler is None:
+        ctx.report.skipped[f"{kind}:unrecognized_kind"] += 1
+        return None
+    try:
+        created = handler(ctx, space, ent, geom, _entity_attribs(ctx, ent))
+    except Exception as ex:
+        ctx.report.errors[f"{kind}:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+        return None
+    if created is not None:
+        ctx.report.added[kind] += 1
+    return created
+
+
+def _target_space(ctx: _Ctx, ent: dict):
+    space = str(ent.get("space") or "model")
+    if space == "paper":
+        paperspace = ctx.doc.paperspace()
+        if paperspace is None:
+            try:
+                ctx.doc.layouts.new("Layout1")
+                ctx.report.added["table:paperspace_layout"] += 1
+                paperspace = ctx.doc.paperspace()
+            except Exception:
+                paperspace = None
+        if paperspace is not None:
+            return paperspace
+    return ctx.doc.modelspace()
+
+
+_LAYOUT_BLOCKS = ("*MODEL_SPACE", "*PAPER_SPACE")
+
+
+def _build_block_definitions(ctx: _Ctx, ir: dict) -> None:
+    for block in ir.get("block_definitions") or []:
+        if not isinstance(block, dict):
+            continue
+        name = str(block.get("name") or "").strip()
+        upper = name.upper()
+        if not name or any(upper.startswith(p) for p in _LAYOUT_BLOCKS):
+            continue
+        if name in ctx.doc.blocks:
+            ctx.report.skipped[f"block:{name[:24]}:already_defined"] += 1
+            continue
+        try:
+            layout = ctx.doc.blocks.new(name=name,
+                                        base_point=_p3(block.get("origin")))
+        except Exception as ex:
+            ctx.report.errors[f"block:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+            continue
+        ctx.report.added["table:block_definition"] += 1
+        for sub in block.get("def_entities") or []:
+            if isinstance(sub, dict):
+                _add_entity(ctx, layout, sub)
+
+
+def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = False,
+                      dxfversion: str = DEFAULT_DXFVERSION):
+    if not isinstance(ir, dict):
+        raise TypeError("ir must be a dwg_graph_ir.v1 dict")
+    report = BuildReport()
+    doc = ezdxf.new(dxfversion)
+    _build_linetypes(doc, ir, report)
+    _build_layers(doc, ir, report)
+    _build_text_styles(doc, ir, report)
+    dim_style_ref = _build_dim_styles(doc, ir, report)
+    ctx = _Ctx(doc=doc, report=report, dim_style_ref=dim_style_ref,
+               inline_block_dims=inline_block_dims,
+               block_defs={str(b.get("name") or ""): b
+                           for b in ir.get("block_definitions") or []
+                           if isinstance(b, dict)})
+    _build_block_definitions(ctx, ir)
+    for ent in ir.get("entities") or []:
+        if not isinstance(ent, dict):
+            continue
+        if str(ent.get("space") or "model") == "block":
+            report.skipped["entity:block_space_duplicate"] += 1
+            continue
+        _add_entity(ctx, _target_space(ctx, ent), ent)
+    if out_path is not None:
+        path = Path(out_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        doc.saveas(str(path))
+    return doc, report
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Rebuild a DXF from a dwg_graph_ir.v1 IR")
+    parser.add_argument("ir_path", help="IR JSON path")
+    parser.add_argument("out_path", help="DXF path to write")
+    parser.add_argument("--inline-block-dims", action="store_true",
+                        help="expand block-internal dimensions (#51 rc53 fallback)")
+    parser.add_argument("--dxfversion", default=DEFAULT_DXFVERSION)
+    args = parser.parse_args(argv)
+    ir = json.loads(Path(args.ir_path).read_text(encoding="utf-8-sig"))
+    _, report = build_dxf_from_ir(ir, args.out_path,
+                                  inline_block_dims=args.inline_block_dims,
+                                  dxfversion=args.dxfversion)
+    print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

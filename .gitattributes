@@ -1,23 +1,10 @@
-# Line-ending policy. Without this, Windows working copies show ~200 files as
-# "modified" (pure CRLF/LF noise) on `git status` — which hides real changes and
-# invites accidental whitespace-only commits.
-#
-# Repo stores text as LF; checkout is native per platform.
 * text=auto
+src/** text=auto eol=lf
+Directory.*.props text eol=lf
 
-# Deterministic registry projections are byte-compared with fresh LF output.
-reports/operation_coverage_full_matrix.json text eol=lf
-reports/operation_coverage_full_matrix.md   text eol=lf
-reports/operation_coverage_latest.json      text eol=lf
-reports/operation_coverage_latest.md        text eol=lf
-reports/v1_operation_gate_latest.json       text eol=lf
-
-# PowerShell scripts stay CRLF on checkout (Windows convention; PS also runs LF).
 *.ps1  text eol=crlf
 *.psm1 text eol=crlf
 
-# Binary assets — NEVER apply text/eol normalization (it would corrupt them).
-# The prebuilt native modules especially must stay byte-exact.
 *.crx  binary
 *.arx  binary
 *.dbx  binary

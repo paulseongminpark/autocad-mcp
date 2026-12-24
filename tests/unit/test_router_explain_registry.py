@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""M04 TEST -- autocad-router explain is registry-derived for operation ids.
-
-This does not touch DWGs or start AutoCAD. It only runs the router's explain
-action against config/operations.v2.json and asserts the returned envelope names
-the registry operation status.
-"""
 from __future__ import annotations
 
 import json
@@ -30,7 +23,7 @@ class TestRouterExplainRegistry(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = json.loads(proc.stdout)
-        self.assertEqual(out.get("schema"), "ariadne.autocad_router_operation_explain.v1")
+        self.assertEqual(out.get("schema"), "autocad_mcp.autocad_router_operation_explain.v1")
         self.assertEqual(out.get("operation"), "inspect.database.graph")
         self.assertEqual(out.get("registry_operation_status"), "implemented")
         self.assertEqual((out.get("record") or {}).get("id"), "inspect.database.graph")

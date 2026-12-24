@@ -1,0 +1,4 @@
+M:System.IO.File.Copy(System.String,System.String);on a ReFS drive Windows can hand out a copy whose first 64 KB are zero when the source was just written, copy with FileCopy.ByReading
+M:System.IO.File.Copy(System.String,System.String,System.Boolean);on a ReFS drive Windows can hand out a copy whose first 64 KB are zero when the source was just written, copy with FileCopy.ByReading
+M:System.IO.FileInfo.CopyTo(System.String);on a ReFS drive Windows can hand out a copy whose first 64 KB are zero when the source was just written, copy with FileCopy.ByReading
+M:System.IO.FileInfo.CopyTo(System.String,System.Boolean);on a ReFS drive Windows can hand out a copy whose first 64 KB are zero when the source was just written, copy with FileCopy.ByReading

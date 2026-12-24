@@ -12,13 +12,13 @@ E2 = REPO / "tools" / "e2"
 if str(E2) not in sys.path:
     sys.path.insert(0, str(E2))
 
-import build_l0_detector_population as builder  # noqa: E402
-from instruments import dwg_graph_to_worldir, worldir_oracle  # noqa: E402
+import build_l0_detector_population as builder
+from instruments import dwg_graph_to_worldir, worldir_oracle
 
 
 def _native_graph(drawing_id: str) -> dict:
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": drawing_id, "dwg_name": "source.dwg"},
         "symbol_tables": {
@@ -222,7 +222,7 @@ def _write_oracle(
     path.write_text(json.dumps(oracle), encoding="utf-8")
     oracle_hash = digest(path)
     receipt = {
-        "schema": "ariadne.cadctl.display_membership.v1",
+        "schema": "autocad_mcp.cadctl.display_membership.v1",
         "status": "PASS",
         "operation": "e2.inspect.xclip_membership",
         "geometry_scope": scope,
@@ -475,8 +475,6 @@ def test_build_population_blocks_when_owner_wall_is_outside_consensus(tmp_path: 
 
 
 def test_build_population_blocks_legacy_pass_oracle_bundle(tmp_path: Path):
-    """The v1 authoritative oracle must never be promoted from legacy PASS data."""
-
     source = tmp_path / "source.dwg"
     source.write_bytes(b"immutable-dwg")
     drawing_id = hashlib.sha256(source.read_bytes()).hexdigest()

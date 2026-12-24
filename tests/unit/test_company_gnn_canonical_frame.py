@@ -10,12 +10,12 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools.e2.company_gnn_canonical_frame import (  # noqa: E402
+from tools.e2.company_gnn_canonical_frame import (
     canonicalize_physical_frame,
     compare_canonical_geometry,
 )
-from tools.e2 import company_gnn_canonical_frame as canonical_runner  # noqa: E402
-from tools.e2.company_gnn_intervention import (  # noqa: E402
+from tools.e2 import company_gnn_canonical_frame as canonical_runner
+from tools.e2.company_gnn_intervention import (
     PASS,
     transform_consistent_scale,
     transform_translate,

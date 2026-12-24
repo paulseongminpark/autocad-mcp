@@ -11,12 +11,12 @@ E2 = REPO / "tools" / "e2"
 if str(E2) not in sys.path:
     sys.path.insert(0, str(E2))
 
-import build_display_model_input as builder  # noqa: E402
+import build_display_model_input as builder
 
 
 def _native_graph(drawing_id: str) -> dict:
     return {
-        "schema": "ariadne.dwg_graph_ir.v1",
+        "schema": "autocad_mcp.dwg_graph_ir.v1",
         "coverage_level": "native_full",
         "source": {"sha256": drawing_id, "dwg_name": "source.dwg"},
         "symbol_tables": {
