@@ -762,6 +762,9 @@
         "name": { "type": "string" },
         "font_file": { "type": "string", "description": "SHX/TTF primary font file." },
         "big_font_file": { "type": "string", "description": "SHX bigfont (CJK) file." },
+        "typeface": { "type": "string", "description": "Name of the TrueType font; empty for an SHX font. AutoCAD finds the font by this name, and font_file can be empty." },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
         "height": { "type": "number" },
         "width_factor": { "type": "number" },
         "oblique_angle": { "type": "number" }

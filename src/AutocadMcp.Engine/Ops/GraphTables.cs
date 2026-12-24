@@ -19,7 +19,8 @@ sealed class GraphTables(Utf8JsonWriter w, GraphCoverage coverage)
             .Put("frozen", r.IsFrozen).Put("off", r.IsOff).Put("locked", r.IsLocked).Put("plottable", r.IsPlottable).Put("is_xref_dependent", r.IsDependent));
         Table<LinetypeTableRecord>("linetypes", db.LinetypeTableId, Dashes);
         Table<TextStyleTableRecord>("text_styles", db.TextStyleTableId, r => w
-            .Put("font_file", r.FileName).Put("big_font_file", r.BigFontFileName).Put("height", r.TextSize).Put("width_factor", r.XScale)
+            .Put("font_file", r.FileName).Put("big_font_file", r.BigFontFileName)
+            .Put("typeface", r.Font.TypeFace).Put("bold", r.Font.Bold).Put("italic", r.Font.Italic).Put("height", r.TextSize).Put("width_factor", r.XScale)
             .Put("oblique_angle", r.ObliquingAngle).Put("is_shape_file", r.IsShapeFile).Put("is_vertical", r.IsVertical));
         Table<DimStyleTableRecord>("dim_styles", db.DimStyleTableId, DimensionStyle);
         Table<ViewportTableRecord>("viewports", db.ViewportTableId, r => View(r)

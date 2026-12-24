@@ -103,6 +103,45 @@ public class ComparingTests
         Assert.Empty((JsonArray)answer["changed_handles"]!);
     }
 
+    [Theory]
+    [InlineData(0, "entity", """ "radius":52.59059644884961,"normal":[1.6024688998136385e-17,1.6653345369646066e-16,-1.0] """, """ "radius":52.590596448849606,"normal":[1.6024688998136398e-17,1.6653345369646064e-16,-1.0] """)]
+    [InlineData(1, "entity", """ "end":[100,0] """, """ "end":[100.000000001,0] """)]
+    [InlineData(0, "entity", """ "block_name":"*U8","block_record_handle":"37" """, """ "block_name":"*U98","block_record_handle":"37" """)]
+    [InlineData(0, "entity", """ "block_name":"*X|REF3","effective_name":"*X|REF3","block_record_handle":"37" """, """ "block_name":"*X|REF41","effective_name":"*X|REF41","block_record_handle":"37" """)]
+    [InlineData(1, "entity", """ "block_name":"*U8","block_record_handle":"37" """, """ "block_name":"*U98","block_record_handle":"38" """)]
+    [InlineData(1, "entity", """ "block_name":"*U8" """, """ "block_name":"*U98" """)]
+    [InlineData(1, "entity", """ "block_name":"*U8","block_record_handle":"37" """, """ "block_name":"문","block_record_handle":"37" """)]
+    [InlineData(0, "text_styles", """ "font_file":"ARIAL.TTF","big_font_file":"WHGTXT.SHX" """, """ "font_file":"arial.ttf","big_font_file":"whgtxt.shx" """)]
+    [InlineData(0, "text_styles", """ "font_file":"","typeface":"돋움" """, """ "font_file":"Dotum.ttf","typeface":"돋움" """)]
+    [InlineData(1, "text_styles", """ "font_file":"arial.ttf","typeface":"Arial","bold":false """, """ "font_file":"arialbd.ttf","typeface":"Arial","bold":true """)]
+    [InlineData(1, "text_styles", """ "font_file":"","typeface":"" """, """ "font_file":"txt.shx","typeface":"" """)]
+    [InlineData(1, "text_styles", """ "font_file":"Dotum.ttf","typeface":"돋움" """, """ "font_file":"Gulim.ttf","typeface":"굴림" """)]
+    [InlineData(0, "block_table_records", """ "name":"*U8","is_anonymous":true """, """ "name":"*U98","is_anonymous":false """)]
+    [InlineData(1, "block_table_records", """ "name":"문","is_anonymous":true """, """ "name":"문","is_anonymous":false """)]
+    public async Task What_AutoCAD_writes_otherwise_when_it_saves_is_no_change(int changes, string place, string before, string after)
+    {
+        string Ir(string name, string of) => File_(name, place is "entity"
+            ? $$$"""{"entities":[{"handle":"1","dxf_name":"X","space":"model","geometry":{"kind":"x",{{{of}}} } }]}"""
+            : $$$"""{"entities":[],"symbol_tables":{"{{{place}}}":[{"handle":"1",{{{of}}} }]} }""");
+        var summary = (await Diffed(Ir("a.json", before), Ir("b.json", after)))["summary"]!;
+        Assert.Equal(changes, (int)summary["modified"]! + (int)summary["table_changes"]!);
+    }
+
+    [Fact]
+    public async Task A_block_without_a_name_is_compared_with_itself_whatever_its_number()
+    {
+        string Ir(string name, params string[] blocks) => File_(name, $$"""{"entities":[],"block_definitions":[{{string.Join(",", blocks)}}]}""");
+        string Block(string handle, string name, int size) =>
+            $$$"""{"handle":"{{{handle}}}","name":"{{{name}}}","entities":[{"handle":"{{{handle}}}1","dxf_name":"CIRCLE","layer":"0","geometry":{"radius":{{{size}}} } }]}""";
+        var before = Ir("a.json", Block("A", "*U1", 1), Block("B", "*U2", 2), Block("C", "*X|REF7", 3), Block("D", "문", 4), Block("G", "*D|REF1", 6));
+
+        var renumbered = await Diffed(before, Ir("b.json", Block("B", "*U1", 2), Block("A", "*U9", 1), Block("C", "*X|REF5", 3), Block("D", "문", 4), Block("G", "*D|REF2", 8)));
+        var changed = await Diffed(before, Ir("c.json", Block("B", "*U1", 7), Block("E", "*U2", 5), Block("C", "*X|REF5", 3), Block("F", "문", 4)));
+
+        Assert.Empty((JsonArray)renumbered["block_changes"]!);
+        Assert.Equal(["*U1 b", "*U1 ", "*U2 a"], ((JsonArray)changed["block_changes"]!).Select(b => $"{b!["name"]} {b["missing_side"]}"));
+    }
+
     [Fact]
     public async Task An_xdata_change_is_a_modification_but_row_key_order_and_app_order_are_not()
     {

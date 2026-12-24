@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 namespace AutocadMcp.Ir;
 
@@ -51,21 +50,25 @@ public static partial class Diff
     static JsonArray Differing(JsonElement before, JsonElement after)
     {
         var fields = new JsonArray();
+        var renumbered = DiffNames.AreRenumbered(before.Get("name").Str(), after.Get("name").Str());
+        var typeface = before.Get("typeface").Truthy() && DiffValues.Same(before.Get("typeface"), after.Get("typeface"));
         foreach (var name in before.EnumerateObject().Concat(after.EnumerateObject()).Select(p => p.Name).Distinct().Where(n => !Counted.Contains(n)))
         {
             var (old, now) = (before.Get(name), after.Get(name));
-            if (DiffValues.Near(old, now) || name is "name" && AnonymousKind(old) is { } kind && kind == AnonymousKind(now)) continue;
+            if (DiffValues.Near(old, now) || IsAutocads(name, old.Str(), now.Str())) continue;
             var field = new JsonObject { ["field"] = name };
             if (Short(old) && Short(now)) (field["before"], field["after"]) = (Node(old), Node(now));
             fields.Add((JsonNode)field);
         }
         return fields;
 
-        static string? AnonymousKind(JsonElement name) => name.Str() is { } text && Anonymous().Match(text) is { Success: true } found ? found.Groups["kind"].Value : null;
+        bool IsAutocads(string field, string? old, string? now) => field switch
+        {
+            "name" or "is_anonymous" => renumbered,
+            "font_file" or "big_font_file" => typeface || old is not null && old.Equals(now, StringComparison.OrdinalIgnoreCase),
+            _ => false
+        };
 
         static bool Short(JsonElement value) => value.ValueKind is not JsonValueKind.Object && (value.ValueKind is not JsonValueKind.Array || value.GetArrayLength() <= 4);
     }
-
-    [GeneratedRegex(@"^\*(?<kind>[A-Z])\d+$")]
-    private static partial Regex Anonymous();
 }

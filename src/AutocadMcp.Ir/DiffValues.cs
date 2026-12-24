@@ -7,6 +7,7 @@ namespace AutocadMcp.Ir;
 static class DiffValues
 {
     static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+    const double LastDigits = 1e-14;
 
     public static JsonElement Get(this JsonElement of, string name) =>
         of.ValueKind is JsonValueKind.Object && of.TryGetProperty(name, out var value) ? value : default;
@@ -25,7 +26,7 @@ static class DiffValues
         _ => false
     };
 
-    public static bool Same(JsonElement a, JsonElement b) => Same(a, b, 0);
+    public static bool Same(JsonElement a, JsonElement b) => Same(a, b, LastDigits);
 
     public static bool Near(JsonElement a, JsonElement b) => Same(a, b, 1e-9);
 

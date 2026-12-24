@@ -18,7 +18,13 @@ An entity without a handle cannot be matched. It is counted in `diagnostics.unjo
 
 ## What counts as changed
 
-An entity is `modified` when one of these differs: `layer`, `dxf_name`, `bbox`, `geometry`, `xdata`, `color_index`, `true_color`, `linetype`, `lineweight`, `visible`. Numbers are compared exactly, so a line end that moved by 0.000000001 is a change.
+An entity is `modified` when one of these differs: `layer`, `dxf_name`, `bbox`, `geometry`, `xdata`, `color_index`, `true_color`, `linetype`, `lineweight`, `visible`. A line end that moved from 100 to 100.000000001 is a change.
+
+AutoCAD writes some things in another way when it saves a drawing. These do not count:
+
+- the last digits of a number. Two numbers are the same when they agree in the first 14.
+- the number in the name of a block that nobody named, such as `*U8` or `*D142`. The blocks are matched by handle.
+- the font file of a text style, when the typeface is the same or only the case of the file name differs.
 
 ## The answer
 

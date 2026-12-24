@@ -43,11 +43,8 @@ readonly record struct DiffEntity(JsonElement Record, string? Handle, JsonElemen
         if (JsonMarshal.GetRawUtf8Value(before.Record).SequenceEqual(JsonMarshal.GetRawUtf8Value(after.Record))) return changed;
         if (!DiffValues.Same(before.Bbox, after.Bbox)) changed.Add("bbox");
         if (!DiffValues.Same(before.DxfName, after.DxfName)) changed.Add("dxf_name");
-        if (!DiffValues.Same(before.Geometry, after.Geometry))
-        {
-            changed.Add("geometry");
-            changed.AddRange(GeometryKeys(before.Geometry, after.Geometry));
-        }
+        var parts = GeometryKeys(before.Geometry, after.Geometry);
+        if (parts?.Count > 0 || parts is null && !DiffValues.Same(before.Geometry, after.Geometry)) changed.AddRange(["geometry", .. parts ?? []]);
         if (!DiffValues.Same(before.Layer, after.Layer)) changed.Add("layer");
         if (dress) changed.AddRange(Dress(before, after));
         changed.Sort(StringComparer.Ordinal);
@@ -78,13 +75,14 @@ readonly record struct DiffEntity(JsonElement Record, string? Handle, JsonElemen
         }).OrderBy(b => b.App + "'", StringComparer.Ordinal).ThenBy(b => b.Rows, StringComparer.Ordinal)];
     }
 
-    static IEnumerable<string> GeometryKeys(JsonElement before, JsonElement after)
+    static List<string>? GeometryKeys(JsonElement before, JsonElement after)
     {
-        if (before.ValueKind is not JsonValueKind.Object || after.ValueKind is not JsonValueKind.Object) return [];
-        return before.EnumerateObject().Concat(after.EnumerateObject()).Select(p => p.Name).Distinct()
-            .Where(k => !DiffValues.Same(before.Get(k), after.Get(k)))
+        if (before.ValueKind is not JsonValueKind.Object || after.ValueKind is not JsonValueKind.Object) return null;
+        var one_block = before.Get("block_record_handle").Str() is { } handle && handle == after.Get("block_record_handle").Str();
+        return [.. before.EnumerateObject().Concat(after.EnumerateObject()).Select(p => p.Name).Distinct()
+            .Where(k => !DiffValues.Same(before.Get(k), after.Get(k)) && !(one_block && DiffNames.AreRenumbered(before.Get(k).Str(), after.Get(k).Str())))
             .Select(k => "geometry." + k)
-            .Order(StringComparer.Ordinal);
+            .Order(StringComparer.Ordinal)];
     }
 }
 
