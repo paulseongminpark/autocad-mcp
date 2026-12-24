@@ -229,13 +229,7 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     public async Task The_walls_of_an_architectural_drawing_are_as_thick_as_in_an_open_drawing(bool attached)
     {
         var drawing = live.Sample("Sample Drawings", "Furniture Plan.dwg");
-        if (attached)
-        {
-            var folder = Scratch.New("attached");
-            FileCopy.ByReading(drawing, Path.Combine(folder, "membership_part.dwg"));
-            drawing = Path.Combine(folder, "host.dwg");
-            FileCopy.ByReading(Path.Combine(live.Services.Home.Root, "tests", "fixtures", "membership_xref.dwg"), drawing);
-        }
+        if (attached) drawing = Attached(drawing);
         var boxes = await Boxes(drawing, "Aec");
         Assert.NotEmpty(boxes);
         Assert.Equal(await Boxes(drawing, "Aec", asDocument: true), boxes);
@@ -251,15 +245,39 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
     }
 
     [Theory]
-    [InlineData("AecDbWall")]
-    [InlineData("AecsDbMember")]
-    public async Task A_new_layer_leaves_the_boxes_of_an_architectural_drawing_alone(string kind)
+    [InlineData("AecDbWall", true, "write.layer.create", """{"name":"NEW"}""")]
+    [InlineData("AecsDbMember", true, "write.layer.create", """{"name":"NEW"}""")]
+    [InlineData("AecDbWall", true, "inspect.layers", "{}")]
+    [InlineData("AecDbWall", false, "transform.database.save_as", """{"out":"$"}""")]
+    public async Task Saving_leaves_the_boxes_of_an_architectural_drawing_alone(string kind, bool by_the_order, string operation, string args)
     {
         var (drawing, saved) = (live.Sample("Sample Drawings", "Furniture Plan.dwg"), live.New("건축"));
-        await live.Did(drawing, saved, Make("write.layer.create", """{"name":"NEW"}"""), Make("inspect.database.summary"));
+        await live.Did(drawing, by_the_order ? saved : null, Make(operation, args.Replace("$", saved.Replace('\\', '/'))), Make("inspect.database.summary"));
         var boxes = await Boxes(saved, kind);
         Assert.NotEmpty(boxes);
         Assert.Equal(await Boxes(drawing, kind), boxes);
+    }
+
+    [Fact]
+    public async Task Saving_leaves_the_boxes_of_an_architectural_drawing_alone_when_another_is_attached()
+    {
+        var host = Attached(live.Sample("Sample Drawings", "Furniture Plan.dwg"));
+        var (own, saved) = (Path.Combine(Path.GetDirectoryName(host)!, "own.dwg"), Path.Combine(Path.GetDirectoryName(host)!, "saved.dwg"));
+        var insert = Make("transform.database.insert_block", new JsonObject { ["name"] = "own", ["path"] = Path.Combine(Path.GetDirectoryName(host)!, "membership_part.dwg") }.ToJsonString());
+        await live.Did(host, own, insert, Make("write.block.insert", """{"name":"own","position":[0,0,0]}"""));
+        await live.Did(own, saved, Make("inspect.database.graph"), Make("write.layer.create", """{"name":"NEW"}"""));
+        var boxes = await Boxes(saved, "AecDbWall");
+        Assert.NotEmpty(boxes);
+        Assert.Equal(await Boxes(own, "AecDbWall"), boxes);
+    }
+
+    static string Attached(string part)
+    {
+        var folder = Scratch.New("attached");
+        FileCopy.ByReading(part, Path.Combine(folder, "membership_part.dwg"));
+        var host = Path.Combine(folder, "host.dwg");
+        FileCopy.ByReading(Repository.At("tests", "fixtures", "membership_xref.dwg"), host);
+        return host;
     }
 
     async Task<Dictionary<string, string>> Boxes(string drawing, string kind, bool asDocument = false)
