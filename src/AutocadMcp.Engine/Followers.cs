@@ -120,7 +120,10 @@ sealed class Followers : IDisposable
             {
                 if (stale[i].IsErased) continue;
                 var follower = tr.GetObject(stale[i], OpenMode.ForWrite, false, true);
-                if (follower is Leader leader) leader.EvaluateLeader();
+                if (follower is Leader leader)
+                {
+                    if (!leader.Annotation.IsNull) leader.EvaluateLeader();
+                }
                 else
                 {
                     tied.Add(DimensionTies.On(follower));

@@ -44,6 +44,12 @@ public sealed class ChangingAutocadTests(LiveEngine live) : IClassFixture<LiveEn
     }
 
     [Theory]
+    [InlineData("Pile Detail.dwg")]
+    [InlineData("Exterior Elevations.dwg")]
+    public async Task A_drawing_with_leaders_that_have_no_text_comes_in_as_a_block(string part) =>
+        await With(new Step("transform.database.insert_block", new JsonObject { ["name"] = "part", ["path"] = live.Sample("Sheet Sets", "Architectural", "Res", part) }));
+
+    [Theory]
     [InlineData("write.block.insert", """{"name":"*Model_Space"}""")]
     [InlineData("write.entity.blockref", """{"name":"*Paper_Space","position":[0,0,0]}""")]
     [InlineData("write.block.append_entity", """{"block_name":"문","entity":{"kind":"block_reference","block_name":"문"}}""")]
