@@ -74,6 +74,17 @@ public sealed class RouterDrawingTests
         Assert.Equal(asked.Contains("write_original"), File.ReadAllText(drawing) != "original");
     }
 
+    [Theory]
+    [InlineData("-Operation", "write.line")]
+    [InlineData("-Script", "s.scr")]
+    public async Task A_look_at_the_new_original_that_was_done_again_says_so(string how, string what)
+    {
+        bench.Plays = script => { File.WriteAllText(script.Drawing, "by the script"); return new(0, "", 1); };
+        bench.Instead = order => order.Steps.Count == 0 ? bench.Work(order).Warn(Answer.Restarted) : bench.Work(order);
+        var (_, told) = await bench.Run("-InputPath", bench.Drawing(), how, what == "s.scr" ? bench.Write(what, "QSAVE\n") : what, "-WriteMode", "write_original");
+        Assert.Equal($"[\"{Answer.Restarted}\"]", told["warnings"]?.ToJsonString());
+    }
+
     [Fact]
     public async Task An_operation_that_only_reads_never_saves()
     {

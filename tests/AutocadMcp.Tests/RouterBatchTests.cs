@@ -194,6 +194,8 @@ public sealed class RouterBatchTests
             Assert.Equal($"[\"{Answer.Restarted}\"]", told["warnings"]?.ToJsonString());
             Assert.All(told["results"]!.AsArray(), row => Assert.Null(row!["warnings"]));
         }
+        bench.Instead = order => order.Steps.Count == 0 ? bench.Work(order).Warn(Answer.Restarted) : bench.Work(order);
+        Assert.Equal($"[\"{Answer.Restarted}\"]", (await Write(Jobs(2)))["warnings"]?.ToJsonString());
     }
 
     [Fact]
