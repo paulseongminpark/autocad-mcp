@@ -10,7 +10,7 @@ namespace AutocadMcp.Engine;
 
 public static class Drawing
 {
-    const int Everything = 2;
+    const int Everything = 2, Named = 10;
 
     [DllImport(Libraries.Acdb, EntryPoint = "?undoController@AcDbDatabase@@QEBAPEAVAcDbUndoController@@XZ")] static extern nint Undo(nint database);
     [DllImport(Libraries.Acdb, EntryPoint = "?setControlFlag@AcDbImpUndoController@@UEAA?AW4ErrorStatus@Acad@@W4undoControl@AcDbUndoController@@@Z")] static extern int Keep(nint undo, int what);
@@ -67,10 +67,12 @@ public static class Drawing
 
     public static void ReadDxf(Database db, string path) => Apart(() => db.DxfIn(path, null));
 
-    public static void Apart(Action work)
+    public static void Apart(Action work) => Within(Application.DocumentManager.MdiActiveDocument?.Database, work);
+
+    static void Within(Database? db, Action work)
     {
         var working = HostApplicationServices.WorkingDatabase;
-        HostApplicationServices.WorkingDatabase = Application.DocumentManager.MdiActiveDocument?.Database ?? working;
+        HostApplicationServices.WorkingDatabase = db ?? working;
         try { work(); }
         finally { HostApplicationServices.WorkingDatabase = working; }
     }
@@ -85,7 +87,7 @@ public static class Drawing
         Apart(write);
     }
 
-    public static object Save(Database db, string path, string? draft, Action? stillWanted)
+    public static object Save(Database db, string path, string? draft, Action<Database> compare, Action? stillWanted)
     {
         if (File.Exists(path)) throw new OpError("OUTPUT_EXISTS", $"{path} exists; choose a new file");
         var made = draft ?? path;
@@ -95,7 +97,10 @@ public static class Drawing
             var file = Reachable(made);
             Write(db, () => { if (IsDxf(path)) db.DxfOut(file, 16, DwgVersion.Current); else db.SaveAs(file, DwgVersion.Current); });
             using (var again = Open(made, IsAside(db)))
-                if (Contents(again) != Contents(db)) throw new OpError("SAVE_NOT_VERIFIED", $"{made} reads back differently: {Contents(again)}, not {Contents(db)}");
+            {
+                if (Difference(db, again) is { } difference) throw new OpError("SAVE_NOT_VERIFIED", $"the saved drawing reads back differently: {difference}");
+                Within(again, () => compare(again));
+            }
             stillWanted?.Invoke();
             if (made != path) File.Move(made, path);
         }
@@ -104,10 +109,18 @@ public static class Drawing
         return new { path, bytes = saved.Length, sha256 = Convert.ToHexStringLower(SHA256.HashData(saved)) };
     }
 
-    static (int Blocks, int Entities) Contents(Database db)
+    static string? Difference(Database meant, Database read)
+    {
+        var (was, now) = (Contents(meant), Contents(read));
+        if ((was.Blocks, was.Entities.Length) == (now.Blocks, now.Entities.Length)) return null;
+        var lost = was.Entities.Except(now.Entities).Take(Named).ToArray();
+        return $"{now.Blocks} blocks and {now.Entities.Length} entities, not {was.Blocks} and {was.Entities.Length}{(lost.Length > 0 ? $"; AutoCAD could not read {string.Join(", ", lost)}" : "")}";
+    }
+
+    static (int Blocks, Handle[] Entities) Contents(Database db)
     {
         using var tr = db.TransactionManager.StartOpenCloseTransaction();
         var blocks = ((BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Where(b => !b.IsDependent && (b.IsLayout || !b.Name.StartsWith('*'))).ToArray();
-        return (blocks.Length, blocks.Where(b => !b.IsFromExternalReference).Sum(b => b.Cast<ObjectId>().Count()));
+        return (blocks.Length, [.. blocks.Where(b => !b.IsFromExternalReference).SelectMany(b => b.Cast<ObjectId>()).Where(id => !id.IsEffectivelyErased).Select(id => id.Handle)]);
     }
 }

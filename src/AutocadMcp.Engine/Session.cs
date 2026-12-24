@@ -139,10 +139,15 @@ public static class Session
             var ran = clock.Elapsed.TotalMilliseconds;
             if (order.SaveAs is not null && (failure is null || order.CarryOn && done > 0))
             {
-                followers.Update();
-                Fields.EvaluateOwn(db);
+                using var warnings = new Warnings();
+                trail.Promises.Update(() =>
+                {
+                    followers.Update();
+                    Fields.EvaluateOwn(db);
+                });
                 w.WritePropertyName("saved");
-                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft, stillWanted), Wire.Options);
+                JsonSerializer.Serialize(w, Drawing.Save(db, order.SaveAs, order.Draft, trail.Promises.Keep(), stillWanted), Wire.Options);
+                warnings.Tell(w);
             }
             if (followers.Untied is { Length: > 0 } untied)
             {
@@ -199,17 +204,17 @@ public static class Session
                 w.WritePropertyName("ignored");
                 JsonSerializer.Serialize(w, ignored, Wire.Options);
             }
-            if (!op.Declared.Writes || op.Declared.Settles) followers?.Update();
+            if (followers is not null && (!op.Declared.Writes || op.Declared.Settles)) trail.Promises.Update(followers.Update);
             var erasures = followers?.Erasures;
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                try { result = Result(w, op.Run(new Job(db, tr, host) { Followers = followers, Alone = trail.Alone }, args)); }
+                try { result = Result(w, op.Run(new Job(db, tr, host) { Followers = followers, Alone = trail.Alone, Promises = trail.Promises }, args)); }
                 catch
                 {
                     if (followers is null || followers.Erasures != erasures) Commands.Finish(followers);
                     throw;
                 }
-                tr.Commit();
+                trail.Promises.Commit(tr.Commit);
             }
             warnings.Tell(w);
             w.WriteString("status", "ok");

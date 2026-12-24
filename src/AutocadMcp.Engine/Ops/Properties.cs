@@ -103,7 +103,12 @@ static class Properties
         var before = p.Text(on);
         var (status, fault, meant) = read_only || passing ? (ErrorStatus.NotApplicable, null, value) : p.Set(on, value);
         if (status == ErrorStatus.OK && on is Dimension dimension) dimension.RecomputeDimensionBlock(true);
-        if (status == ErrorStatus.OK) Annotations.Measure(on);
+        if (status == ErrorStatus.OK)
+        {
+            Annotations.Measure(on);
+            on.DowngradeOpen();
+            on.UpgradeOpen();
+        }
         var after = p.Text(on);
         var report = new Dictionary<string, object?>
         {
@@ -119,6 +124,7 @@ static class Properties
             if (!passing && before is not null) p.Set(on, before);
             throw new OpError("PROPERTY_NOT_KEPT", lost, report);
         }
+        if (status == ErrorStatus.OK) job.Promises.Add(on, property);
         return status == ErrorStatus.OK ? report
             : throw new OpError(Enum.IsDefined(status) ? status.ToString() : "SET_FAILED", fault is { Length: > 0 } ? fault : $"{property} ({p.TypeName}) was not set: {status}", report);
 

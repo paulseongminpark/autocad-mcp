@@ -56,7 +56,7 @@ The result is in the answer up to 1 MB. A larger one is only in the file named b
 
 Hatches, dimensions and leaders that are tied to other objects follow them when they change, as they do in a window. `associations_lost` lists the handles of those that AutoCAD could not keep tied, for example a hatch whose boundary is no longer closed. They stay in the drawing and no longer follow. A gap in a boundary counts as closed when nobody could see it: when it is under one pixel on a screen that shows the whole hatch. A copy is tied only to what was copied with it, as with `COPY` in AutoCAD.
 
-`warnings` lists what AutoCAD did not find or complained about while it went on, for example a linetype that is neither in the drawing nor in `acad.lin`. The operation was still carried out, with what the drawing has. It also says when the AutoCAD console ended in the middle of the work and a new one did it again.
+`warnings` lists what AutoCAD did not find or complained about while it went on, for example a linetype that is neither in the drawing nor in `acad.lin`. The operation was still carried out, with what the drawing has. It also says when the AutoCAD console ended in the middle of the work and a new one did it again, and it names each property to which AutoCAD gave another value than `automate.property.set` answered, when it closed the object or saved the drawing.
 
 A number must be from -1e15 to 1e15, because AutoCAD cannot open a drawing with larger ones. A handle must name an object of the kind that is asked for.
 

@@ -37,7 +37,7 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
     [InlineData("graph_kinds", "AcDbRasterVariables.ImageQuality")]
     public async Task Every_property_that_was_set_is_in_the_saved_drawing(string name, params string[] among)
     {
-        var drawing = Repository.At("tests", "fixtures", name + ".dwg");
+        var drawing = Fixture(name);
         Step[] all = [.. Enumerable.Range(1, Last).Select(h => Look(h.ToString("X", CultureInfo.InvariantCulture)))];
         var before = (await live.Run(drawing, null, all))["steps"]!.AsArray();
         var kinds = before.Index().Where(s => s.Item!["result"]?["class"] is not null).DistinctBy(s => (string)s.Item!["result"]!["class"]!)
@@ -50,6 +50,43 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
         Assert.Equal(before.ToJsonString(), (await live.Run(drawing, null, all))["steps"]!.ToJsonString());
     }
 
+    static string Fixture(string name) => Repository.At("tests", "fixtures", name + ".dwg");
+
+    static string?[] Warnings(JsonObject body) => [.. body["steps"]!.AsArray().Append(body).SelectMany(s => s!["warnings"] as JsonArray ?? []).Select(w => (string?)w)];
+
+    [Theory]
+    [InlineData("94", "UpperRightCorner", "2,2", "UpperRightCorner of 94 is 1.000000 1.000000 in the saved drawing, not 2.000000 2.000000")]
+    [InlineData("94", "UpperRightCorner", "0.5,0.5", null)]
+    [InlineData("283", "TextPosition", "0,0,0", "TextPosition of 283 is 10.704775 0.000000 0.000000, not 0.000000 0.000000 0.000000")]
+    [InlineData("283", "TextPosition", "5,5,0", null)]
+    [InlineData("314", "Normal", "1,1,2", "Normal of 314 is 0.000000 0.000000 1.000000, not 0.408248 0.408248 0.816497")]
+    public async Task A_value_that_AutoCAD_changes_after_the_step_is_named(string handle, string property, string value, string? warning) =>
+        Assert.Equal(warning is null ? [] : [warning], Warnings(await live.Did(Fixture("associations_seed"), live.New("속성"), Set(handle, property, value))));
+
+    [Theory]
+    [InlineData("94", "UpperRightCorner", "2,2", "1,1")]
+    [InlineData("283", "TextPosition", "5,5,0", "6,6,0")]
+    public async Task A_value_that_a_later_step_changes_is_not(string handle, string property, string value, string later) =>
+        Assert.Empty(Warnings(await live.Did(Fixture("associations_seed"), live.New("속성"), Set(handle, property, value), Set(handle, property, later))));
+
+    [Theory]
+    [InlineData("2CE", "Dimscale", "0", "AutoCAD left Dimscale of 2CE at 1.000000")]
+    [InlineData("2DC", "Height", "0.891667", "AutoCAD left Height of 2DC at 1.533333")]
+    public async Task A_value_that_AutoCAD_puts_back_when_the_object_closes_is_refused(string handle, string property, string value, string error)
+    {
+        var step = (await live.Run(Fixture("every_kind"), null, Set(handle, property, value)))["steps"]![0]!;
+        Assert.Equal(("PROPERTY_NOT_KEPT", error), ((string?)step["error_code"], (string?)step["error"]));
+    }
+
+    [Fact]
+    public async Task A_drawing_that_AutoCAD_cannot_read_back_whole_is_not_saved()
+    {
+        var saved = Path.Combine(Directory.CreateDirectory(live.New("나선") + ".d").FullName, "a.dwg");
+        var body = await live.Run(Fixture("every_kind"), saved, Set("2EF", "Turns", "0"));
+        Assert.Equal(("SAVE_NOT_VERIFIED", "the saved drawing reads back differently: 4 blocks and 43 entities, not 4 and 44; AutoCAD could not read 2EF"), ((string?)body["error_code"], (string?)body["error"]));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(saved)!));
+    }
+
     async Task<(string[] Kept, string[] Lost)> Check(string drawing, string kind, string handle, Dictionary<string, Property> had)
     {
         var asked = had.Values.Select(p => (p.Name, Value: Other(p)!)).Where(a => a.Value is not null).ToList();
@@ -60,11 +97,12 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
                 asked.AddRange(Choice().Matches((string?)step!["error"] ?? "").Select(m => (name, m.Groups[1].Value)).Where(c => c.Value != had[name].Value));
         if (asked.Count == 0) return ([], []);
         var saved = live.New(kind);
-        var steps = (await live.Run(new Order(drawing, [.. asked.Select(a => Set(handle, a.Name, a.Value)), Look(handle)], saved) { CarryOn = true }))["steps"]!.AsArray();
+        var body = await live.Run(new Order(drawing, [.. asked.Select(a => Set(handle, a.Name, a.Value)), Look(handle)], saved) { CarryOn = true });
+        var steps = body["steps"]!.AsArray();
         string[] done = [.. asked.Zip(steps, (a, s) => (a.Name, Ok: (string?)s!["status"] == "ok")).Where(d => d.Ok).Select(d => d.Name).Distinct()];
         if (done.Length == 0) return ([], []);
         var (meant, found) = (Table(steps[^1]), Table((await live.Run(saved, null, Look(handle)))["steps"]![0]));
         string? Now(string n) => found.GetValueOrDefault(n)?.Value;
-        return ([.. done.Where(n => Now(n) == meant[n].Value).Select(n => $"{kind}.{n}")], [.. done.Where(n => Now(n) != meant[n].Value).Select(n => $"{kind}.{n}: {meant[n].Value} was saved as {Now(n)}")]);
+        return ([.. done.Where(n => Now(n) == meant[n].Value).Select(n => $"{kind}.{n}")], [.. done.Where(n => Now(n) != meant[n].Value).Select(n => $"{kind}.{n}: {meant[n].Value} was saved as {Now(n)}"), .. Warnings(body).Select(w => $"{kind}: {w}")]);
     }
 }
