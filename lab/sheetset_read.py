@@ -135,8 +135,16 @@ def probe_win32com_dispatch(progid: str) -> dict[str, Any]:
         }
 
 
+ANSWER_IN_UTF8 = "try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch {}\n"
+END_WITHOUT_UNLOADING_AUTOCAD = """
+[Console]::Out.Flush()
+Add-Type -Namespace Native -Name Own -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool TerminateProcess(IntPtr process, uint code);'
+[void][Native.Own]::TerminateProcess([IntPtr](-1), 0)
+"""
+
+
 def _run_powershell(script: str) -> subprocess.CompletedProcess[str]:
-    encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+    encoded = base64.b64encode((ANSWER_IN_UTF8 + script + END_WITHOUT_UNLOADING_AUTOCAD).encode("utf-16le")).decode("ascii")
     return subprocess.run(
         ["powershell.exe", "-NoProfile", "-EncodedCommand", encoded],
         capture_output=True,

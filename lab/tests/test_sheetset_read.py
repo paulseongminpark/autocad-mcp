@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import tempfile
+import time
 
 import pytest
 
@@ -119,3 +121,18 @@ def test_live_measurement_reports_real_status():
         assert result["summary"]["name"]
     else:
         assert result["blockers"]
+
+
+def crashes_of_autocad_in_powershell():
+    query = ("@(Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'; Id=1000} -ErrorAction SilentlyContinue"
+             " | Where-Object { $_.Message -match 'powershell.exe' -and $_.Message -match 'AcPal' }).Count")
+    return int(subprocess.run(["powershell.exe", "-NoProfile", "-Command", query], capture_output=True, text=True).stdout)
+
+
+@pytest.mark.skipif(not sheetset_read.live_probe_available(), reason=sheetset_read.live_probe_skip_reason())
+def test_powershell_ends_without_a_crash_after_it_loaded_autocad():
+    before = crashes_of_autocad_in_powershell()
+    said = sheetset_read.probe_powershell_com_object(sheetset_read.find_autocad_dir(), sheetset_read.DEFAULT_VERSIONED_PROGID)
+    time.sleep(3)
+    assert said["payload"]["status"] == "ok"
+    assert crashes_of_autocad_in_powershell() == before
