@@ -101,7 +101,8 @@ static class Properties
             throw new OpError("PROPERTY_NOT_FOUND", $"{on.GetRXClass().Name} has no property '{property}'", new { handle, property, found = false });
         var (read_only, passing) = (p.IsReadOnly(on), IsNeverStored(on, property));
         var before = p.Text(on);
-        var (status, fault, meant) = read_only || passing ? (ErrorStatus.NotApplicable, null, value) : p.Set(on, value);
+        var (status, fault, meant) = on is Dimension && property == "DimBlockId" ? (ErrorStatus.NotApplicable, "AutoCAD empties this block before it draws the dimension into it", value)
+            : read_only || passing ? (ErrorStatus.NotApplicable, null, value) : p.Set(on, value);
         if (status == ErrorStatus.OK && on is Dimension dimension) dimension.RecomputeDimensionBlock(true);
         if (status == ErrorStatus.OK)
         {

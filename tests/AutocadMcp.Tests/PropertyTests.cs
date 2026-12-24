@@ -79,6 +79,17 @@ public sealed partial class PropertyTests(LiveEngine live) : IClassFixture<LiveE
     }
 
     [Theory]
+    [InlineData("*Model_Space")]
+    [InlineData("BAR")]
+    public async Task The_block_a_dimension_is_drawn_into_is_not_exchanged(string block)
+    {
+        var graph = (await live.Did(Fixture("followers_seed"), null, LiveEngine.Make("inspect.database.graph")))["steps"]![0]!["result"]!;
+        var other = (string)graph["block_table_records"]!.AsArray().Single(b => string.Equals((string?)b!["name"], block, StringComparison.OrdinalIgnoreCase))!["handle"]!;
+        var step = (await live.Run(Fixture("followers_seed"), null, Set("294", "DimBlockId", other)))["steps"]![0]!;
+        Assert.Equal("NotApplicable", (string?)step["error_code"]);
+    }
+
+    [Theory]
     [InlineData("94", "UpperRightCorner", "2,2", "1,1")]
     [InlineData("283", "TextPosition", "5,5,0", "6,6,0")]
     public async Task A_value_that_a_later_step_changes_is_not(string handle, string property, string value, string later) =>
