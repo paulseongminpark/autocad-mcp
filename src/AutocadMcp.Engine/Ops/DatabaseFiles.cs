@@ -116,12 +116,14 @@ static class DatabaseFiles
     static object InsertBlock(Job job, string name, string path)
     {
         using var source = Read(job, path);
+        var railings = ArchitecturalObjects.RailingsAreIn(source);
+        if (railings && Screen.Here) throw new OpError("HOST_UNAVAILABLE", $"{path} holds stair railings; AutoCAD sometimes gives up while it copies them, and the open window would end with it: let a console bring it in");
         var id = ObjectId.Null;
         return Tables.Attempt(() =>
         {
             SymbolUtilityServices.ValidateSymbolName(name, false);
             if (job.Open<BlockTable>(job.Db.BlockTableId).Has(name)) throw new Exception(Autodesk.AutoCAD.Runtime.ErrorStatus.DuplicateRecordName, $"the drawing already has a block '{name}'");
-            id = job.Db.Insert(name, source, true);
+            id = job.Db.Insert(name, source, preserveSourceDatabase: railings);
         }, status => new
         {
             block_name = name,

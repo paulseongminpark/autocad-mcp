@@ -51,4 +51,6 @@ static class ArchitecturalObjects
 
     static T Look<T>(Database aside, Func<IEnumerable<BlockTableRecord>, T> what) =>
         aside.OpenAndClose(tr => what(((BlockTable)tr.GetObject(aside.BlockTableId, OpenMode.ForRead)).Cast<ObjectId>().Select(id => (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead))));
+
+    public static bool RailingsAreIn(Database aside) => Look(aside, blocks => blocks.Any(b => b.Cast<ObjectId>().Any(id => id.ObjectClass.Name == "AecDbRailing")));
 }

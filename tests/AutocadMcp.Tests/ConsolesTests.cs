@@ -272,18 +272,21 @@ public sealed class ConsoleEndsTests : ConsoleBench
         Assert.Equal(await Boxes("ring.dwg"), found);
     }
 
-    [Fact]
-    public async Task An_architectural_drawing_comes_in_whole_or_nothing_is_saved()
+    [Theory]
+    [InlineData("Floor Plan.dwg", false)]
+    [InlineData("Furniture Plan.dwg", true)]
+    public async Task The_railings_of_an_architectural_drawing_come_in_whole_or_nothing_is_saved(string name, bool autocad_may_give_up)
     {
         var consoles = new Consoles(Here(), seats: 4);
-        var order = new Order(Drawing(), [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = Walls })]);
-        var railings = await Railings(Walls);
+        var plan = Path.Combine(Path.GetDirectoryName(Walls)!, name);
+        var order = new Order(Drawing(), [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = plan })]);
+        var railings = await Railings(plan);
         Assert.NotEmpty(railings);
         await Task.WhenAll(Enumerable.Range(0, 4).Select(async i =>
         {
             var saved = Path.Combine(folder, $"{i}.dwg");
             try { Assert.True((await consoles.Run(order with { SaveAs = saved }, Stop)).Ok); }
-            catch (EngineFailure failure) when (failure.Code == "CONSOLE_DIED")
+            catch (EngineFailure failure) when (autocad_may_give_up && failure.Code == "CONSOLE_DIED")
             {
                 Assert.False(File.Exists(saved));
                 return;
@@ -298,8 +301,8 @@ public sealed class ConsoleEndsTests : ConsoleBench
 
         async Task<double[][]> Railings(string drawing)
         {
-            var body = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body;
-            return [.. body["steps"]![0]!["result"]!["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray())
+            var graph = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body["steps"]![0]!["result"]!;
+            return [.. graph["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray())
                 .Where(part => (string)part!["dxf_name"]! == "AecDbRailing").Select(part => part!["bbox"]!.AsArray().Select(at => (double)at!).ToArray())];
         }
     }
