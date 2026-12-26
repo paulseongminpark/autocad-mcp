@@ -11,6 +11,8 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
     readonly Dictionary<ObjectId, string> layers = [];
     readonly Dictionary<ObjectId, string> linetypes = [];
     readonly Dictionary<ObjectId, string?> blocks = [];
+    readonly Dictionary<ObjectId, string?> textStyles = [];
+    readonly Dictionary<ObjectId, string?> dimStyles = [];
     bool? framesHidden;
     bool whole;
 
@@ -90,6 +92,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
                     .Put("radius_ratio", x.RadiusRatio).Put("start_angle", x.StartAngle).Put("end_angle", x.EndAngle).Put("normal", up);
                 break;
             case Spline x: Curve(x); break;
+            case Table x: Grid(x); break;
             case BlockReference x: Insert(x, clipped); break;
             case AttributeDefinition x:
                 Words(x).Put("tag", x.Tag).Put("prompt", x.Prompt)
@@ -101,6 +104,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
             case MText x:
                 w.Put("position", x.Location).Put("text", x.Contents).Put("height", x.TextHeight)
                     .Put("attachment_point", (int)x.Attachment).Put("rotation", Turned(x)).Put("normal", x.Normal).Put("width", x.Width);
+                if (TextStyle(x.TextStyleId) is { Length: > 0 } style) w.Put("style", style);
                 break;
             case DBText x:
                 Words(x);
@@ -152,7 +156,42 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
     {
         w.Put("position", x.Position).Put("text", x.TextString).Put("height", x.Height).Put("rotation", x.Rotation).Put("normal", x.Normal)
             .Put("is_default_alignment", x.IsDefaultAlignment).Put("horizontal_mode", (int)x.HorizontalMode).Put("vertical_mode", (int)x.VerticalMode);
+        if (TextStyle(x.TextStyleId) is { Length: > 0 } style) w.Put("style", style);
         return x.IsDefaultAlignment ? w : w.Put("alignment_point", x.AlignmentPoint);
+    }
+
+    void Grid(Table x)
+    {
+        var rows = x.NumRows;
+        var cols = x.NumColumns;
+        w.Put("rows", rows).Put("columns", cols).Put("position", x.Position);
+        var seenMerges = new HashSet<(int Top, int Left, int Bottom, int Right)>();
+        using (w.List("merged_ranges"))
+            for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                {
+                    (int Top, int Left, int Bottom, int Right) key;
+                    bool merged;
+                    try
+                    {
+                        merged = x.IsMergedCell(r, c, out var range);
+                        if (!merged) continue;
+                        key = (range.TopRow, range.LeftColumn, range.BottomRow, range.RightColumn);
+                    }
+                    catch (System.Exception) { continue; }
+                    if (!seenMerges.Add(key)) continue;
+                    using (w.Object())
+                        w.Put("top_row", key.Top).Put("left_col", key.Left).Put("bottom_row", key.Bottom).Put("right_col", key.Right);
+                }
+        using (w.List("cells"))
+            for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                {
+                    string text;
+                    try { text = x.TextString(r, c) ?? ""; }
+                    catch (System.Exception) { continue; }
+                    using (w.Object()) w.Put("row", r).Put("col", c).Put("text", text);
+                }
     }
 
     void Quad(Func<short, Point3d> corner)
@@ -233,6 +272,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
     void Measure(Dimension e)
     {
         w.Put("position", e.TextPosition).Put("text", e.DimensionText);
+        if (DimStyle(e.DimensionStyle) is { Length: > 0 } style) w.Put("style", style);
         switch (e)
         {
             case RotatedDimension x:
@@ -315,6 +355,22 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
         if (blocks.TryGetValue(id, out var name)) return name;
         using var block = id.Read<BlockTableRecord>();
         return blocks[id] = block?.Name;
+    }
+
+    string? TextStyle(ObjectId id)
+    {
+        if (id.IsNull) return null;
+        if (textStyles.TryGetValue(id, out var name)) return name;
+        using var style = id.Read<TextStyleTableRecord>();
+        return textStyles[id] = style?.Name;
+    }
+
+    string? DimStyle(ObjectId id)
+    {
+        if (id.IsNull) return null;
+        if (dimStyles.TryGetValue(id, out var name)) return name;
+        using var style = id.Read<DimStyleTableRecord>();
+        return dimStyles[id] = style?.Name;
     }
 
     T? Need<T>(ObjectId id) where T : DBObject

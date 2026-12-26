@@ -67,6 +67,11 @@ public static partial class Check
         return any ? named : null;
     }
 
+    static string[] ExpectedPropagated(JsonElement? patch) =>
+        At(patch, "expected_propagated") is { ValueKind: JsonValueKind.Array } list
+            ? list.EnumerateArray().Select(Str).OfType<string>().Select(h => h.ToUpperInvariant()).Distinct().Order(StringComparer.Ordinal).ToArray()
+            : [];
+
     static JsonObject NoUnrelatedChanges(Document diff, Document patch)
     {
         const string id = "no_unrelated_changes", about = "modified or deleted handles are ones the patch declares (informational without a declaration)";
@@ -78,11 +83,19 @@ public static partial class Check
             return Gate(id, "pass", about, $"informational: {touched.Length} modified/removed handle(s); no declared per-handle expectation to enforce",
                 "informational (no per-handle expectation declared)", new JsonObject { ["modified_or_removed"] = List(touched) }, "eq", false, diff.Path);
         var declared = handles.Select(h => h.ToUpperInvariant()).Distinct().Order(StringComparer.Ordinal).ToArray();
-        var unrelated = touched.Except(declared).ToArray();
-        return Gate(id, unrelated.Length == 0 ? "pass" : "fail", about,
-            unrelated.Length == 0 ? "all modified/removed handles are within the patch's declared set" : $"patch touched handles it did not declare: {string.Join(", ", unrelated)}",
-            new JsonObject { ["within_declared_handles"] = List(declared) },
-            new JsonObject { ["modified_or_removed"] = List(touched), ["unrelated"] = List(unrelated) }, "eq", false, diff.Path);
+        var expectedPropagated = ExpectedPropagated(patch.Root);
+        var propagated = touched.Except(declared).Intersect(expectedPropagated).ToArray();
+        var unrelated = touched.Except(declared).Except(propagated).ToArray();
+        var expected = new JsonObject { ["within_declared_handles"] = List(declared) };
+        if (expectedPropagated.Length > 0) expected["expected_propagated"] = List(expectedPropagated);
+        var actual = new JsonObject { ["modified_or_removed"] = List(touched), ["unrelated"] = List(unrelated) };
+        if (propagated.Length > 0) actual["propagated"] = List(propagated);
+        var message = unrelated.Length == 0
+            ? (propagated.Length == 0
+                ? "all modified/removed handles are within the patch's declared set"
+                : $"all modified/removed handles are within the patch's declared set ({propagated.Length} propagated)")
+            : $"patch touched handles it did not declare: {string.Join(", ", unrelated)}";
+        return Gate(id, unrelated.Length == 0 ? "pass" : "fail", about, message, expected, actual, "eq", false, diff.Path);
     }
 
     static JsonObject PatchPolicy(Document patch)

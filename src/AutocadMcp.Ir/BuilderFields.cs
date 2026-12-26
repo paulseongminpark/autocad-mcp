@@ -58,7 +58,8 @@ readonly record struct Kind(string Type, byte[] Dxf, byte[] Name, bool Decoded)
         ["AcDbRasterImage"] = Drawn("IMAGE", "rasterimage"),
         ["AcDbWipeout"] = Drawn("WIPEOUT", "wipeout"),
         ["AcDbMPolygon"] = Drawn("MPOLYGON", "mpolygon"),
-        ["AcDbOle2Frame"] = Drawn("OLE2FRAME", "ole2frame")
+        ["AcDbOle2Frame"] = Drawn("OLE2FRAME", "ole2frame"),
+        ["AcDbTable"] = Drawn("ACAD_TABLE", "table")
     }.ToFrozenDictionary().GetAlternateLookup<ReadOnlySpan<char>>();
 
     static readonly byte[] Undecoded = Quoted("unsupported");
@@ -69,8 +70,10 @@ readonly record struct Kind(string Type, byte[] Dxf, byte[] Name, bool Decoded)
     {
         Span<char> name = stackalloc char[type.Length];
         Encoding.UTF8.GetChars(type, name);
-        return known.TryGetValue(name[1..^1], out var kind) ? kind : new(type.Text(), type.ToArray(), Undecoded, false);
+        return known.TryGetValue(name[1..^1], out var kind) ? kind : UndecodedOf(type);
     }
+
+    public static Kind UndecodedOf(ReadOnlySpan<byte> type) => new(type.Text(), type.ToArray(), Undecoded, false);
 
     static Kind Drawn(string dxf, string name) => new(dxf, Quoted(dxf), Quoted(name), true);
 
@@ -104,10 +107,10 @@ static class Field
         (Lift.Instance, "instance_semantics"),
         (Lift.Effective, "effective_name"),
         (Lift.BlockName, "block_name"),
-        (Lift.Known, "text pattern_name gradient_name source_file_name ole_user_type ole_data_unavailable_reason tag prompt horizontal_mode vertical_mode is_default_alignment"
+        (Lift.Known, "text style rows columns pattern_name gradient_name source_file_name ole_user_type ole_data_unavailable_reason tag prompt horizontal_mode vertical_mode is_default_alignment"
             + " closed use_x_axis has_arrow_head splined m_closed n_closed pattern_double is_solid_fill is_associative is_gradient frame_on constant invisible verifiable preset"),
         (Lift.Raw, "vertex_count coordinates_frame legacy_polyline_type transform_convention ole_data_b64 ole_data_sha256 ole_data_bytes"),
-        (Lift.List, "edge_visibility assoc_source_handles pattern_definitions loops faces clip_boundary")
+        (Lift.List, "edge_visibility assoc_source_handles pattern_definitions loops faces clip_boundary merged_ranges cells")
     }.SelectMany(row => row.Names.Split(' ').Select(name => KeyValuePair.Create(name, row.Lift))).ToFrozenDictionary().GetAlternateLookup<ReadOnlySpan<char>>();
 
     public static bool Find(ReadOnlySpan<byte> name, out Lift lift)
@@ -119,10 +122,10 @@ static class Field
 
     static readonly (byte[] Kind, byte[][] Names)[] later = [.. new (string Kind, string Names)[]
     {
-        ("text", "rotation normal"),
-        ("mtext", "normal"),
-        ("attribute", "rotation normal alignment_point is_default_alignment horizontal_mode vertical_mode"),
-        ("dimension", "position text"),
+        ("text", "rotation normal style"),
+        ("mtext", "normal style"),
+        ("attribute", "rotation normal alignment_point is_default_alignment horizontal_mode vertical_mode style"),
+        ("dimension", "position text style"),
         ("viewport", "center height width")
     }.Select(row => (Encoding.UTF8.GetBytes(row.Kind), row.Names.Split(' ').Select(Encoding.UTF8.GetBytes).ToArray()))];
 
