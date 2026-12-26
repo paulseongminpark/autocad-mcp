@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ariadne.local/schemas/e2_jury_results.v1.schema.json",
+  "$id": "https://autocad-mcp.local/schemas/e2_jury_results.v1.schema.json",
   "title": "E2 dependence-aware jury results",
   "type": "object",
   "required": ["schema", "status", "thresholds_frozen_before_inference", "independent_evidence_family_count", "label_counts", "results"],

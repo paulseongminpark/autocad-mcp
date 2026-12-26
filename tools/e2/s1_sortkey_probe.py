@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 _JSON_ENCODING = "utf-8-sig"
-SCHEMA = "ariadne.e2_s1_sortkey_probe.v1"
+SCHEMA = "autocad_mcp.e2_s1_sortkey_probe.v1"
 
 JUDGES: tuple[str, ...] = (
     "opus48_max",

@@ -24,7 +24,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-DATA = r"D:\dev\_ariadne\huggingface\datasets\cubicasa5k\cubicasa5k"
+DATA = r"D:\10_data\30_datasets\01_cad_floorplans\cubicasa5k\cubicasa5k"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT_DEFAULT = os.path.join(ROOT, "runs", "e2_ext_cubicasa", "ir")
 
@@ -162,12 +162,12 @@ def main() -> int:
             n_fail += 1
             stats.append({"id": did, "error": str(e)[:200]})
             continue
-        seg_ir = {"schema": "ariadne.e2_ext_segir.v1", "source": "cubicasa5k",
+        seg_ir = {"schema": "autocad_mcp.e2_ext_segir.v1", "source": "cubicasa5k",
                   "drawing_id": did, "units": "px",
                   "segments": segs}
         json.dump(seg_ir, open(os.path.join(outdir, did + ".segir.json"), "w",
                                encoding="utf-8"))
-        json.dump({"schema": "ariadne.e2_ext_truth.v1", "drawing_id": did,
+        json.dump({"schema": "autocad_mcp.e2_ext_truth.v1", "drawing_id": did,
                    "wall_handles_flat": truth, "class_of_handle": class_of},
                   open(os.path.join(outdir, did + ".truth.json"), "w", encoding="utf-8"))
         stats.append({"id": did, "n_segments": len(segs), "n_wall": len(truth),
@@ -175,7 +175,7 @@ def main() -> int:
 
     ok = [s for s in stats if "error" not in s]
     summary = {
-        "schema": "ariadne.e2_ext_cubicasa_ir_summary.v1",
+        "schema": "autocad_mcp.e2_ext_cubicasa_ir_summary.v1",
         "split": a.split, "n_requested": len(ids), "n_ok": len(ok), "n_fail": n_fail,
         "total_segments": sum(s["n_segments"] for s in ok),
         "total_wall_segments": sum(s["n_wall"] for s in ok),

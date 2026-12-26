@@ -70,10 +70,10 @@ V3_RESULTS_PATH = Path(r"D:\runs\e2_program\cells\loop_l1d\c1v5_results.json")
 
 WITNESS_COMMIT_SHA = "3a390e8"
 EXPECTED_PREREG_SHA256 = (
-    "EF1E98025EF3CF46CC829085F6F112E8E3CF2068756E0112043686215D743C86"
+    "654190AAD9DD59FFBD0E612F7B424C832076EBA87B23470810D7BFC8AA33F006"
 )
 EXPECTED_SEALED_CSV_SHA256 = (
-    "4AA741C42F5828CC9484F8EBBA62C3CDBD1B9A5FE926C635514A5498BE48BB6B"
+    "3ACF72BF0E251F1F2BF58B3D3429F51BEF4F3B33BC393BEC9801612DC1383853"
 )
 EXPECTED_SCENE_COUNT = 200
 PROPERTY_RANDOM_CASES = 630
@@ -1238,7 +1238,7 @@ def run_replay() -> dict[str, Any]:
             "field_row_count": sum(row["field_row_count"] for row in transcripts),
         }
     return {
-        "schema": "ariadne.e2.loop_l1e.replay_delta.v1",
+        "schema": "autocad_mcp.e2.loop_l1e.replay_delta.v1",
         "versions": ["v1", "v3", "v4"],
         "cohorts": cohorts,
         "baseline_live_integrity": baseline_integrity,
@@ -1415,7 +1415,7 @@ def build_predicate_registry() -> dict[str, Any]:
     if any(row["counterexample_return_value"] for row in registry):
         raise RuntimeError("predicate counterexample did not return false")
     return {
-        "schema": "ariadne.e2.loop_l1e.predicate_registry.v1",
+        "schema": "autocad_mcp.e2.loop_l1e.predicate_registry.v1",
         "predicate_count": len(registry),
         "registry": registry,
         "counterexample_execution_transcript": transcript,
@@ -1429,7 +1429,7 @@ def witness_payload(classifications: Sequence[Mapping[str, Any]]) -> dict[str, A
     field_event_count = sum(len(row["increased_fields"]) for row in classifications)
     unclassified = sum(int(row["unclassified_field_count"]) for row in classifications)
     return {
-        "schema": "ariadne.e2.loop_l1e.witness_classifications.v1",
+        "schema": "autocad_mcp.e2.loop_l1e.witness_classifications.v1",
         "classification_count": len(classifications),
         "upward_field_event_count": field_event_count,
         "label_counts": dict(sorted(label_counts.items())),
@@ -1824,7 +1824,7 @@ def compute_all() -> dict[str, Any]:
     source_integrity = compare_manifests(source_before, source_after)
     witnesses = witness_payload(classifications)
     fleet = {
-        "schema": "ariadne.e2.loop_l1e.fleet_probe_results.v1",
+        "schema": "autocad_mcp.e2.loop_l1e.fleet_probe_results.v1",
         "core_fleet": core,
         "third_fleet": third,
         "small_state_search": search,
@@ -1837,7 +1837,7 @@ def compute_all() -> dict[str, Any]:
         "volatile_fields": ["runtime.wall_seconds", "runtime.cpu_seconds"],
     }
     results = {
-        "schema": "ariadne.e2.loop_l1e.c1v6_results.v1",
+        "schema": "autocad_mcp.e2.loop_l1e.c1v6_results.v1",
         "contract": {
             "packet": str(PACKET_PATH),
             "write_root": str(CELL_DIR),

@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.e2.w3.det_v1_relegislate.prereg.local.v1",
+  "schema": "autocad_mcp.e2.w3.det_v1_relegislate.prereg.local.v1",
   "sealed_before_numeric_computation": true,
   "method_id": "deterministic_v1",
   "cell_id": "e2.w3.det_v1_relegislate",
@@ -7,7 +7,7 @@
   "w3_boundary": "The detector ladder and all val-A/val-B numbers are valid only within the CubiCasa SEG-IR universe. E1 real-drawing transfer is UNVERIFIED. (prereg_w3_v1 sec 0.5)",
   "v0_isolation": "deterministic_v0 is RETIRED (G-1). This cell is an independent new measurement under the deterministic_v1 name. No v0 number is compared or backfilled.",
   "inherited_sources": {
-    "metric_and_band": "doe_P5.md sec 2.3 + reports/e2/cells/f04_completion/PREREG_local.json verdict_band (sha256 444fa333d0ba816d723e9fc2b0125714a1ad31940710da7a79932b425d7587c0)",
+    "metric_and_band": "doe_P5.md sec 2.3 + reports/e2/cells/f04_completion/PREREG_local.json verdict_band (sha256 a8aad73bb513986e7bfb90b3330897673dbee9afee8a262506183d84d90ccd5c)",
     "transform_catalog": "doe_P5.md sec 2.2 (T-META v1) + F04 PREREG relation_registry",
     "cell_definition": "prereg_w3_v1.md M-15 (lines 149-154); FINAL_PROGRAM_PLAN.md line 156 (doe_P5 F01-F14->F04)",
     "population": "w2_09 split_manifest.json (content hash 5e16541d..., file 8aad64ee...)"
@@ -20,7 +20,7 @@
     "rules": {
       "method_id": "deterministic_v1",
       "detector_class": "rule_based_geometric_wall_detector",
-      "input": "SEG-IR line segments (schema ariadne.e2_ext_segir.v1); endpoints = pts[0], pts[-1]; units px",
+      "input": "SEG-IR line segments (schema autocad_mcp.e2_ext_segir.v1); endpoints = pts[0], pts[-1]; units px",
       "scale_mm_per_px_reference": 12.0,
       "predicate": "wall(l) := R1_parallel_band_pairing(l) AND R2_length_gate(l)",
       "R1_parallel_band_pairing": {
@@ -58,7 +58,7 @@
       "BLOCKED_INPUT": "required transform substrate absent from population; no admissible measurement (never vacuous-pass)",
       "source": [
         "doe_P5.md sec 2.3 (drawing-macro violation rate; PASS<=0.02, INC<=0.10, FAIL>0.10)",
-        "reports/e2/cells/f04_completion/PREREG_local.json verdict_band (sha256 444fa333d0ba816d723e9fc2b0125714a1ad31940710da7a79932b425d7587c0)"
+        "reports/e2/cells/f04_completion/PREREG_local.json verdict_band (sha256 a8aad73bb513986e7bfb90b3330897673dbee9afee8a262506183d84d90ccd5c)"
       ]
     },
     "family_verdict_rule": "after sentinel qualification: all measurable cells PASS => family PASS; any FAIL => FAIL; else any INCONCLUSIVE => INCONCLUSIVE; any BLOCKED_INPUT/UNKNOWN/INADMISSIBLE prevents a complete family verdict.",

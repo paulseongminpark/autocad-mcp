@@ -62,9 +62,9 @@ SOURCE_PATHS = (
     V1_C1_REPORT_PATH,
 )
 
-LOOP_SCHEMA = "ariadne.e2.loop_l1.anchor_rich.v1"
-C0V2_SCHEMA = "ariadne.e2.loop_l1.c0v2_numbers.v1"
-C1V2_SCHEMA = "ariadne.e2.loop_l1.c1v2_results.v1"
+LOOP_SCHEMA = "autocad_mcp.e2.loop_l1.anchor_rich.v1"
+C0V2_SCHEMA = "autocad_mcp.e2.loop_l1.c0v2_numbers.v1"
+C1V2_SCHEMA = "autocad_mcp.e2.loop_l1.c1v2_results.v1"
 ANCHOR_COUNT_MIN = 5
 ANCHOR_COUNT_MAX = 8
 

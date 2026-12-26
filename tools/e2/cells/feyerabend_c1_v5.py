@@ -1015,7 +1015,7 @@ def build_honest_witness(
 
 def anchor_artifact_from_scene(scene: Mapping[str, Any]) -> dict[str, Any]:
     return {
-        "artifact_schema": "ariadne.e2.feyerabend_c1.anchor_artifact.v5",
+        "artifact_schema": "autocad_mcp.e2.feyerabend_c1.anchor_artifact.v5",
         "model": fit_anchor_model(copy.deepcopy(scene["anchors"])),
     }
 

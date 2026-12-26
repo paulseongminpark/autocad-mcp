@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.e2_fidelity_tv.v1",
+ "schema": "autocad_mcp.e2_fidelity_tv.v1",
  "prereg": "e2.wave1.v1 B1 (entity-mix TV component; KS recorded in fidelity_M_v1.json)",
  "real_total": 28121,
  "pack_total": 377,

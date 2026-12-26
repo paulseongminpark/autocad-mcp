@@ -80,7 +80,7 @@ def build_population(
 
     def finish(status: str, reason_code: str, reason: str, **extra: Any) -> dict[str, Any]:
         receipt = {
-            "schema": "ariadne.e2.model_input_population_receipt.v1",
+            "schema": "autocad_mcp.e2.model_input_population_receipt.v1",
             "status": status,
             "reason_code": reason_code,
             "reason": reason,
@@ -93,7 +93,7 @@ def build_population(
     existing = [path for path in (receipt_path, world_path, model_path) if path.exists()]
     if existing:
         return {
-            "schema": "ariadne.e2.model_input_population_receipt.v1",
+            "schema": "autocad_mcp.e2.model_input_population_receipt.v1",
             "status": BLOCKED,
             "reason_code": "OUTPUT_ALREADY_EXISTS",
             "reason": "Refusing to overwrite existing evidence: " + ", ".join(map(str, existing)),
@@ -251,7 +251,7 @@ def build_population(
         )
 
     model = {
-        "schema": "ariadne.e2.model_input_population.v1",
+        "schema": "autocad_mcp.e2.model_input_population.v1",
         "ir": "seg.v1",
         "drawing_id": source_before,
         "source_sha256": source_before,

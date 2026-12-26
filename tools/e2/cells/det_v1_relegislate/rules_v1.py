@@ -308,7 +308,7 @@ def main():
         family = "INCOMPLETE"
 
     measurement = {
-        "schema": "ariadne.e2.w3.det_v1_relegislate.measurement.v1",
+        "schema": "autocad_mcp.e2.w3.det_v1_relegislate.measurement.v1",
         "method_id": "deterministic_v1", "cell_id": "e2.w3.det_v1_relegislate",
         "spec_sha256": PREREG["spec_sha256"], "code_sha256": CODE_SHA,
         "population": {"name": "val-A DEV", "drawing_count": len(dev_ids),

@@ -19,7 +19,7 @@ import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
 
-DATA = r"D:\dev\_ariadne\huggingface\datasets\cubicasa5k\cubicasa5k"
+DATA = r"D:\10_data\30_datasets\01_cad_floorplans\cubicasa5k\cubicasa5k"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT_DIR = os.path.join(ROOT, "runs", "e2", "ext")
 
@@ -106,7 +106,7 @@ def main() -> int:
         return round(thick_samples[int(f * (len(thick_samples) - 1))], 1) if thick_samples else None
 
     out = {
-        "schema": "ariadne.e2_ext_cubicasa_audit.v1",
+        "schema": "autocad_mcp.e2_ext_cubicasa_audit.v1",
         "data_root": DATA,
         "splits": per_split,
         "parse": {"ok": n_ok, "fail": n_fail, "fail_examples": fails},

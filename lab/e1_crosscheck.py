@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 _JSON_ENCODING = "utf-8-sig"
-SCHEMA = "ariadne.e1_crosscheck.v0"
+SCHEMA = "autocad_mcp.e1_crosscheck.v0"
 HIGH_LIKELIHOOD_CUTOFF = 0.7
 LOW_LIKELIHOOD_CUTOFF = 0.3
 MANY_PAIRS_CUTOFF = 5

@@ -9,7 +9,7 @@ import math
 from collections import defaultdict
 from typing import Any
 
-_SCHEMA = "ariadne.semantic.wall_pairs.v0"
+_SCHEMA = "autocad_mcp.semantic.wall_pairs.v0"
 _MODELSPACE = "__modelspace__"
 
 

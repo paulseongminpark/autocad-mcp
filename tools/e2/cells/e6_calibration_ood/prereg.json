@@ -40,7 +40,7 @@
     },
     "formal_runner": {
       "path": "D:\\runs\\e2_program\\cells\\gnn_formal\\gnn_formal.py",
-      "sha256": "0413f1035de76ab8a175c37c291c3fca634a2f1effb8135b5371aa357d5a94c0"
+      "sha256": "f39c67cf6d1a827e55640b669af7542f6080ba3885d8b11d2a0bb8e0847ed1ba"
     },
     "graph_builder": {
       "path": "D:\\dev\\99_tools\\autocad-sdk-router\\tools\\e2\\cells\\graph_builder.py",

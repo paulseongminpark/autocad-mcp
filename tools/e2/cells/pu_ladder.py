@@ -1789,7 +1789,7 @@ def run() -> dict[str, Any]:
     )
     elapsed_seconds = time.perf_counter() - wall_started
     result: dict[str, Any] = {
-        "schema": "ariadne.e2.pu_ladder.val.v1",
+        "schema": "autocad_mcp.e2.pu_ladder.val.v1",
         "cell": "pu_ladder",
         "run": {
             "started_at": started_at,
@@ -1997,7 +1997,7 @@ def investigate_existing_shuffle() -> dict[str, Any]:
             "results.json is required before shuffle investigation"
         )
     result = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
-    if result.get("schema") != "ariadne.e2.pu_ladder.val.v1":
+    if str(result.get("schema")).partition(".")[2] != "e2.pu_ladder.val.v1":
         raise RuntimeError("unexpected results schema")
     train = load_base("train")
     val = load_base("val")

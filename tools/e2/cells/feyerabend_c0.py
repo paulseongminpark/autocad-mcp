@@ -32,8 +32,8 @@ FIDELITY_STATS_PATH = Path(
     r"D:\dev\99_tools\autocad-sdk-router\tools\e2\gen2\fidelity_stats.py"
 )
 
-SCENE_SCHEMA = "ariadne.e2.feyerabend_c0.scene.v1"
-NUMBERS_SCHEMA = "ariadne.e2.feyerabend_c0.coverage_numbers.v1"
+SCENE_SCHEMA = "autocad_mcp.e2.feyerabend_c0.scene.v1"
+NUMBERS_SCHEMA = "autocad_mcp.e2.feyerabend_c0.coverage_numbers.v1"
 SEED_PREFIX = "feyerabend_P2:"
 BASE_SCENE_COUNT = 50
 SCALES = (
@@ -1129,7 +1129,7 @@ def validate_scene(scene: dict[str, Any]) -> list[str]:
     def error(message: str) -> None:
         errors.append(f"{prefix}: {message}")
 
-    if scene.get("schema") != SCENE_SCHEMA:
+    if str(scene.get("schema")).partition(".")[2] != SCENE_SCHEMA.partition(".")[2]:
         error(f"schema={scene.get('schema')!r}")
     index = scene.get("base_scene_index")
     if not isinstance(index, int) or not 0 <= index < BASE_SCENE_COUNT:

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ariadne.local/schemas/e2_wall_hypotheses.v1.schema.json",
+  "$id": "https://autocad-mcp.local/schemas/e2_wall_hypotheses.v1.schema.json",
   "title": "E2 wall hypotheses",
   "type": "object",
   "required": ["schema", "status", "source_candidate_count", "hypothesis_count", "accounted_candidate_count", "balance_ok", "hypotheses"],

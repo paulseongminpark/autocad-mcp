@@ -824,7 +824,7 @@ def execute(benchmark_drawings: int) -> dict[str, Any]:
     model_result = run_models(train, val, ctx_train, ctx_val)
 
     result: dict[str, Any] = {
-        "schema": "ariadne.e2.cml_context_val.v1",
+        "schema": "autocad_mcp.e2.cml_context_val.v1",
         "cell": "cml_ctx",
         "run": {
             "started_at": started_at,

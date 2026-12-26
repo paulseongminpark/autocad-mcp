@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.e15_calibration.v1",
+ "schema": "autocad_mcp.e15_calibration.v1",
  "prereg": "reports/e1/annot_v1/prereg_e15.json",
  "judges_present": [
   "fable5_high",

@@ -190,7 +190,7 @@ def numeric_report(pack_dir: Path, reference_fidelity: Path, reference_entity: P
         }
 
     return {
-        "schema": "ariadne.e2.gen2.fidelity_numbers.v1",
+        "schema": "autocad_mcp.e2.gen2.fidelity_numbers.v1",
         "metrics": {
             "entity_mix_tv": total_variation(aggregate["entity_mix"], real_mix),
             "thickness_ks": ks_from_hist(pack_hist, real_counts),

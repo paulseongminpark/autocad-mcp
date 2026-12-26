@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.e2.loop_l1e.prereg.v1",
+  "schema": "autocad_mcp.e2.loop_l1e.prereg.v1",
   "cell": "loop_l1e",
   "phase": "A_seal_only",
   "estimator_state": "not_implemented_in_phase_a",

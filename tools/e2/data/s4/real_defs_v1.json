@@ -1,6 +1,6 @@
 {
  "summary": {
-  "schema": "ariadne.e2_real_defs.v1",
+  "schema": "autocad_mcp.e2_real_defs.v1",
   "prereg": "e2.wave1.v1",
   "dxf": "runs/e2_b3_dxfout_20260717/1_export.dxf",
   "units": "mm",

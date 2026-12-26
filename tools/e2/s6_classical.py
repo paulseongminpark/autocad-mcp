@@ -101,7 +101,7 @@ def main() -> int:
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import roc_auc_score
 
-    results = {"schema": "ariadne.e2_s6_classical.v1", "prereg": "e2.wave2.v1",
+    results = {"schema": "autocad_mcp.e2_s6_classical.v1", "prereg": "e2.wave2.v1",
                "eval_source": EVAL_PREFIX,
                "seed": SEED, "split": "per tier sorted ids, first 70% train / last 30% test",
                "tiers": {}}

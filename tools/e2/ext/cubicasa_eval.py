@@ -111,7 +111,7 @@ def calibrate(limit: int) -> int:
             print(f"  scale={s:5.1f} thr={thr:.1f}  P={fold['precision']:.4f} "
                   f"R={fold['recall']:.4f} F1={fold['f1']:.4f}")
     best = max(grid, key=lambda g: g["f1"])
-    out = {"schema": "ariadne.e2_ext_calibration.v1", "prereg": "e2.wave2.ext.v1",
+    out = {"schema": "autocad_mcp.e2_ext_calibration.v1", "prereg": "e2.wave2.ext.v1",
            "split": "val", "n_drawings": len(data), "limit": limit,
            "snap_mm": SNAP_MM, "grid": grid,
            "frozen": {"scale_mm_per_px": best["scale_mm_per_px"],
@@ -133,7 +133,7 @@ def evaluate() -> int:
     scored = _score_split(data, s)
     fold = _fold(data, scored, thr)
     n_zero = sum(1 for did, ir, _w, _c in data if not scored[did])
-    out = {"schema": "ariadne.e2_ext_eval.v1", "prereg": "e2.wave2.ext.v1",
+    out = {"schema": "autocad_mcp.e2_ext_eval.v1", "prereg": "e2.wave2.ext.v1",
            "split": "test", "n_drawings": len(data),
            "calibration": cal["frozen"], "snap_mm": SNAP_MM,
            "sentinel_zero_scored_drawings": n_zero,

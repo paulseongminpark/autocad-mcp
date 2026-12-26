@@ -780,7 +780,7 @@ def _base_result(
     *, decision: Mapping[str, Any], binding: Mapping[str, Any], command: Sequence[str]
 ) -> dict[str, Any]:
     return {
-        "schema": "ariadne.e2.guarded_experiment_run.v1",
+        "schema": "autocad_mcp.e2.guarded_experiment_run.v1",
         "qualification": dict(decision),
         "guard": dict(decision),
         "evidence_binding": binding,

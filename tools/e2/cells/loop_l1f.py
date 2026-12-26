@@ -64,9 +64,9 @@ V1_C1_BASELINE_PATH = Path(r"D:\runs\e2_program\cells\feyerabend_c1\results.json
 V1_L1B_BASELINE_PATH = Path(r"D:\runs\e2_program\cells\loop_l1b\c1v3_results.json")
 
 WITNESS_COMMIT_SHA = "c896068"
-EXPECTED_PREREG_SHA256 = "76AC2A58D74C644A3BF7897325818F1E12151596DC3316BA7CA488BDEB207861"
-EXPECTED_SEALED_CSV_SHA256 = "94356AF8F4D219AF65A96825E3A08B29245454EDA1B29B2C3AE83F4B19A8F266"
-EXPECTED_MANIFEST_SHA256 = "2C16BA1E66A2CA491364DD533A914F94592E3EC1558ED35A8A1D02E077F92501"
+EXPECTED_PREREG_SHA256 = "CCCA356B5CB5598989463622E10F31EE8F0B04AD510E63AED4FE99F571CBB061"
+EXPECTED_SEALED_CSV_SHA256 = "4AF2EE587B5EC403437EBDFDBF1ABB120A4872E4B5C8D05430D54BF7FC9D57D1"
+EXPECTED_MANIFEST_SHA256 = "71DE3C3ACC99A3F4B0952D37FD93A86ACB472F54A0A5BCB911006908B14341F8"
 EXPECTED_SOURCE_HASHES = {
     str(SYNTHESIS_PATH): "5FBCBB61D5380469E0DBC6C99C303426B86AD83161A411E66FB261950B0BA6C7",
     str(LENS1_PATH): "836F76A62C6A7B0641CC1CC18273965603C60D4C2F7F5CB71EEE37334CF43C9B",
@@ -513,7 +513,7 @@ def run_honest_envelope(scenes_by_cohort: Mapping[str, Sequence[Mapping[str, Any
     if status_downgrades or coverage_losses:
         raise RuntimeError("O1/O2 numeric loss")
     return {
-        "schema": "ariadne.e2.loop_l1f.honest_envelope.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.honest_envelope.v1",
         "tau": V5.RANSAC_LOG_TOLERANCE,
         "sealed_limits": sealed,
         "measured": measured,
@@ -588,7 +588,7 @@ def run_property(classifications: list[dict[str, Any]]) -> tuple[dict[str, Any],
         for field, rose in record["versions"]["v5"]["increases"].items():
             upward_counts[field] += int(rose)
     property_result = {
-        "schema": "ariadne.e2.loop_l1f.property.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.property.v1",
         "seed": 20260719,
         "randomized_case_count": len(cases),
         "third_fleet_regression_case_count": len(third_cases),
@@ -602,7 +602,7 @@ def run_property(classifications: list[dict[str, Any]]) -> tuple[dict[str, Any],
     }
     property_result["case_manifest_digest"] = canonical_sha256([row["case_digest"] for row in property_result["case_manifest"]])
     third = {
-        "schema": "ariadne.e2.loop_l1f.third_fleet.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.third_fleet.v1",
         "class_count": len(third_cases),
         "classes": [row["case_id"] for row in third_cases],
         "cases": third_cases,
@@ -677,7 +677,7 @@ def run_non_dilution() -> dict[str, Any]:
             "sweep": rows,
         })
     return {
-        "schema": "ariadne.e2.loop_l1f.non_dilution.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.non_dilution.v1",
         "clean_evidence_counts_N": list(NON_DILUTION_N),
         "registered_Tier_A_kind_count": 2,
         "enumerated_Tier_B_path_case_count": 9,
@@ -1028,7 +1028,7 @@ def run_regressions(classifications: list[dict[str, Any]]) -> dict[str, Any]:
             if cid is not None:
                 adverse_info += int(classifications[int(cid[1:])]["automated_classification_result"] == "information_limit_record")
     return {
-        "schema": "ariadne.e2.loop_l1f.regressions.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.regressions.v1",
         "seat4": seat4,
         "lens1": lens1,
         "lens2": lens2,
@@ -1157,7 +1157,7 @@ def run_replay(scenes_by_cohort: Mapping[str, Sequence[Mapping[str, Any]]]) -> d
             "field_row_count": sum(row["field_row_count"] for row in transcripts),
         }
     return {
-        "schema": "ariadne.e2.loop_l1f.replay_delta.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.replay_delta.v1",
         "versions": ["v1", "v4", "v5"],
         "cohorts": cohorts,
         "publication": {
@@ -1239,7 +1239,7 @@ def build_predicates(evidence: Mapping[str, Any]) -> dict[str, Any]:
     if any(row["counterexample_return_value"] for row in registry) or not all(actual.values()):
         raise RuntimeError("predicate execution mismatch: " + json.dumps(actual, sort_keys=True))
     return {
-        "schema": "ariadne.e2.loop_l1f.predicate_registry.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.predicate_registry.v1",
         "predicate_count": len(registry),
         "inherited_predicate_count": len(inherited_rows),
         "extension_predicate_count": len(extension),
@@ -1252,7 +1252,7 @@ def build_predicates(evidence: Mapping[str, Any]) -> dict[str, Any]:
 def witness_payload(classifications: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     labels = Counter(str(row["automated_classification_result"]) for row in classifications)
     return {
-        "schema": "ariadne.e2.loop_l1f.witness_classifications.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.witness_classifications.v1",
         "classification_count": len(classifications),
         "upward_field_event_count": sum(len(row["increased_fields"]) for row in classifications),
         "label_counts": dict(labels),
@@ -1288,7 +1288,7 @@ def compute_all() -> dict[str, Any]:
     }
     predicates = build_predicates(predicate_evidence)
     results = {
-        "schema": "ariadne.e2.loop_l1f.c1v7_results.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.c1v7_results.v1",
         "contract": {
             "packet": str(PACKET_PATH),
             "write_root": str(CELL_DIR),
@@ -1331,7 +1331,7 @@ def compute_all() -> dict[str, Any]:
         "environment": {"python": platform.python_version(), "numpy": np.__version__},
     }
     fleet = {
-        "schema": "ariadne.e2.loop_l1f.fleet_probe_results.v1",
+        "schema": "autocad_mcp.e2.loop_l1f.fleet_probe_results.v1",
         "third_fleet": third,
         "non_dilution": non_dilution,
         "regressions": regressions,

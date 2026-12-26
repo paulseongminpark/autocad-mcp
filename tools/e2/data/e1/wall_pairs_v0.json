@@ -231431,7 +231431,7 @@
     ],
     "_ArchTick": []
   },
-  "schema": "ariadne.semantic.wall_pairs.v0",
+  "schema": "autocad_mcp.semantic.wall_pairs.v0",
   "totals": {
     "claims": 11544,
     "defs": 407

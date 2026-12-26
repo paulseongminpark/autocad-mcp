@@ -1247,14 +1247,14 @@ def execute_full() -> int:
         )
 
     replay = {
-        "schema": "ariadne.e2.loop_l1d.replay_delta.v1",
+        "schema": "autocad_mcp.e2.loop_l1d.replay_delta.v1",
         "baseline_live_integrity": baseline_integrity,
         "cohorts": replay_cohorts,
         "invariants": invariants,
         "source_readonly_manifest": source_manifest,
     }
     fleet = {
-        "schema": "ariadne.e2.loop_l1d.fleet_probe_results.v1",
+        "schema": "autocad_mcp.e2.loop_l1d.fleet_probe_results.v1",
         "sealed_hashes": {
             "prereg_json_sha256": seals["prereg_json_sha256"],
             "evidence_sealed_xlsx_sha256": seals["evidence_sealed_xlsx_sha256"],
@@ -1271,7 +1271,7 @@ def execute_full() -> int:
         "volatile_fields": ["runtime.wall_seconds", "runtime.cpu_seconds"],
     }
     results = {
-        "schema": "ariadne.e2.loop_l1d.c1v5_results.v1",
+        "schema": "autocad_mcp.e2.loop_l1d.c1v5_results.v1",
         "contract": {
             "packet": str(PACKET_PATH),
             "write_root": str(CELL_DIR),

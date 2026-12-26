@@ -130,7 +130,7 @@ def _write_oracle(
                 }
             )
         oracle = {
-            "schema": "ariadne.e2.target_population_oracle.v1",
+            "schema": "autocad_mcp.e2.target_population_oracle.v1",
             "oracle": "autocad.native_display_membership.v1",
             "status": "PASS",
             "drawing_id": drawing_id,
@@ -169,7 +169,7 @@ def _write_oracle(
     manifest_path.write_text('{"manifest":true}', encoding="utf-8")
     binding_path = path.parent / f"{path.stem}_binding.json"
     binding = {
-        "schema": "ariadne.e2.native_display_binding.v1",
+        "schema": "autocad_mcp.e2.native_display_binding.v1",
         "source_path": str(source_path.resolve()),
         "source_sha256": drawing_id,
         "staged_path": str(staged_path.resolve()),
@@ -193,7 +193,7 @@ def _write_oracle(
     ]
     receipt_path = path.parent / f"{path.stem}_receipt.json"
     oracle = {
-        "schema": "ariadne.e2.target_population_oracle.v1",
+        "schema": "autocad_mcp.e2.target_population_oracle.v1",
         "oracle": "autocad.native_display_membership.v1",
         "status": "OBSERVED",
         "claim_scope": "instrument_observation_only",
@@ -375,7 +375,7 @@ def test_build_population_separates_truth_and_cue_free_model_input(tmp_path: Pat
     assert result["layer_leakage_guard"]["source_layer_partition_preserved"] is True
     assert result["layer_leakage_guard"]["blank_layer_count"] == 0
     assert builder.WALL_LAYERS[0] not in json.dumps(model, ensure_ascii=False)
-    assert truth["schema"] == "ariadne.e2.l0.detector_label_anchors.v1"
+    assert truth["schema"] == "autocad_mcp.e2.l0.detector_label_anchors.v1"
     assert truth["label_authority"] == "owner_layer_positive_only"
     assert truth["object_truth_completeness"] == "UNKNOWN"
     assert {record["object_label"] for record in truth["records"]} == {"UNKNOWN"}

@@ -69,9 +69,10 @@ public class ComparingTests
     }
 
     [Theory]
-    [InlineData(Names.Old, Names.Written, 1)]
-    [InlineData(Names.Old, Names.Old, 0)]
+    [InlineData("former.", Names.Written, 1)]
+    [InlineData("former.", "former.", 0)]
     [InlineData(Names.Written, Names.Written, 0)]
+    [InlineData("", Names.Written, 2)]
     public async Task A_record_of_version_1_beside_one_of_version_2_is_pointed_out(string before, string after, int warnings)
     {
         string Record(string by) => File_(by + Guid.NewGuid().ToString("N"), $$"""{"schema":"{{by}}dwg_graph_ir.v1","source":{},"entities":[]}""");

@@ -116,7 +116,7 @@ def main() -> int:
     }
 
     audit = {
-        "schema": "ariadne.e2_independence_audit.v1",
+        "schema": "autocad_mcp.e2_independence_audit.v1",
         "gate": "G2 (PROGRAM_PLAN_v1); red-team T1 대리 한통속 sev 0.75",
         "surrogates": {
             "A_silver_internal": silver_internal,

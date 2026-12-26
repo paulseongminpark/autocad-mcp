@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.e15_prompts.v1",
+ "schema": "autocad_mcp.e15_prompts.v1",
  "shards": {
   "shard_01": {
    "units": 20,

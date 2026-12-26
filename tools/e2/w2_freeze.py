@@ -52,7 +52,7 @@ def main() -> int:
     }
     counts = {k: len(v) for k, v in sections.items()}
     manifest = {
-        "schema": "ariadne.wsd_eval.v1",
+        "schema": "autocad_mcp.wsd_eval.v1",
         "frozen_at_commit": git_head,
         "prereg": "e2.wave1.v1 (bands) + e2 PROGRAM_PLAN_v1 G2 (freeze discipline)",
         "provenance": {

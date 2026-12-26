@@ -28,7 +28,7 @@ class TestEntityIdentityKey(unittest.TestCase):
             "geometry": {"kind": "line", "start": {"x": 1, "y": 2, "z": 0}, "end": {"x": 2, "y": 2, "z": 0}},
             "bbox": [1, 1, 0, 2, 2, 0],
             "extension_dictionary_handle": "ED100",
-            "xdata": [{"app": "ARIADNE_ANCHOR", "items": [{"code": 1000, "value": "v1"}]}],
+            "xdata": [{"app": "AUTOCAD_MCP_ANCHOR", "items": [{"code": 1000, "value": "v1"}]}],
         }
 
         self.assertEqual(

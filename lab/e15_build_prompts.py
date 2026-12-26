@@ -62,7 +62,7 @@ def build() -> None:
             "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         }
     MANIFEST_PATH.write_text(
-        json.dumps({"schema": "ariadne.e15_prompts.v1", "shards": manifest}, ensure_ascii=False, indent=1),
+        json.dumps({"schema": "autocad_mcp.e15_prompts.v1", "shards": manifest}, ensure_ascii=False, indent=1),
         encoding="utf-8",
         newline="\n",
     )

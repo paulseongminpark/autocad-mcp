@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ariadne.local/schemas/e2_review_queue.v1.schema.json",
+  "$id": "https://autocad-mcp.local/schemas/e2_review_queue.v1.schema.json",
   "title": "E2 human review queue",
   "type": "object",
   "required": ["schema", "status", "selection_frozen_before_human_labels", "public_total_count", "sealed_holdout_count", "deferred_unqueued_count", "population_balance_ok", "public_and_holdout_disjoint", "public_queue", "sealed_holdout_queue"],

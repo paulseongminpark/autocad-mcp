@@ -214,7 +214,7 @@ def main() -> None:
         return "well_posed" if x >= 0.70 else ("marginal" if x >= 0.60 else "ambiguity_dominates")
 
     result = {
-        "schema": "ariadne.e15_calibration.v1",
+        "schema": "autocad_mcp.e15_calibration.v1",
         "prereg": "tools/e2/data/e1/annot_v1/prereg_e15.json",
         "judges_present": sorted(all_sets),
         "validity": validity,

@@ -6,7 +6,7 @@ namespace AutocadMcp.Tests;
 
 public class PatchAnchorTests
 {
-    const string App = "AUTOCAD_MCP_ANCHOR", OldApp = "ARIADNE_ANCHOR";
+    const string App = "AUTOCAD_MCP_ANCHOR";
 
     static Task<JsonObject> Set(PatchBench bench, string handle = "7F", string body = """{"meaning":"외벽"}""", string author = "tester") =>
         bench.Call("cad.anchor_set", ("dwg", bench.Drawing), ("handle", handle), ("body", Json.Parse(body)), ("author_agent", author), ("tags", new JsonArray("wall")), ("out", bench.Out));
@@ -14,11 +14,11 @@ public class PatchAnchorTests
     static Task<JsonObject> Clear(PatchBench bench, string drawing) =>
         bench.Call("cad.anchor_clear", ("dwg", drawing), ("handle", "7F"), ("author_agent", "tester"), ("out", Path.Combine(bench.Root, "clear")));
 
-    static PatchBench WithOldAnchor()
+    static PatchBench BesideAnotherProgram()
     {
         var bench = new PatchBench("7F");
         var drawing = Json.ReadObject(bench.Drawing);
-        drawing["entities"]![0]!["xdata"] = new JsonObject { [OldApp] = new JsonArray("old"), ["OTHER"] = new JsonArray("kept") };
+        drawing["entities"]![0]!["xdata"] = new JsonObject { ["OTHER"] = new JsonArray("kept") };
         File.WriteAllText(bench.Drawing, drawing.ToJsonString());
         return bench;
     }
@@ -26,9 +26,9 @@ public class PatchAnchorTests
     static string[] Apps(PatchBench bench, string? file = null) => [.. ((JsonObject)bench.Entities(file)[0]!["xdata"]!).Select(p => p.Key)];
 
     [Fact]
-    public async Task An_anchor_replaces_the_one_under_the_old_name()
+    public async Task An_anchor_leaves_the_data_of_other_programs()
     {
-        var bench = WithOldAnchor();
+        var bench = BesideAnotherProgram();
         var answer = await Set(bench);
         Assert.Equal(("ok", "7F", "anchor-set-7F"), ((string?)answer["status"], (string?)answer["handle"], (string?)answer["patch_result"]!["patch_id"]));
         Assert.Equal(["OTHER", App], Apps(bench));
@@ -61,12 +61,13 @@ public class PatchAnchorTests
     }
 
     [Fact]
-    public async Task Clearing_removes_the_anchor_under_both_names()
+    public async Task Clearing_removes_only_the_anchor()
     {
-        var bench = WithOldAnchor();
-        Assert.Equal("ok", (string?)(await Clear(bench, bench.Drawing))["status"]);
+        var bench = BesideAnotherProgram();
+        await Set(bench);
+        Assert.Equal("ok", (string?)(await Clear(bench, bench.Output))["status"]);
         Assert.Equal(["OTHER"], Apps(bench, Path.Combine(bench.Root, "clear", "staged_output.dwg")));
-        Assert.Equal([OldApp, "OTHER"], Apps(bench, bench.Drawing));
+        Assert.Equal(["OTHER", App], Apps(bench));
     }
 
     [Fact]
