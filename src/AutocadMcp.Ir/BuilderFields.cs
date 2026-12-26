@@ -70,8 +70,10 @@ readonly record struct Kind(string Type, byte[] Dxf, byte[] Name, bool Decoded)
     {
         Span<char> name = stackalloc char[type.Length];
         Encoding.UTF8.GetChars(type, name);
-        return known.TryGetValue(name[1..^1], out var kind) ? kind : new(type.Text(), type.ToArray(), Undecoded, false);
+        return known.TryGetValue(name[1..^1], out var kind) ? kind : UndecodedOf(type);
     }
+
+    public static Kind UndecodedOf(ReadOnlySpan<byte> type) => new(type.Text(), type.ToArray(), Undecoded, false);
 
     static Kind Drawn(string dxf, string name) => new(dxf, Quoted(dxf), Quoted(name), true);
 
