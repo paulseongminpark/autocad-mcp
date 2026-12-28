@@ -18,7 +18,6 @@ import cadagent_mcp
 import cadctl
 import cadctl_cli
 import patch_engine
-import run_job
 
 FAKE = Path(__file__).with_name("fake_autocad_mcp.py")
 
@@ -190,22 +189,6 @@ class Entrances(Faked):
         with mock.patch.object(sys, "stdin", subprocess.DEVNULL), mock.patch.object(sys, "stdout", subprocess.DEVNULL), mock.patch.object(sys, "stderr", subprocess.DEVNULL):
             self.assertEqual(0, cadagent_mcp.serve())
         self.assertEqual("serve", self.calls()[-1]["argv"][-1])
-
-    def test_native_results_are_read_strictly(self):
-        def written(text, name="r.json"):
-            path = self.folder / name
-            path.write_bytes(text.encode("utf-8"))
-            return str(path)
-
-        good = written('\ufeff{"result": {"층": 1}}')
-        document, path, digest = run_job._capture_native_result_document(good)
-        self.assertEqual(({"result": {"층": 1}}, good, 64), (document, path, len(digest)))
-        for bad in ('{"a":1,"a":2}', '{"a":NaN}', '{"a":Infinity}', "[1]", "{"):
-            with self.subTest(bad):
-                self.assertIsNone(run_job._capture_native_result_document(written(bad)))
-        for path in ("r.json", "", None, str(self.folder / "gone.json")):
-            with self.subTest(path=path):
-                self.assertIsNone(run_job._capture_native_result_document(path))
 
 
 class LastingCopy(unittest.TestCase):

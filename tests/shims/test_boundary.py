@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools"
 LAB = ROOT / "lab"
-ENTRANCES = {"autocad_mcp_exe", "cadagent_mcp", "cadctl", "cadctl_cli", "cadctl_writes", "patch_engine", "run_job", "run_route"}
+ENTRANCES = {"autocad_mcp_exe", "cadagent_mcp", "cadctl", "cadctl_cli", "cadctl_writes", "patch_engine", "run_route"}
 PRODUCT_TEXT = ["src/AutocadMcp.*/**/*.cs", "src/AutocadMcp.*/*.csproj", "tools/**/*.py", "tools/**/*.ps1",
                 "config/**/*.json", "*.ps1", "*.props", "*.slnx"]
 
