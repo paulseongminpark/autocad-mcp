@@ -115,15 +115,13 @@ static class DatabaseFiles
     [Op("transform.database.insert_block", "Bring the model space of another drawing file in as a block definition", Writes = true)]
     static object InsertBlock(Job job, string name, string path)
     {
-        using var source = Read(job, path);
-        if (Screen.Here && ArchitecturalObjects.AreIn(source)) throw new OpError("HOST_UNAVAILABLE", $"{path} holds architectural objects; when the insert is undone in an open window, AutoCAD leaves pieces of their curtain walls in the drawing: let a console bring it in");
+        using var source = job.CanBeTakenBack ? Unrecorded.Get(job.Db, () => Read(job, path)) : Read(job, path);
         var id = ObjectId.Null;
         return Tables.Attempt(() =>
         {
             SymbolUtilityServices.ValidateSymbolName(name, false);
             if (job.Open<BlockTable>(job.Db.BlockTableId).Has(name)) throw new Exception(Autodesk.AutoCAD.Runtime.ErrorStatus.DuplicateRecordName, $"the drawing already has a block '{name}'");
-            ArchitecturalObjects.ForgetTheirUnits(source);
-            NewLayers.Bring(job.Db, () => Drawing.Within(source, () => id = job.Db.Insert(name, source, preserveSourceDatabase: false)));
+            NewLayers.Bring(job.Db, () => ArchitecturalInsert.Bring(job, source, () => Drawing.Within(source, () => id = job.Db.Insert(name, source, preserveSourceDatabase: false))));
         }, status => new
         {
             block_name = name,

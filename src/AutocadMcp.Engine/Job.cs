@@ -13,6 +13,7 @@ public sealed class Job(Database db, Transaction tr, string host)
     public Transaction Tr => tr;
     public string Host => host;
     internal Followers? Followers { get; init; }
+    internal bool CanBeTakenBack => Followers is null;
     internal bool Alone { get; init; }
     internal bool OnlyReads { get; init; }
     internal Promises Promises { get; init; } = new();

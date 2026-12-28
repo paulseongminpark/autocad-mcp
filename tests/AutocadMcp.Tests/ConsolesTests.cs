@@ -38,6 +38,24 @@ public abstract class ConsoleBench
     protected const int AboutAMinute = 60_000;
 
     protected static Order Draw(string drawing, int times = 1, string? to = null) => new(drawing, [.. Enumerable.Repeat(new Step("write.entity.line", Line), times)], to);
+
+    protected static string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
+
+    protected static string Walls
+    {
+        get
+        {
+            var drawing = Path.Combine(Repository.Autocad.At.Folder, "Sample", "Sample Drawings", "Furniture Plan.dwg");
+            Assert.SkipUnless(File.Exists(drawing), $"this AutoCAD has no {drawing}");
+            return drawing;
+        }
+    }
+
+    protected static async Task<IEnumerable<JsonNode>> Parts(Consoles consoles, string drawing) =>
+        Parts((await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body["steps"]![0]!["result"]!);
+
+    protected static IEnumerable<JsonNode> Parts(JsonNode graph) =>
+        graph["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray()).Select(part => part!);
 }
 
 [Trait("needs", "autocad")]
@@ -241,18 +259,6 @@ public sealed class ConsoleEndsTests : ConsoleBench
         Assert.Equal($"[\"{Answer.Restarted}\"]", answer.Body[Answer.Warnings]?.ToJsonString());
     }
 
-    static string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
-
-    static string Walls
-    {
-        get
-        {
-            var drawing = Path.Combine(Repository.Autocad.At.Folder, "Sample", "Sample Drawings", "Furniture Plan.dwg");
-            Assert.SkipUnless(File.Exists(drawing), $"this AutoCAD has no {drawing}");
-            return drawing;
-        }
-    }
-
     [Fact]
     public async Task Drawings_with_walls_that_attach_each_other_are_the_same_in_a_console_that_has_never_seen_walls()
     {
@@ -316,14 +322,8 @@ public sealed class ConsoleEndsTests : ConsoleBench
             [.. from part in await Parts(consoles, drawing)
                 let kind = (string)part["dxf_name"]!
                 let place = part[kind == "AcDbBlockReference" ? "definition_to_owner_transform" : "bbox"]
-                where place is not null && kind is not "AecDbMvBlockRef" && (string?)part["space"] is not "paper"
+                where place is not null && (string?)part["space"] is not "paper"
                 select (kind, place.AsArray().Select(at => (double)at!).ToArray())];
-    }
-
-    static async Task<IEnumerable<JsonNode>> Parts(Consoles consoles, string drawing)
-    {
-        var graph = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body["steps"]![0]!["result"]!;
-        return graph["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray()).Select(part => part!);
     }
 
     [Fact]
