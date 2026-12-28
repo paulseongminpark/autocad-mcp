@@ -326,6 +326,25 @@ public sealed class ConsoleEndsTests : ConsoleBench
                 select (kind, place.AsArray().Select(at => (double)at!).ToArray())];
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_curtain_walls_of_an_architectural_drawing_are_drawn_as_in_it_where_it_comes_in(bool asDocument)
+    {
+        var consoles = new Consoles(Here());
+        var plan = Path.Combine(Path.GetDirectoryName(Walls)!, "Stairs Roof Plan.dwg");
+        var saved = Path.Combine(folder, "both.dwg");
+        var answer = await consoles.Run(new Order(Drawing(), [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = plan })], saved) { AsDocument = asDocument }, Stop);
+        Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
+        var units = await Units(plan);
+        Assert.NotEmpty(units);
+        Assert.Equal(units, await Units(saved));
+
+        async Task<string[]> Units(string drawing) =>
+            [.. (await Parts(consoles, drawing)).Where(part => (string)part["dxf_name"]! == "AecDbCurtainWallUnit" && part["bbox"] is not null)
+                .Select(part => string.Join(' ', part["bbox"]!.AsArray().Select(at => $"{Math.Round((double)at!, 4) + 0.0:0.####}"))).Order(StringComparer.Ordinal)];
+    }
+
     [Fact]
     public async Task Every_kind_of_architectural_object_tells_its_properties()
     {
