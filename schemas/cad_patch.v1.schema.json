@@ -49,6 +49,11 @@
       "description": "Conditions that MUST hold after the patch is applied to consider it successful (e.g. entity_count increased by K, handle H exists). Drives validation_report gates.",
       "items": { "$ref": "#/$defs/condition" }
     },
+    "expected_propagated": {
+      "type": "array",
+      "description": "Optional handles expected to change via AutoCAD associativity propagation (excluded from unrelated changes).",
+      "items": { "type": "string" }
+    },
     "policy": {
       "type": "object",
       "description": "How the patch is applied. staged_copy must be true.",

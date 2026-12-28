@@ -136,6 +136,56 @@ public class BuilderTests
         Assert.False(geometry.ContainsKey("end"));
     }
 
+    [Fact]
+    public void Decoded_table_with_cells_becomes_ACAD_TABLE()
+    {
+        var baseAnswer = Drawn.Engine("kinds");
+        var before = Drawn.Build(baseAnswer).Ir;
+        var beforeUndecoded = (int)before["diagnostics"]!["coverage"]!["proxy_or_undecoded_count"]!;
+
+        var answer = Drawn.Engine("kinds");
+        var table = Drawn.One(answer, "AcDbTable");
+        var handle = (string)table["handle"]!;
+        table["rows"] = 2;
+        table["columns"] = 2;
+        table["merged_ranges"] = new JsonArray();
+        table["cells"] = new JsonArray(new JsonObject { ["row"] = 0, ["col"] = 0, ["text"] = "A" });
+
+        var after = Drawn.Build(answer).Ir;
+        var afterUndecoded = (int)after["diagnostics"]!["coverage"]!["proxy_or_undecoded_count"]!;
+        var entity = Drawn.Entity(after, handle);
+        Assert.Equal("ACAD_TABLE", (string?)entity["dxf_name"]);
+        Assert.Equal("table", (string?)entity["geometry"]!["kind"]);
+        Assert.Equal(2, (int)entity["geometry"]!["rows"]!);
+        Assert.Equal(2, (int)entity["geometry"]!["columns"]!);
+        Assert.Single(entity["geometry"]!["cells"]!.AsArray());
+        Assert.Equal(beforeUndecoded - 1, afterUndecoded);
+    }
+
+    [Fact]
+    public void Text_and_dimension_style_is_kept_and_leaves_stable_id_alone()
+    {
+        var answer = Drawn.Engine("kinds");
+        var before = Drawn.Build(answer).Ir;
+        string[] types = ["AcDbText", "AcDbMText", "AcDbRotatedDimension", "AcDbAttributeDefinition"];
+        var handles = new List<string>();
+        foreach (var dxfName in types)
+        {
+            var entity = Drawn.One(answer, dxfName);
+            entity["style"] = "Standard";
+            handles.Add((string)entity["handle"]!);
+        }
+
+        var after = Drawn.Build(answer).Ir;
+        foreach (var handle in handles)
+        {
+            var old = Drawn.Entity(before, handle);
+            var now = Drawn.Entity(after, handle);
+            Assert.Equal("Standard", (string?)now["geometry"]!["style"]);
+            Assert.Equal((string?)old["stable_id"], (string?)now["stable_id"]);
+        }
+    }
+
     [Theory]
     [InlineData(4, true)]
     [InlineData(0, false)]

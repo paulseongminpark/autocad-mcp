@@ -152,6 +152,47 @@ public class CheckTests
     }
 
     [Fact]
+    public async Task Predicted_propagated_handles_pass_no_unrelated_changes_and_are_recorded()
+    {
+        var work = PatchRun();
+        work.Edit("patch.json", d =>
+        {
+            d["operations"]![0]!["args"]!["handle"] = "AA";
+            d["expected_propagated"] = new JsonArray("bb");
+        });
+        work.Edit("cad_diff.json", d => d["changed_handles"]!.AsArray().Add((JsonNode)new JsonObject { ["handle"] = "BB", ["change"] = "modified" }));
+        var report = await Validate(run: work.Root);
+        var gate = Gate(report, "no_unrelated_changes");
+        Assert.Equal("pass", (string?)report["status"]);
+        Assert.Equal("pass", (string?)gate["status"]);
+        Assert.Equal(["BB"], gate["actual"]!["propagated"]!.AsArray().Select(n => (string)n!));
+        Assert.Empty(gate["actual"]!["unrelated"]!.AsArray());
+        Assert.Contains("1 propagated", (string)gate["detail"]!);
+    }
+
+    [Fact]
+    public async Task Unpredicted_handles_still_fail_no_unrelated_changes_with_expected_propagated()
+    {
+        var work = PatchRun();
+        work.Edit("patch.json", d =>
+        {
+            d["operations"]![0]!["args"]!["handle"] = "AA";
+            d["expected_propagated"] = new JsonArray("BB");
+        });
+        work.Edit("cad_diff.json", d =>
+        {
+            d["changed_handles"]!.AsArray().Add((JsonNode)new JsonObject { ["handle"] = "BB", ["change"] = "modified" });
+            d["changed_handles"]!.AsArray().Add((JsonNode)new JsonObject { ["handle"] = "CC", ["change"] = "modified" });
+        });
+        var report = await Validate(run: work.Root);
+        var gate = Gate(report, "no_unrelated_changes");
+        Assert.Equal("partial", (string?)report["status"]);
+        Assert.Equal("fail", (string?)gate["status"]);
+        Assert.Equal(["BB"], gate["actual"]!["propagated"]!.AsArray().Select(n => (string)n!));
+        Assert.Equal(["CC"], gate["actual"]!["unrelated"]!.AsArray().Select(n => (string)n!));
+    }
+
+    [Fact]
     public async Task A_clean_ir_alone_passes_and_run_folder_gates_are_skipped()
     {
         var work = new Workspace();

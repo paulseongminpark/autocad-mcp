@@ -38,7 +38,9 @@ sealed class Chunk(Layouts layouts, byte[] source, byte[] undecodedSource)
     public void Add(ReadOnlySpan<byte> raw)
     {
         var type = raw.Member("dxf_name"u8);
-        var kind = Kind.Of(type);
+        var kind = type.SequenceEqual("\"AcDbTable\""u8) && raw.Member("cells"u8).IsEmpty
+            ? Kind.UndecodedOf(type)
+            : Kind.Of(type);
         var (inserted, pictured) = (kind.Is("block_reference"u8), kind.Is("rasterimage"u8) || kind.Is("wipeout"u8));
         ReadOnlySpan<byte> handle = "\"\""u8, layer = "\"\""u8, owner = "\"\""u8, space = "\"model\""u8, box = default, clip = default, block = default, effective = default;
         var evaluated = false;
