@@ -332,7 +332,7 @@ public sealed class ConsoleEndsTests : ConsoleBench
     public async Task A_drawing_in_millimetres_with_architectural_units_keeps_its_size_in_one_in_inches_in_a_new_console(bool asDocument)
     {
         var consoles = new Consoles(Here());
-        var (source, open, saved) = (Fixture("architectural_units.dwg"), Path.Combine(folder, "inches.dwg"), Path.Combine(folder, "both.dwg"));
+        var (source, open, saved) = (Path.Combine(Repository.Root, "tests", "AutocadMcp.Tests", "data", "insert", "architectural_units.dwg"), Path.Combine(folder, "inches.dwg"), Path.Combine(folder, "both.dwg"));
         FileCopy.ByReading(Fixture("blank_seed.dwg"), open);
         var answer = await consoles.Run(new Order(open, [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = source })], saved) { AsDocument = asDocument }, Stop);
         Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
