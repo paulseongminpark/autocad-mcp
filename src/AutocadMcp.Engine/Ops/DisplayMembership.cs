@@ -32,7 +32,7 @@ static class DisplayMembership
             camera_extent_applied = false,
             layer_visibility_applied = true,
             entity_visibility_applied = true,
-            drawing_path = job.Db.Filename,
+            drawing_path = Origin.Of(job.Db, job.Db.Filename),
             root_def_handle = root,
             target_layers = names.Values,
             unresolved_xrefs = walk.Missing,

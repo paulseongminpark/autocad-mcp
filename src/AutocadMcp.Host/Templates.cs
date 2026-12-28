@@ -92,7 +92,7 @@ public static class Templates
 
         var before = Digest.OfFile(drawing);
         var copy = Copy();
-        FileCopy.ByReading(drawing, copy);
+        if (FileCopy.ThatOpens(drawing, copy) is { } mended) report[Answer.Warnings] = new JsonArray(mended);
         var mark = "AMCP" + Guid.NewGuid().ToString("N")[..8];
         var script = new Script(copy, TemplateConsole.Script(tokens, mark)) { Writes = true };
         var scriptFile = Path.Combine(Folder(), id.Replace('.', '_') + ".scr");

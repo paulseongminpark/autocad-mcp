@@ -1,11 +1,12 @@
 using System.Text;
+using AutocadMcp.Ir;
 using Microsoft.Win32.SafeHandles;
 
 namespace AutocadMcp.Host;
 
 sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
 {
-    const string Ready = "AUTOCAD_MCP_SERVE: ready", Waiting = "AUTOCAD_MCP_SCRIPT: waiting", Script = "start.scr";
+    const string Ready = "AUTOCAD_MCP_SERVE: ready", Waiting = "AUTOCAD_MCP_SCRIPT: waiting", Script = "start.scr", Mended = "mended";
     const int Told = 1500;
     static readonly string[] Quiet =
     [
@@ -39,6 +40,7 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
             {
                 log = File.OpenHandle(Path.Combine(folder, "console.log"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
                 File.Delete(Path.Combine(folder, Script));
+                if (Directory.Exists(Path.Combine(folder, Mended))) Directory.Delete(Path.Combine(folder, Mended), true);
                 RandomAccess.SetLength(log, 0);
                 return new(home, folder, log);
             }
@@ -58,7 +60,17 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
             "AUTOCAD_MCP_SERVE",
             "_.QUIT",
             "_Y"
-        ], drawing is null ? [] : ["/i", drawing, "/readonly"]);
+        ], drawing is null ? [] : ["/i", ThatOpens(drawing), "/readonly"]);
+    }
+
+    string ThatOpens(string drawing)
+    {
+        if (SectionList.IsSound(drawing)) return drawing;
+        var beside = Directory.CreateDirectory(Path.Combine(folder, Mended)).FullName;
+        foreach (var font in Directory.GetFiles(Path.GetDirectoryName(drawing)!, "*.shx")) FileCopy.ByReading(font, Path.Combine(beside, Path.GetFileName(font)));
+        var copy = Path.Combine(beside, Path.GetFileName(drawing));
+        SectionList.Mend(drawing, copy);
+        return copy;
     }
 
     public string Wait()

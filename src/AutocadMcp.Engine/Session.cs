@@ -117,6 +117,7 @@ public static class Session
         using var original = Drawing.Hold(order.Drawing ?? before.OriginalFileName);
         using var side = order.Drawing is null ? null : Drawing.Open(order.Drawing);
         var db = side ?? before;
+        using var origin = order.Opened is { } copied ? Drawing.Rejoin(before, copied) : null;
         HostApplicationServices.WorkingDatabase = db;
         try
         {

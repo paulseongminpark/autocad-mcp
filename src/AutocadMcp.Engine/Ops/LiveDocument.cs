@@ -32,13 +32,13 @@ static class LiveDocument
     static object Documents(Job job) => new
     {
         documents = Application.DocumentManager.Cast<Document>()
-            .Select(d => d.Database.OpenAndClose(tr => new { working_database = d.Database == job.Db, dwg_path = d.Name, modelspace_entities = new Job(d.Database, tr, job.Host).ModelSpaceCount })).ToArray()
+            .Select(d => d.Database.OpenAndClose(tr => new { working_database = d.Database == job.Db, dwg_path = Origin.Of(d.Database, d.Name), modelspace_entities = new Job(d.Database, tr, job.Host).ModelSpaceCount })).ToArray()
     };
 
     [Op("live.active_document", "File, model space and size of the drawing")]
     static object Document(Job job) => new
     {
-        dwg_path = job.Db.OriginalFileName is { Length: > 0 } path ? path : null,
+        dwg_path = Origin.Of(job.Db, job.Db.OriginalFileName) is { Length: > 0 } path ? path : null,
         modelspace_handle = job.ModelSpace().Handle.ToString(),
         modelspace_entities = job.ModelSpaceCount,
         autocad_mcp_probes = job.ModelSpace().Cast<ObjectId>().Count(id => id.ObjectClass.Name == ProbeOverrule.Probe)
