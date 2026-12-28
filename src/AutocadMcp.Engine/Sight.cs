@@ -31,6 +31,18 @@ sealed class Sight : IDisposable
         });
     }
 
+    public bool LookAlong(Vector3d direction)
+    {
+        InTheDocument(() =>
+        {
+            shown ??= document.Editor.GetCurrentView();
+            if (shown.IsPaperspaceView) return;
+            using var turned = new ViewTableRecord { Height = shown.Height, Width = shown.Width, ViewDirection = direction };
+            document.Editor.SetCurrentView(turned);
+        });
+        return !shown!.IsPaperspaceView;
+    }
+
     public void Dispose()
     {
         if (shown is null) return;

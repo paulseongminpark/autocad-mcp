@@ -235,6 +235,59 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
         Assert.Equal(await Boxes(drawing, "Aec", asDocument: true), boxes);
     }
 
+    [Theory]
+    [InlineData("Floor Plan.dwg", false)]
+    [InlineData("Floor Plan.dwg", true)]
+    [InlineData("Furniture Plan.dwg", false)]
+    [InlineData("Stairs Roof Plan.dwg", false)]
+    public async Task The_walls_doors_and_stairs_of_an_architectural_drawing_have_their_height(string name, bool asDocument)
+    {
+        var drawing = live.Sample("Sample Drawings", name);
+        foreach (var kind in (string[])["AecDbWall", "AecDbDoor", "AecDbStair", "AecDbRailing", "AecDbWindowAssembly"])
+        {
+            var boxes = await Boxes(drawing, kind, asDocument);
+            Assert.NotEmpty(boxes);
+            Assert.All(boxes.Values, box => Assert.InRange(Height(box), FiveFeet, TwentyFeet));
+        }
+    }
+
+    [Theory]
+    [InlineData("AecDbWall")]
+    [InlineData("AecDbDoor")]
+    [InlineData("AecDbStair")]
+    public async Task One_object_of_an_architectural_drawing_has_the_box_it_has_among_all(string kind)
+    {
+        var drawing = live.Sample("Sample Drawings", "Floor Plan.dwg");
+        foreach (var (handle, box) in (await Boxes(drawing, kind)).Take(3))
+        {
+            var one = await Box(drawing, handle);
+            Assert.InRange(Height(one), FiveFeet, TwentyFeet);
+            Assert.Equal(box, one);
+        }
+    }
+
+    [Fact]
+    public async Task A_block_of_stairs_is_as_high_as_its_railings()
+    {
+        const string stairs = "1ECB";
+        var drawing = live.Sample("Sample Drawings", "Furniture Plan.dwg");
+        var among_all = (await live.Entities(drawing)).Single(e => (string?)e["handle"] == stairs)["bbox"]!.AsArray();
+        var railings = (await Boxes(drawing, "AecDbRailing")).Values.Max(Height);
+        Assert.InRange(railings, FiveFeet, TwentyFeet);
+        Assert.Equal(railings, (double)among_all[5]! - (double)among_all[2]!, 5);
+        Assert.Equal(railings, Height(await Box(drawing, stairs)), 5);
+    }
+
+    const double FiveFeet = 60, TwentyFeet = 240;
+
+    static double Height(string box) => box.Split(' ').Select(double.Parse).ToArray() is var at ? at[5] - at[2] : 0;
+
+    async Task<string> Box(string drawing, string handle)
+    {
+        var one = (await live.Did(drawing, null, Make("inspect.entity.geomextents", new JsonObject { ["handle"] = handle }.ToJsonString())))["steps"]![0]!["result"]!;
+        return string.Join(' ', one["min"]!.AsArray().Concat(one["max"]!.AsArray()).Select(x => Math.Round((double)x!, 6) + 0));
+    }
+
     [Fact]
     public async Task An_architectural_drawing_whose_blocks_hold_each_other_is_read()
     {
@@ -246,6 +299,7 @@ public sealed class EngineTests(LiveEngine live) : IClassFixture<LiveEngine>
 
     [Theory]
     [InlineData("AecDbWall", true, "write.layer.create", """{"name":"NEW"}""")]
+    [InlineData("AecDbMassElem", true, "write.layer.create", """{"name":"NEW"}""")]
     [InlineData("AecsDbMember", true, "write.layer.create", """{"name":"NEW"}""")]
     [InlineData("AecsDbMember", true, "inspect.layers", "{}")]
     [InlineData("AecsDbMember", false, "transform.database.save_as", """{"out":"$"}""")]

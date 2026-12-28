@@ -122,6 +122,7 @@ public static class Session
         try
         {
             var trail = new Trail { Alone = order.Steps is [_], OnlyReads = order.SaveAs is null && (order.Steps ?? []).All(step => Op.OnlyReads(step.Operation)) };
+            ArchitecturalObjects.AreDrawn = side is null && trail.OnlyReads && !Screen.Here;
             if (side is not null)
             {
                 if (trail.OnlyReads) ArchitecturalObjects.GetReady(side);

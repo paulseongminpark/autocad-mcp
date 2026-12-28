@@ -13,9 +13,17 @@ static class ArchitecturalObjects
 
     [DllImport("AecBase.dbx"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern void drawingPromoterAndInitialize(nint database, byte withTheViewOfTheWindow);
 
+    public static bool AreDrawn { get; set; }
+
+    public static bool IsDrawn(Entity e) => AreDrawn && Kind is { } kind && e.ObjectId.ObjectClass.IsDerivedFrom(kind);
+
+    public static ObjectId[] In(Database db) => Kind is not { } kind ? [] : Look(db, blocks => blocks.Where(b => !b.IsFromExternalReference).SelectMany(b => b.Cast<ObjectId>()).Where(id => id.ObjectClass.IsDerivedFrom(kind)).ToArray());
+
     public static void GetReady(Database aside)
     {
-        if (AreIn(aside) && !BlocksHoldEachOther(aside)) drawingPromoterAndInitialize(aside.UnmanagedObject, 0);
+        if (!AreIn(aside) || BlocksHoldEachOther(aside)) return;
+        drawingPromoterAndInitialize(aside.UnmanagedObject, 0);
+        AreDrawn = !Screen.Here;
     }
 
     public static bool MayCome(Database aside) => Look(aside, blocks => blocks.Any(b => b.IsFromExternalReference));
