@@ -13,12 +13,13 @@ public static partial class TemplateConsole
     public static IReadOnlyList<string> Script(IReadOnlyList<string> tokens, string mark)
     {
         var probe = $$"""((lambda (/ s e) (setq s (ssget "_X" '((410 . "Model"))) e (entlast)) (princ (strcat "\n{{mark}}:" (itoa (if s (sslength s) 0)) ":" (if e (cdr (assoc 5 (entget e))) "0") ":" (itoa (getvar "CMDACTIVE")) ":" (getvar "LOCALE") ":")) (princ)))""";
-        return ["CMDECHO", "1", probe, .. tokens, probe, "_QSAVE", "QUIT"];
+        return ["""(setvar "CMDECHO" 1)""", probe, .. tokens, probe, "_.QSAVE", "_.QUIT"];
     }
 
     public static Verdict Judge(Template template, string output, string mark)
     {
-        var probes = Regex.Matches(output, Regex.Escape(mark) + @":([0-9]+):([0-9A-F]+):([0-9]+):([^:\r\n]*):")
+        var said = Regex.Matches(output, Regex.Escape(mark) + @":([0-9]+):([0-9A-F]+):([0-9]+):([^:\r\n]*):");
+        var probes = said
             .Select(m => new Probe(long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), ulong.Parse(m.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture),
                 int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture), m.Groups[4].Value))
             .ToArray();
@@ -42,6 +43,16 @@ public static partial class TemplateConsole
                     if (!found.Success && says.Required)
                         failures.Add(locale is null || locale == says.Locale ? "the expected console message is missing"
                             : $"the expected console message is written for a {says.Locale} AutoCAD and this one is {locale}");
+                    break;
+                case Tally tally:
+                    var numbers = Tallied(said.Count > 1 ? output[(said[0].Index + said[0].Length)..said[^1].Index] : "", mark, tally.Names.Length);
+                    results.Add((JsonNode)new JsonObject
+                    {
+                        ["kind"] = "tally",
+                        ["matched"] = numbers is not null,
+                        ["values"] = numbers is null ? null : new JsonObject(tally.Names.Zip(numbers, (name, number) => KeyValuePair.Create(name, (JsonNode?)number)))
+                    });
+                    if (numbers is null) failures.Add($"the command did not tell {string.Join(" and ", tally.Names)}");
                     break;
                 case Counts counts:
                     var counted = new JsonObject { ["kind"] = "entity_count_probe", ["before"] = before?.Entities, ["after"] = after?.Entities };
@@ -69,6 +80,16 @@ public static partial class TemplateConsole
         return failures.Count == 0 ? new(results) : new(results, "POSTCONDITION_FAILED", $"one or more required postconditions did not confirm: {string.Join("; ", failures)}");
     }
 
-    [GeneratedRegex("""^(?:알 수 없는 명령|Unknown command) "([^"\r\n]*)"\.""", RegexOptions.Multiline)]
+    static string[]? Tallied(string output, string mark, int many)
+    {
+        var last = output.Split('\n').Where(line => !line.Contains(mark, StringComparison.Ordinal))
+            .Select(line => Number().Matches(line).Select(m => m.Value).ToArray()).LastOrDefault(numbers => numbers.Length == many);
+        return last is not null && last.Zip(last.Skip(1)).All(p => double.Parse(p.First, CultureInfo.InvariantCulture) >= double.Parse(p.Second, CultureInfo.InvariantCulture)) ? last : null;
+    }
+
+    [GeneratedRegex("[0-9]+")]
+    private static partial Regex Number();
+
+    [GeneratedRegex("""^[^"“”\r\n]*["“]([^"“”\r\n]*)["”][^"“”\r\n]*F1(?![0-9])""", RegexOptions.Multiline)]
     private static partial Regex Unknown();
 }

@@ -7,10 +7,10 @@
   "headless_safe": false,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "SURFFILLET" },
-    { "literal": "L" },
+    { "literal": "_SURFFILLET" },
+    { "literal": "_L" },
     { "literal": "" },
-    { "literal": "L" },
+    { "literal": "_L" },
     { "literal": "" },
     { "slot": "radius" },
     { "slot": "trim_mode" }

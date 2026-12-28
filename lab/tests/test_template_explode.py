@@ -42,7 +42,7 @@ class TestExplodeInjectionGuard(unittest.TestCase):
         explode = templates[_TEMPLATE_ID]
         self.assertEqual(explode.get("slots", {}), {})
         tokens = cte.render_script(explode, {})
-        self.assertEqual(tokens, ["EXPLODE", "L"])
+        self.assertEqual(tokens, ["_EXPLODE", "_L"])
 
 
 if __name__ == "__main__":

@@ -7,9 +7,9 @@
   "headless_safe": false,
   "write_mode": { "default": "read", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "SURFBLEND" },
-    { "literal": "L" },
-    { "literal": "L" },
+    { "literal": "_SURFBLEND" },
+    { "literal": "_L" },
+    { "literal": "_L" },
     { "slot": "continuity" },
     { "slot": "start_bulge" },
     { "slot": "end_bulge" }

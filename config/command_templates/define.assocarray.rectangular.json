@@ -6,16 +6,16 @@
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "ARRAYRECT" },
-    { "literal": "L" },
+    { "literal": "_ARRAYRECT" },
+    { "literal": "_L" },
     { "literal": "" },
-    { "literal": "C" },
+    { "literal": "_C" },
     { "slot": "rows" },
     { "slot": "cols" },
-    { "literal": "S" },
+    { "literal": "_S" },
     { "slot": "row_spacing" },
     { "slot": "col_spacing" },
-    { "literal": "X" }
+    { "literal": "_X" }
   ],
   "slots": {
     "rows": { "type": "int_range", "min": 1, "max": 1000, "description": "Number of rows." },

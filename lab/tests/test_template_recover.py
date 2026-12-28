@@ -17,7 +17,7 @@ class TestRecoverTemplateRegistered(unittest.TestCase):
     def test_recover_command_sequence_starts_with_recover_literal(self):
         template = cte.load_templates()[TEMPLATE_ID]
         first_step = template["command_sequence"][0]
-        self.assertEqual(first_step.get("literal"), "RECOVER")
+        self.assertEqual(first_step.get("literal"), "_RECOVER")
 
 
 class TestRecoverWriteModeExcludesWriteOriginal(unittest.TestCase):
@@ -57,7 +57,7 @@ class TestRecoverHostileSlotRejected(unittest.TestCase):
     def test_safe_staged_path_is_accepted(self):
         inside = cte.STAGING_DIR / "tmpl_maintenance_drawing_recover_00000000_000000_000" / "input.dwg"
         tokens = cte.render_script(self.template, {"recover_target_path": str(inside)})
-        self.assertEqual(tokens[0], "RECOVER")
+        self.assertEqual(tokens[0], "_RECOVER")
         self.assertTrue(tokens[1].startswith(str(cte.STAGING_DIR.resolve()).replace("\\", "/")))
 
 

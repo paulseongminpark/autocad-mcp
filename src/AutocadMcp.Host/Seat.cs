@@ -56,8 +56,8 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
             $"(command \"_.NETLOAD\" \"{engine}/{EngineFiles.Name}\")",
             $"(setq AUTOCAD_MCP_PIPE \"{Pipe}\" AUTOCAD_MCP_IDLE \"{(int)idle.TotalSeconds}\")",
             "AUTOCAD_MCP_SERVE",
-            "QUIT",
-            "Y"
+            "_.QUIT",
+            "_Y"
         ], drawing is null ? [] : ["/i", drawing, "/readonly"]);
     }
 

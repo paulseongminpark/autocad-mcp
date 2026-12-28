@@ -6,9 +6,9 @@
   "headless_safe": false,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "SURFOFFSET" },
+    { "literal": "_SURFOFFSET" },
     { "literal": "" },
-    { "literal": "L" },
+    { "literal": "_L" },
     { "literal": "" },
     { "slot": "distance" }
   ],

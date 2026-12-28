@@ -9,6 +9,8 @@ public sealed record Says(Regex Pattern, string[] Names, bool Required, string L
 
 public sealed record Counts(bool Unchanged, bool Increased) : Expectation;
 
+public sealed record Tally(string[] Names) : Expectation;
+
 public sealed record NewEntity : Expectation;
 
 public sealed record Template(
@@ -44,6 +46,7 @@ public sealed record Template(
                 (bool?)p["required"] ?? false,
                 (string)p["locale"]!),
             "entity_count_probe" => new Counts((bool?)p["expect_unchanged"] ?? false, (bool?)p["expect_increase"] ?? false),
+            "tally" => new Tally([.. p["bind"]!.AsArray().Select(n => (string)n!)]),
             var other => throw Broken($"declares the unknown postcondition '{other}'")
         }).ToList();
         if ((bool?)source["makes_entity"] ?? false) expectations.Add(new NewEntity());

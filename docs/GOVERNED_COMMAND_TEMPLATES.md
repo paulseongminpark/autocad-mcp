@@ -21,7 +21,7 @@ The answer names the changed copy in `staged_copy` and the console text in `stdo
 
 ```json
 [
-  { "kind": "regex_capture", "matched": true, "values": { "errors_found": "0", "errors_fixed": "0" }, "written_for_locale": "KO", "console_locale": "KO" },
+  { "kind": "tally", "matched": true, "values": { "errors_found": "0", "errors_fixed": "0" } },
   { "kind": "entity_count_probe", "before": 21747, "after": 21747, "unchanged": true }
 ]
 ```
@@ -45,7 +45,7 @@ The copy is saved for every template, also when its `write_mode` is `read`.
 | `error` | `INVALID_TEMPLATE_REGISTRY` | a template file is wrong; no template runs until it is fixed |
 | `not_found` | | there is no such template |
 
-A template that reads a message of AutoCAD knows it in one language only, given as `locale`. All shipped ones are written for a Korean AutoCAD (`KO`). In another language `maintenance.drawing.audit` and `define.assocaudit` run but answer `partial`, and the reason names both languages.
+The shipped templates work in every language of AutoCAD. Commands and options are typed with `_` in front, which is AutoCAD's sign for the English name, and results are read as numbers, not as words. One value is Korean only: the name of the first thing `maintenance.drawing.purge` deleted. In another language that value is missing and the status is still `ok`.
 
 ## Adding a template
 
@@ -57,17 +57,17 @@ Add `config/command_templates/<template_id>.json`. The file name must equal `tem
   "summary": "Run AUDIT on the copy.",
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
-  "command_sequence": [ { "literal": "AUDIT" }, { "slot": "fix_answer" } ],
+  "command_sequence": [ { "literal": "_AUDIT" }, { "slot": "fix_answer" } ],
   "slots": { "fix_answer": { "type": "enum", "values": ["Y", "N"], "default": "Y" } },
   "postconditions": [ { "kind": "entity_count_probe", "expect_unchanged": true } ]
 }
 ```
 
-`command_sequence` is one console line per entry, either fixed text or a slot. The console is asked to save and quit after the last one, so do not write that.
+`command_sequence` is one console line per entry, either fixed text or a slot. Write the English name of a command or an option with `_` in front: `_AUDIT`, `_L`. The console is asked to save and quit after the last one, so do not write that.
 
 | Slot type | Accepts |
 |---|---|
-| `enum` | one of `values` |
+| `enum` | one of `values`, which are options of the command; `_` is put in front when it is typed |
 | `int_range`, `float_range` | a number from `min` to `max` |
 | `point2` | `"x,y"` |
 | `name_token` | a name of letters, digits, `-` and `_` |
@@ -76,6 +76,7 @@ Add `config/command_templates/<template_id>.json`. The file name must equal `tem
 
 | Postcondition | Holds when |
 |---|---|
+| `tally` | the last line of the command with as many whole numbers as `bind` has names tells a total and its parts, the largest first; the numbers are returned under those names |
 | `regex_capture` | the console text matches `pattern`; the groups are returned under the names in `bind`; `locale` names the language; only with `required: true` is a missing match a failure |
 | `entity_count_probe` | with `expect_unchanged` or `expect_increase`, the number of model space entities stayed or grew; with neither, the counts are only reported |
 

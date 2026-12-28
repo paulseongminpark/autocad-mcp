@@ -6,8 +6,8 @@
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "EXPLODE" },
-    { "literal": "L" }
+    { "literal": "_EXPLODE" },
+    { "literal": "_L" }
   ],
   "slots": {},
   "postconditions": [

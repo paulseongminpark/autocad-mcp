@@ -5,8 +5,8 @@
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "ARRAYPATH" },
-    { "literal": "L" },
+    { "literal": "_ARRAYPATH" },
+    { "literal": "_L" },
     { "literal": "" },
     { "slot": "path" },
     { "slot": "item_count" },
