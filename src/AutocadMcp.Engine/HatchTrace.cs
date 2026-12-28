@@ -15,7 +15,7 @@ sealed class HatchTrace : IDisposable
     readonly ObjectId[][] sources;
     readonly Hatch before;
     readonly Point2d[] inside;
-    readonly IEnumerator<(double Height, Point2d[] Inside)> tries;
+    readonly IEnumerator<(double Height, Point2d[] Inside, ObjectId[] Without)> tries;
     bool again;
 
     HatchTrace(Astray astray)
@@ -42,7 +42,7 @@ sealed class HatchTrace : IDisposable
                 foreach (var together in waiting.ToLookup(t => t.tries.Current.Height))
                 {
                     sight.Show(together.Key);
-                    foreach (var trace in together) HatchTies.Watch(trace.id, trace.astray.Changed);
+                    foreach (var trace in together) HatchTies.Watch(trace.id, trace.tries.Current.Without.Contains(trace.astray.Changed) ? trace.Tied.First(ids => ids.Length > 0)[0] : trace.astray.Changed);
                     Commands.EndOne();
                     foreach (var trace in together) HatchTies.Forget(trace.id);
                 }
@@ -56,15 +56,20 @@ sealed class HatchTrace : IDisposable
         finally { foreach (var trace in waiting) trace.Dispose(); }
     }
 
-    IEnumerable<(double, Point2d[])> Tries(int size, double saved)
+    ObjectId[][] Tied => tries.Current.Without is { Length: > 0 } without ? [.. sources.Select(ids => ids.Except(without).ToArray())] : sources;
+
+    IEnumerable<(double, Point2d[], ObjectId[])> Tries(int size, double saved)
     {
         if (saved <= 0) saved = Math.Pow(10, size + Coarsest);
-        yield return (saved, []);
+        yield return (saved, [], []);
         if (astray is { IsRight: null, Sides: null }) yield break;
+        var idle = astray.Sides?.Idle(before).ToArray() ?? [];
+        foreach (var without in idle) yield return (saved, [], without);
         var insides = astray.Sides?.Insides() is { Length: > 0 } found ? found : [[]];
         for (var power = size + Finest; power <= size + Coarsest || Math.Pow(10, power) < saved; power++)
-            foreach (var inside in insides) yield return (Math.Pow(10, power), inside);
-        yield return (saved, []);
+            foreach (var inside in insides)
+                foreach (var without in idle.Append([])) yield return (Math.Pow(10, power), inside, without);
+        yield return (saved, [], []);
     }
 
     bool Done()
@@ -72,6 +77,11 @@ sealed class HatchTrace : IDisposable
         if (IsRight())
         {
             if (tries.Current.Inside.Length > 0) HatchTies.Change(id, hatch => HatchTies.PlaceInside(hatch, inside));
+            if (tries.Current.Without.Length > 0)
+            {
+                HatchTies.Tie(id, [.. sources.Select(ids => ids.Where(source => !source.IsErased).ToArray())], true);
+                HatchTies.Forget(id);
+            }
             return true;
         }
         again = true;
@@ -85,7 +95,7 @@ sealed class HatchTrace : IDisposable
             HatchTies.Restore(hatch, before);
             if (tries.Current.Inside is { Length: > 0 } points) HatchTies.PlaceInside(hatch, points);
         });
-        HatchTies.Tie(id, sources, true);
+        HatchTies.Tie(id, Tied, true);
         return false;
     }
 
@@ -93,7 +103,7 @@ sealed class HatchTrace : IDisposable
     {
         using var hatch = id.Read<Hatch>()!;
         return hatch.Associative && astray.IsRight?.Invoke(hatch) != false
-            && (astray.Sides is not { } sides || sides.KeptBy(hatch) && sides.Stays(before, hatch) && (!again || sides.OpensNoGap(before, hatch)));
+            && (astray.Sides is not { } sides || sides.KeptBy(hatch) && sides.Stays(before, hatch) && (!again || sides.OpensNoGap(before, hatch)) && sides.AreWholeWithout(tries.Current.Without, hatch));
     }
 
     bool Strays()
