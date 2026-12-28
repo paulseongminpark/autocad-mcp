@@ -62,6 +62,16 @@ A number must be from -1e15 to 1e15, because AutoCAD cannot open a drawing with 
 
 `transform.database.dxf_out`, `save_as` and `save_as_simple` write the file you name in `args.out`. It must be a full path to a file that does not exist, in a folder that does.
 
+## Labels of PQ Label
+
+The `pq_label.*` operations read and write the labels that PQ Label keeps on objects, as user text that Rhino reads: a class, its kind (`THING` for what is counted one by one, `STUFF` for the rest) and an instance id. Find the objects with `cad.query_entities`, label them with `pq_label.class.set`, and check the drawing with `pq_label.validate`:
+
+```json
+{ "op_id": "pq_label.class.set", "dwg": "D:\\work\\a.dwg", "args": { "handles": ["27A"], "class_id": "WALL", "class_kind": "STUFF" } }
+```
+
+Each change makes a new drawing, so give `staged_result` as the `dwg` of the next one. A block is labelled through what is in it, which changes its other placements too; that needs `"allow_shared_definitions": true`. Replacing a class needs `"overwrite": true`. `STUFF` carries no instance id. `pq_label.inventory`, and the class and instance checks of `pq_label.validate`, cover the current space, not every layout.
+
 ## Python scripts
 
 `tools/cadctl.py` offers the same functions to Python. `Cad().query(ir, sql)` and the others start `autocad-mcp.exe` and return the `result` part. It needs no Python packages.
