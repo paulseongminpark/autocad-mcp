@@ -50,7 +50,7 @@ import sys
 import tempfile
 from collections import Counter
 
-SCHEMA = "ariadne.e2_s1_censoring.v1"
+SCHEMA = "autocad_mcp.e2_s1_censoring.v1"
 
 # --- the two censoring layers, as stated in the E1 prompt text -------------
 LIST_CAP = 10      # "List up to 10 entity handles"

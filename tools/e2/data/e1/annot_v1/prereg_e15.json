@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.e15_annot.prereg.v1",
+ "schema": "autocad_mcp.e15_annot.prereg.v1",
  "title": "E1.5 re-judgment: model x effort ladder over the frozen E1 projections",
  "committed_before_binding_runs": true,
  "date": "2026-07-17",

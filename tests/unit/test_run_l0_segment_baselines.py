@@ -42,7 +42,7 @@ def _inputs(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
         ],
     }
     truth = {
-        "schema": "ariadne.e2.l0.object_truth.v1",
+        "schema": "autocad_mcp.e2.l0.object_truth.v1",
         "drawing_id": model["drawing_id"],
         "candidate_scope": "xclip_visible_linear_segments_v1",
         "label_authority": "independent_complete_object_truth",
@@ -68,7 +68,7 @@ def _inputs(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     model_path.write_text(json.dumps(model), encoding="utf-8")
     truth_path.write_text(json.dumps(truth), encoding="utf-8")
     population = {
-        "schema": "ariadne.e2.l0.detector_population_receipt.v1",
+        "schema": "autocad_mcp.e2.l0.detector_population_receipt.v1",
         "status": "PASS",
         "reason_code": "DETECTOR_POPULATION_QUALIFIED",
         "reason": "fixture",
@@ -189,7 +189,7 @@ def test_complete_object_truth_rejects_pseudonyms_that_split_one_source_layer(tm
 def test_run_blocks_positive_layer_anchor_before_jury_execution(tmp_path: Path):
     population, model, truth, transfer = _inputs(tmp_path)
     truth_value = json.loads(truth.read_text(encoding="utf-8"))
-    truth_value["schema"] = "ariadne.e2.l0.detector_label_anchors.v1"
+    truth_value["schema"] = "autocad_mcp.e2.l0.detector_label_anchors.v1"
     truth_value["label_authority"] = "owner_layer_positive_only"
     truth_value["object_truth_completeness"] = "UNKNOWN"
     for record in truth_value["records"]:

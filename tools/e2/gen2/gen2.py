@@ -26,7 +26,7 @@ from pathlib import Path
 import ezdxf
 
 
-GENERATOR_SCHEMA = "ariadne.e2.gen2.v2"
+GENERATOR_SCHEMA = "autocad_mcp.e2.gen2.v2"
 MANIFEST_SCHEMA = "s2pack.v1"
 TRUTH_SCHEMA = "wall.v1"
 DXF_VERSION = "R2018"

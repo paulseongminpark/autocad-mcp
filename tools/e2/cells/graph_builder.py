@@ -44,9 +44,9 @@ except ImportError:  # pragma: no cover - surfaced by the DXF audit path
     ezdxf = None
 
 
-SCHEMA = "ariadne.e2.graph_ir.v1"
-RECALL_SCHEMA = "ariadne.e2.graph_recall_audit.v1"
-ENVELOPE_SCHEMA = "ariadne.e2.graph_envelope_audit.v1"
+SCHEMA = "autocad_mcp.e2.graph_ir.v1"
+RECALL_SCHEMA = "autocad_mcp.e2.graph_recall_audit.v1"
+ENVELOPE_SCHEMA = "autocad_mcp.e2.graph_envelope_audit.v1"
 DEFAULT_REPO = Path(r"D:\dev\99_tools\autocad-sdk-router")
 DEFAULT_CELL = Path(r"D:\runs\e2_program\cells\graph_builder")
 RAM_BAND_BYTES = 48 * 1024**3

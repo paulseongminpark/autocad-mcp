@@ -42,7 +42,7 @@ Only entities placed in model space or paper space are searched, not the ones in
 
 ## How it is stored
 
-The note is extended data, the small lists of values that AutoCAD lets any program attach to an entity under its own name. The name is `AUTOCAD_MCP_ANCHOR`. An older name, `ARIADNE_ANCHOR`, is still read, and is removed whenever the anchor is set or cleared. Data of other programs on the same entity is not touched.
+The note is extended data, the small lists of values that AutoCAD lets any program attach to an entity under its own name. The name is `AUTOCAD_MCP_ANCHOR`. Data of other programs on the same entity is not touched.
 
 The first value is a header, the rest is the note as base64 in pieces of at most 250 characters:
 

@@ -14,7 +14,7 @@
     "staged_relative_path": "runs/e2_b3_dxfout_20260717/1_export.dxf",
     "staged_sha256": "5a6035721630cddc6d753b1b97b898e7a4ce4d5988342ce85e2c465cdb81deff",
     "census_relative_path": "reports/e2/s4/real_defs_v1.json",
-    "census_sha256": "ce818843d0f6f0f0e9fd1f393762d641c427e0868b9103ce3ed1b703744907ce"
+    "census_sha256": "e93ef5a385b438d81c04999e4948a55a8e5f23a096c9ded05ac16015d92f60b3"
   },
   "graph": {
     "builder_relative_path": "tools/e2/cells/graph_builder.py",
@@ -75,7 +75,7 @@
     "inference_only": true,
     "retraining_allowed": false,
     "architecture_source_sha256": "895249f0b6c77ac8f8a7cfb73e859a0882681ad6bba6e337480b55db269ce120",
-    "formal_driver_sha256": "0413f1035de76ab8a175c37c291c3fca634a2f1effb8135b5371aa357d5a94c0",
+    "formal_driver_sha256": "f39c67cf6d1a827e55640b669af7542f6080ba3885d8b11d2a0bb8e0847ed1ba",
     "hidden_dim": 64,
     "dropout_at_eval": 0.0,
     "relation_count": 6,
@@ -223,7 +223,7 @@
     "w2_00_throughput": "88198f7e9e4a0b75a6d281ef74724b0616ed4ba51a11203d9aee8ecca7c111d9",
     "w2_00_report": "9d5f2a723fd58f5c38e64f782041aaa3dc72e69258e6d629448f1babe05c5b34",
     "gnn_formal_results": "fe4a52c4799c61f9c5cc620331801c55bfe420cd18595a0f924e13cda03a2b16",
-    "gnn_formal_prereg": "53d10948a0e56f98cab77dfb962d8db5b6ccdbc639a962ff7327bbe4878bcaca",
+    "gnn_formal_prereg": "c178dedd7982fa4c1a0e837297bc7197bc6ba107b15e870ef62ef12b39234488",
     "gnn_formal_prereg_csv": "34dfdd6ec179d8fabfd211d3c78c1c67bbb5e45b1ca483fa69c2190a201ce476"
   }
 }

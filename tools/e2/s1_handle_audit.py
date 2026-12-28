@@ -542,7 +542,7 @@ def run_audit(repo_root: Path, top: int = 10) -> dict:
     all_bands = [j["band"] for j in per_judge]
 
     report = {
-        "schema": "ariadne.e2_s1_handle_audit.v1",
+        "schema": "autocad_mcp.e2_s1_handle_audit.v1",
         "card": "E2 S1-A cited-handle reality audit",
         "band_rule": {"INSTRUMENTATION_BUG": "pct_nonexistent > 5", "MINOR_NOISE": "1 <= pct_nonexistent <= 5",
                       "CLEAN": "pct_nonexistent < 1", "applied": "per judge; overall = worst band"},

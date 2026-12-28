@@ -343,7 +343,7 @@ def _write_authorizing_bundle(
     _write_json(manifest, {"manifest": True})
     binding_path = evidence_root / "target_binding.json"
     binding = {
-        "schema": "ariadne.e2.native_display_binding.v1",
+        "schema": "autocad_mcp.e2.native_display_binding.v1",
         "source_path": str(source.resolve()),
         "source_sha256": source_sha256,
         "staged_path": str(staged.resolve()),
@@ -364,7 +364,7 @@ def _write_authorizing_bundle(
     target_oracle_path = evidence_root / "target_population_oracle.json"
     target_receipt_path = evidence_root / "target_population_receipt.json"
     target_oracle = {
-        "schema": "ariadne.e2.target_population_oracle.v1",
+        "schema": "autocad_mcp.e2.target_population_oracle.v1",
         "oracle": "autocad.native_display_membership.v1",
         "status": "OBSERVED",
         "claim_scope": "instrument_observation_only",
@@ -505,7 +505,7 @@ def _write_authorizing_bundle(
         "interventions": invariant_records,
     }
     object_truth = {
-        "schema": "ariadne.e2.l0.object_truth.v1",
+        "schema": "autocad_mcp.e2.l0.object_truth.v1",
         "experiment_id": experiment_id,
         "drawing_id": source_sha256,
         "candidate_scope": "xclip_visible_linear_segments_v1",
@@ -517,7 +517,7 @@ def _write_authorizing_bundle(
         ],
     }
     predictions = {
-        "schema": "ariadne.e2.l0.baseline_predictions.v1",
+        "schema": "autocad_mcp.e2.l0.baseline_predictions.v1",
         "experiment_id": experiment_id,
         "drawing_id": source_sha256,
         "model_sha256": "1" * 64,
@@ -529,7 +529,7 @@ def _write_authorizing_bundle(
         ],
     }
     guard_decision = {
-        "schema": "ariadne.e2.guard_decision.v1",
+        "schema": "autocad_mcp.e2.guard_decision.v1",
         "status": "READY",
         "reason_code": "INSTRUMENT_QUALIFIED",
         "experiment_id": experiment_id,

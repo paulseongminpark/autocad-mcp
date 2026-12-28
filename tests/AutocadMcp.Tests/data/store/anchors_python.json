@@ -1,6 +1,6 @@
 {
  "list": {
-  "schema": "ariadne.semantic_anchor.v1",
+  "schema": "autocad_mcp.semantic_anchor.v1",
   "status": "ok",
   "count": 2,
   "anchors": [
@@ -87,7 +87,7 @@
   "malformed": [
    {
     "handle": "B1",
-    "reason": "no xdata items for app 'ARIADNE_ANCHOR'"
+    "reason": "no xdata items for app 'AUTOCAD_MCP_ANCHOR'"
    },
    {
     "handle": "B2",
@@ -129,7 +129,7 @@
  },
  "get": {
   "A1": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "ok",
    "handle": "A1",
    "anchor": {
@@ -148,7 +148,7 @@
    }
   },
   "A2": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "ok",
    "handle": "A2",
    "anchor": {
@@ -217,85 +217,85 @@
    }
   },
   "A3": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "not_found",
    "handle": "A3",
    "reason": "anchor was cleared (tombstone)"
   },
   "B1": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B1",
-   "reason": "no xdata items for app 'ARIADNE_ANCHOR'"
+   "reason": "no xdata items for app 'AUTOCAD_MCP_ANCHOR'"
   },
   "B2": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B2",
    "reason": "unrecognized or missing anchor chunk header: 'not an anchor'"
   },
   "B3": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B3",
    "reason": "malformed anchor header field 'len195' in 'ANCHOR1|n=2|len195|sha256=1aff5bdd4a4eda0fef47affdb91ba1a3800293f8ad3537c8ca1b833a212eb38d'"
   },
   "B4": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B4",
    "reason": "anchor header declares n=9 chunks but only 2 chunk item(s) are present (truncated xdata)"
   },
   "B5": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B5",
    "reason": "reassembled anchor payload is not valid base64: Only base64 data is allowed"
   },
   "B6": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B6",
    "reason": "reassembled anchor body is 195 bytes, header declares len=9195 (truncated or corrupted xdata)"
   },
   "B7": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B7",
    "reason": "anchor body sha256 mismatch -- corrupted or tampered xdata"
   },
   "B8": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B8",
    "reason": "malformed anchor header 'ANCHOR1|n=2|len=195|sha=1aff5bdd4a4eda0fef47affdb91ba1a3800293f8ad3537c8ca1b833a212eb38d': 'sha256'"
   },
   "B9": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "B9",
    "reason": "unrecognized anchor envelope schema_version=2 (expected 1)"
   },
   "C1": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "malformed",
    "handle": "C1",
    "reason": "anchor header has an invalid chunk count n=-1"
   },
   "N0": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "not_found",
    "handle": "N0",
-   "reason": "entity carries no ARIADNE_ANCHOR xdata block"
+   "reason": "entity carries no AUTOCAD_MCP_ANCHOR xdata block"
   },
   "N1": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "not_found",
    "handle": "N1",
-   "reason": "entity carries no ARIADNE_ANCHOR xdata block"
+   "reason": "entity carries no AUTOCAD_MCP_ANCHOR xdata block"
   },
   "FFFF": {
-   "schema": "ariadne.semantic_anchor.v1",
+   "schema": "autocad_mcp.semantic_anchor.v1",
    "status": "not_found",
    "handle": "FFFF",
    "reason": "no entity with this handle in the IR"

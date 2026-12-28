@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 
-SCHEMA = "ariadne.e2.f04_common_judge.result.v1"
+SCHEMA = "autocad_mcp.e2.f04_common_judge.result.v1"
 PASS_MAX = Decimal("0.02")
 INCONCLUSIVE_MAX = Decimal("0.10")
 
@@ -889,7 +889,7 @@ def write_outputs(
                 }
             )
     manifest = {
-        "schema": "ariadne.e2.f04_common_judge.output_manifest.v1",
+        "schema": "autocad_mcp.e2.f04_common_judge.output_manifest.v1",
         "axis_measurement_status": result["axis_measurement_status"],
         "prereg_sha256": result["prereg_sha256"],
         "artifacts": artifacts,

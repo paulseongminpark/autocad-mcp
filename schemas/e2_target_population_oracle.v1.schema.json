@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ariadne.local/schemas/e2_target_population_oracle.v1.schema.json",
+  "$id": "https://autocad-mcp.local/schemas/e2_target_population_oracle.v1.schema.json",
   "title": "Independent native-display target population oracle",
   "type": "object",
   "additionalProperties": false,
@@ -18,7 +18,7 @@
     "targets"
   ],
   "properties": {
-    "schema": {"const": "ariadne.e2.target_population_oracle.v1"},
+    "schema": {"type": "string", "pattern": "^[^.]+\\.e2\\.target_population_oracle\\.v1$"},
     "oracle": {"const": "autocad.native_display_membership.v1"},
     "status": {"const": "OBSERVED"},
     "claim_scope": {"const": "instrument_observation_only"},

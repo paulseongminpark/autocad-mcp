@@ -82,8 +82,8 @@ DEFAULT_REFERENCE = (
 DEFAULT_CHECKPOINT_DIR = Path(r"D:\runs\e2_program\cells\gnn_formal\ckpt")
 
 EXPECTED_HASHES = {
-    "prereg.json": "44a06ba6620d77bd2430bdc9cc0d52ababac1465dcf69c207c5381df037a1bf7",
-    "PREREG.csv": "6dd37584767469dc36d294fdb295fc5904a42eb3768d4f731b307a7bd6239bd5",
+    "prereg.json": "492abc30937ee21e5631ebce42c7d10f0c46fe0cb93db24b6271f703039a7a23",
+    "PREREG.csv": "486303d53b5550d04e75eb0b0cd75d82d7b696d121e25691d8a7bfc1f71080f4",
     "graph_builder.py": "c95d4a30d30e0db157fe56102053a7884902b7749464f7f4cb8852c0819321f6",
     "gnn_e2_v2.py": "895249f0b6c77ac8f8a7cfb73e859a0882681ad6bba6e337480b55db269ce120",
     "1_export.dxf": "5a6035721630cddc6d753b1b97b898e7a4ce4d5988342ce85e2c465cdb81deff",

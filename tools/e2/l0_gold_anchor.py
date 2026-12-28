@@ -234,7 +234,7 @@ def xref_scope_inventory(native: Mapping[str, Any]) -> dict[str, Any]:
         if str(record.get("status") or "") in {"unresolved", "unloaded", "not_found", "orphaned"}
     ]
     return {
-        "schema": "ariadne.e2.l0.xref_scope.v1",
+        "schema": "autocad_mcp.e2.l0.xref_scope.v1",
         "name_based_inference_used": False,
         "xref_record_count": len(xrefs),
         "xref_status_counts": dict(sorted(status_counts.items())),
@@ -386,7 +386,7 @@ def layer_inventory(native: Mapping[str, Any]) -> dict[str, Any]:
             }
         )
     return {
-        "schema": "ariadne.e2.l0.wall_layer_inventory.v1",
+        "schema": "autocad_mcp.e2.l0.wall_layer_inventory.v1",
         "matching": "exact_utf8_string",
         "layers": result_layers,
         "both_layers_present_exactly_once": all(
@@ -585,7 +585,7 @@ def wall_expansion_projection(scoped_native: Mapping[str, Any]) -> tuple[dict[st
         raise L0AnchorError("structural wall INSERT terminal accounting is not conserved")
 
     return projected, {
-        "schema": "ariadne.e2.l0.wall_expansion_projection.v1",
+        "schema": "autocad_mcp.e2.l0.wall_expansion_projection.v1",
         "labels_only": True,
         "detector_feature_projection": False,
         "exact_wall_layers": list(WALL_LAYERS),
@@ -682,7 +682,7 @@ def world_layer_inventory(world: Mapping[str, Any]) -> dict[str, Any]:
             }
         )
     return {
-        "schema": "ariadne.e2.l0.wall_world_expansion.v1",
+        "schema": "autocad_mcp.e2.l0.wall_world_expansion.v1",
         "layers": rows,
         "all_wall_layers_preserved": all(row["preservation_ok"] for row in rows),
         "world_oracle_status": world.get("status"),
@@ -716,7 +716,7 @@ def incomplete_object_accounting(native: Mapping[str, Any], adapter: Mapping[str
             proxy_like[f"{dxf_name}|{class_name or '<missing>'}"] += 1
     ledger = adapter.get("adapter_ledger") if isinstance(adapter.get("adapter_ledger"), Mapping) else {}
     return {
-        "schema": "ariadne.e2.l0.incomplete_object_accounting.v1",
+        "schema": "autocad_mcp.e2.l0.incomplete_object_accounting.v1",
         "native_proxy_or_undecoded_count": int(coverage.get("proxy_or_undecoded_count", 0) or 0),
         "native_proxy_objects_section_status": section_status.get("proxy_objects", "<missing>"),
         "proxy_like_entity_templates": dict(sorted(proxy_like.items())),
@@ -744,7 +744,7 @@ def _native_payload_ok(native: Mapping[str, Any], staged_sha256: str) -> tuple[b
     diagnostics = native.get("diagnostics") if isinstance(native.get("diagnostics"), Mapping) else {}
     source = native.get("source") if isinstance(native.get("source"), Mapping) else {}
     failures: list[str] = []
-    if native.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1"):
+    if str(native.get("schema")).partition(".")[2] != "dwg_graph_ir.v1":
         failures.append("WRONG_NATIVE_IR_SCHEMA")
     if native.get("coverage_level") != "native_full":
         failures.append("NATIVE_FULL_COVERAGE_REQUIRED")
@@ -879,7 +879,7 @@ def extract(
     _write_json(out_dir / "scoped_worldir_input.json", world_input)
     _write_json(out_dir / "scoped_worldir_probe.json", world)
     _write_json(out_dir / "gold_layer_segment_instances.json", {
-        "schema": "ariadne.e2.l0.gold_layer_segments.v1",
+        "schema": "autocad_mcp.e2.l0.gold_layer_segments.v1",
         "labels_only": True,
         "detector_feature_projection": False,
         "drawing_id": world.get("drawing_id"),
@@ -909,7 +909,7 @@ def extract(
         )
     ]
     result: dict[str, Any] = {
-        "schema": "ariadne.e2.l0.step1_2.v1",
+        "schema": "autocad_mcp.e2.l0.step1_2.v1",
         "status": status,
         "status_reasons": reasons,
         "primary_truth_path": {

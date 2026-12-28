@@ -203,7 +203,7 @@
     }
   },
   "reference_sha256": {
-    "entity_mix_json": "cc95a55852932cc41eb5dfdc5fc9df560f6ada94625969e9284c581e809608ea",
+    "entity_mix_json": "d098b6b41ce1b17a92a3cfef212f539860cd4a843c5dad520f27bfa120cd8377",
     "fidelity_histogram_json": "afec84ebf141d8bc29ef6b0ee8fe615c7e6c2bf19b1e4df10c64d11951691ae3",
     "fidelity_stats_py": "00acec150c65d05a82641d1ab0ac0466cd68e4a424670dd849c3211b2f3c96df",
     "gen2_py": "a8c2468b696b9271610e38bd87cec1402e9153bc464a5d9cf1429595f26dab55"
@@ -216,7 +216,7 @@
     "positive_ir_scene_count": 196,
     "scale_count": 4
   },
-  "schema": "ariadne.e2.feyerabend_c0.coverage_numbers.v1",
+  "schema": "autocad_mcp.e2.feyerabend_c0.coverage_numbers.v1",
   "sentinel_truth_integrity": {
     "all_wall_candidate_pair_count": 3,
     "all_wall_candidate_truth_coverage_ratio": 1.0,

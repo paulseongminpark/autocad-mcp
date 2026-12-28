@@ -10,7 +10,6 @@ public static class Anchors
     public const string Header = "ANCHOR1";
     public const int Version = 1;
 
-    static readonly string[] Accepted = [Names.Anchor, Names.OldAnchor];
     static readonly UTF8Encoding Utf8 = new(false, true);
 
     public static JsonObject Get(JsonElement ir, string handle)
@@ -18,7 +17,7 @@ public static class Anchors
         foreach (var entity in Entities(ir))
         {
             if (Text(entity, "handle") != handle) continue;
-            if (Block(entity) is not { } block) return Missing(handle, $"entity carries no {string.Join(" or ", Accepted)} xdata block");
+            if (Block(entity) is not { } block) return Missing(handle, $"entity carries no {Names.Anchor} xdata block");
             try
             {
                 var envelope = Decode(block);
@@ -67,9 +66,8 @@ public static class Anchors
     static JsonElement? Block(JsonElement entity)
     {
         if (!entity.TryGetProperty("xdata", out var blocks) || blocks.ValueKind is not JsonValueKind.Array) return null;
-        foreach (var app in Accepted)
-            foreach (var block in blocks.EnumerateArray())
-                if (string.Equals(Text(block, "app"), app, StringComparison.OrdinalIgnoreCase)) return block;
+        foreach (var block in blocks.EnumerateArray())
+            if (string.Equals(Text(block, "app"), Names.Anchor, StringComparison.OrdinalIgnoreCase)) return block;
         return null;
     }
 

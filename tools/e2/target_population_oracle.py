@@ -21,9 +21,9 @@ except ImportError:  # fail closed at validation time when the optional dependen
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "schemas" / "e2_target_population_oracle.v1.schema.json"
-TARGET_SCHEMA = "ariadne.e2.target_population_oracle.v1"
+TARGET_SCHEMA = "autocad_mcp.e2.target_population_oracle.v1"
 ORACLE_KIND = "autocad.native_display_membership.v1"
-RECEIPT_SCHEMAS = ("autocad_mcp.cadctl.display_membership.v1", "ariadne.cadctl.display_membership.v1")
+RECEIPT_SCHEMA = "cadctl.display_membership.v1"
 RECEIPT_OPERATION = "e2.inspect.xclip_membership"
 GEOMETRY_SCOPES = frozenset({"strict_layer_entities_v1", "linear_segments_v1"})
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
@@ -172,7 +172,7 @@ def validate_target_population_oracle(
             payload = json.loads(path.read_text(encoding="utf-8-sig"))
         except (OSError, UnicodeError, ValueError, json.JSONDecodeError):
             payload = None
-        if isinstance(payload, dict) and payload.get("schema") == "ariadne.e2.native_display_binding.v1":
+        if isinstance(payload, dict) and str(payload.get("schema")).partition(".")[2] == "e2.native_display_binding.v1":
             if binding is not None:
                 _fail("TARGET_ORACLE_EVIDENCE_INVALID", "target oracle contains duplicate native binding evidence")
             binding = payload
@@ -196,7 +196,7 @@ def validate_target_population_oracle(
         _fail("PRODUCER_RECEIPT_REQUIRED", "target oracle producer receipt is missing")
     receipt = _read_object(receipt_path, "producer receipt")
     if (
-        receipt.get("schema") not in RECEIPT_SCHEMAS
+        str(receipt.get("schema")).partition(".")[2] != RECEIPT_SCHEMA
         or receipt.get("status") != "PASS"
         or receipt.get("operation") != RECEIPT_OPERATION
         or receipt.get("claim_scope") != "instrument_observation_only"

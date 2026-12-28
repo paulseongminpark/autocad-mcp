@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
 
 $Fixture = Join-Path $RouterHome 'tests\fixtures\native_sample.dwg'
-$ExpectedSha = 'eac5d4b13d67d89106e503321412539df7b39b8a7f4e44c033448e9295fe3f76'
+$ExpectedSha = 'bc6ebb98908408f6d141e3c4a641a32c6f31ee84a49189f2e7e4a4b91c480b24'
 $Stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $RunOut = Join-Path $RouterHome ("runs\lane_h_1004_lisp_probe_{0}" -f $Stamp)
 New-Item -ItemType Directory -Force -Path $RunOut | Out-Null

@@ -362,7 +362,7 @@ def qualify(
         )
     )
     primary_ok = (
-        native.get("schema") in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1")
+        str(native.get("schema")).partition(".")[2] == "dwg_graph_ir.v1"
         and native.get("coverage_level") == "native_full"
         and not census["native_errors"]
     )
@@ -1040,7 +1040,7 @@ def _validate_wall_evidence_bundle(
     diagnostics = native.get("diagnostics")
     diagnostics = diagnostics if isinstance(diagnostics, Mapping) else {}
     if not (
-        native.get("schema") in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1")
+        str(native.get("schema")).partition(".")[2] == "dwg_graph_ir.v1"
         and native.get("coverage_level") == "native_full"
         and native_source.get("sha256") == source_sha256
         and isinstance(diagnostics.get("errors"), list)
@@ -1074,7 +1074,7 @@ def _validate_wall_evidence_bundle(
     targets = oracle.get("targets")
     model_segments = model.get("segments")
     if not (
-        oracle.get("schema") == "ariadne.e2.target_population_oracle.v1"
+        str(oracle.get("schema")).partition(".")[2] == "e2.target_population_oracle.v1"
         and oracle.get("drawing_id") == source_sha256
         and isinstance(targets, list)
         and bool(targets)
@@ -1160,7 +1160,7 @@ def _validate_wall_evidence_bundle(
         if role in evidence
     }
     if not (
-        guard.get("schema") == "ariadne.e2.guard_decision.v1"
+        str(guard.get("schema")).partition(".")[2] == "e2.guard_decision.v1"
         and guard.get("status") == "READY"
         and guard.get("reason_code") == "INSTRUMENT_QUALIFIED"
         and guard.get("experiment_id") == experiment_id
@@ -1192,7 +1192,7 @@ def _validate_complete_object_evaluation(
     drawing_id = str(source.get("sha256") or "")
     experiment_id = str(receipt.get("experiment_id") or "")
     if not (
-        truth.get("schema") == "ariadne.e2.l0.object_truth.v1"
+        str(truth.get("schema")).partition(".")[2] == "e2.l0.object_truth.v1"
         and truth.get("experiment_id") == experiment_id
         and truth.get("drawing_id") == drawing_id
         and truth.get("label_authority") == "independent_complete_object_truth"
@@ -1201,7 +1201,7 @@ def _validate_complete_object_evaluation(
     ):
         return ["object truth is not independently complete, scoped, or run-bound"], []
     if not (
-        predictions.get("schema") == "ariadne.e2.l0.baseline_predictions.v1"
+        str(predictions.get("schema")).partition(".")[2] == "e2.l0.baseline_predictions.v1"
         and predictions.get("experiment_id") == experiment_id
         and predictions.get("drawing_id") == drawing_id
         and isinstance(predictions.get("model_sha256"), str)

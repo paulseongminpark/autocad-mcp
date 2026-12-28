@@ -289,7 +289,7 @@ def fit_anchor_model(raw_anchors: Sequence[Mapping[str, Any]]) -> dict[str, Any]
 def anchor_artifact_from_scene(scene: Mapping[str, Any]) -> dict[str, Any]:
     model = fit_anchor_model(copy.deepcopy(scene["anchors"]))
     return {
-        "artifact_schema": "ariadne.e2.feyerabend_c1.anchor_artifact.v2",
+        "artifact_schema": "autocad_mcp.e2.feyerabend_c1.anchor_artifact.v2",
         "model": model,
     }
 

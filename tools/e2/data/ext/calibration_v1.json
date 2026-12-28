@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.e2_ext_calibration.v1",
+ "schema": "autocad_mcp.e2_ext_calibration.v1",
  "prereg": "e2.wave2.ext.v1",
  "split": "val",
  "n_drawings": 400,

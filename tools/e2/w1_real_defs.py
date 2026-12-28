@@ -517,7 +517,7 @@ def main(argv=None) -> int:
 
     verdict = "PASS" if (zero_frac_v1 is not None and zero_frac_v1 <= BAND_ZERO_FRAC) else "FAIL"
     summary = {
-        "schema": "ariadne.e2_real_defs.v1",
+        "schema": "autocad_mcp.e2_real_defs.v1",
         "prereg": "e2.wave1.v1",
         "dxf": args.dxf,
         "units": units,

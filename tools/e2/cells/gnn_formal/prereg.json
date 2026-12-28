@@ -203,7 +203,7 @@
       "baseline_context_val_A": "b568bb4c3dffce46629355bf7670cf00f6c86ecbfe14b5feb87f4e6103449a91",
       "baseline_twohop_val_A": "ef0febd1d6da09a2a129c26dcc19028828e80bb4fa19c9db2b3eb5b423cef1df",
       "cubicasa_ml": "e9baf9f361ca9cfc1a113e084bf5c34be33cf9b6c14615c2ed080f771cd3b466",
-      "cml_ctx": "ac0ef389ca971a87645763bd4153cf4f564731d17f8689331bc9de04a67e1b98"
+      "cml_ctx": "0cacdb264e32736bb2c4878a68c9837b3c40adeb0dd18d75f4e46a791735af87"
     },
     "known_prerequisite_gap": "W2-02 cell has REPORT.md, results.json, prereg.json, source, models, and work artifacts but no README file; REPORT.md is used as the read-only narrative source and the gap is reported, not invented"
   }

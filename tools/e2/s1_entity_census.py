@@ -570,7 +570,7 @@ def run_census(root, sampled_scan=None):
                 unknown_tokens[t] = unknown_tokens.get(t, 0) + 1
 
     out = {
-        "schema": "ariadne.e2_s1_entity_census.v1",
+        "schema": "autocad_mcp.e2_s1_entity_census.v1",
         "card": "S1-B per-def entity census (forensic)",
         "provenance": {
             "shards": shard_prov,
@@ -927,7 +927,7 @@ def build_fixture(root):
     with open(os.path.join(root, "tools", "e2", "data", "e1", "panel_20260717",
                            "evidence", "calibration_v0.json"), "w",
               encoding="utf-8") as fh:
-        json.dump({"schema": "ariadne.e1_calibration.v0", "common_defs": 6},
+        json.dump({"schema": "autocad_mcp.e1_calibration.v0", "common_defs": 6},
                   fh)
 
 

@@ -1,5 +1,5 @@
 {
- "schema": "ariadne.e1_calibration.v0",
+ "schema": "autocad_mcp.e1_calibration.v0",
  "common_defs": 377,
  "role_agreement": {
   "n": 377,

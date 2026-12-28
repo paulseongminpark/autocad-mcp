@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ariadne.local/schemas/e2_model_assisted_spec.v1.schema.json",
+  "$id": "https://autocad-mcp.local/schemas/e2_model_assisted_spec.v1.schema.json",
   "title": "E2 model-assisted jury specification",
   "type": "object",
   "required": ["schema", "experiment_id", "created_at", "target", "source", "first_run", "frozen_transfer_harness", "required_interventions", "review_policy"],

@@ -45,7 +45,7 @@ def test_run_chain_uses_only_canonical_bound_result_path_and_sha(tmp_path, monke
                         "handle": "S1",
                         "dxf_name": "AcDb3dSolid",
                         "layer": builder._LAYER,
-                        "xdata": [{"app": "ARIADNE_P3B_TAIL"}],
+                        "xdata": [{"app": "AUTOCAD_MCP_P3B_TAIL"}],
                     },
                     {
                         "handle": "L1",

@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.e2.loop_l1f.prereg.v1",
+  "schema": "autocad_mcp.e2.loop_l1f.prereg.v1",
   "cell": "loop_l1f",
   "phase": "A_seal_only",
   "estimator_state": "not_implemented_in_phase_a",
@@ -619,9 +619,9 @@
     "basis_cell": "loop_l1e",
     "basis_seal_commit_from_read_only_seat4_evidence": "3a390e83d05bb09a2d5589e7e206d9f86f6cf33d",
     "basis_run_path": "D:\\runs\\e2_program\\cells\\loop_l1e",
-    "basis_prereg_sha256": "EF1E98025EF3CF46CC829085F6F112E8E3CF2068756E0112043686215D743C86",
-    "basis_sealed_csv_sha256": "4AA741C42F5828CC9484F8EBBA62C3CDBD1B9A5FE926C635514A5498BE48BB6B",
-    "basis_manifest_sha256": "73B83C3DC75206B37F460DB88096B032B1254120E75DFBD9997BAA2772E53693",
+    "basis_prereg_sha256": "654190AAD9DD59FFBD0E612F7B424C832076EBA87B23470810D7BFC8AA33F006",
+    "basis_sealed_csv_sha256": "3ACF72BF0E251F1F2BF58B3D3429F51BEF4F3B33BC393BEC9801612DC1383853",
+    "basis_manifest_sha256": "52507196FF10CB44185AA489A4B870779D780E195CF477084DA6B6A223C664A0",
     "rule": "Every L1e sealed band and integrity contract is inherited without relaxation. L1f clauses are conjunctive additions; where an L1f clause is more restrictive, it controls without weakening the inherited text.",
     "verbatim_preserved_surfaces": [
       "seal_governance",

@@ -113,7 +113,7 @@ def test_build_population_retains_xclip_and_writes_exact_visible_segments(tmp_pa
     assert result["visible_source_segments"] == 1
     assert result["clipped_away_source_segments"] == 1
     model = json.loads(Path(result["model_input_ir"]).read_text(encoding="utf-8"))
-    assert model["schema"] == "ariadne.e2.model_input_population.v1"
+    assert model["schema"] == "autocad_mcp.e2.model_input_population.v1"
     assert model["drawing_id"] == drawing_id
     assert model["xclip_applied"] is True
     assert model["population_exact"] is True

@@ -233,7 +233,7 @@ def _bind_authoritative_target_oracle(tmp_path: Path, oracle: dict) -> dict:
         )
     binding_path = tmp_path / "display_membership_binding.json"
     binding = {
-        "schema": "ariadne.e2.native_display_binding.v1",
+        "schema": "autocad_mcp.e2.native_display_binding.v1",
         "source_path": str(source_path.resolve()),
         "source_sha256": drawing_id,
         "staged_path": str(staged_path.resolve()),
@@ -286,7 +286,7 @@ def _target_oracle(tmp_path: Path, *, w1_visible=1, w2_visible=1):
         return [prefix, *(f"{prefix}-{index}" for index in range(2, count + 1))] if count else []
 
     oracle = {
-        "schema": "ariadne.e2.target_population_oracle.v1",
+        "schema": "autocad_mcp.e2.target_population_oracle.v1",
         "oracle": "autocad.native_display_membership.v1",
         "targets": [
             {

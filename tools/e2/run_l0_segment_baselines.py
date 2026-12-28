@@ -69,7 +69,7 @@ def _load_contract(
     model = _read_json(model_input_path)
     truth = _read_json(truth_path)
     if (
-        receipt.get("schema") != "ariadne.e2.l0.detector_population_receipt.v1"
+        str(receipt.get("schema")).partition(".")[2] != "e2.l0.detector_population_receipt.v1"
         or receipt.get("status") not in {PASS, PASS_WITH_DEFERRAL}
         or receipt.get("reason_code")
         not in {
@@ -120,7 +120,7 @@ def _load_contract(
     if truth.get("drawing_id") != model.get("drawing_id"):
         raise ValueError("truth table does not match the qualified owner-label contract")
     if (
-        truth.get("schema") == "ariadne.e2.l0.detector_label_anchors.v1"
+        str(truth.get("schema")).partition(".")[2] == "e2.l0.detector_label_anchors.v1"
         and truth.get("label_authority") == "owner_layer_positive_only"
         and truth.get("object_truth_completeness") == "UNKNOWN"
     ):
@@ -147,7 +147,7 @@ def _load_contract(
             "completeness are unknown, so AP/PR-AUC/confusion metrics are forbidden"
         )
     if (
-        truth.get("schema") != "ariadne.e2.l0.object_truth.v1"
+        str(truth.get("schema")).partition(".")[2] != "e2.l0.object_truth.v1"
         or truth.get("label_authority") != "independent_complete_object_truth"
     ):
         raise ValueError("truth table is not independently complete object truth")
@@ -210,7 +210,7 @@ def run(
     existing = [path for path in (receipt_path, metrics_path, predictions_path) if path.exists()]
     if existing:
         return {
-            "schema": "ariadne.e2.l0.model_arm_receipt.v1",
+            "schema": "autocad_mcp.e2.l0.model_arm_receipt.v1",
             "status": BLOCKED,
             "reason_code": "OUTPUT_ALREADY_EXISTS",
             "reason": "Refusing to overwrite evidence: " + ", ".join(map(str, existing)),
@@ -218,7 +218,7 @@ def run(
 
     def finish(status: str, reason_code: str, reason: str, **extra: Any) -> dict[str, Any]:
         receipt = {
-            "schema": "ariadne.e2.l0.model_arm_receipt.v1",
+            "schema": "autocad_mcp.e2.l0.model_arm_receipt.v1",
             "status": status,
             "reason_code": reason_code,
             "reason": reason,

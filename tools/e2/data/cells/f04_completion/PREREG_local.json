@@ -1,5 +1,5 @@
 {
-  "schema": "ariadne.e2.f04_common_judge.prereg.local.v1",
+  "schema": "autocad_mcp.e2.f04_common_judge.prereg.local.v1",
   "sealed_utc": "2026-07-20T02:15:35Z",
   "sealed_before_numeric_computation": true,
   "packet": {
@@ -15,7 +15,7 @@
     {
       "role": "legacy_independence_projection",
       "path": "reports/e2/w2_independence_audit_v1.json",
-      "sha256": "9000f4e36246e7d450e358251cad9aa44f788536cdc6bec8669f5aac2f4996ad"
+      "sha256": "f3f7691cb6376afad6544d247eecf2a6c22d2fdc2e07df124c4c6abbf21e4ebe"
     },
     {
       "role": "corrected_strict_metamorphic_fold",

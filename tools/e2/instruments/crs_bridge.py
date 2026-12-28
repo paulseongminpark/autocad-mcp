@@ -41,7 +41,7 @@ except ImportError:  # pragma: no cover - exercised only in an invalid runtime
 
 PIXEL_CENTER_CONVENTION = "array[y,x] center is (x+0.5,y+0.5)"
 DEFAULT_DATA_ROOT = Path(
-    r"D:\dev\_ariadne\huggingface\datasets\cubicasa5k\cubicasa5k\colorful"
+    r"D:\10_data\30_datasets\01_cad_floorplans\cubicasa5k\cubicasa5k\colorful"
 )
 DEFAULT_SMOKE_IDS = ("10052", "10062", "10106")
 

@@ -39,17 +39,14 @@ public class AnchorTests
     }
 
     [Fact]
-    public async Task The_new_application_name_is_read_and_wins_over_the_old_one()
+    public async Task Only_the_data_under_the_anchor_name_is_an_anchor()
     {
         var work = new Workspace();
         var ir = work.Copy("anchors_ir.json");
         work.Edit("anchors_ir.json", d =>
         {
-            Rename(d, "A1", "AUTOCAD_MCP_ANCHOR");
-            var a2 = d["entities"]!.AsArray().Single(e => (string?)e!["handle"] == "A2")!["xdata"]!.AsArray();
-            var cleared = d["entities"]!.AsArray().Single(e => (string?)e!["handle"] == "A3")!["xdata"]![1]!.DeepClone();
-            cleared["app"] = "AUTOCAD_MCP_ANCHOR";
-            a2.Add(cleared);
+            Rename(d, "A1", "autocad_mcp_anchor");
+            Rename(d, "A2", "OTHER_ANCHOR");
         });
         Assert.Equal("ok", (string?)(await Get(ir, "A1"))["status"]);
         Assert.Equal("not_found", (string?)(await Get(ir, "A2"))["status"]);

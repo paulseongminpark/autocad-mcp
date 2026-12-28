@@ -67,9 +67,9 @@ C1_PATH = L1.C1_PATH
 V1_C0_NUMBERS_PATH = L1.V1_C0_NUMBERS_PATH
 V1_C1_REPORT_PATH = L1.V1_C1_REPORT_PATH
 
-LOOP_SCHEMA = "ariadne.e2.loop_l1b.mixed_population.v1"
-C0V3_SCHEMA = "ariadne.e2.loop_l1b.c0v3_numbers.v1"
-C1V3_SCHEMA = "ariadne.e2.loop_l1b.c1v3_results.v1"
+LOOP_SCHEMA = "autocad_mcp.e2.loop_l1b.mixed_population.v1"
+C0V3_SCHEMA = "autocad_mcp.e2.loop_l1b.c0v3_numbers.v1"
+C1V3_SCHEMA = "autocad_mcp.e2.loop_l1b.c1v3_results.v1"
 ANCHOR_RICH_BASE_COUNT = 40
 SINGLE_SPAN_BASE_COUNT = 10
 

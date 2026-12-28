@@ -13,11 +13,11 @@ public static class PatchAnchors
             ["schema_version"] = Anchors.Version, ["author_agent"] = Author(author), ["timestamp"] = now.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'+00:00'"),
             ["tags"] = new JsonArray([.. tags.Select(t => (JsonNode)t)]), ["body"] = body.DeepClone(), ["tombstone"] = false
         };
-        return Patch("anchor-set", handle, Key("set", handle, author, body, tags), Write(handle, Names.Anchor, Encode(envelope)), Write(handle, Names.OldAnchor, []));
+        return Patch("anchor-set", handle, Key("set", handle, author, body, tags), Write(handle, Names.Anchor, Encode(envelope)));
     }
 
     public static JsonObject Clear(string handle, string author) =>
-        Patch("anchor-clear", handle, Key("clear", handle, Author(author), [], []), Write(handle, Names.Anchor, []), Write(handle, Names.OldAnchor, []));
+        Patch("anchor-clear", handle, Key("clear", handle, Author(author), [], []), Write(handle, Names.Anchor, []));
 
     static string Author(string author) => string.IsNullOrWhiteSpace(author) ? throw new ArgumentException("author_agent is required and must be a non-empty string") : author;
 
@@ -34,13 +34,13 @@ public static class PatchAnchors
     static JsonObject Write(string handle, string app, JsonArray values) =>
         new() { ["operation"] = "set_entity_xdata_by_handle", ["args"] = new JsonObject { ["handle"] = handle, ["app_name"] = app, ["values"] = values } };
 
-    static JsonObject Patch(string name, string handle, string key, params JsonNode?[] operations) => new()
+    static JsonObject Patch(string name, string handle, string key, JsonObject operation) => new()
     {
         ["schema"] = Names.Of("cad_patch.v1"),
         ["patch_id"] = $"{name}-{handle}",
         ["idempotency_key"] = key,
         ["target_dwg"] = new JsonObject { ["staged_path"] = "staged_output.dwg" },
-        ["operations"] = new JsonArray(operations),
+        ["operations"] = new JsonArray(operation),
         ["postconditions"] = new JsonArray(new JsonObject { ["subject"] = "entity_count", ["op"] = "delta_eq", ["value"] = 0 }),
         ["policy"] = new JsonObject { ["staged_copy"] = true, ["write_mode"] = "write_copy" }
     };

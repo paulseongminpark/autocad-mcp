@@ -31,8 +31,8 @@ EVIDENCE_PATH = CELL_DIR / "evidence.xlsx"
 EVIDENCE_FALLBACK_PATH = CELL_DIR / "evidence_rows.json"
 REPORT_PATH = CELL_DIR / "REPORT.md"
 
-INPUT_SCHEMA = "ariadne.e2.feyerabend_c0.scene.v1"
-RESULTS_SCHEMA = "ariadne.e2.feyerabend_c1.results.v1"
+INPUT_SCHEMA = "autocad_mcp.e2.feyerabend_c0.scene.v1"
+RESULTS_SCHEMA = "autocad_mcp.e2.feyerabend_c1.results.v1"
 EXPECTED_SCENE_COUNT = 200
 EXPECTED_BASE_COUNT = 50
 SCALES = (0.001, 0.01, 1.0, 1000.0)
@@ -498,7 +498,7 @@ def anchor_artifact_from_scene(scene: Mapping[str, Any]) -> dict[str, Any]:
     # This is the only evaluation-to-estimator bridge and it reads one key only.
     model = fit_anchor_model(copy.deepcopy(scene["anchors"]))
     return {
-        "artifact_schema": "ariadne.e2.feyerabend_c1.anchor_artifact.v1",
+        "artifact_schema": "autocad_mcp.e2.feyerabend_c1.anchor_artifact.v1",
         "model": model,
     }
 
@@ -724,7 +724,7 @@ def load_and_validate_inputs() -> tuple[list[dict[str, Any]], list[Path], dict[s
     for path in paths:
         with path.open("r", encoding="utf-8") as stream:
             scene = json.load(stream)
-        if scene.get("schema") != INPUT_SCHEMA:
+        if str(scene.get("schema")).partition(".")[2] != INPUT_SCHEMA.partition(".")[2]:
             errors.append(f"{path.name}: unexpected schema {scene.get('schema')!r}")
         if not isinstance(scene.get("anchors"), list):
             errors.append(f"{path.name}: anchors is not a list")
@@ -1173,7 +1173,7 @@ def write_workbook(aggregates: Mapping[str, Any]) -> dict[str, Any]:
         from openpyxl.styles import Font
     except ImportError:
         fallback = {
-            "schema": "ariadne.e2.feyerabend_c1.evidence_rows.v1",
+            "schema": "autocad_mcp.e2.feyerabend_c1.evidence_rows.v1",
             "blocked_reason": "BLOCKED_XLSX: openpyxl unavailable",
             "scale_confidence_rows": rows,
             "score_calibration_rows": aggregates["score_calibration_rows"],
@@ -1237,7 +1237,7 @@ def write_workbook(aggregates: Mapping[str, Any]) -> dict[str, Any]:
     ]
     append_table(workbook.create_sheet("pair_label_digest"), digest_rows)
     readme_rows = [
-        {"key": "schema", "value": "ariadne.e2.feyerabend_c1.evidence.v1"},
+        {"key": "schema", "value": "autocad_mcp.e2.feyerabend_c1.evidence.v1"},
         {"key": "primary_confidence", "value": "unit_status"},
         {"key": "accuracy_definition", "value": "abs(scale_estimate / truth_unit_scale - 1) <= 0.05"},
         {"key": "high_threshold", "value": HIGH_CONFIDENCE_THRESHOLD},

@@ -147,7 +147,7 @@ def _ordered_unique(values: Iterable[str]) -> list[str]:
 
 def _result(status: str, **fields: Any) -> dict[str, Any]:
     return {
-        "schema": "ariadne.e2.experiment_guard.v1",
+        "schema": "autocad_mcp.e2.experiment_guard.v1",
         "status": status,
         "exit_code": EXIT_CODES[status],
         "selected_pipeline": None,
@@ -400,7 +400,7 @@ def _target_population_check(
         }
     if (
         not isinstance(target_oracle, Mapping)
-        or target_oracle.get("schema") != "ariadne.e2.target_population_oracle.v1"
+        or str(target_oracle.get("schema")).partition(".")[2] != "e2.target_population_oracle.v1"
         or target_oracle.get("oracle") != "autocad.native_display_membership.v1"
         or not _authoritative_display_receipt_ok(
             target_oracle,
@@ -892,7 +892,7 @@ def verify_probe(
             reason="The counts-only route has no qualified probe validator yet.",
         )
 
-    if probe_output.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1"):
+    if str(probe_output.get("schema")).partition(".")[2] != "dwg_graph_ir.v1":
         return _transition(
             base,
             NEEDS_BUILD,

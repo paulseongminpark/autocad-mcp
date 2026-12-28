@@ -60,7 +60,7 @@ def test_propose_for_ir_reports_per_definition_totals():
 
     report = propose_for_ir(ir)
 
-    assert report["schema"] == "ariadne.semantic.wall_pairs.v0"
+    assert report["schema"] == "autocad_mcp.semantic.wall_pairs.v0"
     assert report["totals"] == {"defs": 1, "claims": 1}
     assert report["per_def"]["D1"][0]["pair"] == ["A", "B"]
 

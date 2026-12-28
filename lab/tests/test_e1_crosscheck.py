@@ -41,7 +41,7 @@ def test_run_joins_exact_and_whitespace_normalized_defs(tmp_path):
     _write_json(
         pairs_path,
         {
-            "schema": "ariadne.semantic.wall_pairs.v0",
+            "schema": "autocad_mcp.semantic.wall_pairs.v0",
             "per_def": {
                 "A": [],
                 "Bname": [
@@ -59,7 +59,7 @@ def test_run_joins_exact_and_whitespace_normalized_defs(tmp_path):
 
     report = ec.run(ornith_path, pairs_path)
 
-    assert report["schema"] == "ariadne.e1_crosscheck.v0"
+    assert report["schema"] == "autocad_mcp.e1_crosscheck.v0"
     assert [row["def"] for row in report["per_def"]] == ["A", "B name"]
     assert report["per_def"][0]["n_pairs"] == 0
     assert report["per_def"][0]["n_h_ornith"] == 2
@@ -91,7 +91,7 @@ def test_pearson_and_divergent_detection_use_joined_rows_only(tmp_path):
     _write_json(
         pairs_path,
         {
-            "schema": "ariadne.semantic.wall_pairs.v0",
+            "schema": "autocad_mcp.semantic.wall_pairs.v0",
             "per_def": {
                 "High": [],
                 "Low": [{"kind": "wall_pair_candidate", "pair": ["h2", "h4"]} for _ in range(5)],
@@ -111,7 +111,7 @@ def test_pearson_and_divergent_detection_use_joined_rows_only(tmp_path):
 
 def test_write_reports_writes_json_and_markdown(tmp_path):
     report = {
-        "schema": "ariadne.e1_crosscheck.v0",
+        "schema": "autocad_mcp.e1_crosscheck.v0",
         "per_def": [
             {
                 "def": "A",

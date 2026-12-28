@@ -258,7 +258,7 @@ def build_population(
     existing = [path for path in (receipt_path, world_path, truth_path, model_path) if path.exists()]
     if existing:
         return {
-            "schema": "ariadne.e2.l0.detector_population_receipt.v1",
+            "schema": "autocad_mcp.e2.l0.detector_population_receipt.v1",
             "status": BLOCKED,
             "reason_code": "OUTPUT_ALREADY_EXISTS",
             "reason": "Refusing to overwrite evidence: " + ", ".join(map(str, existing)),
@@ -266,7 +266,7 @@ def build_population(
 
     def finish(status: str, reason_code: str, reason: str, **extra: Any) -> dict[str, Any]:
         receipt = {
-            "schema": "ariadne.e2.l0.detector_population_receipt.v1",
+            "schema": "autocad_mcp.e2.l0.detector_population_receipt.v1",
             "status": status,
             "reason_code": reason_code,
             "reason": reason,
@@ -285,7 +285,7 @@ def build_population(
     try:
         native = _read_json(native_graph)
         if (
-            native.get("schema") not in ("autocad_mcp.dwg_graph_ir.v1", "ariadne.dwg_graph_ir.v1")
+            str(native.get("schema")).partition(".")[2] != "dwg_graph_ir.v1"
             or str((native.get("source") or {}).get("sha256") or "").lower() != source_before
         ):
             raise ValueError("full native graph does not identify the source DWG bytes")
@@ -376,7 +376,7 @@ def build_population(
         layer_counts = Counter(str(segment.get("source_layer") or "") for segment in linear_segments)
 
         truth = {
-            "schema": "ariadne.e2.l0.detector_label_anchors.v1",
+            "schema": "autocad_mcp.e2.l0.detector_label_anchors.v1",
             "drawing_id": source_before,
             "candidate_scope": "xclip_visible_linear_segments_v1",
             "label_authority": "owner_layer_positive_only",

@@ -839,7 +839,7 @@ def execute_full() -> int:
     v1_baseline = json.loads(V1_BASELINE_PATH.read_text(encoding="utf-8"))
 
     deltas = {
-        "schema": "ariadne.e2.loop_l1c.replay_delta.v1",
+        "schema": "autocad_mcp.e2.loop_l1c.replay_delta.v1",
         "cohorts": {
             "l1b_200": cohort_delta(
                 "l1b_200", l1b_baseline, l1b_rows, l1b_aggregates
@@ -865,7 +865,7 @@ def execute_full() -> int:
         "volatile_fields": ["runtime.wall_seconds", "runtime.cpu_seconds"],
     }
     c1v4 = {
-        "schema": "ariadne.e2.loop_l1c.c1v4_results.v1",
+        "schema": "autocad_mcp.e2.loop_l1c.c1v4_results.v1",
         "contract": {
             "packet": str(PACKET_PATH),
             "write_root": str(CELL_DIR),

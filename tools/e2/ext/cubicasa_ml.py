@@ -111,7 +111,7 @@ def train() -> int:
         "hist_gbdt": HistGradientBoostingClassifier(random_state=SEED),
         "logistic": LogisticRegression(max_iter=2000, random_state=SEED),
     }
-    out = {"schema": "ariadne.e2_ext_ml_val.v1", "prereg": "e2.wave2.ext.v1",
+    out = {"schema": "autocad_mcp.e2_ext_ml_val.v1", "prereg": "e2.wave2.ext.v1",
            "scale_mm_per_px": scale, "features": list(FEATURE_NAMES), "seed": SEED,
            "n_train": int(len(ytr)), "n_val": int(len(yva)),
            "wall_frac": {"train": round(float(ytr.mean()), 4),
