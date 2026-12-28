@@ -15,13 +15,13 @@ record struct RxValue(nint Type, long First, long Second = 0, long Third = 0)
 
 readonly unsafe record struct RxProperty(nint Pointer)
 {
-    const string Core = Libraries.Acdb;
+    const string Core = Libraries.Acdb, EndsAutocadWhenAskedOfAnObject = "StyleId";
     const ErrorStatus EditorAccepted = (ErrorStatus)5100;
     static readonly RXClass Base = Class("AcRxProperty");
 
     public string Name => new(name(Pointer));
     public string TypeName => new(className(type(Pointer)));
-    public bool IsReadOnly(DBObject? on) => isReadOnly(Pointer, on?.UnmanagedObject ?? 0) != 0;
+    public bool IsReadOnly(DBObject? on) => isReadOnly(Pointer, on is null || Name == EndsAutocadWhenAskedOfAnObject ? 0 : on.UnmanagedObject) != 0;
 
     public string[] Attributes
     {

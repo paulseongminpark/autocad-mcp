@@ -69,7 +69,7 @@ public static class Drawing
 
     public static void Apart(Action work) => Within(Application.DocumentManager.MdiActiveDocument?.Database, work);
 
-    static void Within(Database? db, Action work)
+    public static void Within(Database? db, Action work)
     {
         var working = HostApplicationServices.WorkingDatabase;
         HostApplicationServices.WorkingDatabase = db ?? working;

@@ -273,9 +273,9 @@ public sealed class ConsoleEndsTests : ConsoleBench
     }
 
     [Theory]
-    [InlineData("Floor Plan.dwg", false)]
-    [InlineData("Furniture Plan.dwg", true)]
-    public async Task The_railings_of_an_architectural_drawing_come_in_whole_or_nothing_is_saved(string name, bool autocad_may_give_up)
+    [InlineData("Floor Plan.dwg")]
+    [InlineData("Furniture Plan.dwg")]
+    public async Task The_railings_of_an_architectural_drawing_come_in_whole(string name)
     {
         var consoles = new Consoles(Here(), seats: 4);
         var plan = Path.Combine(Path.GetDirectoryName(Walls)!, name);
@@ -285,12 +285,8 @@ public sealed class ConsoleEndsTests : ConsoleBench
         await Task.WhenAll(Enumerable.Range(0, 4).Select(async i =>
         {
             var saved = Path.Combine(folder, $"{i}.dwg");
-            try { Assert.True((await consoles.Run(order with { SaveAs = saved }, Stop)).Ok); }
-            catch (EngineFailure failure) when (autocad_may_give_up && failure.Code == "CONSOLE_DIED")
-            {
-                Assert.False(File.Exists(saved));
-                return;
-            }
+            var answer = await consoles.Run(order with { SaveAs = saved }, Stop);
+            Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
             var brought = await Railings(saved);
             Assert.Equal(railings.Length, brought.Length);
             Assert.All(railings, railing => Assert.Contains(brought, other => AreAlike(railing, other)));
@@ -299,12 +295,47 @@ public sealed class ConsoleEndsTests : ConsoleBench
 
         static bool AreAlike(double[] one, double[] other) => one.Zip(other).All(at => Math.Abs(at.First - at.Second) < 1e-6);
 
-        async Task<double[][]> Railings(string drawing)
-        {
-            var graph = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body["steps"]![0]!["result"]!;
-            return [.. graph["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray())
-                .Where(part => (string)part!["dxf_name"]! == "AecDbRailing").Select(part => part!["bbox"]!.AsArray().Select(at => (double)at!).ToArray())];
-        }
+        async Task<double[][]> Railings(string drawing) =>
+            [.. (await Parts(consoles, drawing)).Where(part => (string)part["dxf_name"]! == "AecDbRailing").Select(part => part["bbox"]!.AsArray().Select(at => (double)at!).ToArray())];
+    }
+
+    [Theory]
+    [InlineData("Floor Plan.dwg")]
+    [InlineData("Furniture Plan.dwg")]
+    public async Task An_architectural_drawing_in_inches_keeps_its_places_in_an_open_drawing_in_millimetres(string name)
+    {
+        var consoles = new Consoles(Here());
+        var plan = Path.Combine(Path.GetDirectoryName(Walls)!, name);
+        var saved = Path.Combine(folder, "both.dwg");
+        var answer = await consoles.Run(new Order(Fixture("native_sample.dwg"), [new("doc.current"), new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = plan })], saved), Stop);
+        Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
+        var brought = (await Placed(saved)).ToLookup(part => part.Kind, part => part.Place);
+        Assert.All(await Placed(plan), part => Assert.Contains(brought[part.Kind], place => part.Place.Zip(place).All(at => Math.Abs(at.First - at.Second) < 1e-6)));
+
+        async Task<(string Kind, double[] Place)[]> Placed(string drawing) =>
+            [.. from part in await Parts(consoles, drawing)
+                let kind = (string)part["dxf_name"]!
+                let place = part[kind == "AcDbBlockReference" ? "definition_to_owner_transform" : "bbox"]
+                where place is not null && kind is not "AecDbMvBlockRef" && (string?)part["space"] is not "paper"
+                select (kind, place.AsArray().Select(at => (double)at!).ToArray())];
+    }
+
+    static async Task<IEnumerable<JsonNode>> Parts(Consoles consoles, string drawing)
+    {
+        var graph = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body["steps"]![0]!["result"]!;
+        return graph["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray()).Select(part => part!);
+    }
+
+    [Fact]
+    public async Task Every_kind_of_architectural_object_tells_its_properties()
+    {
+        var consoles = new Consoles(Here());
+        var plan = Path.Combine(Path.GetDirectoryName(Walls)!, "Floor Plan.dwg");
+        var kinds = (await Parts(consoles, plan)).Where(part => ((string)part["dxf_name"]!).StartsWith("Aec")).DistinctBy(part => (string)part["dxf_name"]!).Select(part => (string)part["handle"]!).ToArray();
+        Assert.Equal(15, kinds.Length);
+        var answer = await consoles.Run(new Order(plan, [.. kinds.Select(handle => new Step("inspect.entity.properties", new JsonObject { ["handle"] = handle }))]), Stop);
+        Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
+        Assert.All(answer.Body["steps"]!.AsArray(), step => Assert.Contains(step!["result"]!["properties"]!.AsArray(), property => (string)property!["name"]! == "StyleId" && property["value_string"] is not null));
     }
 
     [Fact]
