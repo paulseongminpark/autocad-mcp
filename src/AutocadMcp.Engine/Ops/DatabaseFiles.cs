@@ -123,7 +123,7 @@ static class DatabaseFiles
             SymbolUtilityServices.ValidateSymbolName(name, false);
             if (job.Open<BlockTable>(job.Db.BlockTableId).Has(name)) throw new Exception(Autodesk.AutoCAD.Runtime.ErrorStatus.DuplicateRecordName, $"the drawing already has a block '{name}'");
             ArchitecturalObjects.ForgetTheirUnits(source);
-            Drawing.Within(source, () => id = job.Db.Insert(name, source, preserveSourceDatabase: false));
+            NewLayers.Bring(job.Db, () => Drawing.Within(source, () => id = job.Db.Insert(name, source, preserveSourceDatabase: false)));
         }, status => new
         {
             block_name = name,
