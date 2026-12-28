@@ -1,7 +1,7 @@
 {
   "family": "p3b_tail_enriched (cross-family: brep_solids + geometry_kernel + entities + symbol_tables_dictionaries + constraints_associativity)",
   "dwg": "tests/fixtures/enriched_seed_20260716.dwg",
-  "_provenance": "Handles are REAL and harvested, never guessed: measure/reachable_fixtures/enriched_manifest.json (built by tools/build_enriched_fixture.py -- a sequential sanctioned-probe chain over ops already RUNNABLE in reachable_matrix_20260714). solid_a=19191 (wedge, + ARIADNE_P3B_TAIL xdata + extension dict), solid_b=191A7 (coincident wedge), line_1=191BB (1,2,0)-(11,12,0), line_2=191CF (0,0,0)-(10,0,0), circle_1=191E3 (r=3.5), assoc_action=19237, preexisting INSERT=11995, preexisting MTEXT=1199B, material Global=EE (inspect.material.enumerate, runs/p3b_tail/mat_enum). The fragment-level 'dwg' key routes sweep probes of THESE ops to the enriched seed (probe_reachability._merge_reachable_fixtures).",
+  "_provenance": "Handles are REAL and harvested, never guessed: measure/reachable_fixtures/enriched_manifest.json (built by tools/build_enriched_fixture.py -- a sequential sanctioned-probe chain over ops already RUNNABLE in reachable_matrix_20260714). solid_a=19191 (wedge, + AUTOCAD_MCP_P3B_TAIL xdata + extension dict), solid_b=191A7 (coincident wedge), line_1=191BB (1,2,0)-(11,12,0), line_2=191CF (0,0,0)-(10,0,0), circle_1=191E3 (r=3.5), assoc_action=19237, preexisting INSERT=11995, preexisting MTEXT=1199B, material Global=EE (inspect.material.enumerate, runs/p3b_tail/mat_enum). The fragment-level 'dwg' key routes sweep probes of THESE ops to the enriched seed (probe_reachability._merge_reachable_fixtures).",
   "fixtures": {
     "inspect.brep.from_entity": {
       "args": {
@@ -123,7 +123,7 @@
       "args": {
         "handle": "19191"
       },
-      "evidence": "m08e_handlers.inc m08eHandleEntityXdata ('handle' via jsonFindString -> resolveHandle -> xData()); solid_a carries ARIADNE_P3B_TAIL xdata (verified in graph IR by build_enriched_fixture.py harvest step) => non-empty, non-degenerate read"
+      "evidence": "m08e_handlers.inc m08eHandleEntityXdata ('handle' via jsonFindString -> resolveHandle -> xData()); solid_a carries AUTOCAD_MCP_P3B_TAIL xdata (verified in graph IR by build_enriched_fixture.py harvest step) => non-empty, non-degenerate read"
     },
     "inspect.object.ext_dict": {
       "args": {

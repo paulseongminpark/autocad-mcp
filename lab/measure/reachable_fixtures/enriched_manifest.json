@@ -1,9 +1,9 @@
 {
   "schema": "autocad_mcp.p3b.enriched_fixture_manifest.v1",
   "source_fixture": "tests\\fixtures\\native_sample.dwg",
-  "source_sha256": "eac5d4b13d67d89106e503321412539df7b39b8a7f4e44c033448e9295fe3f76",
+  "source_sha256": "bc6ebb98908408f6d141e3c4a641a32c6f31ee84a49189f2e7e4a4b91c480b24",
   "output_fixture": "tests\\fixtures\\enriched_seed_20260716.dwg",
-  "output_sha256": "f8eba385204d1273ac3005890ba9134cff6dc5fffbde8fcdc79daeb5b9493376",
+  "output_sha256": "764a29e05423844a80e6ecc861a73e4ea1f7717259fb47f81e3bcaadea82f604",
   "builder": "tools/build_enriched_fixture.py (sequential sanctioned-probe chain)",
   "handles": {
     "solid_a": "19191",
@@ -24,7 +24,7 @@
       "ref": "solid_a",
       "op": "write.entity.solid3d.primitive",
       "args": {
-        "layer": "ARIADNE_P3B_TAIL",
+        "layer": "AUTOCAD_MCP_P3B_TAIL",
         "primitive": "wedge",
         "x_len": 2.0,
         "y_len": 1.5,
@@ -48,7 +48,7 @@
       "ref": "solid_b",
       "op": "write.entity.solid3d.primitive",
       "args": {
-        "layer": "ARIADNE_P3B_TAIL",
+        "layer": "AUTOCAD_MCP_P3B_TAIL",
         "primitive": "wedge",
         "x_len": 2.0,
         "y_len": 1.5,
@@ -72,7 +72,7 @@
       "ref": "line_1",
       "op": "write.entity.line",
       "args": {
-        "layer": "ARIADNE_P3B_TAIL",
+        "layer": "AUTOCAD_MCP_P3B_TAIL",
         "start": {
           "x": 1.0,
           "y": 2.0,
@@ -102,7 +102,7 @@
       "ref": "line_2",
       "op": "write.entity.line",
       "args": {
-        "layer": "ARIADNE_P3B_TAIL",
+        "layer": "AUTOCAD_MCP_P3B_TAIL",
         "start": {
           "x": 0.0,
           "y": 0.0,
@@ -132,7 +132,7 @@
       "ref": "circle_1",
       "op": "write.entity.circle",
       "args": {
-        "layer": "ARIADNE_P3B_TAIL",
+        "layer": "AUTOCAD_MCP_P3B_TAIL",
         "center": {
           "x": 12.0,
           "y": 14.0,
@@ -178,7 +178,7 @@
       "op": "modify.entity.xdata",
       "args": {
         "handle": "19191",
-        "app_name": "ARIADNE_P3B_TAIL",
+        "app_name": "AUTOCAD_MCP_P3B_TAIL",
         "values": [
           {
             "code": 1000,
@@ -241,7 +241,7 @@
         "evaluated",
         "network_handle"
       ],
-      "staged_result_sha256": "f8eba385204d1273ac3005890ba9134cff6dc5fffbde8fcdc79daeb5b9493376",
+      "staged_result_sha256": "764a29e05423844a80e6ecc861a73e4ea1f7717259fb47f81e3bcaadea82f604",
       "probe_result": "runs\\p3b_tail\\enrich_chain\\e09_define_assocaction_create\\probe_result.json"
     }
   ]

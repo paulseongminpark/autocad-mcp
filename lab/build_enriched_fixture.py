@@ -19,7 +19,7 @@ _OUT_DWG = os.path.join(_REPO, "tests", "fixtures", "enriched_seed_20260716.dwg"
 _MANIFEST = os.path.join(LAB, "measure", "reachable_fixtures", "enriched_manifest.json")
 _RUN_DIR = os.path.join(_REPO, "runs", "p3b_tail", "enrich_chain")
 
-_LAYER = "ARIADNE_P3B_TAIL"
+_LAYER = "AUTOCAD_MCP_P3B_TAIL"
 
 _CHAIN = [
     {"ref": "solid_a", "op": "write.entity.solid3d.primitive",
@@ -37,7 +37,7 @@ _CHAIN = [
     {"ref": "ext_dict_on_solid_a", "op": "write.object.create_ext_dict",
      "args": {"handle": "@solid_a"}},
     {"ref": "xdata_on_solid_a", "op": "modify.entity.xdata",
-     "args": {"handle": "@solid_a", "app_name": "ARIADNE_P3B_TAIL",
+     "args": {"handle": "@solid_a", "app_name": "AUTOCAD_MCP_P3B_TAIL",
               "values": [{"code": 1000, "value": "p3b-tail-enriched"},
                           {"code": 1040, "value": 42.5}]}},
     {"ref": "layerstate", "op": "write.layerstate.save",
@@ -159,7 +159,7 @@ def run_chain(source: str) -> int:
             elif cls == "AcDbCircle":
                 handles["circle_1"] = e.get("handle")
             if e.get("handle") == handles.get("solid_a"):
-                xdata_app_confirmed = any(x.get("app") == "ARIADNE_P3B_TAIL"
+                xdata_app_confirmed = any(x.get("app") == "AUTOCAD_MCP_P3B_TAIL"
                                           for x in (e.get("xdata") or []))
         if first_insert is None and cls == "AcDbBlockReference":
             first_insert = e
@@ -173,7 +173,7 @@ def run_chain(source: str) -> int:
     if first_mtext is not None:
         handles["preexisting_mtext"] = first_mtext.get("handle")
     if not xdata_app_confirmed:
-        print("[harvest] FAIL: solid_a carries no ARIADNE_P3B_TAIL xdata in the IR "
+        print("[harvest] FAIL: solid_a carries no AUTOCAD_MCP_P3B_TAIL xdata in the IR "
               "(get_xdata promotion would be degenerate)")
         return 1
     for name in ("line_1", "line_2", "circle_1"):
