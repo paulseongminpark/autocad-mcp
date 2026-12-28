@@ -138,28 +138,67 @@ public sealed class RouterConsoleTests
     {
         Environment.SetEnvironmentVariable("AUTOCAD_MCP_PUMP_PIPE", "autocad_mcp_test_" + Guid.NewGuid().ToString("N"));
         var drawing = Drawing();
-        var log = "";
-        window = new FakeWindow { Version = services.Home.Autocad.At.Release.ToString(), Drawing = drawing, Does = Play(commands => commands) };
+        window = WindowOn(drawing, commands => commands);
         var read = await Run("-HostMode", "full_autocad", "-Operation", "inspect.layers", "-InputPath", drawing);
         Assert.True((string)read["status"]! == "ok", read.ToJsonString() + log);
         Assert.Equal(("full_autocad_native_job", "inspect.layers", "native_objectarx"), ((string)read["mode"]!, (string)read["result"]!["operation"]!, (string)read["result"]!["engine"]!));
         Assert.Equal((services.Home.Autocad.Engine.Build, false), ((string)read["result"]!["build"]!, read.ContainsKey("restart_autocad")));
 
         var saved = Path.Combine(folder, "after.dwg");
-        window = new FakeWindow { Version = services.Home.Autocad.At.Release.ToString(), Drawing = drawing, Does = Play(commands => $"{commands}(command \"_.SAVEAS\" \"\" \"{saved.Replace('\\', '/')}\")\n") };
+        window = WindowOn(drawing, commands => commands + SaveAs(saved));
         var written = await Run("-HostMode", "full_autocad", "-JobPath", Line, "-WriteMode", "live_edit");
         Assert.True((string)written["status"]! == "ok", written.ToJsonString() + log);
         Assert.False((bool)written["save_command_issued"]!);
         for (var i = 0; i < 100 && !File.Exists(saved); i++) await Task.Delay(100, Stop);
         await ((Task?)playing ?? Task.CompletedTask);
         Assert.Single((await Extracted(saved))["entities"]!.AsArray());
-
-        Action<string> Play(Func<string, string> also) => commands =>
-        {
-            playing = services.Engine.Play(new Script(drawing, also(commands).TrimEnd('\n').Split('\n')) { Writes = true }, Stop);
-            log = playing.GetAwaiter().GetResult().Output;
-        };
     }
 
+    [Fact]
+    public async Task A_block_with_a_wide_dashed_outline_on_a_layer_of_its_own_is_drawn_after_it_came_into_the_window()
+    {
+        const string Outline = """
+            (command "_.-LINETYPE" "_L" "DASHED2" "acad.lin" "")
+            (command "_.-LAYER" "_M" "OUTLINE" "")
+            (setvar "CELTYPE" "DASHED2")
+            (setvar "PLINEGEN" 1)
+            (command "_.PLINE" "0,0" "_W" 3 3 "124,0" "124,300" "0,300" "_C")
+
+            """;
+        const string Place = """
+            (setvar "LTSCALE" 48)
+            (command "_.-INSERT" "plan" "0,0" 1 1 0)
+            (command "_.ZOOM" "_E")
+            _.REGENALL
+
+            """;
+        Environment.SetEnvironmentVariable("AUTOCAD_MCP_PUMP_PIPE", "autocad_mcp_test_" + Guid.NewGuid().ToString("N"));
+        var (plan, saved) = (Path.Combine(folder, "outline.dwg"), Path.Combine(folder, "brought.dwg"));
+        var made = await services.Engine.Play(new Script(Drawing("from.dwg"), Lines(Outline + SaveAs(plan))) { Writes = true }, Stop);
+        Assert.True(File.Exists(plan), made.Output);
+        var insert = Write("insert.json", new JsonObject { ["operation"] = "transform.database.insert_block", ["args"] = new JsonObject { ["name"] = "plan", ["path"] = plan } }.ToJsonString());
+        window = WindowOn(Drawing(), commands => commands + Place + SaveAs(saved));
+        var told = await Run("-HostMode", "full_autocad", "-JobPath", insert, "-WriteMode", "live_edit");
+        Assert.True((string)told["status"]! == "ok", told.ToJsonString() + log);
+        Assert.Equal(0, (await playing!).ExitCode);
+        Assert.Single((await Extracted(saved))["entities"]!.AsArray());
+    }
+
+    static string[] Lines(string commands) => commands.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n');
+
+    static string SaveAs(string path) => $"(command \"_.SAVEAS\" \"\" \"{path.Replace('\\', '/')}\")\n";
+
+    FakeWindow WindowOn(string drawing, Func<string, string> also) => new()
+    {
+        Version = services.Home.Autocad.At.Release.ToString(),
+        Drawing = drawing,
+        Does = commands =>
+        {
+            playing = services.Engine.Play(new Script(drawing, Lines(also(commands))) { Writes = true }, Stop);
+            log = playing.GetAwaiter().GetResult().Output;
+        }
+    };
+
     Task<Played>? playing;
+    string log = "";
 }
