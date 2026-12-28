@@ -14,7 +14,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from places import LAB, ROOT
-import acad_dialog_settings
 
 ROUTER_HOME = ROOT
 DEFAULT_FIXTURE = ROUTER_HOME / "tests" / "fixtures" / "native_sample.dwg"
@@ -25,6 +24,7 @@ GEOMETRY_TOL = 1e-6
 
 ENV_OUT = "AUTOCAD_MCP_DCM_PROBE_OUT"
 LISP_DEFUN = "AUTOCAD_MCP_DCM_PROBE"
+OWN_SETTINGS = "autocad-mcp-lab"
 
 
 def _detect_accoreconsole_candidates() -> list[str]:
@@ -103,8 +103,10 @@ def _build_lisp_text() -> str:
 
 def _build_scr_text(lisp_path_fwd: str) -> str:
     return "\n".join([
+        '(setvar "REPORTERROR" 0)',
         "FILEDIA", "0",
         "CMDECHO", "1",
+        f'(setvar "TRUSTEDPATHS" "{lisp_path_fwd.rpartition("/")[0]}")',
         f'(load "{lisp_path_fwd}")',
         LISP_DEFUN,
         "QUIT",
@@ -208,18 +210,17 @@ def run_probe(engine: str | None = None, fixture: str | Path | None = None,
 
     env = dict(os.environ)
     env[ENV_OUT] = str(result_path)
-    cmd = [str(resolved_engine), "/i", str(staged_dwg), "/s", str(scr_path)]
+    cmd = [str(resolved_engine), "/isolate", OWN_SETTINGS, str(stage_dir / "user"), "/i", str(staged_dwg), "/s", str(scr_path)]
 
     stdout_text = stderr_text = ""
     exit_code = None
     timed_out = False
     run_error = None
     try:
-        with acad_dialog_settings.kept():
-            proc = runner(
-                cmd, cwd=str(stage_dir), env=env, capture_output=True,
-                text=True, encoding="utf-8", errors="replace", timeout=timeout,
-            )
+        proc = runner(
+            cmd, cwd=str(stage_dir), env=env, capture_output=True,
+            text=True, encoding="utf-8", errors="replace", timeout=timeout,
+        )
         stdout_text = proc.stdout or ""
         stderr_text = proc.stderr or ""
         exit_code = proc.returncode
