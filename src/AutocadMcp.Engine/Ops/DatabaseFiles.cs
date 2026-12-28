@@ -116,11 +116,13 @@ static class DatabaseFiles
     static object InsertBlock(Job job, string name, string path)
     {
         using var source = Read(job, path);
+        if (Screen.Here && ArchitecturalObjects.AreIn(source)) throw new OpError("HOST_UNAVAILABLE", $"{path} holds architectural objects; when the insert is undone in an open window, AutoCAD leaves pieces of their curtain walls in the drawing: let a console bring it in");
         var id = ObjectId.Null;
         return Tables.Attempt(() =>
         {
             SymbolUtilityServices.ValidateSymbolName(name, false);
             if (job.Open<BlockTable>(job.Db.BlockTableId).Has(name)) throw new Exception(Autodesk.AutoCAD.Runtime.ErrorStatus.DuplicateRecordName, $"the drawing already has a block '{name}'");
+            ArchitecturalObjects.ForgetTheirUnits(source);
             Drawing.Within(source, () => id = job.Db.Insert(name, source, preserveSourceDatabase: false));
         }, status => new
         {
