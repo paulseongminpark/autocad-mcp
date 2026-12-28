@@ -71,7 +71,7 @@ static class Xdata
 
     static object[] Shape(List<(string App, List<object> Rows)> blocks) => [.. blocks.Select(b => new { app = b.App, rows = b.Rows })];
 
-    static void Register(Job job, string app)
+    public static void Register(Job job, string app)
     {
         var table = job.Open<RegAppTable>(job.Db.RegAppTableId);
         if (table.Has(Tables.Given(app))) return;
