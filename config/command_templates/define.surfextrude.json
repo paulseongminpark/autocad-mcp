@@ -6,10 +6,10 @@
   "headless_safe": false,
   "write_mode": { "default": "read", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "SURFEXTRUDE" },
+    { "literal": "_SURFEXTRUDE" },
     { "slot": "selection" },
     { "slot": "height" },
-    { "literal": "T" },
+    { "literal": "_T" },
     { "slot": "taper_angle" },
     { "literal": "" }
   ],

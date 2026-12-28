@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using AutocadMcp.Engine.Ops;
+using AutocadMcp.Ir;
 
 namespace AutocadMcp.Engine;
 
@@ -36,7 +37,8 @@ public static class Drawing
         try
         {
             if (IsDxf(path)) ReadDxf(db, path);
-            else { db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, null); db.CloseInput(true); }
+            else if (SectionList.IsSound(path)) ReadDwg(db, path);
+            else ReadMended(db, path);
             db.DisableUndoRecording(false);
             Interop.Check(Keep(Undo(db.UnmanagedObject), Everything));
             return db;
@@ -56,6 +58,34 @@ public static class Drawing
 #pragma warning restore RS0030
 
     public static bool IsAside(Database db) => db != Application.DocumentManager.MdiActiveDocument?.Database;
+
+    static void ReadDwg(Database db, string path)
+    {
+        db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, null);
+        db.CloseInput(true);
+    }
+
+    static void ReadMended(Database db, string path)
+    {
+        var copy = Path.Combine(Path.GetTempPath(), $"autocad-mcp-{Guid.NewGuid():N}.dwg");
+        var origin = new Origin(db, path);
+        db.DatabaseToBeDestroyed += (_, _) => origin.Dispose();
+        try
+        {
+            SectionList.Mend(path, copy);
+            ReadDwg(db, copy);
+        }
+        finally { File.Delete(copy); }
+        Warnings.Add(SectionList.Mended(path));
+    }
+
+    public static IDisposable? Rejoin(Database document, string path)
+    {
+        if (SectionList.IsSound(path)) return null;
+        var origin = new Origin(document, path);
+        Origin.ReloadXrefs(document);
+        return origin;
+    }
 
     static bool IsDxf(string path) => Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase);
 

@@ -13,10 +13,12 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         if (Missing() is { } missing) return missing;
         if (!File.Exists(asked.Script)) return Required($"-Script not found: {asked.Script}");
         var folder = services.Home.NewRun(RouterRoutes.Drawing);
-        var copy = Copy(Path.Combine(folder, "input" + Original.Extension(asked.InputPath)));
+        var copy = Path.Combine(folder, "input" + Original.Extension(asked.InputPath));
+        var mended = FileCopy.ThatOpens(asked.InputPath, copy);
         var script = Path.Combine(folder, "job.scr");
         FileCopy.ByReading(asked.Script, script);
         var told = new JsonObject { ["mode"] = "custom_script", ["staged_input"] = copy, ["script"] = script };
+        if (mended is not null) told[Answer.Warnings] = new JsonArray(mended);
         try { return Told(await Play(copy, [], asked.ScriptLimit ?? CopyLimit, stop), "custom_script", folder, told); }
         catch (EngineFailure e) { return Failed(e, "custom_script", told); }
     }
@@ -71,12 +73,6 @@ public sealed class RouterScript(Services services, RouterArguments asked)
         : null;
 
     static Executed Required(string detail) => new(-10, new JsonObject { ["status"] = "SCRIPT_REQUIRED", ["detail"] = detail });
-
-    string Copy(string to)
-    {
-        FileCopy.ByReading(asked.InputPath, to);
-        return to;
-    }
 
     Task<Played> Play(string drawing, string[] before, TimeSpan limit, CancellationToken stop, Action? opened = null) =>
         services.Engine.Play(new Script(drawing, ["(setvar \"SECURELOAD\" 0)", .. before, .. Lines(asked.Script)]) { Writes = true, Opened = opened, Limit = limit }, stop);

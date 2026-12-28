@@ -117,10 +117,12 @@ public static class Session
         using var original = Drawing.Hold(order.Drawing ?? before.OriginalFileName);
         using var side = order.Drawing is null ? null : Drawing.Open(order.Drawing);
         var db = side ?? before;
+        using var origin = order.Opened is { } copied ? Drawing.Rejoin(before, copied) : null;
         HostApplicationServices.WorkingDatabase = db;
         try
         {
             var trail = new Trail { Alone = order.Steps is [_], OnlyReads = order.SaveAs is null && (order.Steps ?? []).All(step => Op.OnlyReads(step.Operation)) };
+            ArchitecturalObjects.AreDrawn = side is null && trail.OnlyReads && !Screen.Here;
             if (side is not null)
             {
                 if (trail.OnlyReads) ArchitecturalObjects.GetReady(side);

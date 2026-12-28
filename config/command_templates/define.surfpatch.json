@@ -7,12 +7,12 @@
   "headless_safe": false,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "SURFPATCH" },
-    { "literal": "P" },
+    { "literal": "_SURFPATCH" },
+    { "literal": "_P" },
     { "literal": "" },
-    { "literal": "C" },
+    { "literal": "_C" },
     { "slot": "continuity" },
-    { "literal": "B" },
+    { "literal": "_B" },
     { "slot": "bulge_magnitude" },
     { "literal": "" }
   ],

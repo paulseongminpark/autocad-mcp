@@ -147,7 +147,7 @@ class TestRenderScript(unittest.TestCase):
         tokens1 = cte.render_script(self.template, {"fix_answer": "Y"})
         tokens2 = cte.render_script(self.template, {"fix_answer": "Y"})
         self.assertEqual(tokens1, tokens2)
-        self.assertEqual(tokens1, ["AUDIT", "Y"])
+        self.assertEqual(tokens1, ["AUDIT", "_Y"])
 
     def test_missing_required_slot_without_default_is_missing_arg(self):
         template = {
@@ -160,7 +160,7 @@ class TestRenderScript(unittest.TestCase):
 
     def test_default_is_used_when_arg_omitted(self):
         tokens = cte.render_script(self.template, {})
-        self.assertEqual(tokens, ["AUDIT", "Y"])
+        self.assertEqual(tokens, ["AUDIT", "_Y"])
 
     def test_undeclared_slot_in_command_sequence_is_registry_error(self):
         template = {
@@ -180,7 +180,7 @@ class TestRenderScript(unittest.TestCase):
         templates = cte.load_templates()
         purge = templates["maintenance.drawing.purge"]
         tokens = cte.render_script(purge, {})
-        self.assertEqual(tokens, ["-PURGE", "A", "*", "N"])
+        self.assertEqual(tokens, ["_-PURGE", "_A", "*", "_N"])
         self.assertTrue(all("literal" in step for step in purge["command_sequence"]))
 
 

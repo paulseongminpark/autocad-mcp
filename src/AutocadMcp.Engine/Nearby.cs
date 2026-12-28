@@ -64,6 +64,15 @@ static class Planes
         return point.GetDistanceTo(side.Start + way * share);
     }
 
+    public static double? MeetsAt(this (Point2d Start, Point2d End) line, (Point2d Start, Point2d End) side)
+    {
+        var (way, across, between) = (line.End - line.Start, side.End - side.Start, side.Start - line.Start);
+        var turn = way.X * across.Y - way.Y * across.X;
+        if (turn == 0) return null;
+        var along = (between.X * way.Y - between.Y * way.X) / turn;
+        return along is >= 0 and <= 1 ? (between.X * across.Y - between.Y * across.X) / turn : null;
+    }
+
     public static bool Passes(this (Point2d Start, Point2d End) side, Point2d point) =>
         side.Start.Y > point.Y != side.End.Y > point.Y && point.X < side.Start.X + (side.End.X - side.Start.X) * (point.Y - side.Start.Y) / (side.End.Y - side.Start.Y);
 }

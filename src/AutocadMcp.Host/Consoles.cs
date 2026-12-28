@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using AutocadMcp.Ir;
 
 namespace AutocadMcp.Host;
 
@@ -19,6 +20,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
         limit.CancelAfter(order.Limit);
         var (reached, died, answered) = (false, false, false);
+        var mended = order.Drawing is { } given && !SectionList.IsSound(given) ? SectionList.Mended(given) : null;
         try
         {
             for (var again = false; ; again = true)
@@ -29,6 +31,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
                 {
                     var answer = await line.Ask(order, limit.Token);
                     answered = order.AsDocument || !answer.NeedsDocument;
+                    if (answered && mended is not null) answer.Warn(mended);
                     if (answered) return (died ? answer.Warn(Answer.Restarted) : answer) with { By = home.Autocad.Maker };
                     order = order with { AsDocument = true };
                 }
@@ -122,6 +125,7 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
     public async Task<Played> Play(Script script, CancellationToken stop)
     {
         if (!File.Exists(script.Drawing)) throw new EngineFailure("DRAWING_NOT_FOUND", $"no drawing at {script.Drawing}");
+        if (!SectionList.IsSound(script.Drawing)) throw new EngineFailure("DRAWING_NOT_OPENED", $"{SectionList.Lacking(script.Drawing)}; save it to a new file and use that");
         Seat? taken;
         while ((taken = Seat.Take(home, most)) is null)
         {

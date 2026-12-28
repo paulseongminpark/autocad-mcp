@@ -11,7 +11,7 @@ static class Documents
     const string Execute = "true does it, false only returns the contract";
 
     [Op("doc.current", "The document this job runs in", Needs = Needs.Document)]
-    static object Current(Job job) => new { document_ptr = (long)Input.Document.UnmanagedObject, doc_present = true, file_name = Input.Document.Name, host_mode = job.Host };
+    static object Current(Job job) => new { document_ptr = (long)Input.Document.UnmanagedObject, doc_present = true, file_name = Origin.Of(Input.Document.Database, Input.Document.Name), host_mode = job.Host };
 
     [Op("doc.lock", "Lock the document for writing and unlock it", Needs = Needs.Document)]
     static object Lock(Job job, [Description(Execute)] bool execute = false)

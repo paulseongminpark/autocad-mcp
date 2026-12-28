@@ -1,7 +1,20 @@
+using AutocadMcp.Ir;
+
 namespace AutocadMcp.Host;
 
 public static class FileCopy
 {
+    public static string? ThatOpens(string from, string to)
+    {
+        if (!SectionList.IsSound(from))
+        {
+            SectionList.Mend(from, to);
+            return SectionList.Mended(from);
+        }
+        ByReading(from, to);
+        return null;
+    }
+
     public static void ByReading(string from, string to)
     {
         using (var source = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))

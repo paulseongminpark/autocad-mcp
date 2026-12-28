@@ -6,13 +6,13 @@
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "ARRAYPOLAR" },
-    { "literal": "L" },
+    { "literal": "_ARRAYPOLAR" },
+    { "literal": "_L" },
     { "literal": "" },
     { "slot": "center_point" },
     { "slot": "item_count" },
     { "slot": "angle_to_fill" },
-    { "literal": "X" }
+    { "literal": "_X" }
   ],
   "slots": {
     "center_point": {

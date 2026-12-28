@@ -16,6 +16,7 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     protected static Step Add(string entity) => LiveEngine.Make("write.block.append_entity", $$"""{"entity":{{entity}}}""");
     protected static Step Move(int made, double x, double y) => new("modify.entity.transform", new JsonObject { ["handle"] = Made(made), ["translate"] = new JsonArray(x, y, 0) });
     protected static Step Erase(string handle) => LiveEngine.Make("modify.entity.erase", $$"""{"handle":"{{handle}}"}""");
+    protected static Step Erase(int made) => new("modify.entity.erase", new JsonObject { ["handle"] = Made(made) });
     protected static JsonNode Made(int step) => new JsonObject { ["$step"] = step, ["at"] = "new_handle" };
     protected static Step Tie(string hatch, params string[][] sources) => Tie(hatch, [.. sources.Select(s => s.Select(h => (JsonNode)h).ToArray())]);
     protected static Step Tie(JsonNode hatch, params JsonNode[][] sources) => new("write.block.relink_hatch_assoc", new JsonObject
@@ -104,6 +105,57 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
         var hatch = await Hatch(saved);
         Assert.Equal([(0.2, 0.1), (0.2, 10), (20.2, 0.1), (20.2, 10)], Corners(hatch).Distinct().Order());
         Assert.True((bool)hatch["is_associative"]!);
+    }
+
+    [Theory]
+    [InlineData(2, 2, 0, 7, 7, 10)]
+    [InlineData(2, -2, 0, 3, 3, 10)]
+    [InlineData(3, 2, 0, 5, 5, 10)]
+    [InlineData(1, 2, 2, 5, 5, 10)]
+    public async Task Rooms_whose_walls_lie_on_their_outline_stay_tied_to_all_of_them_order_after_order(int wall, double by, double left, double end, double start, double right)
+    {
+        var (drawing, moved, back) = (live.New("겹친벽"), live.New("옮긴벽"), live.New("되돌린벽"));
+        var made = (await Did(live.Blank, drawing, Chain("0,0 10,0 10,10 0,10", true), Chain("0,-1 0,11"), Chain("5,-1 5,11"), Chain("10,-1 10,11"),
+            Fill("0,0 5,0 5,10 0,10 0,0"), Fill("5,0 10,0 10,10 5,10 5,0"), Tie(Made(4), [Made(0), Made(1), Made(2)]), Tie(Made(5), [Made(0), Made(2), Made(3)])))["steps"]!.AsArray()
+            .Take(6).Select(step => (string)step!["result"]!["new_handle"]!).ToArray();
+        Assert.Empty(Lost(await Did(drawing, moved, Move(made[wall], by, 0))));
+        await Are(moved, (left, end), (start, right));
+        Assert.Empty(Lost(await Did(moved, back, Move(made[wall], -by, 0))));
+        await Are(back, (0, 5), (5, 10));
+
+        async Task Are(string where, params (double, double)[] spans)
+        {
+            var rooms = new[] { await Hatch(where, made[4]), await Hatch(where, made[5]) };
+            Assert.Equal(spans, rooms.SelectMany(room => Spans(room)));
+            Assert.Equal([$"{made[0]} {made[1]} {made[2]}", $"{made[0]} {made[2]} {made[3]}"], rooms.Select(room => string.Join(' ', Sources(room))));
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task A_hatch_keeps_its_shape_and_lets_go_when_all_its_lines_are_erased(int lines)
+    {
+        var saved = live.New("테두리없음");
+        Step[] drawn = lines == 1 ? [Chain("0,0 10,0 10,10 0,10", true)] : [Chain("0,10 0,0 10,0"), Chain("10,0 10,10 0,10")];
+        var made = Enumerable.Range(0, lines).ToArray();
+        var hatch = (string)(await Did(live.Blank, saved, [.. drawn, Fill("0,0 10,0 10,10 0,10 0,0"), Tie(Made(lines), [.. made.Select(Made)]), .. made.Select(Erase)]))["steps"]![lines]!["result"]!["new_handle"]!;
+        var kept = await Hatch(saved, hatch);
+        Assert.Equal([(0, 10)], Spans(kept));
+        Assert.False((bool)kept["is_associative"]!);
+    }
+
+    [Theory]
+    [InlineData("0,-1 0,4", 3, true)]
+    [InlineData("12,-1 12,11", 0, false)]
+    public async Task A_line_that_bounds_nothing_lets_the_room_go_only_when_it_would_cut_it_in_two(string line, double by, bool stays)
+    {
+        var saved = live.New("남는선");
+        var lost = Lost(await Did(live.Blank, saved, Chain("0,0 20,0 20,10 0,10", true), Chain("10,-1 10,11"), Chain(line), Fill("0,0 10,0 10,10 0,10 0,0"), Tie(Made(3), [Made(0), Made(1), Made(2)]), by > 0 ? Move(2, by, 0) : Move(1, 4, 0)));
+        var hatch = await Hatch(saved);
+        Assert.Equal(stays, lost.Length == 0);
+        Assert.Equal([(0, 10)], Spans(hatch));
+        Assert.Equal(stays, (bool)hatch["is_associative"]!);
     }
 }
 

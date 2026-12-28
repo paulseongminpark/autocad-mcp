@@ -73,9 +73,8 @@ public sealed class TemplatesTests
         Assert.Equal("drawing", File.ReadAllText(copy));
         Assert.Equal(copy, console.Played!.Drawing);
         Assert.True(console.Played.Writes);
-        Assert.Equal(["CMDECHO", "1"], console.Played.Lines.Take(2));
-        Assert.Equal(["AUDIT", "N"], console.Played.Lines.Skip(3).Take(2));
-        Assert.Equal(["_QSAVE", "QUIT"], console.Played.Lines.TakeLast(2));
+        Assert.Equal(["_AUDIT", "_N"], console.Played.Lines.Skip(2).Take(2));
+        Assert.Equal(["_.QSAVE", "_.QUIT"], console.Played.Lines.TakeLast(2));
         Assert.Equal(console.Played.Lines, File.ReadAllLines((string)report["result"]!["details"]!["scr_path"]!));
         Assert.Contains("AUDIT", File.ReadAllText((string)report["stdout"]!));
         Assert.Equal("0", (string?)Check(report)["values"]!["errors_found"]);
@@ -105,8 +104,9 @@ public sealed class TemplatesTests
     }
 
     [Theory]
-    [InlineData(Audit, Clean + "\n" + Probe + "\n{MARK}:2:28C:4:KO:", "POSTCONDITION_FAILED")]
-    [InlineData(Audit, Probe + "\n" + Probe, "POSTCONDITION_FAILED")]
+    [InlineData(Audit, Probe + "\n" + Clean + "\n{MARK}:2:28C:4:KO:", "POSTCONDITION_FAILED")]
+    [InlineData(Audit, Clean + "\n" + Probe + "\n" + Probe, "POSTCONDITION_FAILED")]
+    [InlineData(Audit, Probe + "\n2 단계 68800  개의 객체가 감사됨\n" + Probe, "POSTCONDITION_FAILED")]
     [InlineData(Rect, Probe + "\n" + Probe, "POSTCONDITION_FAILED")]
     [InlineData(Audit, Clean + "\n" + Probe + "\n{MARK}:1:279:5:KO:", "COMMAND_INCOMPLETE")]
     [InlineData(Audit, Clean + "\n" + Probe, "COMMAND_INCOMPLETE")]
@@ -120,14 +120,47 @@ public sealed class TemplatesTests
         Assert.True((bool)report["executed"]!);
     }
 
-    [Fact]
-    public async Task Another_language_of_AutoCAD_is_named_in_the_result()
+    [Theory]
+    [InlineData("EN", "Pass 1 4 objects audited\nPass 2 4 objects audited\n 2 Blocks audited\nTotal errors found 2 fixed 1\nErased 0 objects")]
+    [InlineData("KO", "1 단계 4  개의 객체가 감사됨\n2 단계 4  개의 객체가 감사됨\n 2    개의 블록이 감사됨\n전체 2건의 오류를 찾아서 1건이 수정됨\n0개 객체가 지워짐")]
+    public async Task What_an_audit_found_is_read_in_every_language(string locale, string said)
     {
-        var report = await Run(Audit, new("Total errors found 0 fixed 0.\n{MARK}:1:279:4:EN:\n{MARK}:1:279:4:EN:"));
+        var report = await Run(Audit, new($"{{MARK}}:1:279:4:{locale}:\n{said}\n{{MARK}}:1:279:4:{locale}:"));
+        Assert.Equal("ok", (string?)report["status"]);
+        Assert.Equal("""{"errors_found":"2","errors_fixed":"1"}""", Check(report)["values"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("Unknown command \"AUDIT\".  Press F1 for help.")]
+    [InlineData("알 수 없는 명령 \"AUDIT\".  도움말을 보려면 F1을 누르십시오.")]
+    [InlineData("Unbekannter Befehl \"AUDIT\". Drücken Sie F1-Taste für Hilfe.")]
+    [InlineData("未知命令“AUDIT”。按 F1 查看帮助。")]
+    public async Task A_command_AutoCAD_does_not_know_is_told_in_every_language(string said)
+    {
+        var report = await Run(Audit, new($"{Probe}\n{said}\n{Clean}\n{Probe}"));
+        Assert.Equal("UNKNOWN_COMMAND", Code(report));
+        Assert.Contains("'AUDIT'", (string?)report["reason"]);
+    }
+
+    [Fact]
+    public async Task A_message_that_a_template_knows_in_one_language_names_both_languages()
+    {
+        File.WriteAllText(Path.Combine(root, "config", "command_templates", "one.language.json"), """{"template_id":"one.language","headless_safe":true,"write_mode":{"default":"read","allowed":["read"]},"command_sequence":[],"postconditions":[{"kind":"regex_capture","pattern":"없음","required":true,"locale":"KO"}]}""");
+        var report = await Run("one.language", new("{MARK}:1:279:4:EN:\nnothing\n{MARK}:1:279:4:EN:"));
         Assert.Equal("partial", (string?)report["status"]);
         Assert.Equal("KO", (string?)Check(report)["written_for_locale"]);
         Assert.Equal("EN", (string?)Check(report)["console_locale"]);
         Assert.Contains("written for a KO AutoCAD and this one is EN", (string?)report["reason"]);
+    }
+
+    [Fact]
+    public void Commands_and_options_are_typed_by_their_English_names()
+    {
+        foreach (var file in Directory.GetFiles(Repository.At("config", "command_templates"), "*.json"))
+        {
+            var typed = Json.ReadObject(file)["command_sequence"]!.AsArray().Select(step => (string?)step!["literal"]).OfType<string>();
+            Assert.All(TemplateConsole.Script([.. typed], "AMCP"), line => Assert.Matches("^(_.+|\\(.*|\\*|)$", line));
+        }
     }
 
     [Fact]
@@ -305,7 +338,7 @@ public sealed class TemplatesTests
     public void Only_the_engine_names_the_file_RECOVER_opens()
     {
         var recover = Definition("maintenance.drawing.recover");
-        Assert.Equal(["RECOVER", "\"C:/runs/a b/c.dwg\""], recover.Render([], () => @"C:\runs\a b\c.dwg").Tokens);
+        Assert.Equal(["_RECOVER", "\"C:/runs/a b/c.dwg\""], recover.Render([], () => @"C:\runs\a b\c.dwg").Tokens);
         Assert.Equal("VALIDATION_ERROR", Assert.Throws<TemplateRefusal>(() => recover.Render(new() { ["recover_target_path"] = "C:/other.dwg" }, () => "")).Code);
         Assert.Equal("INJECTION_REJECTED", Assert.Throws<TemplateRefusal>(() => recover.Render([], () => "C:/a\"b.dwg")).Code);
     }
@@ -321,7 +354,7 @@ public sealed class TemplatesTests
             Played = script;
             if (fail is not null) throw fail;
             then?.Invoke();
-            var mark = Regex.Match(script.Lines[2], "AMCP[0-9a-f]{8}").Value;
+            var mark = Regex.Match(script.Lines[1], "AMCP[0-9a-f]{8}").Value;
             return Task.FromResult(new Played(exit, (log ?? "").Replace("{MARK}", mark), 1));
         }
     }

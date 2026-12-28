@@ -69,6 +69,15 @@ public sealed class ChangingAutocadTests(LiveEngine live) : IClassFixture<LiveEn
         Assert.Equal(value, (await live.Did(live.Blank, null, Make("inspect.database.sysvar", $$"""{"name":"{{name}}"}""")))["steps"]![0]!["result"]!["value"]!.ToString());
 
     [Fact]
+    public async Task A_console_loads_the_engine_by_its_own_settings_and_not_by_the_users()
+    {
+        var steps = (await live.Did(live.Blank, null, Make("inspect.database.sysvar", """{"name":"SECURELOAD"}"""), Make("inspect.database.sysvar", """{"name":"TRUSTEDPATHS"}""")))["steps"]!;
+        var home = live.Services.Home;
+        Assert.Equal("1", steps[0]!["result"]!["value"]!.ToString());
+        Assert.Equal(Path.GetFullPath(home.Autocad.Engine.Unpack(home.Local)), Path.GetFullPath((string)steps[1]!["result"]!["value"]!), ignoreCase: true);
+    }
+
+    [Fact]
     public async Task A_dynamic_block_with_constraints_takes_a_new_width()
     {
         var sample = live.Sample("ko-KR", "Dynamic Blocks", "Architectural - Metric.dwg");

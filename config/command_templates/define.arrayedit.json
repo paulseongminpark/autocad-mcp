@@ -6,10 +6,10 @@
   "headless_safe": false,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "ARRAYEDIT" },
-    { "literal": "L" },
+    { "literal": "_ARRAYEDIT" },
+    { "literal": "_L" },
     { "slot": "subcommand" },
-    { "literal": "X" }
+    { "literal": "_X" }
   ],
   "slots": {
     "subcommand": {

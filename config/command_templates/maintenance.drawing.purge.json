@@ -6,10 +6,10 @@
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "-PURGE" },
-    { "literal": "A" },
+    { "literal": "_-PURGE" },
+    { "literal": "_A" },
     { "literal": "*" },
-    { "literal": "N" }
+    { "literal": "_N" }
   ],
   "slots": {},
   "postconditions": [

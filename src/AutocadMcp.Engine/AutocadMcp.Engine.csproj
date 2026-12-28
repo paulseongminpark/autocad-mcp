@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Remove="Years\**" />
     <Compile Include="Years\$(AcadYear)\*.cs" />
+    <Compile Include="..\AutocadMcp.Ir\SectionList*.cs" LinkBase="Ir" />
     <None Include="..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx" Link="AutocadMcp.Objects.dbx" CopyToOutputDirectory="PreserveNewest" Condition="'$(AcadYear)' == '2027' and Exists('..\AutocadMcp.Objects\bin\AutocadMcp.Objects.dbx')" />
   </ItemGroup>
 </Project>

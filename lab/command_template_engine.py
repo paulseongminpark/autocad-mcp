@@ -193,7 +193,8 @@ def render_script(template: dict, args: dict) -> list[str]:
                     f"required slot {slot_name!r} not supplied and has no default",
                     {"slot": slot_name},
                 )
-            tokens.append(_validate_slot_value(slot_def, slot_name, value))
+            token = _validate_slot_value(slot_def, slot_name, value)
+            tokens.append(f"_{token}" if slot_def["type"] == "enum" else token)
         else:
             raise TemplateError(
                 "INVALID_TEMPLATE_REGISTRY",

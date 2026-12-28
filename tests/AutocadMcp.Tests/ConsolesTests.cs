@@ -38,6 +38,24 @@ public abstract class ConsoleBench
     protected const int AboutAMinute = 60_000;
 
     protected static Order Draw(string drawing, int times = 1, string? to = null) => new(drawing, [.. Enumerable.Repeat(new Step("write.entity.line", Line), times)], to);
+
+    protected static string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
+
+    protected static string Walls
+    {
+        get
+        {
+            var drawing = Path.Combine(Repository.Autocad.At.Folder, "Sample", "Sample Drawings", "Furniture Plan.dwg");
+            Assert.SkipUnless(File.Exists(drawing), $"this AutoCAD has no {drawing}");
+            return drawing;
+        }
+    }
+
+    protected static async Task<IEnumerable<JsonNode>> Parts(Consoles consoles, string drawing) =>
+        Parts((await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body["steps"]![0]!["result"]!);
+
+    protected static IEnumerable<JsonNode> Parts(JsonNode graph) =>
+        graph["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray()).Select(part => part!);
 }
 
 [Trait("needs", "autocad")]
@@ -241,18 +259,6 @@ public sealed class ConsoleEndsTests : ConsoleBench
         Assert.Equal($"[\"{Answer.Restarted}\"]", answer.Body[Answer.Warnings]?.ToJsonString());
     }
 
-    static string Fixture(string name) => Path.Combine(Repository.Root, "tests", "fixtures", name);
-
-    static string Walls
-    {
-        get
-        {
-            var drawing = Path.Combine(Repository.Autocad.At.Folder, "Sample", "Sample Drawings", "Furniture Plan.dwg");
-            Assert.SkipUnless(File.Exists(drawing), $"this AutoCAD has no {drawing}");
-            return drawing;
-        }
-    }
-
     [Fact]
     public async Task Drawings_with_walls_that_attach_each_other_are_the_same_in_a_console_that_has_never_seen_walls()
     {
@@ -316,14 +322,40 @@ public sealed class ConsoleEndsTests : ConsoleBench
             [.. from part in await Parts(consoles, drawing)
                 let kind = (string)part["dxf_name"]!
                 let place = part[kind == "AcDbBlockReference" ? "definition_to_owner_transform" : "bbox"]
-                where place is not null && kind is not "AecDbMvBlockRef" && (string?)part["space"] is not "paper"
+                where place is not null && (string?)part["space"] is not "paper"
                 select (kind, place.AsArray().Select(at => (double)at!).ToArray())];
     }
 
-    static async Task<IEnumerable<JsonNode>> Parts(Consoles consoles, string drawing)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_drawing_in_millimetres_with_architectural_units_keeps_its_size_in_one_in_inches_in_a_new_console(bool asDocument)
     {
-        var graph = (await consoles.Run(new Order(drawing, [new("inspect.database.graph")]) { Limit = TimeSpan.FromMinutes(1) }, Stop)).Body["steps"]![0]!["result"]!;
-        return graph["block_definitions"]!.AsArray().SelectMany(block => block!["def_entities"]!.AsArray()).Concat(graph["entities"]!.AsArray()).Select(part => part!);
+        var consoles = new Consoles(Here());
+        var (source, open, saved) = (Path.Combine(Repository.Root, "tests", "AutocadMcp.Tests", "data", "insert", "architectural_units.dwg"), Path.Combine(folder, "inches.dwg"), Path.Combine(folder, "both.dwg"));
+        FileCopy.ByReading(Fixture("blank_seed.dwg"), open);
+        var answer = await consoles.Run(new Order(open, [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = source })], saved) { AsDocument = asDocument }, Stop);
+        Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
+        Assert.Equal("[0,0,0,1000,250,0]", Assert.Single(await Parts(consoles, saved), part => (string)part["dxf_name"]! == "AcDbLine")["bbox"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_curtain_walls_of_an_architectural_drawing_are_drawn_as_in_it_where_it_comes_in(bool asDocument)
+    {
+        var consoles = new Consoles(Here());
+        var plan = Path.Combine(Path.GetDirectoryName(Walls)!, "Stairs Roof Plan.dwg");
+        var saved = Path.Combine(folder, "both.dwg");
+        var answer = await consoles.Run(new Order(Drawing(), [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = plan })], saved) { AsDocument = asDocument }, Stop);
+        Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
+        var units = await Units(plan);
+        Assert.NotEmpty(units);
+        Assert.Equal(units, await Units(saved));
+
+        async Task<string[]> Units(string drawing) =>
+            [.. (await Parts(consoles, drawing)).Where(part => (string)part["dxf_name"]! == "AecDbCurtainWallUnit" && part["bbox"] is not null)
+                .Select(part => string.Join(' ', part["bbox"]!.AsArray().Select(at => $"{Math.Round((double)at!, 4) + 0.0:0.####}"))).Order(StringComparer.Ordinal)];
     }
 
     [Fact]

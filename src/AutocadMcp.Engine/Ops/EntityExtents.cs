@@ -25,6 +25,7 @@ public sealed unsafe class EntityExtents
     static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
     readonly Dictionary<ObjectId, Reach> blocks = [];
     readonly Dictionary<ObjectId, bool> frozen = [];
+    readonly Heights heights = new();
 
     public void Know(ObjectId block, Reach reach) => blocks[block] = reach;
     public Extents3d? Shown(ObjectId block) => blocks.GetValueOrDefault(block).Shown;
@@ -33,7 +34,7 @@ public sealed unsafe class EntityExtents
     {
         if (e is Spline or BlockReference && new EntityExtents().Of(e).Box is { } box) return box;
         LastFont.BecomeOurs();
-        return e.GeometricExtents;
+        return Heights.Raised(e, e.GeometricExtents);
     }
 
     public Reach Of(Entity e, bool inBlock = false)
@@ -82,7 +83,7 @@ public sealed unsafe class EntityExtents
         return blocks[id] = all;
     }
 
-    static Reach Own(Entity e)
+    Reach Own(Entity e)
     {
         switch (e)
         {
@@ -93,13 +94,13 @@ public sealed unsafe class EntityExtents
             case DBText x: return Drawn(e, !string.IsNullOrWhiteSpace(x.TextString));
             case MText x: return Drawn(e, !string.IsNullOrWhiteSpace(x.Text));
             case RasterImage x and not Wipeout: using (var source = x.ImageDefId.Read<RasterImageDef>()) return Drawn(e, source is not null);
-            default: return Measured(e);
+            default: return heights.Of(e, Measured(e));
         }
     }
 
     static Reach Drawn(Entity e, bool something) => something ? Measured(e) : Measured(e) with { Shown = null };
 
-    static Reach Measured(Entity e)
+    internal static Reach Measured(Entity e)
     {
         var at = stackalloc double[] { 1e20, 1e20, 1e20, -1e20, -1e20, -1e20 };
         if (e is not (Curve or Hatch)) LastFont.BecomeOurs();

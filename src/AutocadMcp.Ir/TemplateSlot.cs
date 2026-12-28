@@ -41,7 +41,7 @@ public sealed partial record TemplateSlot(string Name, SlotType Type, string[] V
 
     public string Token(JsonNode? value) => Type switch
     {
-        SlotType.Choice => Choice(Text(value)),
+        SlotType.Choice => "_" + Choice(Text(value)),
         SlotType.Whole => Whole(value),
         SlotType.Number => Real(Number(value)),
         SlotType.Point => Point(Text(value)),

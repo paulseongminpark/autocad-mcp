@@ -6,10 +6,10 @@
   "headless_safe": true,
   "write_mode": { "default": "write_copy", "allowed": ["read", "write_copy"] },
   "command_sequence": [
-    { "literal": "-OVERKILL" },
-    { "literal": "ALL" },
+    { "literal": "_-OVERKILL" },
+    { "literal": "_ALL" },
     { "literal": "" },
-    { "literal": "O" },
+    { "literal": "_O" },
     { "slot": "tolerance" },
     { "literal": "" }
   ],

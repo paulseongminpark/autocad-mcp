@@ -44,7 +44,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 ```
 
 - **Angles** are radians. Hatch edges also carry `start_angle_wcs_deg` and `end_angle_wcs_deg`, in degrees.
-- **`bbox`** is `[minX, minY, minZ, maxX, maxY, maxZ]`, in drawing coordinates. In `def_entities` it is in the coordinates of the block. For an INSERT it covers all the block holds, also what is hidden or clipped. It is `[]` for a RAY, an XLINE and an entity that has no extent.
+- **`bbox`** is `[minX, minY, minZ, maxX, maxY, maxZ]`, in drawing coordinates. In `def_entities` it is in the coordinates of the block. For an INSERT it covers all the block holds, also what is hidden or clipped. It is `[]` for a RAY, an XLINE and an entity that has no extent. A wall, door, stair or other architectural object has the x and y of its plan and the z of its model.
 - **`color_index`** is 0 for ByBlock and 256 for ByLayer; `true_color` is there only for an RGB colour. `lineweight` is in 1/100 mm, with -1 for ByLayer, -2 for ByBlock and -3 for the default.
 - **`visible`** is there only as `false`, for an entity that somebody hid. Whether its layer is off or frozen is in `symbol_tables.layers`.
 - **`xdata`** is a list of `{app, items}`; each item is `{code, value}`.
