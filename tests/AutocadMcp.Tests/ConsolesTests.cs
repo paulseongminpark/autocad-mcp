@@ -329,6 +329,19 @@ public sealed class ConsoleEndsTests : ConsoleBench
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task A_drawing_in_millimetres_with_architectural_units_keeps_its_size_in_one_in_inches_in_a_new_console(bool asDocument)
+    {
+        var consoles = new Consoles(Here());
+        var (source, open, saved) = (Fixture("architectural_units.dwg"), Path.Combine(folder, "inches.dwg"), Path.Combine(folder, "both.dwg"));
+        FileCopy.ByReading(Fixture("blank_seed.dwg"), open);
+        var answer = await consoles.Run(new Order(open, [new("transform.database.insert_block", new JsonObject { ["name"] = "plan", ["path"] = source })], saved) { AsDocument = asDocument }, Stop);
+        Assert.Equal((true, null), (answer.Ok, answer.Body[Answer.Warnings]?.ToJsonString()));
+        Assert.Equal("[0,0,0,1000,250,0]", Assert.Single(await Parts(consoles, saved), part => (string)part["dxf_name"]! == "AcDbLine")["bbox"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task The_curtain_walls_of_an_architectural_drawing_are_drawn_as_in_it_where_it_comes_in(bool asDocument)
     {
         var consoles = new Consoles(Here());

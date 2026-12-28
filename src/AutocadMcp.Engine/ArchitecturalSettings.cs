@@ -7,6 +7,11 @@ static class ArchitecturalSettings
 {
     const string Settings = "AEC_VARS", Sizes = "AEC_VARS_DWG_SETUP";
 
+    public static void Forget(Database db)
+    {
+        if (Of(db) is { IsNull: false } settings) Erase(settings, true);
+    }
+
     public static void KeepOne(Database from, Database to, bool open)
     {
         var (given, own) = (Of(from), Of(to));
