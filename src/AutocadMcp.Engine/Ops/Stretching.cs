@@ -24,8 +24,9 @@ static class Stretching
             else if (whole) Move(entity);
             else
             {
-                Change(entity, () => entity.MoveStretchPointsAt(inside, translate));
-                stretched.Add(id);
+                var changed = true;
+                Change(entity, () => changed = OleFrames.Stretch(entity, inside, translate));
+                if (changed) stretched.Add(id);
             }
         }
         foreach (var hatch in tied.Where(hatch => HatchTies.Sources(hatch)!.SelectMany(ids => ids).All(moved.Contains) && !job.Open<LayerTableRecord>(hatch.LayerId).IsLocked)) Move(hatch);
@@ -33,7 +34,7 @@ static class Stretching
 
         void Move(Entity entity)
         {
-            Change(entity, () => entity.TransformBy(Matrix3d.Displacement(translate)));
+            Change(entity, () => OleFrames.Transform(entity, Matrix3d.Displacement(translate)));
             moved.Add(entity.ObjectId);
         }
 
@@ -49,7 +50,8 @@ static class Stretching
     static (IntegerCollection Points, bool Whole) Inside(Entity entity, Box area)
     {
         var points = new Point3dCollection();
-        ObjectReading.Ask(() => { entity.GetStretchPoints(points); return true; }, out _);
+        using var loaded = entity is Ole2Frame ? (Entity)entity.Clone() : null;
+        ObjectReading.Ask(() => { (loaded ?? entity).GetStretchPoints(points); return true; }, out _);
         var inside = Enumerable.Range(0, points.Count).Where(i => Holds(points[i])).ToArray();
         return (new(inside), points.Count > 0 ? inside.Length == points.Count : entity.Bounds is { } box && Holds(box.MinPoint) && Holds(box.MaxPoint));
 
