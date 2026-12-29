@@ -13,6 +13,8 @@ WRITE_OP_MAP: Dict[str, str] = {
     "relink_hatch_assoc": "write.block.relink_hatch_assoc",
 }
 
+PAPER_SPACE = "*Paper_Space"
+LAYOUT_NOT_REBUILT = "its layout is not rebuilt"
 _UNSUPPORTED_APPEND_REASON = "def_entity kind unsupported by write.block.append_entity"
 _GRADIENT_HATCH_DEFER_REASON = _UNSUPPORTED_APPEND_REASON + " (no gradient replay)"
 _CUSTOM_HATCH_DEFER_REASON = (_UNSUPPORTED_APPEND_REASON
@@ -458,3 +460,17 @@ def relink_hatch_assoc_ops(block_def: Dict[str, Any]) -> List[Dict[str, Any]]:
             "source": {"handle": handle},
         })
     return out
+
+
+def paper_owners(ir: Dict[str, Any]) -> frozenset:
+    records = (ir.get("symbol_tables") or {}).get("block_table_records") or []
+    return frozenset(r.get("handle") for r in records
+                     if str(r.get("name")).casefold() == PAPER_SPACE.casefold())
+
+
+def paper_op(ent: Dict[str, Any], owners: frozenset
+             ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    if ent.get("owner_handle") not in owners:
+        return None, LAYOUT_NOT_REBUILT
+    op = _def_entity_append_op(PAPER_SPACE, ent)
+    return op, None if op else _def_entity_append_reason(ent)

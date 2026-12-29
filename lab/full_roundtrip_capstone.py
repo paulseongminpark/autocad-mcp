@@ -63,6 +63,7 @@ CERTIFIED_BUCKETS: Dict[Tuple[str, str], str] = {
 }
 
 CERTIFIED_KINDS: Set[str] = {kind for (_dxf, kind) in CERTIFIED_BUCKETS}
+DIFF_SCOPE = "full_database"
 
 _OUT_OF_CLASS_REASON_BY_DXF: Dict[str, str] = {
     "HATCH": "attended_or_read_pending (a1-hatchread wave in progress)",
@@ -922,7 +923,7 @@ def main(argv=None) -> int:
         regenerated_ir = isolate_regenerated_entities(pre_ir, post_ir, cad_diff_mod=cad_diff_mod)
         _write_json(os.path.join(out_dir, "regenerated_only_ir.json"), regenerated_ir)
         diff = cad_diff_mod.compute_diff(filtered, regenerated_ir, comparison_basis="geometry",
-                                         diff_scope="modelspace_entities_only")
+                                         diff_scope=DIFF_SCOPE)
         _write_json(os.path.join(out_dir, "geometry_diff.json"), diff)
         verdict = per_kind_verdict(filtered, diff, deferred=batch["deferred"])
         summary["verdict"] = verdict

@@ -19,6 +19,7 @@ from ezdxf.render.mleader import TextAlignment
 
 import mline_dxf
 from patch_ops import mlines
+from patch_ops.blocks import paper_owners
 
 DEFAULT_DXFVERSION = "AC1027"
 STANDARD = "Standard"
@@ -78,6 +79,7 @@ class _Ctx:
     dim_style_ref: str = STANDARD
     inline_block_dims: bool = False
     block_defs: dict = field(default_factory=dict)
+    papers: dict = field(default_factory=dict)
 
 
 def _num(value, default=None):
@@ -1023,17 +1025,22 @@ def _add_entity(ctx: _Ctx, space, ent: dict):
 def _target_space(ctx: _Ctx, ent: dict):
     space = str(ent.get("space") or "model")
     if space == "paper":
-        paperspace = ctx.doc.paperspace()
-        if paperspace is None:
-            try:
-                ctx.doc.layouts.new("Layout1")
-                ctx.report.added["table:paperspace_layout"] += 1
-                paperspace = ctx.doc.paperspace()
-            except Exception:
-                paperspace = None
-        if paperspace is not None:
-            return paperspace
+        return ctx.papers.get(ent.get("owner_handle"), ctx.doc.paperspace())
     return ctx.doc.modelspace()
+
+
+def _build_layouts(doc, ir: dict, report: BuildReport) -> dict:
+    papers, active = {}, paper_owners(ir)
+    records = [r for r in ir.get("layouts") or [] if isinstance(r, dict) and r.get("tab_order")]
+    for record in sorted(records, key=lambda r: r.get("block_table_record_handle") not in active):
+        owner, name = record.get("block_table_record_handle"), str(record.get("name"))
+        try:
+            if owner in active and name != doc.paperspace().name:
+                doc.layouts.rename(doc.paperspace().name, name)
+            papers[owner] = doc.paperspace(name) if name in doc.layouts else doc.layouts.new(name)
+        except Exception as ex:
+            report.errors[f"layout:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+    return papers
 
 
 _LAYOUT_BLOCKS = ("*MODEL_SPACE", "*PAPER_SPACE")
@@ -1094,7 +1101,8 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
                inline_block_dims=inline_block_dims,
                block_defs={str(b.get("name") or ""): b
                            for b in ir.get("block_definitions") or []
-                           if isinstance(b, dict)})
+                           if isinstance(b, dict)},
+               papers=_build_layouts(doc, ir, report))
     _build_xrefs(doc, ir, report)
     _build_block_definitions(ctx, ir)
     for ent in ir.get("entities") or []:

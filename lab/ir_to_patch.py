@@ -184,6 +184,7 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             active_block_defs.pop()
 
     creates_entity = False
+    paper = patch_ops.blocks.paper_owners(ir)
     for i, ent in enumerate(ir.get("entities") or []):
         g = ent.get("geometry") or {}
         kind = g.get("kind")
@@ -207,16 +208,23 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
                               "(cycle) - INSERT deferred" % (block_name,),
                 })
                 continue
-        op = _op_for(_entity_for_emit(ent))
+        if ent.get("space") == "paper":
+            op, reason = patch_ops.blocks.paper_op(_entity_for_emit(ent), paper)
+        else:
+            op = _op_for(_entity_for_emit(ent))
+            reason = patch_ops.mlines.reason(g) if kind == "mline" else None
         if op is None:
             deferred.append({"index": i, "handle": ent.get("handle"), "kind": kind,
-                             **({"reason": patch_ops.mlines.reason(ent["geometry"])} if kind == "mline" else {})})
+                             **({"reason": reason} if reason else {})})
             continue
         op["step_id"] = "e%d" % i
         ops.append(op)
         creates_entity = True
         if ent.get("handle"):
             handle_map[ent.get("handle")] = op["step_id"]
+    relink_ops.extend(patch_ops.blocks.relink_hatch_assoc_ops({
+        "name": patch_ops.blocks.PAPER_SPACE,
+        "def_entities": [e for e in ir.get("entities") or [] if e.get("owner_handle") in paper]}))
     if kinds is None:
         sweep_root = len(ir.get("entities") or [])
         for block_name in sorted(block_defs_by_name):

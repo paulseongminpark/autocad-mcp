@@ -4,12 +4,13 @@ import hashlib
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
+from .blocks import LAYOUT_NOT_REBUILT, PAPER_SPACE, paper_owners
+
 WRITE_OP_MAP: Dict[str, str] = {
     "copy_from_drawing": "transform.database.copy_from",
 }
 
 KINDS = frozenset({"region", "surface", "nurbsurface", "solid3d", "body", "ole2frame"})
-_PAPER = "*Paper_Space"
 
 
 def ir_op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -24,13 +25,12 @@ def is_copied(ent: Dict[str, Any]) -> bool:
 
 
 def _drawn(ir: Dict[str, Any], blocks: Dict[str, str]) -> Iterator[Tuple[Optional[str], Dict[str, Any]]]:
-    names = {b.get("handle"): b.get("name")
-             for b in (ir.get("symbol_tables") or {}).get("block_table_records") or []}
+    paper = paper_owners(ir)
     for ent in ir.get("entities") or []:
         if ent.get("space") != "paper":
             yield "", ent
-        elif str(names.get(ent.get("owner_handle"))).casefold() == _PAPER.casefold():
-            yield _PAPER, ent
+        elif ent.get("owner_handle") in paper:
+            yield PAPER_SPACE, ent
         else:
             yield None, ent
     for block in ir.get("block_definitions") or []:
@@ -62,7 +62,7 @@ def copy_op(ir: Dict[str, Any], blocks: Dict[str, str]
             unchanged = bool(path and sha256) and _unchanged(path, sha256)
         reason = (
             "the IR does not name the drawing it was read from" if not path or not sha256
-            else "its layout is not rebuilt" if target is None
+            else LAYOUT_NOT_REBUILT if target is None
             else "AutoCAD without a window does not read OLE data from a DXF file"
             if kind == "ole2frame" and path.casefold().endswith(".dxf")
             else None if unchanged else "the drawing it was read from is gone or has changed")
