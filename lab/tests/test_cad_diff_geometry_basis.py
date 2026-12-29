@@ -49,6 +49,22 @@ class TestGeometryBasisRehandle(unittest.TestCase):
         self.assertEqual((diff["summary"]["modified"], diff["summary"]["unchanged"]), (0, 1))
 
 
+class TestGeometryBasisManyLeftovers(unittest.TestCase):
+    def test_three_thousand_lines_that_all_moved_are_compared_in_seconds(self):
+        import time
+        import cad_diff
+
+        def lines(first, shift):
+            return _ir([_line_entity("%X" % (first + i * 7919 % 3000), (i * 3 + shift, 0, 0), (i * 3 + shift, 9, 0))
+                        for i in range(3000)])
+
+        for shift, modified in ((4e-7, 0), (1.0, 3000)):
+            start = time.perf_counter()
+            diff = cad_diff.compute_diff(lines(0x100, 0.0), lines(0x100000, shift), comparison_basis="geometry")
+            self.assertEqual(diff["summary"]["modified"], modified)
+            self.assertLess(time.perf_counter() - start, 10)
+
+
 class TestGeometryBasisCoordShift(unittest.TestCase):
     def test_geometry_diff_detects_coord_shift(self):
         import cad_diff

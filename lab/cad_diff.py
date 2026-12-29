@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
+from heapq import heapify, heappop
 import json
 import hashlib
 import os
@@ -461,6 +463,30 @@ def _geometry_within_tolerance(pre_geom: Any, post_geom: Any, profile: Dict[str,
     return pre_geom == post_geom
 
 
+def _geometry_sketch(geometry: Any, profile: Dict[str, Any]) -> Tuple[int, float, float]:
+    shape = numbers = 0
+    at = reach = size = 0.0
+    waiting = [(geometry, "length", 17)]
+    while waiting:
+        value, kind, path = waiting.pop()
+        what: Any = value
+        if isinstance(value, dict):
+            what = len(value)
+            waiting.extend((v, _quantity_kind(k), hash((path, k))) for k, v in value.items())
+        elif isinstance(value, (list, tuple)):
+            what = len(value)
+            waiting.extend((v, kind, hash((path, i))) for i, v in enumerate(value))
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            weight = 1.0 + (path & 0xFFFFFFFF) / 0xFFFFFFFF
+            at += weight * value
+            size += abs(weight * value)
+            reach += weight * _effective_tolerance(kind, float(value), profile)
+            numbers += 1
+            what = "number"
+        shape += hash((path, what))
+    return shape, at, reach + numbers * size * 1e-15
+
+
 def _match_leftovers_within_tolerance(
         leftover_pre: List[Dict[str, Any]], leftover_post: List[Dict[str, Any]],
         profile: Dict[str, Any]
@@ -483,15 +509,20 @@ def _match_leftovers_within_tolerance(
         pre_list = sorted(pre_groups.get(tl, []), key=_by_handle_sort_key)
         post_list = sorted(post_groups.get(tl, []), key=_by_handle_sort_key)
         used_post = [False] * len(post_list)
+        places = sorted((*_geometry_sketch(post_e.get("geometry"), profile)[:2], j)
+                        for j, post_e in enumerate(post_list))
         for pre_e in pre_list:
+            shape, at, reach = _geometry_sketch(pre_e.get("geometry"), profile)
+            near = [j for _, _, j in places[bisect_left(places, (shape, at - reach)):
+                                            bisect_right(places, (shape, at + reach, len(post_list)))]
+                    if not used_post[j]]
+            heapify(near)
             match_idx = None
-            for j, post_e in enumerate(post_list):
-                if used_post[j]:
-                    continue
-                if _geometry_within_tolerance(pre_e.get("geometry"), post_e.get("geometry"),
+            while near and match_idx is None:
+                j = heappop(near)
+                if _geometry_within_tolerance(pre_e.get("geometry"), post_list[j].get("geometry"),
                                               profile):
                     match_idx = j
-                    break
             if match_idx is None:
                 still_pre.append(pre_e)
             else:
