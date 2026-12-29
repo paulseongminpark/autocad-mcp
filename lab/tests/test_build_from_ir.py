@@ -415,6 +415,13 @@ class Issue87DimensionBlocksOfOtherScalesTest(unittest.TestCase):
                          [True, False, True, True, True])
         self.assertEqual(report.skipped["block:dimension_picture_not_drawn"], 1)
 
+    def test_a_dimension_picture_that_an_insert_draws_keeps_its_contents(self):
+        ir = self._ir_with_two_pictures_of_one_dimension()
+        ir["entities"].append(_ent("block_reference", {"position": [0.0, 0.0, 0.0], "block_name": "*D2"}))
+        doc, report = build_dxf_from_ir(ir)
+        self.assertEqual([e.dxftype() for e in _reload(doc).blocks.get("*D2")], ["LINE"])
+        self.assertEqual(report.skipped["block:dimension_picture_not_drawn"], 0)
+
     def test_anonymous_blocks_are_marked_as_anonymous(self):
         doc, _ = build_dxf_from_ir(self._ir_with_two_pictures_of_one_dimension())
         blocks = _reload(doc).blocks

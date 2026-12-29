@@ -953,15 +953,16 @@ def _target_space(ctx: _Ctx, ent: dict):
 _LAYOUT_BLOCKS = ("*MODEL_SPACE", "*PAPER_SPACE")
 
 
-def _drawn_dimension_blocks(ir: dict) -> set:
+def _drawn_blocks(ir: dict) -> set:
     entities = list(ir.get("entities") or [])
     for block in ir.get("block_definitions") or []:
         entities += (block or {}).get("def_entities") or []
-    return {ent.get("dim_block_name") for ent in entities if isinstance(ent, dict)}
+    return {name for ent in entities if isinstance(ent, dict)
+            for name in (ent.get("dim_block_name"), (ent.get("geometry") or {}).get("block_name"))}
 
 
 def _build_block_definitions(ctx: _Ctx, ir: dict) -> None:
-    drawn, empty = _drawn_dimension_blocks(ir), []
+    drawn, empty = _drawn_blocks(ir), []
     for block in ir.get("block_definitions") or []:
         if not isinstance(block, dict):
             continue
