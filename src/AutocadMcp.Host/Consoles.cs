@@ -58,7 +58,8 @@ public sealed class Consoles(Home home, int? seats = null, TimeSpan? rest = null
     }
 
     static string Openable(string drawing) =>
-        Path.GetFullPath(drawing) is { Length: < LongestPath } path ? path
+        OleFrameRecords.Unreadable(drawing) is { } reason ? throw new EngineFailure("DRAWING_NOT_OPENED", reason)
+        : Path.GetFullPath(drawing) is { Length: < LongestPath } path ? path
         : throw new EngineFailure("DRAWING_NOT_OPENED", $"AutoCAD opens no document whose path has {LongestPath} characters or more; copy the drawing to a shorter path: {drawing}");
 
     async Task<Line> Reach(Order order, CancellationToken stop)

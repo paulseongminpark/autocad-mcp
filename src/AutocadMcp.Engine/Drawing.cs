@@ -95,7 +95,11 @@ public static class Drawing
         catch (IOException) { return null; }
     }
 
-    public static void ReadDxf(Database db, string path) => Apart(() => db.DxfIn(path, null));
+    public static void ReadDxf(Database db, string path)
+    {
+        if (OleFrameRecords.Unreadable(path) is { } reason) throw new OpError("DRAWING_NOT_OPENED", reason);
+        Apart(() => db.DxfIn(path, null));
+    }
 
     public static void Apart(Action work) => Within(Application.DocumentManager.MdiActiveDocument?.Database, work);
 
