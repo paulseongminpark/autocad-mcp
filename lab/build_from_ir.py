@@ -11,6 +11,7 @@ from pathlib import Path
 
 import ezdxf
 from ezdxf.document import Drawing
+from ezdxf.lldxf.const import DIM_BLOCK_EXCLUSIVE, DIM_ORDINATE_TYPE
 from ezdxf.math import Vec2, Vec3, open_uniform_knot_vector
 from ezdxf.render.mleader import ConnectionSide
 
@@ -626,6 +627,28 @@ def _h_xline(ctx, space, ent, g, attr):
     return space.add_xline(base_point, unit_dir, dxfattribs=attr)
 
 
+_LINEAR_POINTS = {"defpoint": "dim_line_point", "defpoint2": "xline1_point",
+                  "defpoint3": "xline2_point"}
+_ARC_POINTS = {"defpoint": "arc_point", "defpoint2": "xline1_point",
+               "defpoint3": "xline2_point", "defpoint4": "center"}
+
+_DIMENSIONS = {
+    "AcDbRotatedDimension": ("DIMENSION", 0, _LINEAR_POINTS),
+    "AcDbAlignedDimension": ("DIMENSION", 1, _LINEAR_POINTS),
+    "AcDb2LineAngularDimension": ("DIMENSION", 2, {
+        "defpoint": "xline2_end", "defpoint2": "xline1_start", "defpoint3": "xline1_end",
+        "defpoint4": "xline2_start", "defpoint5": "arc_point"}),
+    "AcDbDiametricDimension": ("DIMENSION", 3, {
+        "defpoint": "far_chord_point", "defpoint4": "chord_point"}),
+    "AcDbRadialDimension": ("DIMENSION", 4, {
+        "defpoint": "center", "defpoint4": "chord_point"}),
+    "AcDb3PointAngularDimension": ("DIMENSION", 5, _ARC_POINTS),
+    "AcDbArcDimension": ("ARC_DIMENSION", 5, _ARC_POINTS),
+    "AcDbOrdinateDimension": ("DIMENSION", 6, {
+        "defpoint": "origin", "defpoint2": "defining_point", "defpoint3": "leader_end_point"}),
+}
+
+
 def _h_dimension(ctx, space, ent, g, attr):
     block_name = str(ent.get("dim_block_name") or "")
     if ctx.inline_block_dims and block_name in ctx.block_defs:
@@ -637,16 +660,25 @@ def _h_dimension(ctx, space, ent, g, attr):
         if not count:
             ctx.report.skipped["dimension:inlined_empty_block"] += 1
         return None
-    p1, p2 = g.get("xline1_point"), g.get("xline2_point")
-    base = g.get("dim_line_point")
-    if p1 is None or p2 is None or base is None:
+    dxftype, dimtype, anchors = _DIMENSIONS.get(ent.get("class"),
+                                                _DIMENSIONS["AcDbRotatedDimension"])
+    points = {key: g.get(name, ent.get(name)) for key, name in anchors.items()}
+    if None in points.values():
         ctx.report.skipped["dimension:variant_not_rebuildable"] += 1
         return None
-    override = space.add_linear_dim(
-        base=_p3(base), p1=_p3(p1), p2=_p3(p2),
-        angle=_deg(g.get("rotation")), dimstyle=ctx.dim_style_ref,
-        dxfattribs=dict(attr))
-    dim = override.dimension
+    style = str(g.get("style") or "")
+    ordinate_type = DIM_ORDINATE_TYPE if g.get("use_x_axis") else 0
+    dim = space.new_entity(dxftype, dxfattribs={
+        **attr, **{key: _p3(point) for key, point in points.items()},
+        "dimtype": dimtype | DIM_BLOCK_EXCLUSIVE | ordinate_type,
+        "dimstyle": style if style in ctx.doc.dimstyles else ctx.dim_style_ref,
+        "text": str(g.get("text") or "")})
+    if g.get("position") is not None:
+        dim.dxf.text_midpoint = _p3(g["position"])
+    if g.get("rotation") is not None:
+        dim.dxf.angle = _deg(g["rotation"])
+    if ent.get("leader_length") is not None:
+        dim.dxf.leader_length = _num(ent["leader_length"], 0.0)
     if block_name:
         dim.dxf.geometry = block_name
     measurement = _num(g.get("measurement"))

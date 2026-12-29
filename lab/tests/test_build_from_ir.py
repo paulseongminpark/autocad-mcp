@@ -173,6 +173,64 @@ class Issue54DimstylePruneTest(unittest.TestCase):
         self.assertIn(dims[0].dxf.dimstyle, reloaded.dimstyles)
 
 
+class Issue88DimensionAnchorTest(unittest.TestCase):
+    CHORD = [600 - 600 / math.sqrt(2), 600 - 600 / math.sqrt(2), 0.0]
+    A, B, C, D, E = ([1.0, 2.0, 0.0], [11.0, 2.0, 0.0], [5.0, 9.0, 0.0],
+                     [1.0, 12.0, 0.0], [8.0, 8.0, 0.0])
+    LINEAR = {"xline1_point": A, "xline2_point": B, "dim_line_point": C}
+    ARC = {"center": A, "xline1_point": B, "xline2_point": D, "arc_point": E}
+    KINDS = {
+        "AcDbRotatedDimension": ({**LINEAR, "rotation": 0.5}, {}, "DIMENSION", 0,
+                                 {"defpoint": C, "defpoint2": A, "defpoint3": B}),
+        "AcDbAlignedDimension": (LINEAR, {}, "DIMENSION", 1,
+                                 {"defpoint": C, "defpoint2": A, "defpoint3": B}),
+        "AcDb2LineAngularDimension": (
+            {"xline1_start": A, "xline1_end": B, "xline2_start": C, "xline2_end": D,
+             "arc_point": E}, {}, "DIMENSION", 2,
+            {"defpoint": D, "defpoint2": A, "defpoint3": B, "defpoint4": C, "defpoint5": E}),
+        "AcDbDiametricDimension": ({"chord_point": A, "far_chord_point": B},
+                                   {"leader_length": 3.0}, "DIMENSION", 3,
+                                   {"defpoint": B, "defpoint4": A}),
+        "AcDbRadialDimension": ({"center": [600.0, 600.0, 0.0], "chord_point": CHORD},
+                                {"leader_length": 3.0}, "DIMENSION", 4,
+                                {"defpoint": [600.0, 600.0, 0.0], "defpoint4": CHORD}),
+        "AcDb3PointAngularDimension": (ARC, {}, "DIMENSION", 5, {
+            "defpoint": E, "defpoint2": B, "defpoint3": D, "defpoint4": A}),
+        "AcDbArcDimension": (ARC, {}, "ARC_DIMENSION", 5, {
+            "defpoint": E, "defpoint2": B, "defpoint3": D, "defpoint4": A}),
+        "AcDbOrdinateDimension": ({"defining_point": A, "leader_end_point": B,
+                                   "use_x_axis": True}, {"origin": C}, "DIMENSION", 6 | 64,
+                                  {"defpoint": C, "defpoint2": A, "defpoint3": B}),
+    }
+
+    def _rebuilt(self, cls):
+        geometry, top_level, *_ = self.KINDS[cls]
+        doc, report = build_dxf_from_ir(_ir(
+            [_ent("dimension", {**geometry, "position": self.E, "text": "<> TYP",
+                                "style": "SECOND"}, **{"class": cls}, **top_level)],
+            symbol_tables={"dim_styles": [{"name": "FIRST"}, {"name": "SECOND"}]}))
+        self.assertEqual(report.total_skipped + report.total_errors, 0, (cls, report.to_dict()))
+        return list(_reload(doc).modelspace())[0]
+
+    def test_every_kind_keeps_its_points(self):
+        for cls, (_, _, dxftype, dimtype, points) in self.KINDS.items():
+            dimension = self._rebuilt(cls)
+            self.assertEqual((dimension.dxftype(), dimension.dxf.dimtype & ~32),
+                             (dxftype, dimtype), cls)
+            for name, point in {**points, "text_midpoint": self.E}.items():
+                self.assertTrue(dimension.dxf.get(name).isclose(point), (cls, name))
+
+    def test_every_kind_keeps_its_text_and_style(self):
+        for cls in self.KINDS:
+            dimension = self._rebuilt(cls)
+            self.assertEqual((dimension.dxf.text, dimension.dxf.dimstyle),
+                             ("<> TYP", "SECOND"), cls)
+
+    def test_angle_and_leader_length_survive(self):
+        self.assertAlmostEqual(self._rebuilt("AcDbRotatedDimension").dxf.angle, math.degrees(0.5))
+        self.assertEqual(self._rebuilt("AcDbRadialDimension").dxf.leader_length, 3.0)
+
+
 class Issue58ShapeFileStyleTest(unittest.TestCase):
     def _shape_record_ir(self):
         return _ir(symbol_tables={"text_styles": [
