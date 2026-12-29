@@ -9,7 +9,7 @@ namespace AutocadMcp.Engine.Ops;
 
 static class Multilines
 {
-    sealed record Shade(short R, short G, short B);
+    sealed record Shade(byte R, byte G, byte B);
 
     sealed record Strand(double Offset, short ColorIndex = 256, Shade? TrueColor = null, string Linetype = "ByLayer");
 
@@ -62,7 +62,7 @@ static class Multilines
         }, status => new { created = created && status == 0, updated = !created && status == 0, errorstatus = status, name, mline_styles_after = styles.Count });
     }
 
-    static Color Shown(short index, Shade? rgb) => rgb is null ? Color.FromColorIndex(ColorMethod.ByAci, index) : Color.FromRgb((byte)rgb.R, (byte)rgb.G, (byte)rgb.B);
+    static Color Shown(short index, Shade? rgb) => rgb is null ? Color.FromColorIndex(ColorMethod.ByAci, index) : Color.FromRgb(rgb.R, rgb.G, rgb.B);
 
     static ObjectId Linetype(Job job, string name) =>
         Tables.Linetype(job, name) is { IsNull: false } found ? found : throw new OpError("LINETYPE_NOT_FOUND", $"linetype '{name}' is neither in the drawing nor in acad.lin");

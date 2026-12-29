@@ -73,6 +73,7 @@ public sealed class MultilinesAutocadTests(LiveEngine live) : IClassFixture<Live
     [InlineData("write.entity.mline", """{"points":[[0,0,0],[5,0,1]]}""", "INVALID_ARGUMENT")]
     [InlineData("write.mlinestyle.create", """{"name":"새것"}""", "MISSING_ARG")]
     [InlineData("write.mlinestyle.create", """{"name":"새것","elements":[{"offset":1,"linetype":"없는 선"}]}""", "LINETYPE_NOT_FOUND")]
+    [InlineData("write.mlinestyle.create", """{"name":"새것","elements":[{"offset":1,"true_color":{"r":300,"g":0,"b":0}}]}""", "INVALID_ARGUMENT")]
     public async Task What_cannot_be_made_is_refused(string operation, string args, string code) =>
         Assert.Equal(code, (string?)(await live.Run(live.Blank, live.New("거절"), Make(operation, args)))["steps"]![0]!["error_code"]);
 }
