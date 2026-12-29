@@ -12,7 +12,9 @@ from pathlib import Path
 
 import ezdxf
 from ezdxf.document import Drawing
-from ezdxf.lldxf.const import DIM_BLOCK_EXCLUSIVE, DIM_ORDINATE_TYPE
+from ezdxf.enums import TextHAlign
+from ezdxf.lldxf.const import (ATTRIB_CONST, ATTRIB_INVISIBLE, ATTRIB_IS_PRESET, ATTRIB_VERIFY,
+                               DIM_BLOCK_EXCLUSIVE, DIM_ORDINATE_TYPE)
 from ezdxf.entities.mleader import LeaderData, LeaderLine
 from ezdxf.math import Vec3, open_uniform_knot_vector
 from ezdxf.render.mleader import TextAlignment
@@ -21,6 +23,7 @@ import hatch_dxf
 import mline_dxf
 from patch_ops import mlines
 from patch_ops.blocks import paper_owners
+import clip_dxf
 
 DEFAULT_DXFVERSION = "AC1027"
 STANDARD = "Standard"
@@ -274,6 +277,12 @@ def _text_style_attribs(rec: dict) -> dict:
     return attrs
 
 
+def _keep_typeface(style, rec: dict) -> None:
+    if rec.get("typeface"):
+        style.set_extended_font_data(
+            str(rec["typeface"]), italic=bool(rec.get("italic")), bold=bool(rec.get("bold")))
+
+
 def _build_shape_files(doc: Drawing, records, report: BuildReport) -> None:
     for rec in records:
         font_file = str(rec.get("font_file") or "")
@@ -301,7 +310,8 @@ def _build_text_styles(doc: Drawing, ir: dict, report: BuildReport) -> None:
                 for key, value in attrs.items():
                     style.dxf.set(key, value)
             else:
-                doc.styles.add(name, font=attrs.pop("font", ""), dxfattribs=attrs)
+                style = doc.styles.add(name, font=attrs.pop("font", ""), dxfattribs=attrs)
+            _keep_typeface(style, rec)
             report.added["table:text_style"] += 1
         except Exception as ex:
             report.errors[f"text_style:{type(ex).__name__}:{str(ex)[:40]}"] += 1
@@ -421,6 +431,8 @@ def _entity_attribs(ctx: _Ctx, ent: dict) -> dict:
     lineweight = ent.get("lineweight")
     if isinstance(lineweight, int):
         attr["lineweight"] = lineweight
+    if ent.get("visible") is False:
+        attr["invisible"] = 1
     geom = ent.get("geometry") or {}
     if geom.get("normal") is not None:
         attr["extrusion"] = _normal(geom)
@@ -505,8 +517,9 @@ def _h_point(ctx, space, ent, g, attr):
     return space.add_point(_p3(g.get("position")), dxfattribs=attr)
 
 
-def _words(ctx, g, attr) -> dict:
-    dxfattribs = dict(attr, style=_named(ctx.doc.styles, g.get("style"), STANDARD))
+def _words(ctx, ent, g, attr) -> dict:
+    style = ctx.doc.styles.get(_named(ctx.doc.styles, g.get("style"), STANDARD)).dxf
+    dxfattribs = dict(attr, style=style.name, width=style.width, oblique=style.oblique)
     dxfattribs["insert"], = _in_plane(g, g.get("position"))
     height = _num(g.get("height"))
     if height:
@@ -530,11 +543,28 @@ def _words(ctx, g, attr) -> dict:
         align = g.get("alignment_point")
         if align is not None:
             dxfattribs["align_point"], = _in_plane(g, align)
+    if horizontal_mode == TextHAlign.MIDDLE and "align_point" not in dxfattribs:
+        _keep_middle(ctx, ent, g, dxfattribs)
     return dxfattribs
 
 
+def _keep_middle(ctx, ent, g, dxfattribs) -> None:
+    box = ent.get("bbox") or []
+    if len(box) != 6 or box[:3] == box[3:]:
+        ctx.report.skipped[f"{g.get('kind')}:middle_point_not_in_ir"] += 1
+        return
+    middle, = _in_plane(g, tuple(Vec3(box[:3]).lerp(Vec3(box[3:]))))
+    slant = dxfattribs["oblique"]
+    if slant:
+        ctx.report.skipped[f"{g.get('kind')}:middle_point_measured_on_slanted_letters"] += 1
+        middle -= Vec3.from_deg_angle(
+            dxfattribs.get("rotation", 0.0),
+            math.tan(math.radians(slant)) * dxfattribs.get("height", 0.0) / 2)
+    dxfattribs.update(halign=int(TextHAlign.MIDDLE), valign=0, align_point=middle)
+
+
 def _h_text(ctx, space, ent, g, attr):
-    return space.add_text(str(g.get("text") or ""), dxfattribs=_words(ctx, g, attr))
+    return space.add_text(str(g.get("text") or ""), dxfattribs=_words(ctx, ent, g, attr))
 
 
 def _h_mtext(ctx, space, ent, g, attr):
@@ -559,12 +589,31 @@ def _h_attribute(ctx, space, ent, g, attr):
     if not hasattr(space, "add_attdef"):
         ctx.report.skipped["attribute:not_in_block_definition"] += 1
         return None
-    words = _words(ctx, g, attr)
+    words = _words(ctx, ent, g, attr)
     attdef = space.add_attdef(str(g.get("tag") or ""), words["insert"],
                               str(g.get("text") or ""), dxfattribs=words)
     if g.get("prompt"):
         attdef.dxf.prompt = str(g.get("prompt"))
+    attdef.dxf.flags = sum(bit for field, bit in _ATTDEF_FLAGS.items() if g.get(field))
+    if "align_point" in words:
+        ctx.report.skipped["attribute:position_is_set_by_autocad"] += 1
     return attdef
+
+
+_ATTDEF_FLAGS = {"invisible": ATTRIB_INVISIBLE, "constant": ATTRIB_CONST,
+                 "verifiable": ATTRIB_VERIFY, "preset": ATTRIB_IS_PRESET}
+_NOT_REBUILT = {"DYNAMIC": "dynamic_block_drawn_as_it_looks_now",
+                "ANNOTATIVE": "annotative_scales_not_rebuilt",
+                "MINSERT": "array_of_one_drawn_as_a_single_block"}
+
+
+def _instance(ctx, insert, g) -> None:
+    semantics = g.get("instance_semantics") or {}
+    insert.dxf.update({key: semantics[key] for key in (
+        "row_count", "column_count", "row_spacing", "column_spacing") if semantics.get(key)})
+    mode = semantics.get("mode")
+    if mode in _NOT_REBUILT and insert.mcount == 1:
+        ctx.report.skipped["block_reference:" + _NOT_REBUILT[mode]] += 1
 
 
 def _h_block_reference(ctx, space, ent, g, attr):
@@ -599,6 +648,9 @@ def _h_block_reference(ctx, space, ent, g, attr):
             ctx.report.added["attrib"] += 1
         except Exception as ex:
             ctx.report.errors[f"attrib:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+    _instance(ctx, insert, g)
+    if ent.get("xclip"):
+        clip_dxf.clip(insert, ent["xclip"], ctx.report.skipped)
     return insert
 
 
@@ -1049,11 +1101,25 @@ def _build_layouts(doc, ir: dict, report: BuildReport) -> dict:
 _LAYOUT_BLOCKS = ("*MODEL_SPACE", "*PAPER_SPACE")
 
 
-def _drawn_blocks(ir: dict) -> set:
+def _every_entity(ir: dict) -> list:
     entities = list(ir.get("entities") or [])
     for block in ir.get("block_definitions") or []:
         entities += (block or {}).get("def_entities") or []
-    return {name for ent in entities if isinstance(ent, dict)
+    return [ent for ent in entities if isinstance(ent, dict)]
+
+
+def _set_wipeout_frame(doc: Drawing, ir: dict) -> None:
+    framed = {bool(ent["geometry"].get("frame_on")) for ent in _every_entity(ir)
+              if (ent.get("geometry") or {}).get("kind") == "wipeout"}
+    if framed:
+        variables = (ir.get("database") or {}).get("header_vars") or {}
+        frame = (variables.get("WIPEOUTFRAME") or 1) if True in framed else 0
+        doc.set_wipeout_variables(int(frame > 0))
+        doc.rootdict["AcDbVariableDictionary"].set_or_add_dict_var("WIPEOUTFRAME", str(frame))
+
+
+def _drawn_blocks(ir: dict) -> set:
+    return {name for ent in _every_entity(ir)
             for name in (ent.get("dim_block_name"), (ent.get("geometry") or {}).get("block_name"))}
 
 
@@ -1107,6 +1173,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
                            if isinstance(b, dict)},
                papers=_build_layouts(doc, ir, report))
     _build_xrefs(doc, ir, report)
+    _set_wipeout_frame(doc, ir)
     _build_block_definitions(ctx, ir)
     for ent in ir.get("entities") or []:
         if not isinstance(ent, dict):
