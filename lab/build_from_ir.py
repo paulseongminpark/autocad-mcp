@@ -120,8 +120,17 @@ def _vertex_points(geom):
             for v in geom.get("vertices") or []]
 
 
-def _plane_vertices(geom, normal):
-    points = ezdxf.math.OCS(normal).points_from_wcs(Vec3(p) for p in _vertex_points(geom))
+def _normal(geom):
+    normal = _p3(geom.get("normal"))
+    return normal if any(normal) else (0.0, 0.0, 1.0)
+
+
+def _in_plane(geom, *points):
+    return [*ezdxf.math.OCS(_normal(geom)).points_from_wcs(Vec3(_p3(p)) for p in points)]
+
+
+def _plane_vertices(geom):
+    points = _in_plane(geom, *_vertex_points(geom))
     return [(point, *(_num(v.get(key), 0.0) if isinstance(v, dict) else 0.0
                       for key in ("start_width", "end_width", "bulge")))
             for point, v in zip(points, geom.get("vertices") or [])]
@@ -405,6 +414,9 @@ def _entity_attribs(ctx: _Ctx, ent: dict) -> dict:
     lineweight = ent.get("lineweight")
     if isinstance(lineweight, int):
         attr["lineweight"] = lineweight
+    geom = ent.get("geometry") or {}
+    if geom.get("normal") is not None:
+        attr["extrusion"] = _normal(geom)
     return attr
 
 
@@ -413,38 +425,36 @@ def _h_line(ctx, space, ent, g, attr):
 
 
 def _h_arc(ctx, space, ent, g, attr):
-    return space.add_arc(_p3(g.get("center")), _num(g.get("radius"), 1.0),
+    return space.add_arc(*_in_plane(g, g.get("center")), _num(g.get("radius"), 1.0),
                          _deg(g.get("start_angle")), _deg(g.get("end_angle")),
                          dxfattribs=attr)
 
 
 def _h_circle(ctx, space, ent, g, attr):
-    return space.add_circle(_p3(g.get("center")), _num(g.get("radius"), 1.0),
+    return space.add_circle(*_in_plane(g, g.get("center")), _num(g.get("radius"), 1.0),
                             dxfattribs=attr)
+
+
+def _ellipse_parameter(angle, ratio):
+    parameter = math.atan2(math.sin(angle) / ratio, math.cos(angle))
+    return angle + math.remainder(parameter - angle, math.tau)
 
 
 def _h_ellipse(ctx, space, ent, g, attr):
     major = _p3(g.get("major_axis"), (1.0, 0.0, 0.0))
-    ratio = _num(g.get("radius_ratio"), 1.0) or 1.0
-    ellipse = space.add_ellipse(_p3(g.get("center")), major,
-                                min(max(abs(ratio), 1e-9), 1.0),
-                                _num(g.get("start_angle"), 0.0),
-                                _num(g.get("end_angle"), math.tau),
-                                dxfattribs=attr)
-    normal = g.get("normal")
-    if normal is not None:
-        ellipse.dxf.extrusion = _p3(normal, (0.0, 0.0, 1.0))
-    return ellipse
+    ratio = min(max(abs(_num(g.get("radius_ratio"), 1.0) or 1.0), 1e-9), 1.0)
+    return space.add_ellipse(_p3(g.get("center")), major, ratio,
+                             _ellipse_parameter(_num(g.get("start_angle"), 0.0), ratio),
+                             _ellipse_parameter(_num(g.get("end_angle"), math.tau), ratio),
+                             dxfattribs=attr)
 
 
 def _h_lwpolyline(ctx, space, ent, g, attr):
-    normal = _p3(g.get("normal"), (0.0, 0.0, 1.0))
-    vertices = _plane_vertices(g, normal)
+    vertices = _plane_vertices(g)
     if not vertices:
         ctx.report.skipped["lwpolyline:no_vertices"] += 1
         return None
     lw = space.add_lwpolyline(vertices, format="vseb", dxfattribs=attr)
-    lw.dxf.extrusion = normal
     lw.closed = bool(g.get("closed"))
     const_width = _num(g.get("const_width"))
     if const_width:
@@ -459,10 +469,8 @@ def _h_polyline(ctx, space, ent, g, attr):
         ctx.report.skipped["polyline:no_vertices"] += 1
         return None
     if ent.get("class") == "AcDb2dPolyline":
-        normal = _p3(g.get("normal"), (0.0, 0.0, 1.0))
-        vertices = _plane_vertices(g, normal)
+        vertices = _plane_vertices(g)
         poly = space.add_polyline2d(vertices, format="vseb", dxfattribs=attr)
-        poly.dxf.extrusion = normal
         poly.dxf.elevation = (0.0, 0.0, _num(g.get("elevation"), vertices[0][0].z))
     else:
         poly = space.add_polyline3d(points, dxfattribs=attr)
@@ -475,9 +483,9 @@ def _h_point(ctx, space, ent, g, attr):
     return space.add_point(_p3(g.get("position")), dxfattribs=attr)
 
 
-def _h_text(ctx, space, ent, g, attr):
+def _words(ctx, g, attr) -> dict:
     dxfattribs = dict(attr, style=_named(ctx.doc.styles, g.get("style"), STANDARD))
-    dxfattribs["insert"] = _p3(g.get("position"))
+    dxfattribs["insert"], = _in_plane(g, g.get("position"))
     height = _num(g.get("height"))
     if height:
         dxfattribs["height"] = height
@@ -499,9 +507,12 @@ def _h_text(ctx, space, ent, g, attr):
             dxfattribs["valign"] = int(vertical_mode)
         align = g.get("alignment_point")
         if align is not None:
-            dxfattribs["align_point"] = _p3(align)
-    text = space.add_text(str(g.get("text") or ""), dxfattribs=dxfattribs)
-    return text
+            dxfattribs["align_point"], = _in_plane(g, align)
+    return dxfattribs
+
+
+def _h_text(ctx, space, ent, g, attr):
+    return space.add_text(str(g.get("text") or ""), dxfattribs=_words(ctx, g, attr))
 
 
 def _h_mtext(ctx, space, ent, g, attr):
@@ -526,13 +537,9 @@ def _h_attribute(ctx, space, ent, g, attr):
     if not hasattr(space, "add_attdef"):
         ctx.report.skipped["attribute:not_in_block_definition"] += 1
         return None
-    dxfattribs = dict(attr, style=_named(ctx.doc.styles, g.get("style"), STANDARD))
-    dxfattribs["insert"] = _p3(g.get("position"))
-    height = _num(g.get("height"))
-    if height:
-        dxfattribs["height"] = height
-    attdef = space.add_attdef(str(g.get("tag") or ""),
-                              text=str(g.get("text") or ""), dxfattribs=dxfattribs)
+    words = _words(ctx, g, attr)
+    attdef = space.add_attdef(str(g.get("tag") or ""), words["insert"],
+                              str(g.get("text") or ""), dxfattribs=words)
     if g.get("prompt"):
         attdef.dxf.prompt = str(g.get("prompt"))
     return attdef
@@ -556,17 +563,17 @@ def _h_block_reference(ctx, space, ent, g, attr):
     rotation = _num(g.get("rotation"))
     if rotation:
         dxfattribs["rotation"] = math.degrees(rotation)
-    insert = space.add_blockref(name, _p3(g.get("position")), dxfattribs=dxfattribs)
+    insert = space.add_blockref(name, *_in_plane(g, g.get("position")), dxfattribs=dxfattribs)
     for one in g.get("attributes") or []:
         if not isinstance(one, dict):
             continue
-        sub = {"insert": _p3(one.get("position"))}
+        sub = {"extrusion": _normal(g), "rotation": _deg(one.get("rotation"))}
         height = _num(one.get("height"))
         if height:
             sub["height"] = height
         try:
             insert.add_attrib(str(one.get("tag") or ""), str(one.get("value") or ""),
-                              dxfattribs=sub)
+                              *_in_plane(g, one.get("position")), dxfattribs=sub)
             ctx.report.added["attrib"] += 1
         except Exception as ex:
             ctx.report.errors[f"attrib:{type(ex).__name__}:{str(ex)[:40]}"] += 1
@@ -601,11 +608,21 @@ def _h_spline(ctx, space, ent, g, attr):
 
 
 def _h_solid(ctx, space, ent, g, attr):
-    return space.add_solid(_quad_points(g), dxfattribs=attr)
+    normal, points = _flat_quad(g)
+    return space.add_solid(points, dxfattribs=dict(attr, extrusion=normal))
 
 
 def _h_trace(ctx, space, ent, g, attr):
-    return space.add_trace(_quad_points(g), dxfattribs=attr)
+    normal, points = _flat_quad(g)
+    return space.add_trace(points, dxfattribs=dict(attr, extrusion=normal))
+
+
+def _flat_quad(g):
+    corners = _quad_points(g)
+    p0, p1, p2, p3 = map(Vec3, corners)
+    up = (p3 - p0).cross(p2 - p1)
+    normal = _normal({"normal": tuple(-up if up.z < 0 else up)})
+    return normal, _in_plane({"normal": normal}, *corners)
 
 
 def _quad_points(g) -> list:
@@ -613,31 +630,19 @@ def _quad_points(g) -> list:
 
 
 def _h_wipeout(ctx, space, ent, g, attr):
-    points = _wipeout_wcs_vertices(g)
-    if len(points) < 3:
+    boundary = [_p2(p) for p in g.get("clip_boundary") or [] if isinstance(p, (list, tuple))]
+    if len(boundary) < 2:
         ctx.report.skipped["wipeout:no_clip_boundary"] += 1
         return None
-    wipeout = space.add_wipeout(points, dxfattribs=attr)
-    layer = attr.get("layer")
-    if layer:
-        wipeout.dxf.layer = layer
+    wipeout = space.add_wipeout([(0, 0), (1, 1)], dxfattribs=attr)
+    wipeout.dxf.update({
+        "layer": attr.get("layer", "0"),
+        "insert": _p3(g.get("origin")),
+        "u_pixel": _p3(g.get("u_vector"), (1.0, 0.0, 0.0)),
+        "v_pixel": _p3(g.get("v_vector"), (0.0, 1.0, 0.0)),
+        "image_size": _p2(g.get("image_size"), (1.0, 1.0))})
+    wipeout.set_boundary_path(boundary)
     return wipeout
-
-
-def _wipeout_wcs_vertices(g) -> list:
-    boundary = [_p2(p) for p in g.get("clip_boundary") or []
-                if isinstance(p, (list, tuple))]
-    if len(boundary) == 2:
-        (x0, y0), (x1, y1) = boundary
-        boundary = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    if len(boundary) < 3:
-        return []
-    u = Vec3(_p3(g.get("u_vector"), (1.0, 0.0, 0.0)))
-    v = Vec3(_p3(g.get("v_vector"), (0.0, 1.0, 0.0)))
-    origin = Vec3(_p3(g.get("origin"))) + u * 0.5 - v * 0.5
-    size = g.get("image_size") or [1.0, 1.0]
-    height = _num(size[1] if len(size) > 1 else 1.0, 1.0)
-    return [tuple(origin + u * x + v * (height - y)) for x, y in boundary]
 
 
 def _h_face3d(ctx, space, ent, g, attr):
@@ -886,7 +891,7 @@ _DERIVED = 4
 
 
 def _h_hatch(ctx, space, ent, g, attr):
-    hatch = space.add_hatch(dxfattribs=dict(attr))
+    hatch = space.add_hatch(dxfattribs=dict(attr, elevation=(0, 0, _num(g.get("elevation"), 0.0))))
     _apply_hatch_pattern(ctx, hatch, g)
     if _apply_boundaries(ctx, hatch, g) == 0:
         space.delete_entity(hatch)
@@ -898,7 +903,8 @@ def _h_hatch(ctx, space, ent, g, attr):
 
 
 def _h_mpolygon(ctx, space, ent, g, attr):
-    mpolygon = space.add_mpolygon(dxfattribs=dict(attr))
+    mpolygon = space.add_mpolygon(
+        dxfattribs=dict(attr, elevation=(0, 0, _num(g.get("elevation"), 0.0))))
     if _apply_boundaries(ctx, mpolygon, g) == 0:
         space.delete_entity(mpolygon)
         ctx.report.skipped["mpolygon:no_boundary"] += 1

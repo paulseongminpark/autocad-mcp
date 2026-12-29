@@ -640,6 +640,98 @@ class Issue85PolylinePlaneTest(unittest.TestCase):
             self._assert_same(entity, normal, list(entity.points_in_wcs()), points)
 
 
+class Issue85PlaneOfEveryKindTest(unittest.TestCase):
+    WALL = [0.0, -1.0, 0.0]
+    AT, AT_ON_THE_WALL = [10.0, -7.0, 30.0], (10.0, 30.0, 7.0)
+
+    def _entities(self, *entities, blocks=()):
+        doc, report = build_dxf_from_ir(_ir(
+            [*entities], block_definitions=[{"name": name, "def_entities": members}
+                                            for name, members in blocks]))
+        self.assertEqual(report.total_errors + report.total_skipped, 0, report.to_dict())
+        doc = _reload(doc)
+        return doc, list(doc.modelspace())
+
+    def _assert_at(self, entity, attribute, expected, extrusion=WALL):
+        self.assertTrue(entity.dxf.extrusion.isclose(extrusion), entity.dxftype())
+        self.assertTrue(entity.dxf.get(attribute).isclose(expected),
+                        (entity.dxftype(), entity.dxf.get(attribute)))
+
+    def test_single_points_are_written_on_the_plane(self):
+        kinds = {
+            "arc": ({"center": self.AT, "radius": 5.0, "start_angle": 0.2, "end_angle": 1.0},
+                    "center"),
+            "circle": ({"center": self.AT, "radius": 5.0}, "center"),
+            "text": ({"position": self.AT, "text": "A", "height": 2.0}, "insert"),
+            "block_reference": ({"position": self.AT, "block_name": "B"}, "insert"),
+        }
+        for kind, (geometry, attribute) in kinds.items():
+            _, (entity,) = self._entities(_ent(kind, {**geometry, "normal": self.WALL}),
+                                          blocks=[("B", [])])
+            self._assert_at(entity, attribute, self.AT_ON_THE_WALL)
+
+    def test_alignment_point_of_text_is_on_the_plane(self):
+        _, (text,) = self._entities(_ent("text", {
+            "position": [0.0, -7.0, 0.0], "alignment_point": self.AT, "text": "A",
+            "is_default_alignment": False, "horizontal_mode": 1, "vertical_mode": 2,
+            "normal": self.WALL}))
+        self._assert_at(text, "align_point", self.AT_ON_THE_WALL)
+
+    def test_mtext_keeps_its_world_point_and_gets_the_plane(self):
+        _, (mtext,) = self._entities(_ent("mtext", {
+            "position": self.AT, "text": "A", "height": 2.0, "rotation": 0.5,
+            "normal": self.WALL}))
+        self._assert_at(mtext, "insert", self.AT)
+
+    def test_hatch_keeps_its_plane_and_height(self):
+        square = [{"point": [x, y, 7.0], "bulge": 0.0} for x, y in ((0, 0), (9, 0), (9, 9))]
+        _, (hatch,) = self._entities(_ent("hatch", {
+            "is_solid_fill": True, "loops": [{"vertices": square, "closed": True}],
+            "elevation": 7.0, "normal": self.WALL}))
+        self._assert_at(hatch, "elevation", (0.0, 0.0, 7.0))
+
+    def test_solid_and_trace_stay_on_the_plane_of_their_corners(self):
+        corners = {"p0": [0.0, -7.0, 0.0], "p1": [9.0, -7.0, 0.0],
+                   "p2": [0.0, -7.0, 5.0], "p3": [9.0, -7.0, 6.0]}
+        for kind in ("solid", "trace"):
+            _, (entity,) = self._entities(_ent(kind, corners))
+            self.assertEqual({round(p.z, 9) for p in entity.vertices()}, {7.0})
+            for got, key in zip(entity.wcs_vertices(), ("p0", "p1", "p3", "p2"), strict=True):
+                self.assertTrue(got.isclose(corners[key]), (kind, key, got))
+
+    def test_wipeout_stays_on_its_plane(self):
+        _, (wipeout,) = self._entities(_ent("wipeout", {
+            "origin": self.AT, "u_vector": [30.0, 0.0, 0.0], "v_vector": [0.0, 0.0, 15.0],
+            "image_size": [1.0, 1.0], "clip_boundary": [[-0.5, 0.5], [0.5, 0.5], [0.5, -0.5]]}))
+        self.assertEqual([tuple(wipeout.dxf.get(key)) for key in ("insert", "u_pixel", "v_pixel")],
+                         [tuple(self.AT), (30.0, 0.0, 0.0), (0.0, 0.0, 15.0)])
+        self.assertEqual([tuple(p) for p in wipeout.boundary_path[:3]],
+                         [(-0.5, 0.5), (0.5, 0.5), (0.5, -0.5)])
+
+    def test_attributes_stand_where_they_stood(self):
+        for normal, expected in ((self.WALL, self.AT_ON_THE_WALL), ([0.0, 0.0, 1.0], self.AT)):
+            doc, (insert,) = self._entities(
+                _ent("block_reference", {
+                    "position": [0.0, 0.0, 0.0], "block_name": "B", "normal": normal,
+                    "attributes": [{"tag": "T", "value": "V", "position": self.AT,
+                                    "height": 2.0, "rotation": 0.5}]}),
+                blocks=[("B", [_ent("attribute", {
+                    "tag": "T", "text": "D", "position": self.AT, "height": 2.0,
+                    "rotation": 0.5, "normal": normal}, space="block")])])
+            for words in (insert.attribs[0], list(doc.blocks.get("B"))[0]):
+                self._assert_at(words, "insert", expected, normal)
+                self.assertAlmostEqual(words.dxf.rotation, math.degrees(0.5))
+
+    def test_elliptical_arc_keeps_its_ends(self):
+        for angle in (0.3, 2.0, 4.0, math.tau):
+            _, (ellipse,) = self._entities(_ent("ellipse", {
+                "center": [0.0, 0.0, 0.0], "major_axis": [10.0, 0.0, 0.0], "radius_ratio": 0.4,
+                "start_angle": 0.0, "end_angle": angle, "normal": [0.0, 0.0, 1.0]}))
+            self.assertAlmostEqual(ellipse.dxf.start_param, 0.0)
+            self.assertTrue(ellipse.end_point.normalize().isclose(
+                (math.cos(angle), math.sin(angle)), abs_tol=1e-9))
+
+
 class Issue62MultileaderTest(unittest.TestCase):
     TEXT = "\\A1;{\\fDotumChe|b0|i0|c129|p49;annotation}"
 
