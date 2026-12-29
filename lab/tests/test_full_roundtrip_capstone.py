@@ -75,7 +75,7 @@ def test_classify_entity_bucket_leader_vs_mleader_disambiguated_by_dxf_name():
 
 def test_classify_entity_bucket_known_out_of_class_reason():
     assert "a1-hatchread" in frc.classify_entity_bucket("HATCH", "hatch")
-    assert "s0-asmprobe" in frc.classify_entity_bucket("3DSOLID", "solid")
+    assert "p3-insattr" in frc.classify_entity_bucket("ATTDEF", "attribute")
 
 
 def test_classify_entity_bucket_unmapped_native_class():

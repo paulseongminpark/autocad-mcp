@@ -115,7 +115,7 @@ static class DatabaseFiles
     [Op("transform.database.insert_block", "Bring the model space of another drawing file in as a block definition", Writes = true)]
     static object InsertBlock(Job job, string name, string path)
     {
-        using var source = job.CanBeTakenBack ? Unrecorded.Get(job.Db, () => Read(job, path)) : Read(job, path);
+        using var source = Source(job, path);
         var id = ObjectId.Null;
         return Tables.Attempt(() =>
         {
@@ -175,6 +175,8 @@ static class DatabaseFiles
     {
         if (path.Length == 0) throw new OpError("MISSING_PATH", "path is required");
     }
+
+    public static Scratch Source(Job job, string path) => job.CanBeTakenBack ? Unrecorded.Get(job.Db, () => Read(job, path)) : Read(job, path);
 
     static Scratch Read(Job job, string path)
     {

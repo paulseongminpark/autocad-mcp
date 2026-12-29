@@ -223,6 +223,16 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
             if _DIM_CACHE_NAME.match(block_name or ""):
                 continue
             _emit_block_def(block_name, sweep_root)
+    copied, not_copied = patch_ops.copies.copy_op(
+        dict(ir, entities=[e for e in ir.get("entities") or []
+                           if kinds is None or (e.get("geometry") or {}).get("kind") in kinds]),
+        {name: _emit_block_name(name) for name in block_defs_by_name if name in emitted_block_defs})
+    if copied:
+        ops.append(copied)
+        creates_entity = True
+    handled = {h for group in (copied or {"args": {"objects": []}})["args"]["objects"]
+               for h in group["handles"]} | {d["handle"] for d in not_copied}
+    deferred = [d for d in deferred if d.get("handle") not in handled] + not_copied
     if include_xdata:
         xdata_ops, xdata_deferred = build_xdata_ops(ir, handle_map)
         for j, xdata_op in enumerate(xdata_ops):

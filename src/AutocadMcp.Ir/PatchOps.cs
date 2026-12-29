@@ -89,6 +89,7 @@ public static class PatchOps
         new("create_block", "write.block.simple_create", Risk.Low, "name seed_line"),
         new("create_block_simple", "write.block.simple_create", Risk.Low, "name seed_line"),
         new("append_block_entity", "write.block.append_entity", Risk.Low, "block_name entity layer", "new_handle"),
+        new("copy_from_drawing", "transform.database.copy_from", Risk.Low, "path objects sha256", "clones.0.clone_handle"),
         new("relink_hatch_assoc", Hatches, Risk.Medium, "block_name= hatch_handle loops_source_handles"),
 
         new("create_layer", "write.layer.create", Risk.Medium, "name layer=name color_index linetype lineweight plottable frozen off locked"),

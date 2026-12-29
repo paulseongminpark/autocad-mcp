@@ -3,15 +3,16 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from . import blocks, db, entities, tables
+from . import blocks, copies, db, entities, tables
 
-_FAMILIES = (entities, blocks, tables, db)
+_FAMILIES = (entities, blocks, tables, db, copies)
 
 NATIVE_WRITE_OP_MAP: Dict[str, str] = {
     **entities.WRITE_OP_MAP,
     **blocks.WRITE_OP_MAP,
     **tables.WRITE_OP_MAP,
     **db.WRITE_OP_MAP,
+    **copies.WRITE_OP_MAP,
 }
 
 

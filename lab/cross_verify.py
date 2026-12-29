@@ -28,6 +28,10 @@ LIBREDWG_KIND_MAP: Dict[str, str] = {
     "POLYLINE_3D": "polyline",
     "LWPOLYLINE": "lwpolyline",
     "POINT": "point",
+    "OLE2FRAME": "ole2frame",
+    "REGION": "region",
+    "3DSOLID": "solid3d",
+    "PLANESURFACE": "surface",
     "DIMENSION_LINEAR": "dimension",
     "DIMENSION_ALIGNED": "dimension",
     "DIMENSION_ANG2LN": "dimension",
@@ -52,7 +56,8 @@ def _load_json_with_fallback(path: str, encodings: Iterable[str] = _JSON_ENCODIN
 
 
 def summarize_ir_doc(ir_doc: Dict[str, Any]) -> Dict[str, Any]:
-    entities = [e for e in (ir_doc.get("entities") or []) if isinstance(e, dict)]
+    entities = [e for e in (ir_doc.get("entities") or [])
+                if isinstance(e, dict) and e.get("space") != "paper"]
     mapped = Counter()
     for ent in entities:
         kind = (ent.get("geometry") or {}).get("kind")
@@ -127,7 +132,8 @@ def build_verdict(lib_summary: Dict[str, Any], ir_summary: Dict[str, Any]) -> Di
             {"field": "layer_count", "libredwg": lib_summary["layer_count"], "ir": ir_summary["layer_count"]}
         )
     keys = sorted(
-        set(lib_summary.get("mapped_kind_counts") or {}) | set(ir_summary.get("mapped_kind_counts") or {})
+        (set(lib_summary.get("mapped_kind_counts") or {}) | set(ir_summary.get("mapped_kind_counts") or {}))
+        & set(LIBREDWG_KIND_MAP.values())
     )
     for key in keys:
         lib_count = int((lib_summary.get("mapped_kind_counts") or {}).get(key, 0))

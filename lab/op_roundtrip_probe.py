@@ -640,7 +640,7 @@ def added_entities_ir(pre_ir: Dict[str, Any], post_ir: Dict[str, Any], *,
     cd = cad_diff_mod if cad_diff_mod is not None else _import_optional("cad_diff")
     if cd is None or not hasattr(cd, "compute_diff"):
         raise RuntimeError("cad_diff sibling module unavailable")
-    diff = cd.compute_diff(pre_ir, post_ir, comparison_basis="handle")
+    diff = cd.compute_diff(pre_ir, post_ir, comparison_basis="handle", diff_scope="full_database")
     added_handles = {r["handle"] for r in diff["changed_handles"] if r["change"] == "added"}
     post_by_handle = {e.get("handle"): e for e in (post_ir.get("entities") or []) if isinstance(e, dict)}
     entities = [post_by_handle[h] for h in sorted(added_handles) if h in post_by_handle]

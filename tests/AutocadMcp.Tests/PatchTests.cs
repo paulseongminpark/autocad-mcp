@@ -113,6 +113,7 @@ public class PatchTests
     [InlineData("""{"operation":"create_blockref","args":{"block_name":"DOOR","position":[0,0,0]}}""", "write.entity.blockref", """{"name":"DOOR","position":[0,0,0]}""")]
     [InlineData("""{"operation":"create_layer","args":{"layer":"A","linetype":null}}""", "write.layer.create", """{"name":"A"}""")]
     [InlineData("""{"operation":"create_dimstyle","args":{"name":"D","dimtxt":3}}""", "write.dimstyle.create", null)]
+    [InlineData("""{"operation":"copy_from_drawing","args":{"path":"C:\\a.dwg","objects":[{"handles":["7F"]}],"sha256":"AB"}}""", "transform.database.copy_from", null)]
     [InlineData("""{"operation":"set_entity_xdata","args":{"app":"A","value":"v"}}""", "write.xdata.set", null)]
     [InlineData("""{"operation":"set_entity_xdata","args":{"handle":"7F","app":"A","value":"v"}}""", "write.entity.set_xdata", null)]
     public void Arguments_take_the_names_the_engine_uses(string operation, string engine, string? sent)

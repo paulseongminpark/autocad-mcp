@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from places import LAB, ROOT
+from patch_ops import copies
 import cadctl
 _ROUTER_HOME = str(ROOT)
 
@@ -67,8 +68,6 @@ _OUT_OF_CLASS_REASON_BY_DXF: Dict[str, str] = {
     "HATCH": "attended_or_read_pending (a1-hatchread wave in progress)",
     "ATTDEF": "in_progress (p3-insattr wave: block def_entities ATTDEF)",
     "ATTRIB": "in_progress (p3-insattr wave: INSERT-attached ATTRIB)",
-    "3DSOLID": "asm_solids_pending (Wave-S / s0-asmprobe)",
-    "REGION": "asm_solids_pending (Wave-S / s0-asmprobe)",
     "VIEWPORT": "no_wave_assignment_as_of_ced3ee8",
     "POINT": "no_wave_assignment_as_of_ced3ee8",
     "SOLID": "no_wave_assignment_as_of_ced3ee8",
@@ -79,6 +78,8 @@ def classify_entity_bucket(dxf_name: str, kind: str) -> str:
     label = CERTIFIED_BUCKETS.get((dxf_name, kind))
     if label is not None:
         return label
+    if kind in copies.KINDS:
+        return "copied_from_source"
     if kind == "unsupported":
         return "unmapped_native_class"
     return _OUT_OF_CLASS_REASON_BY_DXF.get(dxf_name, "recognized_not_certified")
@@ -149,7 +150,8 @@ def census_report(ir: Dict[str, Any]) -> Dict[str, Any]:
 def filter_ir_to_certified(ir: Dict[str, Any], *, kinds: Optional[Set[str]] = None,
                            limit: Optional[int] = None,
                            per_kind_limit: Optional[int] = None) -> Dict[str, Any]:
-    allowed_kinds = CERTIFIED_KINDS if kinds is None else (CERTIFIED_KINDS & set(kinds))
+    known_kinds = CERTIFIED_KINDS | copies.KINDS | {"unsupported"}
+    allowed_kinds = known_kinds if kinds is None else (known_kinds & set(kinds))
     out_entities: List[Dict[str, Any]] = []
     per_kind_seen: Dict[str, int] = defaultdict(int)
     for e in (ir.get("entities") or []):
@@ -157,7 +159,7 @@ def filter_ir_to_certified(ir: Dict[str, Any], *, kinds: Optional[Set[str]] = No
             continue
         dxf = e.get("dxf_name", "") or ""
         kind = (e.get("geometry") or {}).get("kind", "") or ""
-        if (dxf, kind) not in CERTIFIED_BUCKETS or kind not in allowed_kinds:
+        if not copies.is_copied(e) and (dxf, kind) not in CERTIFIED_BUCKETS or kind not in allowed_kinds:
             continue
         if per_kind_limit is not None and per_kind_seen[kind] >= per_kind_limit:
             continue
