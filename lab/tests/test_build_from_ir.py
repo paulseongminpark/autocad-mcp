@@ -122,6 +122,53 @@ class PublicApiTest(unittest.TestCase):
         self.assertEqual(report.added["table:layer"], 2)
 
 
+class Issue81XrefTest(unittest.TestCase):
+    PATH = "..\\units\\plan.dwg"
+
+    def _build(self, *entities, status="resolved"):
+        insert = _ent("block_reference", {"block_name": "plan", "position": [10.0, 5.0, 0.0]})
+        under = _ent("block_reference", {"block_name": "grid", "position": [0.0, 0.0, 0.0]}, handle="1B")
+        ir = _ir([insert, under, *entities], symbol_tables={
+            "layers": [{"name": "0"}, {"name": "plan|WALL", "color_index": 3, "linetype": "plan|DASHED"},
+                       {"name": "deep|LINES"}],
+            "linetypes": [{"name": "plan|DASHED", "pattern_length": 0.6, "dash_lengths": [0.4, -0.2]}],
+            "text_styles": [{"name": "Standard"}, {"name": "plan|NOTES", "font_file": "romans.shx"}],
+            "dim_styles": [{"name": "Standard"}, {"name": "plan|DIM"}]},
+            block_definitions=[{"name": "plan|DOOR", "def_entities": [
+                _ent("line", {"start": [0, 0, 0], "end": [1, 0, 0]}, space="block")]}])
+        ir["xrefs"] = [{"name": "plan", "path": self.PATH, "is_overlay": False, "status": status},
+                       {"name": "grid", "path": "grid.dwg", "is_overlay": True, "status": "not_found"},
+                       {"name": "deep", "path": "deep.dwg", "is_overlay": False, "status": "resolved"}]
+        doc, report = build_dxf_from_ir(ir)
+        return _reload(doc), report
+
+    def test_an_insert_of_an_xref_stays_an_insert_of_that_file(self):
+        doc, report = self._build()
+        self.assertEqual([(e.dxf.name, tuple(e.dxf.insert)) for e in doc.modelspace()],
+                         [("plan", (10.0, 5.0, 0.0)), ("grid", (0.0, 0.0, 0.0))])
+        plan, grid = (doc.blocks.get(name).block.dxf for name in ("plan", "grid"))
+        self.assertEqual((plan.xref_path, plan.flags & 12), (self.PATH, 4))
+        self.assertEqual((grid.xref_path, grid.flags & 12), ("grid.dwg", 12))
+        self.assertEqual(dict(report.errors), {})
+
+    def test_every_name_with_a_bar_says_that_it_belongs_to_an_xref(self):
+        doc, _ = self._build()
+        named = [e for table in (doc.layers, doc.linetypes, doc.styles, doc.dimstyles)
+                 for e in table if "|" in e.dxf.name]
+        self.assertEqual({e.dxf.name for e in named}, {"plan|WALL", "deep|LINES", "plan|DASHED"})
+        self.assertEqual([e.dxf.name for e in named if not e.dxf.flags & 16], [])
+        self.assertEqual(doc.layers.get("plan|WALL").dxf.linetype, "plan|DASHED")
+
+    def test_what_the_xref_brings_itself_is_counted_and_left_out(self):
+        doc, report = self._build(status="unloaded")
+        self.assertNotIn("plan|DOOR", doc.blocks)
+        self.assertNotIn("deep", doc.blocks)
+        self.assertEqual(dict(report.skipped), {
+            "text_styles:comes_with_the_xref": 1, "dim_styles:comes_with_the_xref": 1,
+            "block_definitions:comes_with_the_xref": 1,
+            "xref:not_inserted_in_this_drawing": 1, "xref:unloaded_state_not_kept": 1})
+
+
 class Issue60DefpointsCasingTest(unittest.TestCase):
     def _uppercase_defpoints_ir(self):
         return _ir(

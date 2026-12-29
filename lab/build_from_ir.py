@@ -17,6 +17,8 @@ from ezdxf.render.mleader import ConnectionSide
 
 DEFAULT_DXFVERSION = "AC1027"
 STANDARD = "Standard"
+_DEPENDENT = 16 | 32
+_ATTACHED, _OVERLAID = 4, 4 | 8
 
 _UNREBUILDABLE = {
     "solid3d": "acis_binary_not_in_ir",
@@ -123,6 +125,50 @@ def _plane_vertices(geom, normal):
             for point, v in zip(points, geom.get("vertices") or [])]
 
 
+def _of_an_xref(rec) -> bool:
+    return isinstance(rec, dict) and "|" in str(rec.get("name") or "")
+
+
+def _of_this_drawing(ir: dict, report: BuildReport) -> dict:
+    def own(records, table):
+        records = records or []
+        kept = [r for r in records if not _of_an_xref(r)]
+        if len(kept) < len(records):
+            report.skipped[f"{table}:comes_with_the_xref"] += len(records) - len(kept)
+        return kept
+
+    tables = ir.get("symbol_tables") or {}
+    return {**ir,
+            "symbol_tables": {**tables, **{name: own(tables.get(name), name) for name in
+                                           ("text_styles", "dim_styles")}},
+            "block_definitions": own(ir.get("block_definitions"), "block_definitions")}
+
+
+def _inserted_blocks(ir: dict) -> set:
+    entities = [*(ir.get("entities") or []),
+                *(e for b in ir.get("block_definitions") or [] if isinstance(b, dict)
+                  for e in b.get("def_entities") or [])]
+    return {str((e.get("geometry") or {}).get("block_name") or "").casefold()
+            for e in entities if isinstance(e, dict)}
+
+
+def _build_xrefs(doc: Drawing, ir: dict, report: BuildReport) -> None:
+    inserted = _inserted_blocks(ir)
+    for rec in ir.get("xrefs") or []:
+        name, path = str(rec.get("name") or ""), str(rec.get("path") or "")
+        if name.casefold() not in inserted:
+            report.skipped["xref:not_inserted_in_this_drawing"] += 1
+            continue
+        try:
+            doc.add_xref_def(path, name,
+                             flags=_OVERLAID if rec.get("is_overlay") else _ATTACHED)
+            report.added["table:xref"] += 1
+            if rec.get("status") == "unloaded":
+                report.skipped["xref:unloaded_state_not_kept"] += 1
+        except Exception as ex:
+            report.errors[f"xref:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+
+
 def _layer_attribs(rec: dict) -> dict:
     attrs: dict = {}
     ci = rec.get("color_index")
@@ -168,6 +214,8 @@ def _build_layers(doc: Drawing, ir: dict, report: BuildReport) -> None:
             report.errors[f"layer:{type(ex).__name__}:{str(ex)[:40]}"] += 1
             continue
         report.added["table:layer"] += 1
+        if _of_an_xref(rec):
+            layer.dxf.flags |= _DEPENDENT
         linetype = str(rec.get("linetype") or "")
         if linetype and linetype in doc.linetypes:
             layer.dxf.linetype = linetype
@@ -201,6 +249,8 @@ def _build_linetypes(doc: Drawing, ir: dict, report: BuildReport) -> None:
             else:
                 doc.linetypes.add(name, pattern=[0.0],
                                   description=str(rec.get("description") or ""))
+            if _of_an_xref(rec):
+                doc.linetypes.get(name).dxf.flags |= _DEPENDENT
             report.added["table:linetype"] += 1
         except Exception as ex:
             report.errors[f"linetype:{type(ex).__name__}:{str(ex)[:40]}"] += 1
@@ -918,6 +968,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
     if not isinstance(ir, dict):
         raise TypeError("ir must be a dwg_graph_ir.v1 dict")
     report = BuildReport()
+    ir = _of_this_drawing(ir, report)
     doc = ezdxf.new(dxfversion)
     _build_linetypes(doc, ir, report)
     _build_layers(doc, ir, report)
@@ -928,6 +979,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
                block_defs={str(b.get("name") or ""): b
                            for b in ir.get("block_definitions") or []
                            if isinstance(b, dict)})
+    _build_xrefs(doc, ir, report)
     _build_block_definitions(ctx, ir)
     for ent in ir.get("entities") or []:
         if not isinstance(ent, dict):
