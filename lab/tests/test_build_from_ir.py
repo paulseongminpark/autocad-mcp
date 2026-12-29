@@ -891,6 +891,29 @@ class WhatAutocadAsksForTest(unittest.TestCase):
         self.assertAlmostEqual(style.dimjogang, 45.0)
         self.assertEqual(dict(report.errors), {})
 
+    def test_a_dimension_style_points_at_the_block_of_the_drawing_and_no_handle_passes_the_seed(self):
+        doc, _ = build_dxf_from_ir(_ir(
+            symbol_tables={"dim_styles": [{"name": "Standard", "dimblk": "DOT", "dimldrblk": "Open30"}]},
+            block_definitions=[{"name": name, "def_entities": []} for name in ("DOT", "Open30")]))
+        back = _reload(doc)
+        style = back.dimstyles.get("Standard").dxf
+        self.assertEqual((style.dimblk, style.dimldrblk), ("DOT", "Open30"))
+        self.assertNotIn("_DOT", back.blocks)
+        self.assertLess(max(int(handle, 16) for handle in doc.entitydb), int(doc.header["$HANDSEED"], 16))
+
+    def test_a_caret_is_written_the_way_dxf_spells_it(self):
+        words = {"text": "2^J", "position": [0, 0, 0], "height": 1}
+        tag = _ent("attribute", {**words, "tag": "NO", "prompt": "a^"}, space="block")
+        door = {"block_name": "DOOR", "position": [0, 0, 0], "attributes": [{"tag": "NO", "value": "2^J", "position": [0, 0, 0]}]}
+        doc, _ = build_dxf_from_ir(_ir(
+            [_ent("text", words), _ent("mtext", words), _ent("block_reference", door),
+             _ent("leader", {"vertices": [[0, 0, 0], [5, 5, 0]], "text": "2^J", "height": 1}, dxf_name="MULTILEADER")],
+            block_definitions=[{"name": "DOOR", "def_entities": [tag]}]))
+        text, mtext, insert, leader = doc.modelspace()
+        (attdef,) = doc.blocks.get("DOOR")
+        self.assertEqual([text.dxf.text, mtext.text, insert.attribs[0].dxf.text, leader.context.mtext.default_content,
+                          attdef.dxf.text, attdef.dxf.prompt], ["2^ J"] * 5 + ["a^ "])
+
 
 class Issue55HatchEllipseArcTest(unittest.TestCase):
     MAJOR_RADIUS = 5000.0

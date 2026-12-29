@@ -15,8 +15,10 @@ from ezdxf.document import Drawing
 from ezdxf.enums import TextHAlign
 from ezdxf.lldxf.const import (ATTRIB_CONST, ATTRIB_INVISIBLE, ATTRIB_IS_PRESET, ATTRIB_VERIFY,
                                DIM_BLOCK_EXCLUSIVE, DIM_ORDINATE_TYPE)
+from ezdxf.entities.dimstyle import DIM_ARROW_HEAD_ATTRIBS
 from ezdxf.entities.mleader import LeaderData, LeaderLine
 from ezdxf.math import Vec3, open_uniform_knot_vector
+from ezdxf.render.arrows import ARROWS
 from ezdxf.render.mleader import TextAlignment
 
 import hatch_dxf
@@ -412,6 +414,15 @@ def _dimension_variables(rec: dict) -> dict:
     return values
 
 
+def _point_at_own_arrows(doc: Drawing) -> None:
+    for style in doc.dimstyles:
+        for attr in DIM_ARROW_HEAD_ATTRIBS:
+            name = style.dxf.get(attr)
+            if name and ARROWS.is_acad_arrow(name) and name in doc.blocks:
+                style.dxf.discard(attr)
+                style.dxf.set(attr + "_handle", doc.blocks.get(name).block_record_handle)
+
+
 def _entity_attribs(ctx: _Ctx, ent: dict) -> dict:
     attr: dict = {}
     layer = str(ent.get("layer") or "")
@@ -517,6 +528,10 @@ def _h_point(ctx, space, ent, g, attr):
     return space.add_point(_p3(g.get("position")), dxfattribs=attr)
 
 
+def _written(text) -> str:
+    return str(text or "").replace("^", "^ ")
+
+
 def _words(ctx, ent, g, attr) -> dict:
     style = ctx.doc.styles.get(_named(ctx.doc.styles, g.get("style"), STANDARD)).dxf
     dxfattribs = dict(attr, style=style.name, width=style.width, oblique=style.oblique)
@@ -564,7 +579,7 @@ def _keep_middle(ctx, ent, g, dxfattribs) -> None:
 
 
 def _h_text(ctx, space, ent, g, attr):
-    return space.add_text(str(g.get("text") or ""), dxfattribs=_words(ctx, ent, g, attr))
+    return space.add_text(_written(g.get("text")), dxfattribs=_words(ctx, ent, g, attr))
 
 
 def _h_mtext(ctx, space, ent, g, attr):
@@ -582,7 +597,7 @@ def _h_mtext(ctx, space, ent, g, attr):
     attachment = g.get("attachment_point")
     if isinstance(attachment, (int, float)) and 1 <= int(attachment) <= 9:
         dxfattribs["attachment_point"] = int(attachment)
-    return space.add_mtext(str(g.get("text") or ""), dxfattribs=dxfattribs)
+    return space.add_mtext(_written(g.get("text")), dxfattribs=dxfattribs)
 
 
 def _h_attribute(ctx, space, ent, g, attr):
@@ -591,9 +606,9 @@ def _h_attribute(ctx, space, ent, g, attr):
         return None
     words = _words(ctx, ent, g, attr)
     attdef = space.add_attdef(str(g.get("tag") or ""), words["insert"],
-                              str(g.get("text") or ""), dxfattribs=words)
+                              _written(g.get("text")), dxfattribs=words)
     if g.get("prompt"):
-        attdef.dxf.prompt = str(g.get("prompt"))
+        attdef.dxf.prompt = _written(g["prompt"])
     attdef.dxf.flags = sum(bit for field, bit in _ATTDEF_FLAGS.items() if g.get(field))
     if "align_point" in words:
         ctx.report.skipped["attribute:position_is_set_by_autocad"] += 1
@@ -643,7 +658,7 @@ def _h_block_reference(ctx, space, ent, g, attr):
         if height:
             sub["height"] = height
         try:
-            insert.add_attrib(str(one.get("tag") or ""), str(one.get("value") or ""),
+            insert.add_attrib(str(one.get("tag") or ""), _written(one.get("value")),
                               *_in_plane(g, one.get("position")), dxfattribs=sub)
             ctx.report.added["attrib"] += 1
         except Exception as ex:
@@ -745,12 +760,12 @@ def _add_multileader(ctx, space, g, points, attr):
         builder = space.add_multileader_block(STANDARD, dxfattribs=dict(attr))
         builder.set_content(content["block_name"])
         for value in content.get("attributes") or []:
-            builder.set_attribute(value["tag"], value["value"])
+            builder.set_attribute(value["tag"], _written(value["value"]))
         if len(builder.multileader.block_attribs) < len(content.get("attributes") or []):
             ctx.report.skipped["multileader:attribute_not_in_block_definition"] += 1
     else:
         builder = space.add_multileader_mtext(STANDARD, dxfattribs=dict(attr))
-        builder.set_content(str(g.get("text") or ""), char_height=_num(g.get("height"), 0.0),
+        builder.set_content(_written(g.get("text")), char_height=_num(g.get("height"), 0.0),
                             alignment=TextAlignment((int(content.get("attachment_point") or 1) - 1) % 3 + 1))
     builder.set_connection_properties(landing_gap=0.0, dogleg_length=0.0)
     builder.build(insert=position.vec2, rotation=math.degrees(rotation))
@@ -883,7 +898,7 @@ def _h_dimension(ctx, space, ent, g, attr):
         **attr, **{key: _p3(point) for key, point in points.items()},
         "dimtype": dimtype | DIM_BLOCK_EXCLUSIVE | ordinate_type,
         "dimstyle": _named(ctx.doc.dimstyles, g.get("style"), ctx.dim_style_ref),
-        "text": str(g.get("text") or "")})
+        "text": _written(g.get("text"))})
     if g.get("position") is not None:
         dim.dxf.text_midpoint = _p3(g["position"])
     if g.get("rotation") is not None:
@@ -1175,6 +1190,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
     _build_xrefs(doc, ir, report)
     _set_wipeout_frame(doc, ir)
     _build_block_definitions(ctx, ir)
+    _point_at_own_arrows(doc)
     for ent in ir.get("entities") or []:
         if not isinstance(ent, dict):
             continue
