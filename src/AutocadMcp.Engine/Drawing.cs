@@ -87,7 +87,7 @@ public static class Drawing
         return origin;
     }
 
-    static bool IsDxf(string path) => Path.GetExtension(path).Equals(".dxf", StringComparison.OrdinalIgnoreCase);
+    public static bool IsDxf(string? path) => ".dxf".Equals(Path.GetExtension(path), StringComparison.OrdinalIgnoreCase);
 
     public static FileStream? Hold(string? path)
     {
@@ -98,7 +98,11 @@ public static class Drawing
     public static void ReadDxf(Database db, string path)
     {
         if (OleFrameRecords.Unreadable(path) is { } reason) throw new OpError("DRAWING_NOT_OPENED", reason);
-        Apart(() => db.DxfIn(path, null));
+        Apart(() =>
+        {
+            ObjectModules.Load();
+            db.DxfIn(path, null);
+        });
     }
 
     public static void Apart(Action work) => Within(Application.DocumentManager.MdiActiveDocument?.Database, work);

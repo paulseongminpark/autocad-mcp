@@ -60,8 +60,11 @@ sealed class Seat(Home home, string folder, SafeFileHandle log) : IDisposable
             "AUTOCAD_MCP_SERVE",
             "_.QUIT",
             "_Y"
-        ], drawing is null ? [] : ["/i", ThatOpens(drawing), "/readonly"]);
+        ], drawing is null ? [] : ["/i", ThatOpens(drawing), "/readonly", .. ImageModule(drawing)]);
     }
+
+    string[] ImageModule(string drawing) =>
+        Path.GetExtension(drawing).Equals(".dxf", StringComparison.OrdinalIgnoreCase) && Directory.GetFiles(home.Autocad.At.Folder, "acismobj*.dbx") is [var module, ..] ? ["/loadmodule", Path.GetFileName(module)] : [];
 
     string ThatOpens(string drawing)
     {

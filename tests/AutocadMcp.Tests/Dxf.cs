@@ -12,6 +12,22 @@ static class Dxf
         static string Handle((string Code, string Value)[] record) => record.First(IsHandle).Value;
     }
 
+    public static int ForgetInstances(string from, string to)
+    {
+        var lines = File.ReadAllLines(from);
+        var classes = false;
+        var forgotten = 0;
+        for (var i = 0; i + 1 < lines.Length; i += 2)
+            switch (lines[i].Trim(), lines[i + 1].Trim())
+            {
+                case ("2", "CLASSES"): classes = true; break;
+                case ("0", "ENDSEC"): classes = false; break;
+                case ("91", not "0") when classes: (lines[i + 1], forgotten) = ("0", forgotten + 1); break;
+            }
+        File.WriteAllLines(to, lines);
+        return forgotten;
+    }
+
     public static string[] Within(this (string Code, string Value)[] record, string group) =>
         [.. record.SkipWhile(pair => pair != ("102", $"{{{group}")).Skip(1).TakeWhile(pair => pair.Code != "102").Select(pair => pair.Value)];
 }

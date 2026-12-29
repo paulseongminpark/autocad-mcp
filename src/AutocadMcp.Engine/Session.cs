@@ -118,6 +118,7 @@ public static class Session
         using var side = order.Drawing is null ? null : Drawing.Open(order.Drawing);
         var db = side ?? before;
         using var origin = order.Opened is { } copied ? Drawing.Rejoin(before, copied) : null;
+        if (Drawing.IsDxf(order.Opened)) Drawing.Apart(ObjectModules.Load);
         HostApplicationServices.WorkingDatabase = db;
         try
         {

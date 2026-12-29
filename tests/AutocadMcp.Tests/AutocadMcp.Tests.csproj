@@ -12,6 +12,7 @@
     <Using Include="Xunit" />
     <Compile Include="..\..\src\AutocadMcp.Engine\Deadline.cs" />
     <Compile Include="..\..\src\AutocadMcp.Engine\Warnings.cs" />
+    <Compile Include="..\..\src\AutocadMcp.Engine\WipeoutFrame.cs" />
     <PackageDownload Include="AutoCAD.NET.Model" Version="[25.0.0];[25.1.0]" />
     <PackageDownload Include="AutoCAD.NET.Core" Version="[25.0.0];[25.1.0]" />
     <PackageDownload Include="AutoCAD.NET" Version="[25.0.1];[25.1.0]" />

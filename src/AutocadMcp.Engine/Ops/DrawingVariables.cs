@@ -17,7 +17,7 @@ static class DrawingVariables
             finally { HostApplicationServices.WorkingDatabase = working; }
         }
 
-        public bool HidesWipeoutFrames() => db.OriginalFileVersion >= DwgVersion.AC1027 && db.Variable("WIPEOUTFRAME") == 0;
+        public bool ShowsWipeoutFrames(bool flag) => WipeoutFrame.IsShown(db.OriginalFileVersion >= DwgVersion.AC1027, db.Variable("WIPEOUTFRAME"), flag);
 
         public int? Variable(string name)
         {
