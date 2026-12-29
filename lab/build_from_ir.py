@@ -183,31 +183,16 @@ def _layer_attribs(rec: dict) -> dict:
 
 
 def _build_layers(doc: Drawing, ir: dict, report: BuildReport) -> None:
-    records = [r for r in ((ir.get("symbol_tables") or {}).get("layers") or [])
-               if isinstance(r, dict)]
-    ir_folded = {str(r.get("name") or "").strip().casefold() for r in records}
-    pre_created = {layer.dxf.name.casefold(): layer.dxf.name for layer in doc.layers}
-    seen = set()
-    for rec in records:
-        name = str(rec.get("name") or "").strip()
-        folded = name.casefold()
-        if not name or folded in seen:
-            continue
-        seen.add(folded)
-        pre_name = pre_created.get(folded)
-        if pre_name is not None and pre_name != name:
-            try:
-                doc.layers.discard(pre_name)
-                pre_created.pop(folded, None)
-                pre_name = None
-                report.added["table:layer_recased"] += 1
-            except Exception as ex:
-                report.errors[f"layer_recase:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+    records = (ir.get("symbol_tables") or {}).get("layers") or []
+    named = set()
+    for name, rec in _records(doc.layers, "layer", records, report):
+        named.add(doc.layers.key(name))
         try:
-            if pre_name is None:
+            if name not in doc.layers:
                 layer = doc.layers.add(name, **_layer_attribs(rec))
             else:
-                layer = doc.layers.get(pre_name)
+                layer = doc.layers.get(name)
+                layer.dxf.discard("plot")
                 for key, value in _layer_attribs(rec).items():
                     layer.dxf.set(key, value)
         except Exception as ex:
@@ -225,20 +210,15 @@ def _build_layers(doc: Drawing, ir: dict, report: BuildReport) -> None:
             layer.lock()
         if rec.get("off"):
             layer.off()
-    if ir_folded and "defpoints" not in ir_folded and "defpoints" in pre_created:
-        try:
-            doc.layers.discard(pre_created["defpoints"])
-            report.added["table:layer_pruned"] += 1
-        except Exception:
-            pass
+    if named and "defpoints" not in named and "defpoints" in doc.layers:
+        doc.layers.discard("defpoints")
+        report.added["table:layer_pruned"] += 1
 
 
 def _build_linetypes(doc: Drawing, ir: dict, report: BuildReport) -> None:
-    for rec in (ir.get("symbol_tables") or {}).get("linetypes") or []:
-        if not isinstance(rec, dict):
-            continue
-        name = str(rec.get("name") or "").strip()
-        if not name or name in doc.linetypes:
+    records = (ir.get("symbol_tables") or {}).get("linetypes")
+    for name, rec in _records(doc.linetypes, "linetype", records, report):
+        if name in doc.linetypes:
             continue
         dashes = [_num(d, 0.0) for d in rec.get("dash_lengths") or []]
         total = _num(rec.get("pattern_length"), sum(abs(d) for d in dashes))
@@ -276,26 +256,26 @@ def _text_style_attribs(rec: dict) -> dict:
     return attrs
 
 
-def _build_text_styles(doc: Drawing, ir: dict, report: BuildReport) -> None:
-    for rec in (ir.get("symbol_tables") or {}).get("text_styles") or []:
-        if not isinstance(rec, dict):
-            continue
+def _build_shape_files(doc: Drawing, records, report: BuildReport) -> None:
+    for rec in records:
         font_file = str(rec.get("font_file") or "")
-        if rec.get("is_shape_file"):
-            if not font_file:
-                report.skipped["text_style:shape_record_without_font"] += 1
-                continue
-            try:
-                if doc.styles.find_shx(font_file) is None:
-                    doc.styles.add_shx(font_file)
-                    report.added["table:shape_file"] += 1
-            except Exception as ex:
-                report.errors[f"shape_file:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+        if not font_file:
+            report.skipped["text_style:shape_record_without_font"] += 1
             continue
-        name = str(rec.get("name") or "").strip()
-        if not name:
-            report.skipped["text_style:unnamed_record"] += 1
-            continue
+        try:
+            if doc.styles.find_shx(font_file) is None:
+                doc.styles.add_shx(font_file)
+                report.added["table:shape_file"] += 1
+        except Exception as ex:
+            report.errors[f"shape_file:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+
+
+def _build_text_styles(doc: Drawing, ir: dict, report: BuildReport) -> None:
+    records = [r for r in (ir.get("symbol_tables") or {}).get("text_styles") or []
+               if isinstance(r, dict)]
+    _build_shape_files(doc, [r for r in records if r.get("is_shape_file")], report)
+    texts = [r for r in records if not r.get("is_shape_file")]
+    for name, rec in _records(doc.styles, "text_style", texts, report):
         attrs = _text_style_attribs(rec)
         try:
             if name in doc.styles:
@@ -309,12 +289,22 @@ def _build_text_styles(doc: Drawing, ir: dict, report: BuildReport) -> None:
             report.errors[f"text_style:{type(ex).__name__}:{str(ex)[:40]}"] += 1
 
 
+def _build_app_ids(doc: Drawing, ir: dict, report: BuildReport) -> None:
+    tables = ir.get("symbol_tables") or {}
+    for name, _ in _records(doc.appids, "app_id", tables.get("app_ids"), report):
+        if name not in doc.appids:
+            doc.appids.add(name)
+            report.added["table:app_id"] += 1
+    for table in ("ucs", "views"):
+        if tables.get(table):
+            report.skipped[f"table:{table}:not_rebuilt"] += len(tables[table])
+
+
 def _build_dim_styles(doc: Drawing, ir: dict, report: BuildReport) -> str:
-    records = [r for r in (ir.get("symbol_tables") or {}).get("dim_styles") or []
-               if isinstance(r, dict)]
-    ir_names = [str(r.get("name") or "").strip() for r in records]
-    ir_names = [n for n in ir_names if n]
-    for rec, name in zip(records, ir_names):
+    ir_names = []
+    records = (ir.get("symbol_tables") or {}).get("dim_styles")
+    for name, rec in _records(doc.dimstyles, "dim_style", records, report):
+        ir_names.append(name)
         try:
             style = doc.dimstyles.get(name) if name in doc.dimstyles \
                 else doc.dimstyles.add(name)
@@ -340,6 +330,28 @@ def _build_dim_styles(doc: Drawing, ir: dict, report: BuildReport) -> str:
     if dim_style_ref not in doc.dimstyles:
         dim_style_ref = STANDARD
     return dim_style_ref
+
+
+def _records(table, kind: str, records, report: BuildReport):
+    seen: dict = {}
+    for rec in records or []:
+        name = str(rec.get("name") or "").strip() if isinstance(rec, dict) else ""
+        if not name:
+            report.skipped[f"{kind}:unnamed_record"] += 1
+            continue
+        key = table.key(name)
+        if key in seen:
+            report.skipped[f"{kind}:{name[:40]}:same_name_as:{seen[key][:40]}"] += 1
+            continue
+        seen[key] = name
+        if name in table and table.get(name).dxf.name != name:
+            table.get(name).dxf.name = name
+            report.added[f"table:{kind}_recased"] += 1
+        yield name, rec
+
+
+def _named(table, name, otherwise: str) -> str:
+    return table.get(name).dxf.name if name and str(name) in table else otherwise
 
 
 def _ensure_layer(ctx: _Ctx, name: str) -> str:
@@ -442,7 +454,7 @@ def _h_point(ctx, space, ent, g, attr):
 
 
 def _h_text(ctx, space, ent, g, attr):
-    dxfattribs = dict(attr)
+    dxfattribs = dict(attr, style=_named(ctx.doc.styles, g.get("style"), STANDARD))
     dxfattribs["insert"] = _p3(g.get("position"))
     height = _num(g.get("height"))
     if height:
@@ -471,7 +483,7 @@ def _h_text(ctx, space, ent, g, attr):
 
 
 def _h_mtext(ctx, space, ent, g, attr):
-    dxfattribs = dict(attr)
+    dxfattribs = dict(attr, style=_named(ctx.doc.styles, g.get("style"), STANDARD))
     dxfattribs["insert"] = _p3(g.get("position"))
     height = _num(g.get("height"))
     if height:
@@ -492,7 +504,7 @@ def _h_attribute(ctx, space, ent, g, attr):
     if not hasattr(space, "add_attdef"):
         ctx.report.skipped["attribute:not_in_block_definition"] += 1
         return None
-    dxfattribs = dict(attr)
+    dxfattribs = dict(attr, style=_named(ctx.doc.styles, g.get("style"), STANDARD))
     dxfattribs["insert"] = _p3(g.get("position"))
     height = _num(g.get("height"))
     if height:
@@ -716,12 +728,11 @@ def _h_dimension(ctx, space, ent, g, attr):
     if None in points.values():
         ctx.report.skipped["dimension:variant_not_rebuildable"] += 1
         return None
-    style = str(g.get("style") or "")
     ordinate_type = DIM_ORDINATE_TYPE if g.get("use_x_axis") else 0
     dim = space.new_entity(dxftype, dxfattribs={
         **attr, **{key: _p3(point) for key, point in points.items()},
         "dimtype": dimtype | DIM_BLOCK_EXCLUSIVE | ordinate_type,
-        "dimstyle": style if style in ctx.doc.dimstyles else ctx.dim_style_ref,
+        "dimstyle": _named(ctx.doc.dimstyles, g.get("style"), ctx.dim_style_ref),
         "text": str(g.get("text") or "")})
     if g.get("position") is not None:
         dim.dxf.text_midpoint = _p3(g["position"])
@@ -936,7 +947,7 @@ def _drawn_dimension_blocks(ir: dict) -> set:
 
 
 def _build_block_definitions(ctx: _Ctx, ir: dict) -> None:
-    drawn = _drawn_dimension_blocks(ir)
+    drawn, empty = _drawn_dimension_blocks(ir), []
     for block in ir.get("block_definitions") or []:
         if not isinstance(block, dict):
             continue
@@ -958,7 +969,9 @@ def _build_block_definitions(ctx: _Ctx, ir: dict) -> None:
             ctx.report.errors[f"block:{type(ex).__name__}:{str(ex)[:40]}"] += 1
             continue
         ctx.report.added["table:block_definition"] += 1
-        for sub in block.get("def_entities") or []:
+        empty.append((layout, block.get("def_entities") or []))
+    for layout, members in empty:
+        for sub in members:
             if isinstance(sub, dict):
                 _add_entity(ctx, layout, sub)
 
@@ -973,6 +986,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
     _build_linetypes(doc, ir, report)
     _build_layers(doc, ir, report)
     _build_text_styles(doc, ir, report)
+    _build_app_ids(doc, ir, report)
     dim_style_ref = _build_dim_styles(doc, ir, report)
     ctx = _Ctx(doc=doc, report=report, dim_style_ref=dim_style_ref,
                inline_block_dims=inline_block_dims,

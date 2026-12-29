@@ -193,6 +193,59 @@ class Issue60DefpointsCasingTest(unittest.TestCase):
         self.assertEqual(points[0].dxf.layer, "DEFPOINTS")
 
 
+class Issue73OneRuleForNamesTest(unittest.TestCase):
+    DRESSED = {"layers": [{"name": "0"}, {"name": "DEFPOINTS"}, {"name": "Walls", "linetype": "CONTINUOUS"}],
+               "linetypes": [{"name": "BYLAYER"}, {"name": "BYBLOCK"}, {"name": "CONTINUOUS"}],
+               "text_styles": [{"name": "STANDARD", "font_file": "txt"}, {"name": "Notes", "font_file": "romans.shx"},
+                               {"name": "STANDARD", "font_file": "ltypeshp.shx", "is_shape_file": True}],
+               "dim_styles": [{"name": "STANDARD"}, {"name": "Tenth"}],
+               "app_ids": [{"name": "ACAD"}, {"name": "Marks"}],
+               "ucs": [{"name": "Site"}]}
+
+    def _tables(self, doc):
+        return {"layers": doc.layers, "linetypes": doc.linetypes, "text_styles": doc.styles,
+                "dim_styles": doc.dimstyles, "app_ids": doc.appids}
+
+    def test_every_table_keeps_the_names_of_the_drawing(self):
+        doc, report = build_dxf_from_ir(_ir(symbol_tables=self.DRESSED))
+        reloaded = _reload(doc)
+        for key, table in self._tables(reloaded).items():
+            names = {r["name"] for r in self.DRESSED[key] if not r.get("is_shape_file")}
+            self.assertLessEqual(names, {e.dxf.name for e in table}, key)
+        self.assertEqual(reloaded.styles.get("STANDARD").dxf.font, "txt")
+        self.assertIsNotNone(reloaded.styles.find_shx("ltypeshp.shx"))
+        self.assertEqual(report.skipped["table:ucs:not_rebuilt"], 1)
+        self.assertEqual(dict(report.errors), {})
+
+    def test_a_second_record_of_one_name_is_counted_in_every_table(self):
+        twice = {key: [{"name": "Same"}, {"name": "SAME"}] for key in self._tables(ezdxf.new())}
+        _, report = build_dxf_from_ir(_ir(symbol_tables=twice))
+        self.assertEqual(dict(report.skipped), {
+            f"{kind}:SAME:same_name_as:Same": 1
+            for kind in ("layer", "linetype", "text_style", "dim_style", "app_id")})
+
+    def test_a_block_used_before_its_definition_keeps_its_contents(self):
+        def line(handle):
+            return _ent("line", {"start": [0, 0, 0], "end": [1, 0, 0]}, space="block", handle=handle)
+        use = _ent("block_reference", {"block_name": "LATER", "position": [0, 0, 0]}, space="block")
+        doc, report = build_dxf_from_ir(_ir(block_definitions=[
+            {"name": "First", "def_entities": [use]},
+            {"name": "Later", "def_entities": [line("2A"), line("2B")]}]))
+        self.assertEqual(len(doc.blocks.get("Later")), 2)
+        self.assertEqual(dict(report.skipped), {})
+
+    def test_texts_and_dimensions_keep_their_own_style(self):
+        at = {"position": [0, 0, 0], "text": "a", "style": "NOTES"}
+        doc, _ = build_dxf_from_ir(_ir([
+            _ent("text", at), _ent("mtext", at, handle="1B"),
+            _ent("dimension", {"xline1_point": [0, 0, 0], "xline2_point": [5, 0, 0],
+                               "dim_line_point": [0, 3, 0], "style": "Tenth"}, handle="1C")],
+            symbol_tables=self.DRESSED))
+        text, mtext, dimension = _reload(doc).modelspace()
+        self.assertEqual((text.dxf.style, mtext.dxf.style, dimension.dxf.dimstyle),
+                         ("Notes", "Notes", "Tenth"))
+
+
 class Issue54DimstylePruneTest(unittest.TestCase):
     def _uppercase_standard_ir(self):
         return _ir(
