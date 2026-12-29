@@ -8,14 +8,14 @@ namespace AutocadMcp.Engine.Ops;
 static class BlockDefinitions
 {
     [Op("write.block.simple_create", "Create an empty block definition, by default seeded with one line", Writes = true)]
-    static object Create(Job job, string name, bool seedLine = true)
+    static object Create(Job job, string name, bool seedLine = true, Point3d origin = default)
     {
         var table = job.Open<BlockTable>(job.Db.BlockTableId, true);
         var created = !table.Has(Tables.Given(name));
         return Tables.Attempt(() =>
         {
             if (!created) return;
-            var block = new BlockTableRecord { Name = name };
+            var block = new BlockTableRecord { Name = name, Origin = origin };
             table.Add(block);
             if (seedLine) job.Append(new Line(Point3d.Origin, new Point3d(5, 0, 0)), space: block);
             job.Tr.AddNewlyCreatedDBObject(block, true);

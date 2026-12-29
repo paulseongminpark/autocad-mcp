@@ -111,6 +111,7 @@ public class PatchTests
     [InlineData("""{"operation":"move_entity","args":{"handle":"7F","delta":{"x":1,"y":0,"z":0}}}""", "modify.entity.transform", """{"handle":"7F","translate":{"x":1,"y":0,"z":0}}""")]
     [InlineData("""{"operation":"delete_entity","args":{"handle":"7F"}}""", "modify.entity.erase", null)]
     [InlineData("""{"operation":"create_blockref","args":{"block_name":"DOOR","position":[0,0,0]}}""", "write.entity.blockref", """{"name":"DOOR","position":[0,0,0]}""")]
+    [InlineData("""{"operation":"create_block","args":{"name":"DOOR","seed_line":0,"origin":[5,5,0]}}""", "write.block.simple_create", null)]
     [InlineData("""{"operation":"create_layer","args":{"layer":"A","linetype":null}}""", "write.layer.create", """{"name":"A"}""")]
     [InlineData("""{"operation":"create_dimstyle","args":{"name":"D","dimtxt":3}}""", "write.dimstyle.create", null)]
     [InlineData("""{"operation":"create_mline","args":{"points":[[0,0,0],[5,0,0]],"scale":2,"style":"W","justification":1}}""", "write.entity.mline", null)]

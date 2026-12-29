@@ -86,8 +86,8 @@ public static class PatchOps
         Draw("create_blockref", "write.entity.blockref", "block_name=name position scale rotation attributes layer"),
         Draw("create_attribdef", "write.entity.attribdef", "position tag text prompt height block constant invisible verifiable preset layer"),
 
-        new("create_block", "write.block.simple_create", Risk.Low, "name seed_line"),
-        new("create_block_simple", "write.block.simple_create", Risk.Low, "name seed_line"),
+        new("create_block", "write.block.simple_create", Risk.Low, "name seed_line origin"),
+        new("create_block_simple", "write.block.simple_create", Risk.Low, "name seed_line origin"),
         new("append_block_entity", "write.block.append_entity", Risk.Low, "block_name entity layer", "new_handle"),
         new("copy_from_drawing", "transform.database.copy_from", Risk.Low, "path objects sha256", "clones.0.clone_handle"),
         new("relink_hatch_assoc", Hatches, Risk.Medium, "block_name= hatch_handle loops_source_handles"),

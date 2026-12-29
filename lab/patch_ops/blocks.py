@@ -395,8 +395,10 @@ def _def_entity_append_op(block_name: str, def_ent: Dict[str, Any]) -> Optional[
 
 def block_def_ops(block_def: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     name = block_def.get("name")
-    ops: List[Dict[str, Any]] = [
-        {"operation": "create_block", "args": {"name": name, "seed_line": 0}}]
+    create: Dict[str, Any] = {"name": name, "seed_line": 0}
+    if any(block_def.get("origin") or []):
+        create["origin"] = list(block_def["origin"])
+    ops: List[Dict[str, Any]] = [{"operation": "create_block", "args": create}]
     deferred: List[Dict[str, Any]] = []
     def_entities = block_def.get("def_entities") or []
     if not def_entities:
