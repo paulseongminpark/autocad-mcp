@@ -18,6 +18,7 @@ from typing import Any, Iterable, Mapping
 
 SUPPORTED_DXF_NAMES = {"LINE", "POLYLINE", "LWPOLYLINE", "ARC", "INSERT"}
 GEOMETRY_EPSILON = 1e-12
+EXTERNAL_REFERENCE = "OUT_OF_SCOPE_EXTERNAL_REFERENCE"
 
 
 class AdapterFailure(ValueError):
@@ -56,6 +57,10 @@ def _finite(value: Any, label: str) -> float:
 
 def _same_point(a: list[float], b: list[float]) -> bool:
     return math.hypot(a[0] - b[0], a[1] - b[1]) <= GEOMETRY_EPSILON
+
+
+def external_blocks(ir: Mapping[str, Any]) -> frozenset[str]:
+    return frozenset(_handle(record.get("handle"), "xref") for record in ir.get("xrefs") or [])
 
 
 def _adapt_entity(entity: Mapping[str, Any]) -> dict[str, Any]:
@@ -167,6 +172,7 @@ def _adapt_entity(entity: Mapping[str, Any]) -> dict[str, Any]:
 def _adapt_entities(
     entities: Iterable[Any],
     *,
+    external: frozenset[str],
     excluded: Counter[str],
     counters: Counter[str],
 ) -> list[dict[str, Any]]:
@@ -180,6 +186,10 @@ def _adapt_entities(
         dxf_name = str(raw.get("dxf_name") or "<EMPTY>").upper()
         if dxf_name not in SUPPORTED_DXF_NAMES:
             excluded[dxf_name] += 1
+            counters["explicitly_excluded_entity_templates"] += 1
+            continue
+        if dxf_name == "INSERT" and str(raw.get("block_record_handle")) in external:
+            excluded[EXTERNAL_REFERENCE] += 1
             counters["explicitly_excluded_entity_templates"] += 1
             continue
         try:
@@ -230,6 +240,7 @@ def adapt(ir: Mapping[str, Any]) -> dict[str, Any]:
     if root_origin is None:
         raise AdapterFailure("MISSING_BLOCK_ORIGIN", "modelspace BTR origin is missing")
 
+    external = external_blocks(ir)
     excluded: Counter[str] = Counter()
     counters: Counter[str] = Counter()
     definitions: dict[str, dict[str, Any]] = {
@@ -238,7 +249,7 @@ def adapt(ir: Mapping[str, Any]) -> dict[str, Any]:
             "name": str(root_btr.get("name") or "*Model_Space"),
             "base_point": _point2(root_origin, "modelspace BTR origin"),
             "entities": _adapt_entities(
-                ir.get("entities") or [], excluded=excluded, counters=counters
+                ir.get("entities") or [], external=external, excluded=excluded, counters=counters
             ),
         }
     }
@@ -268,7 +279,9 @@ def adapt(ir: Mapping[str, Any]) -> dict[str, Any]:
             "handle": handle,
             "name": str(raw_definition.get("name") or ""),
             "base_point": _point2(origin, f"block definition {handle} origin"),
-            "entities": _adapt_entities(entities, excluded=excluded, counters=counters),
+            "entities": _adapt_entities(
+                entities, external=external, excluded=excluded, counters=counters
+            ),
         }
 
     targets = {
@@ -281,7 +294,7 @@ def adapt(ir: Mapping[str, Any]) -> dict[str, Any]:
     if missing_targets:
         raise AdapterFailure(
             "MISSING_TARGET_DEFINITION",
-            f"INSERT targets are absent from block_definitions: {missing_targets[:10]}",
+            f"INSERT targets are absent from block_definitions and xrefs: {missing_targets[:10]}",
         )
 
     source_count = counters["source_entity_templates"]

@@ -242,6 +242,7 @@ def audit_unsupported_visibility(native: Mapping[str, Any], *, max_depth: int = 
     """Conservatively account placed instances of adapter-excluded entities."""
 
     root_handle, definitions = _native_definitions(native)
+    external = adapter.external_blocks(native)
     root_uid = oracle._hash_parts("MODELSPACE_ROOT", root_handle)
     records: list[dict[str, Any]] = []
     grouped: dict[tuple[str, ...], dict[str, Any]] = {}
@@ -265,6 +266,9 @@ def audit_unsupported_visibility(native: Mapping[str, Any], *, max_depth: int = 
             handle = adapter._handle(entity.get("handle"), "native entity")
             dxf_name = str(entity.get("dxf_name") or "").upper()
             if dxf_name == "INSERT":
+                if str(entity.get("block_record_handle")) in external:
+                    counts[adapter.EXTERNAL_REFERENCE.lower()] += 1
+                    continue
                 adapted_insert = adapter._adapt_entity(entity)
                 target = str(adapted_insert["target"])
                 if target not in definitions:
