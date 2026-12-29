@@ -1207,6 +1207,47 @@
         },
         "dimension_type": { "type": "string" },
         "measurement": { "type": "number", "description": "Dimension measured value." },
+        "leaders": {
+          "type": "array",
+          "description": "MULTILEADER only: its leaders. The same points are in vertices, one line after the other.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["lines"],
+            "properties": {
+              "landing": { "$ref": "#/$defs/point3", "description": "Vector of the landing, the short straight piece from the last vertex of every line towards the content. Absent when the leader has none." },
+              "lines": {
+                "type": "array",
+                "description": "One list of vertices for each leader line, from the arrow to the landing.",
+                "items": { "type": "array", "items": { "$ref": "#/$defs/point3" } }
+              }
+            }
+          }
+        },
+        "content": {
+          "type": "object",
+          "description": "MULTILEADER only: what the leaders point from. The words of a text are in text and height.",
+          "additionalProperties": true,
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["text", "block", "tolerance", "none"] },
+            "position": { "$ref": "#/$defs/point3", "description": "Insertion point of the text or block." },
+            "rotation": { "type": "number", "description": "Radians." },
+            "attachment_point": { "type": "integer", "minimum": 1, "maximum": 9, "description": "Text only: the same numbers as for MTEXT." },
+            "width": { "type": "number", "description": "Text only: the width at which lines break, 0 for never." },
+            "block_name": { "type": "string" },
+            "scale": { "$ref": "#/$defs/point3", "description": "Block only: the scale at which it is drawn." },
+            "attributes": {
+              "type": "array",
+              "description": "Block only: the attribute values that it shows.",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": { "tag": { "type": "string" }, "value": { "type": "string" } }
+              }
+            }
+          }
+        },
         "control_points": {
           "type": "array",
           "description": "Spline control points.",

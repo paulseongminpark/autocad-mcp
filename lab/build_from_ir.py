@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import sys
@@ -12,8 +13,9 @@ from pathlib import Path
 import ezdxf
 from ezdxf.document import Drawing
 from ezdxf.lldxf.const import DIM_BLOCK_EXCLUSIVE, DIM_ORDINATE_TYPE
-from ezdxf.math import Vec2, Vec3, open_uniform_knot_vector
-from ezdxf.render.mleader import ConnectionSide
+from ezdxf.entities.mleader import LeaderData, LeaderLine
+from ezdxf.math import Vec3, open_uniform_knot_vector
+from ezdxf.render.mleader import TextAlignment
 
 import mline_dxf
 from patch_ops import mlines
@@ -668,22 +670,66 @@ def _h_face3d(ctx, space, ent, g, attr):
     return face
 
 
-def _add_multileader(space, points, text, height, attr):
-    line = [Vec2(p) for p in points]
-    builder = space.add_multileader_mtext("Standard", dxfattribs=dict(attr))
-    builder.set_content(text, char_height=height or 0.0)
+_CONTENT_TYPES = {"block": 1, "text": 2}
+
+
+def _multileader_content(ctx, g, points):
+    content = g.get("content") or {"type": "text" if g.get("text") else "none"}
+    if content["type"] == "block" and content.get("block_name") not in ctx.doc.blocks:
+        ctx.report.skipped["multileader:block_not_defined"] += 1
+        content = {"type": "none"}
+    return {"position": points[-1], **content}
+
+
+def _add_multileader(ctx, space, g, points, attr):
+    content = _multileader_content(ctx, g, points)
+    position, rotation = Vec3(_p3(content["position"])), _num(content.get("rotation"), 0.0)
+    if content["type"] == "block":
+        builder = space.add_multileader_block(STANDARD, dxfattribs=dict(attr))
+        builder.set_content(content["block_name"])
+        for value in content.get("attributes") or []:
+            builder.set_attribute(value["tag"], value["value"])
+        if len(builder.multileader.block_attribs) < len(content.get("attributes") or []):
+            ctx.report.skipped["multileader:attribute_not_in_block_definition"] += 1
+    else:
+        builder = space.add_multileader_mtext(STANDARD, dxfattribs=dict(attr))
+        builder.set_content(str(g.get("text") or ""), char_height=_num(g.get("height"), 0.0),
+                            alignment=TextAlignment((int(content.get("attachment_point") or 1) - 1) % 3 + 1))
     builder.set_connection_properties(landing_gap=0.0, dogleg_length=0.0)
-    side = ConnectionSide.right if line[0].x >= line[-1].x else ConnectionSide.left
-    builder.add_leader_line(side, line)
-    builder.build(insert=line[-1])
-    multileader = space[-1]
-    multileader.dxf.has_landing = 0
-    for leader in multileader.context.leaders:
-        leader.has_last_leader_line = 0
-    if not text:
-        multileader.dxf.content_type = 0
-        multileader.context.mtext = None
+    builder.build(insert=position.vec2, rotation=math.degrees(rotation))
+    multileader, context = builder.multileader, builder.context
+    if content["type"] == "block":
+        context.block.insert, multileader.dxf.block_rotation = position, rotation
+        context.block.scale = multileader.dxf.block_scale_vector = Vec3(content.get("scale") or (1, 1, 1))
+    else:
+        context.mtext.insert, context.mtext.width = position, _num(content.get("width"), 0.0)
+        context.text_align_type = context.mtext.alignment - 1
+    if content["type"] not in _CONTENT_TYPES:
+        ctx.report.added["multileader_without_text"] += 1
+        context.mtext = None
+    multileader.dxf.content_type = _CONTENT_TYPES.get(content["type"], 0)
+    context.base_point = context.base_point.replace(z=position.z)
+    numbers = itertools.count()
+    context.leaders = [_leader_data(i, leader, numbers)
+                       for i, leader in enumerate(g.get("leaders") or [{"lines": [points]}])]
+    landing = context.leaders[0].dogleg_length
+    multileader.dxf.has_landing = multileader.dxf.has_dogleg = int(landing > 0)
+    multileader.dxf.dogleg_length = landing
     return multileader
+
+
+def _leader_data(index, leader, numbers) -> LeaderData:
+    data, landing = LeaderData(), Vec3(_p3(leader.get("landing")))
+    data.index, data.dogleg_length = index, landing.magnitude
+    if landing:
+        data.has_last_leader_line = data.has_dogleg_vector = 1
+        data.dogleg_vector = landing.normalize()
+    for points in leader["lines"]:
+        line = LeaderLine()
+        line.index, line.vertices = next(numbers), Vec3.list(_p3(p) for p in points)
+        data.last_leader_point = line.vertices.pop() if landing else line.vertices[-1]
+        data.lines.append(line)
+    return data
 
 
 def _h_leader(ctx, space, ent, g, attr):
@@ -692,11 +738,8 @@ def _h_leader(ctx, space, ent, g, attr):
         ctx.report.skipped["leader:too_few_vertices"] += 1
         return None
     if ent.get("dxf_name") == "MULTILEADER":
-        text = str(g.get("text") or "")
-        if not text:
-            ctx.report.added["multileader_without_text"] += 1
         try:
-            return _add_multileader(space, points, text, _num(g.get("height")), attr)
+            return _add_multileader(ctx, space, g, points, attr)
         except Exception as ex:
             ctx.report.errors[f"multileader:{type(ex).__name__}:{str(ex)[:40]}"] += 1
             ctx.report.skipped["leader:multileader_build_failed"] += 1

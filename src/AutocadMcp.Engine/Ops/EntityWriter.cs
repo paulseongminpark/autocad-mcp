@@ -338,14 +338,68 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
 
     void Notes(MLeader x)
     {
+        var leaders = x.GetLeaderIndexes().Cast<int>().Select(leader => x.GetLeaderLineIndexes(leader).Cast<int>().Select(Corners).ToArray()).ToArray();
+        var drawn = Drawn(x);
         using (w.List("vertices"))
-            foreach (int leader in x.GetLeaderIndexes())
-                foreach (int line in x.GetLeaderLineIndexes(leader))
-                    for (var i = 0; i < x.VerticesCount(line); i++)
-                        if (Ask(() => x.GetVertex(line, i), out var p)) w.Add(p);
+            foreach (var p in leaders.SelectMany(lines => lines).SelectMany(line => line)) w.Add(p);
+        using (w.List("leaders"))
+            foreach (var lines in leaders)
+                using (w.Object())
+                {
+                    if (drawn.OfType<Line>().FirstOrDefault(l => lines.Any(line => line.Count > 0 && line[^1].IsEqualTo(l.StartPoint))) is { } landing) w.Put("landing", landing.Delta);
+                    using (w.List("lines"))
+                        foreach (var line in lines)
+                            using (w.List())
+                                foreach (var p in line) w.Add(p);
+                }
+        using (w.Object("content")) Content(x, drawn.OfType<BlockReference>().FirstOrDefault());
+        foreach (var part in drawn) part.Dispose();
         if (x.ContentType != ContentType.MTextContent) return;
         using var text = x.MText;
         w.Put("text", text.Contents).Put("height", text.TextHeight);
+
+        List<Point3d> Corners(int line)
+        {
+            var corners = new List<Point3d>();
+            for (var i = 0; i < x.VerticesCount(line); i++)
+                if (Ask(() => x.GetVertex(line, i), out var p)) corners.Add(p);
+            return corners;
+        }
+    }
+
+    static DBObject[] Drawn(Entity x)
+    {
+        var parts = new DBObjectCollection();
+        Ask(() => { x.Explode(parts); return parts; }, out _);
+        return [.. parts.Cast<DBObject>()];
+    }
+
+    void Content(MLeader x, BlockReference? drawn)
+    {
+        switch (x.ContentType)
+        {
+            case ContentType.MTextContent:
+                using (var text = x.MText)
+                    w.Put("type", "text").Put("position", text.Location).Put("rotation", Turned(text)).Put("attachment_point", (int)text.Attachment).Put("width", text.Width);
+                break;
+            case ContentType.BlockContent:
+                w.Put("type", "block").Put("block_name", Block(x.BlockContentId) ?? "").Put("position", x.BlockPosition).Put("rotation", x.BlockRotation);
+                if (drawn is not null) w.Put("scale", drawn.ScaleFactors.X, drawn.ScaleFactors.Y, drawn.ScaleFactors.Z);
+                using (w.List("attributes"))
+                {
+                    using var block = x.BlockContentId.Read<BlockTableRecord>();
+                    foreach (var id in block?.Cast<ObjectId>() ?? [])
+                        using (var definition = id.Read<AttributeDefinition>())
+                        {
+                            if (definition is null || definition.Constant) continue;
+                            using var value = x.GetBlockAttribute(id);
+                            using (w.Object()) w.Put("tag", definition.Tag).Put("value", value.TextString);
+                        }
+                }
+                break;
+            case ContentType.ToleranceContent: w.Put("type", "tolerance"); break;
+            default: w.Put("type", "none"); break;
+        }
     }
 
     void Plane(double elevation, Vector3d normal, string? legacy = null)

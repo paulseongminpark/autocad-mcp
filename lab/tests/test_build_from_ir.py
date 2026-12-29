@@ -818,6 +818,60 @@ class Issue86TraceAndEmptyMultileaderTest(unittest.TestCase):
         self.assertEqual(report.added["multileader_without_text"], 1)
 
 
+class Issue86MultileaderContentTest(unittest.TestCase):
+    def _rebuilt(self, geometry, **ir):
+        doc, report = build_dxf_from_ir(_ir([_ent("leader", geometry, dxf_name="MULTILEADER")], **ir))
+        self.assertEqual(report.total_errors, 0)
+        return _reload(doc), report
+
+    def test_a_block_is_shown_at_its_place_with_its_values(self):
+        definition = {"name": "TAG", "origin": [0, 0, 0], "def_entities": [
+            _ent("circle", {"center": [0, 0, 0], "radius": 5.0}),
+            _ent("attribute", {"tag": "NO", "prompt": "No.", "text": "?", "height": 2.0,
+                               "position": [-2, -1, 0]}, **{"class": "AcDbAttributeDefinition"})]}
+        doc, report = self._rebuilt({
+            "vertices": [[90, 40, 7], [104, 50, 7]],
+            "leaders": [{"landing": [6, 0, 0], "lines": [[[90, 40, 7], [104, 50, 7]]]}],
+            "content": {"type": "block", "block_name": "TAG", "position": [120, 50, 7],
+                        "rotation": 0.5, "scale": [2, 2, 2],
+                        "attributes": [{"tag": "NO", "value": "A1"}]}},
+            block_definitions=[definition])
+        ml = doc.modelspace()[0]
+        block, leader = ml.context.block, ml.context.leaders[0]
+        self.assertEqual((ml.dxf.content_type, ml.context.mtext), (1, None))
+        self.assertEqual(doc.entitydb[block.block_record_handle].dxf.name, "TAG")
+        self.assertEqual((tuple(block.insert), tuple(block.scale), block.rotation),
+                         ((120, 50, 7), (2, 2, 2), 0.5))
+        self.assertEqual([a.text for a in ml.block_attribs], ["A1"])
+        self.assertEqual((tuple(leader.last_leader_point), tuple(leader.dogleg_vector),
+                          leader.dogleg_length), ((104, 50, 7), (1, 0, 0), 6))
+        self.assertEqual(report.added["multileader_without_text"], 0)
+
+    def test_every_line_of_every_leader_is_drawn_once(self):
+        doc, _ = self._rebuilt({
+            "text": "BOTH SIDES", "height": 2.5,
+            "vertices": [[0, 40, 0], [15, 48, 0], [0, 60, 0], [5, 55, 0], [15, 48, 0],
+                         [80, 40, 0], [46, 48, 0]],
+            "leaders": [{"landing": [4, 0, 0], "lines": [[[0, 40, 0], [15, 48, 0]],
+                                                         [[0, 60, 0], [5, 55, 0], [15, 48, 0]]]},
+                        {"landing": [-4, 0, 0], "lines": [[[80, 40, 0], [46, 48, 0]]]}],
+            "content": {"type": "text", "position": [42, 50, 0], "rotation": 0,
+                        "attachment_point": 3, "width": 30}})
+        context = doc.modelspace()[0].context
+        self.assertEqual([[(line.index, [tuple(v) for v in line.vertices]) for line in leader.lines]
+                          for leader in context.leaders],
+                         [[(0, [(0, 40, 0)]), (1, [(0, 60, 0), (5, 55, 0)])], [(2, [(80, 40, 0)])]])
+        self.assertEqual((tuple(context.mtext.insert), context.mtext.alignment,
+                          context.text_align_type, context.mtext.width), ((42, 50, 0), 3, 2, 30))
+
+    def test_a_block_that_is_not_defined_leaves_the_lines(self):
+        doc, report = self._rebuilt({
+            "vertices": [[0, 0, 0], [9, 9, 0]], "leaders": [{"lines": [[[0, 0, 0], [9, 9, 0]]]}],
+            "content": {"type": "block", "block_name": "GONE", "position": [12, 9, 0]}})
+        self.assertEqual(doc.modelspace()[0].dxf.content_type, 0)
+        self.assertEqual(report.skipped["multileader:block_not_defined"], 1)
+
+
 class WhatAutocadAsksForTest(unittest.TestCase):
     def test_a_hatch_with_a_derived_loop_has_a_pixel_size(self):
         def hatch(loop_type):
