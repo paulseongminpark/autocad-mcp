@@ -194,24 +194,24 @@ def _libredwg_summary(libredwg_json: Dict[str, Any]) -> Dict[str, Any]:
     raise ValueError("unrecognized LibreDWG JSON shape")
 
 
-def _run_libredwg(dwg_path: str, bin_dir: Optional[str]) -> Tuple[int, str, str]:
+def _run_libredwg(dwg_path: str, bin_dir: Optional[str]) -> Tuple[int, str]:
     dwgread = _resolve_dwgread_bin(bin_dir)
     if not dwgread:
-        return -1, "", ""
+        return -1, ""
 
-    tmp_root = tempfile.mkdtemp(prefix="cross_engine_verify_")
-    json_out = os.path.join(tmp_root, "libredwg_extract.json")
-    cmd = [dwgread, "-O", "JSON", "-o", json_out, dwg_path]
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
-    if getattr(result, "returncode", None) != 0:
-        msg = (result.stderr or result.stdout or "dwgread returned non-zero").strip() or "dwgread failed"
-        return getattr(result, "returncode", 1), msg, json_out
+    with tempfile.TemporaryDirectory(prefix="cross_engine_verify_") as tmp_root:
+        json_out = os.path.join(tmp_root, "libredwg_extract.json")
+        cmd = [dwgread, "-O", "JSON", "-o", json_out, dwg_path]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+        if getattr(result, "returncode", None) != 0:
+            msg = (result.stderr or result.stdout or "dwgread returned non-zero").strip() or "dwgread failed"
+            return getattr(result, "returncode", 1), msg
 
-    if os.path.exists(json_out):
-        with open(json_out, "r", encoding="utf-8") as fh:
-            return 0, fh.read(), json_out
+        if os.path.exists(json_out):
+            with open(json_out, "r", encoding="utf-8", errors="replace") as fh:
+                return 0, fh.read()
 
-    return 0, (getattr(result, "stdout", "") or ""), json_out
+        return 0, (getattr(result, "stdout", "") or "")
 
 
 def verify_cross_engine(
@@ -231,7 +231,7 @@ def verify_cross_engine(
 
     original_before = _sha256(src)
 
-    rc, raw_output, _json_out = _run_libredwg(str(src.resolve()), libredwg_bin_dir)
+    rc, raw_output = _run_libredwg(str(src.resolve()), libredwg_bin_dir)
     if rc < 0:
         autocad_summary = None
         if autocad_ir_path and Path(autocad_ir_path).is_file():

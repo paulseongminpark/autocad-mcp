@@ -47,7 +47,8 @@ def test_match_reports_concordant(monkeypatch, tmp_path):
 
     def fake_run(cmd, capture_output=True, text=True, timeout=120, check=False):
         calls.append(cmd)
-        return SimpleNamespace(returncode=0, stdout=_libredwg_payload(2, {"0", "A-WALL"}), stderr="")
+        Path(cmd[4]).write_bytes(_libredwg_payload(2, {"0", "A-WALL"}).encode().replace(b"{", b'{"comment": "\xf8", ', 1))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     result = cev.verify_cross_engine(str(dwg_path), autocad_ir_path=str(ir_path), libredwg_bin_dir=str(lib_dir))
@@ -65,6 +66,7 @@ def test_match_reports_concordant(monkeypatch, tmp_path):
 
     assert calls, "subprocess.run was not invoked"
     assert str(dwg_path.resolve()) in calls[0]
+    assert not Path(calls[0][4]).parent.exists()
 
 
 def test_mismatch_reports_deltas(monkeypatch, tmp_path):
