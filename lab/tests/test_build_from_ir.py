@@ -696,6 +696,26 @@ class Issue86TraceAndEmptyMultileaderTest(unittest.TestCase):
         self.assertEqual(report.added["multileader_without_text"], 1)
 
 
+class WhatAutocadAsksForTest(unittest.TestCase):
+    def test_a_hatch_with_a_derived_loop_has_a_pixel_size(self):
+        def hatch(loop_type):
+            square = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
+            return _ent("hatch", {"pattern_name": "SOLID", "is_solid_fill": True,
+                                  "loops": [{"loop_type": loop_type, "vertices": square}]})
+        doc, _ = build_dxf_from_ir(_ir([hatch(7), hatch(3)]))
+        derived, plain = _reload(doc).modelspace()
+        self.assertEqual((derived.dxf.pixel_size, plain.dxf.hasattr("pixel_size")), (1.0, False))
+
+    def test_a_dimension_style_keeps_its_variables(self):
+        doc, report = build_dxf_from_ir(_ir(symbol_tables={"dim_styles": [
+            {"name": "Standard", "handle": "27", "dimtxt": 0.18, "dimtoh": True, "dimdsep": ".",
+             "dimjogang": math.pi / 4}]}))
+        style = _reload(doc).dimstyles.get("Standard").dxf
+        self.assertEqual((style.dimtxt, style.dimtoh, style.dimdsep), (0.18, 1, 46))
+        self.assertAlmostEqual(style.dimjogang, 45.0)
+        self.assertEqual(dict(report.errors), {})
+
+
 class Issue55HatchEllipseArcTest(unittest.TestCase):
     MAJOR_RADIUS = 5000.0
     MINOR_RADIUS = 2000.0

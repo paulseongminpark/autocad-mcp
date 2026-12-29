@@ -312,7 +312,7 @@ def _build_dim_styles(doc: Drawing, ir: dict, report: BuildReport) -> str:
         except Exception as ex:
             report.errors[f"dim_style:{type(ex).__name__}:{str(ex)[:40]}"] += 1
             continue
-        for key, value in (rec.get("dim_vars") or {}).items():
+        for key, value in _dimension_variables(rec).items():
             attr = str(key).lower()
             try:
                 if style.dxf.is_supported(attr):
@@ -362,6 +362,15 @@ def _ensure_layer(ctx: _Ctx, name: str) -> str:
         except Exception:
             return name
     return name
+
+
+def _dimension_variables(rec: dict) -> dict:
+    values = dict(rec.get("dim_vars") or {k: v for k, v in rec.items() if k.startswith("dim")})
+    if isinstance(values.get("dimdsep"), str):
+        values["dimdsep"] = ord(values["dimdsep"][:1] or ".")
+    if "dimjogang" in values:
+        values["dimjogang"] = _deg(values["dimjogang"], 45.0)
+    return values
 
 
 def _entity_attribs(ctx: _Ctx, ent: dict) -> dict:
@@ -852,6 +861,9 @@ def _apply_hatch_pattern(ctx, hatch, g) -> None:
         ctx.report.skipped["hatch_gradient:not_implemented"] += 1
 
 
+_DERIVED = 4
+
+
 def _h_hatch(ctx, space, ent, g, attr):
     hatch = space.add_hatch(dxfattribs=dict(attr))
     _apply_hatch_pattern(ctx, hatch, g)
@@ -859,6 +871,8 @@ def _h_hatch(ctx, space, ent, g, attr):
         space.delete_entity(hatch)
         ctx.report.skipped["hatch:hatch_no_boundary"] += 1
         return None
+    if any(path.path_type_flags & _DERIVED for path in hatch.paths):
+        hatch.dxf.pixel_size = 1.0
     return hatch
 
 
