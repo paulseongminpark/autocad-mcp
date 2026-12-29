@@ -163,6 +163,20 @@ public class BuilderTests
     }
 
     [Fact]
+    public void What_a_multiline_is_made_of_is_kept_and_leaves_stable_id_alone()
+    {
+        var answer = Drawn.Engine("kinds");
+        var given = JsonNode.Parse("""{"style":"벽","style_scale":2.5,"justification":1,"normal":[0,1,0],"start_caps":false,"end_caps":true,"redrawable":false}""")!.AsObject();
+        var line = Drawn.One(answer, "AcDbMline");
+        var handle = (string)line["handle"]!;
+        var before = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        foreach (var (name, value) in given) line[name] = value!.DeepClone();
+        var after = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        Assert.All(given, part => Assert.True(JsonNode.DeepEquals(part.Value, after["geometry"]![part.Key]), after.ToJsonString()));
+        Assert.Equal((string?)before["stable_id"], (string?)after["stable_id"]);
+    }
+
+    [Fact]
     public void Text_and_dimension_style_is_kept_and_leaves_stable_id_alone()
     {
         var answer = Drawn.Engine("kinds");

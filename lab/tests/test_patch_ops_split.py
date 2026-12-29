@@ -36,6 +36,7 @@ _ORIGINAL_NATIVE_WRITE_OP_MAP = {
     "create_dimension_radiallarge": "write.entity.dim.radiallarge",
     "create_blockref": "write.entity.blockref",
     "create_dimstyle": "write.dimstyle.create",
+    "create_mlinestyle": "write.mlinestyle.create",
     "copy_from_drawing": "transform.database.copy_from",
     "create_ucs": "write.ucs.create",
     "create_view": "write.view.create",

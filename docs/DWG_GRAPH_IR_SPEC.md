@@ -17,7 +17,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 |---|---|
 | `source` | the drawing's path, size and SHA-256, and the time it was read |
 | `database` | units, `INSBASE`, header variables and the extents |
-| `symbol_tables` | layers, linetypes, text and dimension styles, UCS, views, viewports, application names, block table records |
+| `symbol_tables` | layers, linetypes, text and dimension styles, UCS, views, viewports, application names, block table records; `mline_styles` only when the drawing holds a multiline or a multiline style of its own |
 | `entities` | everything drawn in model space and in the paper layouts |
 | `block_definitions` | each block, with its own entities in `def_entities` |
 | `block_references` | one line per INSERT, from `entities` and from inside blocks |
@@ -46,6 +46,7 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 - **Angles** are radians. Hatch edges also carry `start_angle_wcs_deg` and `end_angle_wcs_deg`, in degrees.
 - **`bbox`** is `[minX, minY, minZ, maxX, maxY, maxZ]`, in drawing coordinates. In `def_entities` it is in the coordinates of the block. For an INSERT it covers all the block holds, also what is hidden or clipped. It is `[]` for a RAY, an XLINE and an entity that has no extent. A wall, door, stair or other architectural object has the x and y of its plan and the z of its model.
 - **`color_index`** is 0 for ByBlock and 256 for ByLayer; `true_color` is there only for an RGB colour. `lineweight` is in 1/100 mm, with -1 for ByLayer, -2 for ByBlock and -3 for the default.
+- **`redrawable`** is there only as `false`, for a multiline that its other fields do not draw again as it is, because somebody cut a gap into it.
 - **`visible`** is there only as `false`, for an entity that somebody hid. Whether its layer is off or frozen is in `symbol_tables.layers`.
 - **`xdata`** is a list of `{app, items}`; each item is `{code, value}`.
 - **`xclip`** is there when the INSERT is clipped. `boundary_wcs` is the clip outline in world coordinates.

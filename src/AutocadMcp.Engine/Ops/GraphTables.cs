@@ -11,7 +11,7 @@ sealed class GraphTables(Utf8JsonWriter w, GraphCoverage coverage)
 {
     static readonly PropertyInfo[] DimensionVariables = [.. typeof(DimStyleTableRecord).GetProperties().Where(p => p.Name.StartsWith("Dim"))];
 
-    public void Write(Database db)
+    public void Write(Database db, bool multilines)
     {
         using var _ = w.Object("symbol_tables");
         Table<LayerTableRecord>("layers", db.LayerTableId, r => w
@@ -32,6 +32,20 @@ sealed class GraphTables(Utf8JsonWriter w, GraphCoverage coverage)
             .Put("lens_length", r.LensLength).Put("perspective_enabled", r.PerspectiveEnabled)
             .Put("front_clip_distance", r.FrontClipDistance).Put("front_clip_enabled", r.FrontClipEnabled)
             .Put("back_clip_distance", r.BackClipDistance).Put("back_clip_enabled", r.BackClipEnabled));
+        MultilineStyles(db, multilines);
+    }
+
+    void MultilineStyles(Database db, bool used)
+    {
+        using var styles = db.MLStyleDictionaryId.Read<DBDictionary>();
+        if (styles is null || styles.Count < 2 && !used) return;
+        using var _ = w.List("mline_styles");
+        foreach (var entry in styles)
+        {
+            using var style = entry.Value.Read<MlineStyle>();
+            if (style is null) coverage.Missing();
+            else using (w.Object()) Multilines.Describe(w, style, Name);
+        }
     }
 
     void Table<T>(string name, ObjectId tableId, Action<T> more) where T : SymbolTableRecord

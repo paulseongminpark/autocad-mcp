@@ -28,6 +28,7 @@ LIBREDWG_KIND_MAP: Dict[str, str] = {
     "POLYLINE_3D": "polyline",
     "LWPOLYLINE": "lwpolyline",
     "POINT": "point",
+    "MLINE": "mline",
     "OLE2FRAME": "ole2frame",
     "REGION": "region",
     "3DSOLID": "solid3d",

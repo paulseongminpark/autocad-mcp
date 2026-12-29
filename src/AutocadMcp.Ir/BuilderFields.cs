@@ -96,7 +96,7 @@ static class Field
         (Lift.Clip, "xclip"),
         (Lift.Entity, "visible color_index true_color lineweight spline_control_points spline_knots color_method linetype extension_dictionary_handle dim_block_handle dim_block_name"),
         (Lift.EntityNumber, "leader_length"),
-        (Lift.Number, "radius start_angle end_angle rotation radius_ratio height measurement degree m_size n_size jog_angle elevation default_start_width default_end_width const_width"
+        (Lift.Number, "radius start_angle end_angle rotation radius_ratio height measurement degree m_size n_size jog_angle style_scale elevation default_start_width default_end_width const_width"
             + " pattern_angle pattern_scale pattern_type hatch_style gradient_type gradient_angle clip_boundary_type attachment_point width loop_count ole_type ole_version"),
         (Lift.Number, "start end center position alignment_point scale normal major_axis xline1_point xline2_point dim_line_point chord_point far_chord_point defining_point"
             + " leader_end_point arc_point xline1_start xline1_end xline2_start xline2_end override_center jog_point base_point unit_dir p0 p1 p2 p3 u_vector v_vector pattern_origin image_size"),
@@ -108,7 +108,7 @@ static class Field
         (Lift.Effective, "effective_name"),
         (Lift.BlockName, "block_name"),
         (Lift.Known, "text style rows columns pattern_name gradient_name source_file_name ole_user_type ole_data_unavailable_reason tag prompt horizontal_mode vertical_mode is_default_alignment"
-            + " closed use_x_axis has_arrow_head splined m_closed n_closed pattern_double is_solid_fill is_associative is_gradient frame_on constant invisible verifiable preset"),
+            + " closed use_x_axis has_arrow_head splined m_closed n_closed pattern_double is_solid_fill is_associative is_gradient frame_on constant invisible verifiable preset justification start_caps end_caps redrawable"),
         (Lift.Raw, "vertex_count coordinates_frame legacy_polyline_type transform_convention ole_data_b64 ole_data_sha256 ole_data_bytes"),
         (Lift.List, "edge_visibility assoc_source_handles pattern_definitions loops faces clip_boundary merged_ranges cells")
     }.SelectMany(row => row.Names.Split(' ').Select(name => KeyValuePair.Create(name, row.Lift))).ToFrozenDictionary().GetAlternateLookup<ReadOnlySpan<char>>();
@@ -126,7 +126,8 @@ static class Field
         ("mtext", "normal style"),
         ("attribute", "rotation normal alignment_point is_default_alignment horizontal_mode vertical_mode style"),
         ("dimension", "position text style"),
-        ("viewport", "center height width")
+        ("viewport", "center height width"),
+        ("mline", "style style_scale justification normal start_caps end_caps redrawable")
     }.Select(row => (Encoding.UTF8.GetBytes(row.Kind), row.Names.Split(' ').Select(Encoding.UTF8.GetBytes).ToArray()))];
 
     public static bool CountsForIdentity(ReadOnlySpan<byte> name, ReadOnlySpan<byte> kind)

@@ -60,7 +60,8 @@ def _build_anon_remap(ir: Dict[str, Any],
 def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id: str,
                         kinds: Optional[set] = None,
                         include_xdata: bool = False) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    ops: List[Dict[str, Any]] = []
+    ops: List[Dict[str, Any]] = (
+        patch_ops.mlines.style_ops(ir) if kinds is None or "mline" in kinds else [])
     deferred: List[Dict[str, Any]] = []
     block_defs_by_name = {
         bd.get("name"): bd for bd in (ir.get("block_definitions") or []) if bd.get("name")
@@ -208,7 +209,8 @@ def build_patch_from_ir(ir: Dict[str, Any], target_dwg: Dict[str, Any], patch_id
                 continue
         op = _op_for(_entity_for_emit(ent))
         if op is None:
-            deferred.append({"index": i, "handle": ent.get("handle"), "kind": kind})
+            deferred.append({"index": i, "handle": ent.get("handle"), "kind": kind,
+                             **({"reason": patch_ops.mlines.reason(ent["geometry"])} if kind == "mline" else {})})
             continue
         op["step_id"] = "e%d" % i
         ops.append(op)

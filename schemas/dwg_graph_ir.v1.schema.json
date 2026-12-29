@@ -158,6 +158,11 @@
           "description": "Dimension style (DIMSTYLE) table records.",
           "items": { "$ref": "#/$defs/dim_style_record" }
         },
+        "mline_styles": {
+          "type": "array",
+          "description": "Multiline styles (ACAD_MLINESTYLE), present only when the drawing holds a multiline or a style of its own.",
+          "items": { "$ref": "#/$defs/mline_style_record" }
+        },
         "block_table_records": {
           "type": "array",
           "description": "Block table records (BTR): the named-block registry including *Model_Space, *Paper_Space, and anonymous blocks. Geometry of each block lives under block_definitions keyed by the same handle.",
@@ -749,6 +754,29 @@
         "dash_lengths": {
           "type": "array",
           "items": { "type": "number" }
+        }
+      }
+    },
+    "mline_style_record": {
+      "type": "object",
+      "description": "One multiline style. Offsets are in drawing units at scale 1, angles in radians; the color indices are ACI, and true_color is there only for an RGB color.",
+      "additionalProperties": true,
+      "required": ["name", "elements"],
+      "properties": {
+        "handle": { "$ref": "#/$defs/handle" },
+        "name": { "type": "string" },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["offset", "color_index", "linetype"],
+            "properties": {
+              "offset": { "type": "number" },
+              "color_index": { "type": "integer" },
+              "linetype": { "type": "string" }
+            }
+          }
         }
       }
     },

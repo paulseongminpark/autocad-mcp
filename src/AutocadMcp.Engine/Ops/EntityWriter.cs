@@ -21,6 +21,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
     public int HatchLoops { get; private set; }
     public int HatchVertices { get; private set; }
     public List<(Handle Owner, ObjectId Dictionary)> Extensions { get; } = [];
+    public bool Multilines { get; private set; }
     public Reach Reach { get; private set; }
 
     public bool Write(ObjectId id, string space, string? layout = null)
@@ -135,7 +136,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
             case Dimension x: Measure(x); break;
             case Leader x: w.Put("vertices", x.NumVertices, x.VertexAt).Put("has_arrow_head", x.HasArrowHead).Put("splined", x.IsSplined); break;
             case MLeader x: Notes(x); break;
-            case Mline x: w.Put("vertices", x.NumberOfVertices, x.VertexAt).Put("closed", x.IsClosed); break;
+            case Mline x: Strands(x); break;
             case Face x:
                 Quad(x.GetVertexAt);
                 using (w.List("edge_visibility"))
@@ -258,6 +259,16 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
         using var source = x.ImageDefId.Read<RasterImageDef>();
         return w.Put("kind", kind).Put("origin", frame.Origin).Put("u_vector", frame.Xaxis).Put("v_vector", frame.Yaxis).Put("image_size", x.ImageSize(false))
             .Put("clip_boundary_type", (int)x.ClipBoundaryType).Put("clip_boundary", clip.Count, i => clip[i]).Put("source_file_name", source?.SourceFileName ?? "");
+    }
+
+    void Strands(Mline x)
+    {
+        Multilines = true;
+        w.Put("vertices", x.NumberOfVertices, x.VertexAt).Put("closed", x.IsClosed).Put("style_scale", x.Scale).Put("justification", (int)x.Justification)
+            .Put("normal", x.Normal).Put("start_caps", !x.SupressStartCaps).Put("end_caps", !x.SupressEndCaps);
+        using var style = x.Style.Read<MlineStyle>();
+        if (style is not null) w.Put("style", style.Name);
+        if (!AutocadMcp.Engine.Ops.Multilines.Redrawable(x)) w.Put("redrawable", false);
     }
 
     void Embedded(Ole2Frame x)

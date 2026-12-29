@@ -505,6 +505,12 @@ def _expect_create_mline(args: Dict[str, Any]) -> Dict[str, Any]:
         "geometry": {
             "kind": "mline",
             "vertices": vertices, "closed": closed,
+            "style": args.get("style") or "Standard",
+            "style_scale": float(args.get("scale", 1.0)),
+            "justification": args.get("justification", 0),
+            "normal": _point_to_list(args.get("normal") or [0.0, 0.0, 1.0]),
+            "start_caps": args.get("start_caps", True),
+            "end_caps": args.get("end_caps", True),
         },
     }
 

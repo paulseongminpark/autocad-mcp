@@ -4,6 +4,8 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import mlines
+
 WRITE_OP_MAP: Dict[str, str] = {
     "create_block": "write.block.simple_create",
     "append_block_entity": "write.block.append_entity",
@@ -236,6 +238,8 @@ def _def_entity_append_reason(def_ent: Dict[str, Any]) -> str:
         if not _has_wipeout_clip_boundary(g):
             return _WIPEOUT_MISSING_CLIP_DEFER_REASON
         return _WIPEOUT_INCOMPLETE_GEOMETRY_REASON
+    if g.get("kind") == "mline":
+        return mlines.reason(g)
     return _UNSUPPORTED_APPEND_REASON
 
 
@@ -377,6 +381,9 @@ def _def_entity_append_op(block_name: str, def_ent: Dict[str, Any]) -> Optional[
                 "clip_boundary_type": g.get("clip_boundary_type"),
                 "clip_boundary": copy.deepcopy(g.get("clip_boundary")),
             }
+    elif kind == "mline":
+        args = mlines.line_args(g)
+        entity = args and {"kind": "mline", **args}
     if entity is None:
         return None
     op = {"operation": "append_block_entity",

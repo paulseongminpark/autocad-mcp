@@ -15,6 +15,9 @@ from ezdxf.lldxf.const import DIM_BLOCK_EXCLUSIVE, DIM_ORDINATE_TYPE
 from ezdxf.math import Vec2, Vec3, open_uniform_knot_vector
 from ezdxf.render.mleader import ConnectionSide
 
+import mline_dxf
+from patch_ops import mlines
+
 DEFAULT_DXFVERSION = "AC1027"
 STANDARD = "Standard"
 _DEPENDENT = 16 | 32
@@ -30,7 +33,6 @@ _UNREBUILDABLE = {
     "rasterimage": "external_raster_file_needed",
     "image": "external_raster_file_needed",
     "viewport": "layout_viewport_not_rebuilt",
-    "mline": "mlinestyle_table_not_rebuilt",
     "polygon_mesh": "not_implemented",
     "poly_face_mesh": "not_implemented",
     "proxy": "proxy_graphics_only",
@@ -352,6 +354,17 @@ def _records(table, kind: str, records, report: BuildReport):
 
 def _named(table, name, otherwise: str) -> str:
     return table.get(name).dxf.name if name and str(name) in table else otherwise
+
+
+def _build_mline_styles(doc: Drawing, ir: dict, report: BuildReport) -> None:
+    for rec in (ir.get("symbol_tables") or {}).get("mline_styles") or []:
+        try:
+            mline_dxf.add_style(doc, rec)
+            report.added["table:mline_style"] += 1
+            if any("true_color" in part or "fill_true_color" in part for part in [rec, *rec["elements"]]):
+                report.skipped["mline_style:true_color_kept_as_index"] += 1
+        except Exception as ex:
+            report.errors[f"mline_style:{type(ex).__name__}:{str(ex)[:40]}"] += 1
 
 
 def _ensure_layer(ctx: _Ctx, name: str) -> str:
@@ -720,6 +733,14 @@ _DIMENSIONS = {
 }
 
 
+def _h_mline(ctx, space, ent, g, attr):
+    args = mlines.line_args(g)
+    if args is None or not mline_dxf.has_style(ctx.doc, args["style"]):
+        ctx.report.skipped[f"mline:{mlines.reason(g)}"] += 1
+        return None
+    return mline_dxf.add_line(space, args, attr)
+
+
 def _h_dimension(ctx, space, ent, g, attr):
     block_name = str(ent.get("dim_block_name") or "")
     if ctx.inline_block_dims and block_name in ctx.block_defs:
@@ -908,6 +929,7 @@ _HANDLERS = {
     "ray": _h_ray,
     "xline": _h_xline,
     "dimension": _h_dimension,
+    "mline": _h_mline,
 }
 
 SUPPORTED_KINDS = frozenset(_HANDLERS)
@@ -1002,6 +1024,7 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
     _build_layers(doc, ir, report)
     _build_text_styles(doc, ir, report)
     _build_app_ids(doc, ir, report)
+    _build_mline_styles(doc, ir, report)
     dim_style_ref = _build_dim_styles(doc, ir, report)
     ctx = _Ctx(doc=doc, report=report, dim_style_ref=dim_style_ref,
                inline_block_dims=inline_block_dims,
