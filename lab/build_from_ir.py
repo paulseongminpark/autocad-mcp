@@ -17,6 +17,7 @@ from ezdxf.entities.mleader import LeaderData, LeaderLine
 from ezdxf.math import Vec3, open_uniform_knot_vector
 from ezdxf.render.mleader import TextAlignment
 
+import hatch_dxf
 import mline_dxf
 from patch_ops import mlines
 from patch_ops.blocks import paper_owners
@@ -80,6 +81,8 @@ class _Ctx:
     inline_block_dims: bool = False
     block_defs: dict = field(default_factory=dict)
     papers: dict = field(default_factory=dict)
+    drawn: dict = field(default_factory=dict)
+    ties: list = field(default_factory=list)
 
 
 def _num(value, default=None):
@@ -850,6 +853,13 @@ def _edge_ccw(edge: dict) -> bool:
     return True
 
 
+def _edge_sweep(edge: dict, ratio: float = 1.0) -> tuple:
+    start, end = (math.degrees(_ellipse_parameter(_num(edge.get(key), 0.0), 1.0 / ratio))
+                  for key in ("start_angle", "end_angle"))
+    ccw = _edge_ccw(edge)
+    return (start, end, ccw) if ccw else (360.0 - end, 360.0 - start, ccw)
+
+
 def _edge_ellipse(ctx, path, edge) -> bool:
     center = _p2(edge.get("center"))
     full_major = edge.get("major")
@@ -869,14 +879,13 @@ def _edge_ellipse(ctx, path, edge) -> bool:
     if ratio is None:
         minor_radius = abs(_num(edge.get("minor_radius"), major_radius) or major_radius)
         ratio = minor_radius / major_radius
-    path.add_ellipse(center, vector, min(max(abs(ratio), 1e-9), 1.0),
-                     _deg(edge.get("start_angle")), _deg(edge.get("end_angle")),
-                     _edge_ccw(edge))
+    ratio = min(max(abs(ratio), 1e-9), 1.0)
+    path.add_ellipse(center, vector, ratio, *_edge_sweep(edge, ratio))
     return True
 
 
 def _apply_edge_path(ctx, hatch, loop) -> int:
-    path = hatch.paths.add_edge_path(int(_num(loop.get("loop_type"), 1) or 1))
+    path = hatch.paths.add_edge_path(int(_num(loop.get("loop_type"), 1)))
     added = 0
     for edge in loop.get("edges") or []:
         if not isinstance(edge, dict):
@@ -887,18 +896,18 @@ def _apply_edge_path(ctx, hatch, loop) -> int:
             added += 1
         elif kind in ("circ_arc", "arc"):
             path.add_arc(_p2(edge.get("center")), _num(edge.get("radius"), 1.0),
-                         _deg(edge.get("start_angle")), _deg(edge.get("end_angle")),
-                         _edge_ccw(edge))
+                         *_edge_sweep(edge))
             added += 1
         elif kind in ("ellipse_arc", "ell_arc", "ellipse"):
             if _edge_ellipse(ctx, path, edge):
                 added += 1
         elif kind == "spline":
-            control = [_p2(p) for p in edge.get("control_points") or []]
+            control = [_p2(p) for p in edge.get("control") or []]
             if control:
                 path.add_spline(
                     control_points=control,
                     knot_values=[_num(k, 0.0) for k in edge.get("knots") or []] or None,
+                    weights=[_num(w, 1.0) for w in edge.get("weights") or []] or None,
                     degree=int(_num(edge.get("degree"), 3) or 3),
                     periodic=1 if edge.get("periodic") else 0)
                 added += 1
@@ -922,8 +931,8 @@ def _apply_boundaries(ctx, hatch, g) -> int:
                 bulge = _num(v.get("bulge"), 0.0) if isinstance(v, dict) else 0.0
                 points.append((pt[0], pt[1], bulge))
             hatch.paths.add_polyline_path(
-                points, is_closed=bool(loop.get("closed", True)),
-                flags=int(_num(loop.get("loop_type"), 1) or 1))
+                points, is_closed=bool(loop.get("closed", hatch.dxftype() == "HATCH")),
+                flags=int(_num(loop.get("loop_type"), 1)))
             loops += 1
             continue
         if _apply_edge_path(ctx, hatch, loop) > 0:
@@ -933,42 +942,35 @@ def _apply_boundaries(ctx, hatch, g) -> int:
     return loops
 
 
-def _apply_hatch_pattern(ctx, hatch, g) -> None:
-    if g.get("is_solid_fill"):
-        hatch.set_solid_fill(color=hatch.dxf.color)
-        return
-    name = str(g.get("pattern_name") or "SOLID")
-    try:
-        hatch.set_pattern_fill(name, scale=_num(g.get("pattern_scale"), 1.0) or 1.0,
-                               angle=_deg(g.get("pattern_angle")))
-    except Exception as ex:
-        ctx.report.errors[f"hatch_pattern:{type(ex).__name__}:{str(ex)[:40]}"] += 1
-    if g.get("is_gradient"):
-        ctx.report.skipped["hatch_gradient:not_implemented"] += 1
-
-
 _DERIVED = 4
 
 
 def _h_hatch(ctx, space, ent, g, attr):
-    hatch = space.add_hatch(dxfattribs=dict(attr, elevation=(0, 0, _num(g.get("elevation"), 0.0))))
-    _apply_hatch_pattern(ctx, hatch, g)
+    hatch = space.add_hatch(attr.get("color", ezdxf.const.BYLAYER), dxfattribs=dict(
+        attr, elevation=(0, 0, _num(g.get("elevation"), 0.0))))
+    hatch_dxf.fill(hatch, g, ctx.report.skipped)
     if _apply_boundaries(ctx, hatch, g) == 0:
         space.delete_entity(hatch)
         ctx.report.skipped["hatch:hatch_no_boundary"] += 1
         return None
     if any(path.path_type_flags & _DERIVED for path in hatch.paths):
         hatch.dxf.pixel_size = 1.0
+    if g.get("is_associative"):
+        hatch.dxf.associative = 1
+        if g.get("assoc_source_handles"):
+            ctx.ties.append((hatch, g["assoc_source_handles"]))
     return hatch
 
 
 def _h_mpolygon(ctx, space, ent, g, attr):
-    mpolygon = space.add_mpolygon(
-        dxfattribs=dict(attr, elevation=(0, 0, _num(g.get("elevation"), 0.0))))
+    mpolygon = space.add_mpolygon(attr.get("color", ezdxf.const.BYLAYER), dxfattribs=dict(
+        attr, elevation=(0, 0, _num(g.get("elevation"), 0.0))))
     if _apply_boundaries(ctx, mpolygon, g) == 0:
         space.delete_entity(mpolygon)
         ctx.report.skipped["mpolygon:no_boundary"] += 1
         return None
+    if g.get("pattern_name", "SOLID") != "SOLID":
+        ctx.report.skipped["mpolygon:pattern_lines_not_in_ir"] += 1
     return mpolygon
 
 
@@ -1019,6 +1021,7 @@ def _add_entity(ctx: _Ctx, space, ent: dict):
         return None
     if created is not None:
         ctx.report.added[kind] += 1
+        ctx.drawn[ent.get("handle")] = created
     return created
 
 
@@ -1112,6 +1115,8 @@ def build_dxf_from_ir(ir: dict, out_path=None, *, inline_block_dims: bool = Fals
             report.skipped["entity:block_space_duplicate"] += 1
             continue
         _add_entity(ctx, _target_space(ctx, ent), ent)
+    for hatch, sources in ctx.ties:
+        hatch_dxf.tie(hatch, sources, ctx.drawn, report.skipped)
     if out_path is not None:
         path = Path(out_path)
         path.parent.mkdir(parents=True, exist_ok=True)
