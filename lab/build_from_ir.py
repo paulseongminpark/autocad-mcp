@@ -110,20 +110,16 @@ def _deg(radians, default=0.0):
     return default if r is None else math.degrees(r)
 
 
-def _vertex_points(geom, *, with_bulge=False):
-    out = []
-    for v in geom.get("vertices") or []:
-        if isinstance(v, dict):
-            pt = _p3(v.get("point"))
-            bulge = _num(v.get("bulge"), 0.0)
-        else:
-            pt = _p3(v)
-            bulge = 0.0
-        if with_bulge:
-            out.append((pt[0], pt[1], bulge))
-        else:
-            out.append(pt)
-    return out
+def _vertex_points(geom):
+    return [_p3(v.get("point") if isinstance(v, dict) else v)
+            for v in geom.get("vertices") or []]
+
+
+def _plane_vertices(geom, normal):
+    points = ezdxf.math.OCS(normal).points_from_wcs(Vec3(p) for p in _vertex_points(geom))
+    return [(point, *(_num(v.get(key), 0.0) if isinstance(v, dict) else 0.0
+                      for key in ("start_width", "end_width", "bulge")))
+            for point, v in zip(points, geom.get("vertices") or [])]
 
 
 def _layer_attribs(rec: dict) -> dict:
@@ -357,22 +353,18 @@ def _h_ellipse(ctx, space, ent, g, attr):
 
 
 def _h_lwpolyline(ctx, space, ent, g, attr):
-    points = _vertex_points(g, with_bulge=True)
-    if not points:
+    normal = _p3(g.get("normal"), (0.0, 0.0, 1.0))
+    vertices = _plane_vertices(g, normal)
+    if not vertices:
         ctx.report.skipped["lwpolyline:no_vertices"] += 1
         return None
-    lw = space.add_lwpolyline(points, format="xyb", dxfattribs=attr)
+    lw = space.add_lwpolyline(vertices, format="vseb", dxfattribs=attr)
+    lw.dxf.extrusion = normal
     lw.closed = bool(g.get("closed"))
     const_width = _num(g.get("const_width"))
     if const_width:
         lw.dxf.const_width = const_width
-    elevation = _num(g.get("elevation"))
-    if elevation is None:
-        vertex_z = [p[2] for p in (_p3(v.get("point")) if isinstance(v, dict) else _p3(v)
-                                   for v in g.get("vertices") or [])]
-        elevation = vertex_z[0] if vertex_z else None
-    if elevation:
-        lw.dxf.elevation = elevation
+    lw.dxf.elevation = _num(g.get("elevation"), vertices[0][0].z)
     return lw
 
 
@@ -381,12 +373,12 @@ def _h_polyline(ctx, space, ent, g, attr):
     if not points:
         ctx.report.skipped["polyline:no_vertices"] += 1
         return None
-    flat = all(abs(p[2]) < 1e-12 for p in points)
-    if flat:
-        poly = space.add_polyline2d(points, dxfattribs=attr)
-        elevation = _num(g.get("elevation"))
-        if elevation:
-            poly.dxf.elevation = (0.0, 0.0, elevation)
+    if ent.get("class") == "AcDb2dPolyline":
+        normal = _p3(g.get("normal"), (0.0, 0.0, 1.0))
+        vertices = _plane_vertices(g, normal)
+        poly = space.add_polyline2d(vertices, format="vseb", dxfattribs=attr)
+        poly.dxf.extrusion = normal
+        poly.dxf.elevation = (0.0, 0.0, _num(g.get("elevation"), vertices[0][0].z))
     else:
         poly = space.add_polyline3d(points, dxfattribs=attr)
     if g.get("closed"):

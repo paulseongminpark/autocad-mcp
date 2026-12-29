@@ -381,6 +381,72 @@ class Issue59LeaderAndElevationTest(unittest.TestCase):
         self.assertAlmostEqual(lwpolyline.dxf.elevation, -0.023448)
 
 
+class Issue84Polyline2dTest(unittest.TestCase):
+    VERTICES = [
+        {"point": [0.0, 0.0, 50.0], "bulge": 0.5, "start_width": 1.0, "end_width": 2.0},
+        {"point": [100.0, 0.0, 50.0], "bulge": -0.3, "start_width": 3.0, "end_width": 4.0},
+        {"point": [100.0, 80.0, 50.0], "bulge": 0.0, "start_width": 0.0, "end_width": 0.0},
+    ]
+
+    def test_raised_2d_polyline_keeps_its_kind_bulges_widths_and_height(self):
+        doc, _ = build_dxf_from_ir(_ir([
+            _ent("polyline", {"vertices": self.VERTICES, "closed": True, "elevation": 50.0,
+                              "normal": [0.0, 0.0, 1.0], "default_start_width": 0.75},
+                 **{"class": "AcDb2dPolyline"})]))
+        polyline = list(_reload(doc).modelspace().query("POLYLINE"))[0]
+        self.assertTrue(polyline.is_2d_polyline)
+        self.assertTrue(polyline.is_closed)
+        self.assertEqual(polyline.dxf.elevation.z, 50.0)
+        self.assertFalse(polyline.dxf.hasattr("default_start_width"))
+        self.assertEqual(
+            [{"point": list(v.dxf.location), "bulge": v.dxf.bulge,
+              "start_width": v.dxf.start_width, "end_width": v.dxf.end_width}
+             for v in polyline.vertices], self.VERTICES)
+
+    def test_flat_3d_polyline_stays_3d(self):
+        doc, _ = build_dxf_from_ir(_ir([
+            _ent("polyline", {"vertices": [{"point": [0.0, 0.0, 0.0]},
+                                           {"point": [10.0, 0.0, 0.0]}], "closed": False},
+                 **{"class": "AcDb3dPolyline"})]))
+        self.assertTrue(list(_reload(doc).modelspace().query("POLYLINE"))[0].is_3d_polyline)
+
+    def test_lwpolyline_keeps_the_width_of_each_vertex(self):
+        doc, _ = build_dxf_from_ir(_ir([
+            _ent("lwpolyline", {"vertices": self.VERTICES, "closed": False})]))
+        lwpolyline = list(_reload(doc).modelspace().query("LWPOLYLINE"))[0]
+        self.assertEqual([tuple(p) for p in lwpolyline.get_points("seb")],
+                         [(1.0, 2.0, 0.5), (3.0, 4.0, -0.3), (0.0, 0.0, 0.0)])
+
+
+class Issue85PolylinePlaneTest(unittest.TestCase):
+    PLANES = {
+        "tilted": ([0.0, 0.6, 0.8], 30.0, [[0.0, 18.0, 24.0], [-10.0, 18.0, 24.0],
+                                           [-10.0, 14.0, 27.0]]),
+        "mirrored": ([0.0, 0.0, -1.0], 5.0, [[-10.0, 20.0, -5.0], [-300.0, 20.0, -5.0]]),
+    }
+
+    def _points(self, kind, dxftype, cls):
+        for normal, elevation, points in self.PLANES.values():
+            doc, _ = build_dxf_from_ir(_ir([
+                _ent(kind, {"vertices": [{"point": p, "bulge": 0.5} for p in points],
+                            "closed": False, "normal": normal, "elevation": elevation},
+                     **{"class": cls})]))
+            yield list(_reload(doc).modelspace().query(dxftype))[0], normal, points
+
+    def _assert_same(self, entity, normal, got, points):
+        self.assertTrue(entity.dxf.extrusion.isclose(normal))
+        for a, b in zip(got, points, strict=True):
+            self.assertTrue(a.isclose(b), (a, b))
+
+    def test_lwpolyline_comes_back_on_its_own_plane(self):
+        for entity, normal, points in self._points("lwpolyline", "LWPOLYLINE", "AcDbPolyline"):
+            self._assert_same(entity, normal, list(entity.vertices_in_wcs()), points)
+
+    def test_2d_polyline_comes_back_on_its_own_plane(self):
+        for entity, normal, points in self._points("polyline", "POLYLINE", "AcDb2dPolyline"):
+            self._assert_same(entity, normal, list(entity.points_in_wcs()), points)
+
+
 class Issue62MultileaderTest(unittest.TestCase):
     TEXT = "\\A1;{\\fDotumChe|b0|i0|c129|p49;annotation}"
 
