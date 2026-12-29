@@ -54,6 +54,8 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 
 **Blocks.** `definition_to_owner_transform` is the 4×4 matrix AutoCAD itself uses, row by row: multiply it by a point of the block and you get the point in the drawing that holds the INSERT. Use it instead of `position`, `scale` and `rotation`. For an array of inserts it is the first cell, and `instance_semantics` has the rows, columns and spacing. `effective_name` is the name of the dynamic block when `block_name` is an anonymous one such as `*U12`.
 
+**Dimensions.** `dim_block_name` names the block that holds the drawn picture of the dimension. There can be more `*D` blocks than dimensions: an annotative dimension has one for each of its annotation scales, a deleted dimension can leave its block behind, and a loaded xref brings its own as `*D|REF…` while its dimensions stay in the xref's file. A `*D` block that no `dim_block_name` names is not drawn by this file.
+
 **Arcs, circles and 2D polylines** also have `plane_basis_owner`: the origin and axes of the plane in which their angles and bulges are measured. An arc with the normal `(0, 0, -1)` runs clockwise when seen from above, and the basis says so.
 
 ## `stable_id`

@@ -236,6 +236,34 @@ class Issue51BlockDimensionInlineTest(unittest.TestCase):
         self.assertIn("*D1", reloaded.blocks)
 
 
+class Issue87DimensionBlocksOfOtherScalesTest(unittest.TestCase):
+    def _ir_with_two_pictures_of_one_dimension(self):
+        picture = [_ent("line", {"start": [0.0, 5.0, 0.0], "end": [10.0, 5.0, 0.0]},
+                        space="block")]
+        return _ir(
+            [_ent("dimension", {"xline1_point": [0.0, 0.0, 0.0],
+                                "xline2_point": [10.0, 0.0, 0.0],
+                                "dim_line_point": [5.0, 5.0, 0.0], "rotation": 0.0},
+                  dim_block_name="*D1"),
+             _ent("block_reference", {"position": [0.0, 0.0, 0.0], "block_name": "*U3"})],
+            block_definitions=[
+                {"name": name, "anonymous": name[0] == "*", "def_entities": picture}
+                for name in ("*D1", "*D2", "*U3", "*T4", "SPARE")])
+
+    def test_only_the_dimension_picture_that_is_not_drawn_is_left_out_with_a_reason(self):
+        doc, report = build_dxf_from_ir(self._ir_with_two_pictures_of_one_dimension())
+        blocks = _reload(doc).blocks
+        self.assertEqual([name in blocks for name in ("*D1", "*D2", "*U3", "*T4", "SPARE")],
+                         [True, False, True, True, True])
+        self.assertEqual(report.skipped["block:dimension_picture_not_drawn"], 1)
+
+    def test_anonymous_blocks_are_marked_as_anonymous(self):
+        doc, _ = build_dxf_from_ir(self._ir_with_two_pictures_of_one_dimension())
+        blocks = _reload(doc).blocks
+        self.assertEqual([blocks.get(name).block.dxf.flags for name in ("*D1", "*U3", "*T4", "SPARE")],
+                         [1, 1, 1, 0])
+
+
 class Issue49WipeoutLayerTest(unittest.TestCase):
     def _wipeout_ir(self):
         return _ir(

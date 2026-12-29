@@ -846,7 +846,15 @@ def _target_space(ctx: _Ctx, ent: dict):
 _LAYOUT_BLOCKS = ("*MODEL_SPACE", "*PAPER_SPACE")
 
 
+def _drawn_dimension_blocks(ir: dict) -> set:
+    entities = list(ir.get("entities") or [])
+    for block in ir.get("block_definitions") or []:
+        entities += (block or {}).get("def_entities") or []
+    return {ent.get("dim_block_name") for ent in entities if isinstance(ent, dict)}
+
+
 def _build_block_definitions(ctx: _Ctx, ir: dict) -> None:
+    drawn = _drawn_dimension_blocks(ir)
     for block in ir.get("block_definitions") or []:
         if not isinstance(block, dict):
             continue
@@ -857,9 +865,13 @@ def _build_block_definitions(ctx: _Ctx, ir: dict) -> None:
         if name in ctx.doc.blocks:
             ctx.report.skipped[f"block:{name[:24]}:already_defined"] += 1
             continue
+        anonymous = bool(block.get("anonymous"))
+        if anonymous and name.upper().startswith("*D") and name not in drawn:
+            ctx.report.skipped["block:dimension_picture_not_drawn"] += 1
+            continue
         try:
-            layout = ctx.doc.blocks.new(name=name,
-                                        base_point=_p3(block.get("origin")))
+            layout = ctx.doc.blocks.new(name=name, base_point=_p3(block.get("origin")),
+                                        dxfattribs={"flags": int(anonymous)})
         except Exception as ex:
             ctx.report.errors[f"block:{type(ex).__name__}:{str(ex)[:40]}"] += 1
             continue
