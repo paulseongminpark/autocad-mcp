@@ -611,6 +611,29 @@ class Issue84Polyline2dTest(unittest.TestCase):
                          [(1.0, 2.0, 0.5), (3.0, 4.0, -0.3), (0.0, 0.0, 0.0)])
 
 
+class Issue84SmoothedPolylineTest(unittest.TestCase):
+    def _rebuilt(self, legacy_type, *vertex_types):
+        vertices = [{"point": [float(i), 0.0, 0.0], **({"vertex_type": t} if t else {})}
+                    for i, t in enumerate(vertex_types)]
+        doc, _ = build_dxf_from_ir(_ir([
+            _ent("polyline", {"vertices": vertices, "closed": False,
+                              "legacy_polyline_type": legacy_type},
+                 **{"class": "AcDb2dPolyline"})]))
+        polyline = list(_reload(doc).modelspace().query("POLYLINE"))[0]
+        return (polyline.dxf.flags, polyline.dxf.get("smooth_type", 0),
+                [v.dxf.flags for v in polyline.vertices])
+
+    def test_frame_and_added_points_are_marked(self):
+        splined = ("spline_control", "spline_fit", "spline_fit", "spline_control")
+        self.assertEqual(self._rebuilt("k2dQuadSplinePoly", *splined), (4, 5, [16, 8, 8, 16]))
+        self.assertEqual(self._rebuilt("k2dCubicSplinePoly", *splined), (4, 6, [16, 8, 8, 16]))
+        self.assertEqual(self._rebuilt("k2dFitCurvePoly", None, "curve_fit", None),
+                         (2, 0, [0, 1, 0]))
+
+    def test_a_simple_polyline_has_no_marks(self):
+        self.assertEqual(self._rebuilt("k2dSimplePoly", None, None), (0, 0, [0, 0]))
+
+
 class Issue85PolylinePlaneTest(unittest.TestCase):
     PLANES = {
         "tilted": ([0.0, 0.6, 0.8], 30.0, [[0.0, 18.0, 24.0], [-10.0, 18.0, 24.0],

@@ -53,7 +53,7 @@ sealed class Identity
 
         public bool Counts(ReadOnlySpan<byte> name)
         {
-            if (name.SequenceEqual("block_record_handle"u8) || name.SequenceEqual("dynamic_evaluated_btr_handle"u8)) return false;
+            if (name.SequenceEqual("block_record_handle"u8) || name.SequenceEqual("dynamic_evaluated_btr_handle"u8) || name.SequenceEqual("vertex_type"u8)) return false;
             if (depth is Depth.Attributes) return name.SequenceEqual("tag"u8) || name.SequenceEqual("value"u8) || name.SequenceEqual("position"u8) || name.SequenceEqual("height"u8);
             return depth is Depth.Inner || Field.CountsForIdentity(name, kind);
         }

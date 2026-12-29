@@ -1162,7 +1162,11 @@
               "point": { "$ref": "#/$defs/point3" },
               "bulge": { "type": "number" },
               "start_width": { "type": "number" },
-              "end_width": { "type": "number" }
+              "end_width": { "type": "number" },
+              "vertex_type": {
+                "enum": ["spline_control", "spline_fit", "curve_fit"],
+                "description": "AcDb2dPolyline only: how AutoCAD made this vertex. spline_control is a corner of the frame that shapes a splined polyline and is not on the drawn line; spline_fit and curve_fit were added on it. Absent on a simple vertex."
+              }
             }
           }
         },

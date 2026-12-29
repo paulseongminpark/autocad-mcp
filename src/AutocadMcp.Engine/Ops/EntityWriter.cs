@@ -246,10 +246,20 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
             {
                 count++;
                 using var v = Need<Vertex2d>(id);
-                if (v is not null)
-                    using (w.Object()) w.Put("point", x.VertexPosition(v)).Put("bulge", v.Bulge).Put("start_width", v.StartWidth).Put("end_width", v.EndWidth);
+                if (v is null) continue;
+                using var _ = w.Object();
+                w.Put("point", x.VertexPosition(v)).Put("bulge", v.Bulge).Put("start_width", v.StartWidth).Put("end_width", v.EndWidth);
+                if (Added(v.VertexType) is { } type) w.Put("vertex_type", type);
             }
         w.Put("vertex_count", count);
+
+        static string? Added(Vertex2dType type) => type switch
+        {
+            Vertex2dType.SplineControlVertex => "spline_control",
+            Vertex2dType.SplineFitVertex => "spline_fit",
+            Vertex2dType.CurveFitVertex => "curve_fit",
+            _ => null
+        };
     }
 
     Utf8JsonWriter Picture(RasterImage x, string kind)

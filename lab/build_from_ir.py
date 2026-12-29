@@ -476,7 +476,22 @@ def _h_polyline(ctx, space, ent, g, attr):
         poly = space.add_polyline3d(points, dxfattribs=attr)
     if g.get("closed"):
         poly.close(True)
+    _mark_smoothed(poly, g)
     return poly
+
+
+_SMOOTHED = {"k2dFitCurvePoly": (2, 0), "k2dQuadSplinePoly": (4, 5), "k2dCubicSplinePoly": (4, 6)}
+_ADDED = {"curve_fit": 1, "spline_fit": 8, "spline_control": 16}
+
+
+def _mark_smoothed(poly, g) -> None:
+    added = [v.get("vertex_type") if isinstance(v, dict) else None for v in g["vertices"]]
+    if not any(added):
+        return
+    flag, poly.dxf.smooth_type = _SMOOTHED.get(g.get("legacy_polyline_type"), (0, 0))
+    poly.dxf.flags |= flag
+    for vertex, kind in zip(poly.vertices, added):
+        vertex.dxf.flags |= _ADDED.get(kind, 0)
 
 
 def _h_point(ctx, space, ent, g, attr):

@@ -59,6 +59,8 @@ The names and types of all fields are in `schemas/dwg_graph_ir.v1.schema.json`; 
 
 **Arcs, circles and 2D polylines** also have `plane_basis_owner`: the origin and axes of the plane in which their angles and bulges are measured. An arc with the normal `(0, 0, -1)` runs clockwise when seen from above, and the basis says so.
 
+**Smoothed 2D polylines**, made with PEDIT, have vertices that nobody drew. `vertex_type` marks them: `spline_control` is a corner of the frame, which is not on the drawn line, and `spline_fit` and `curve_fit` are points that AutoCAD added on it. To get the line that AutoCAD shows, leave out the `spline_control` vertices.
+
 ## `stable_id`
 
 A handle says that it is the same object. `stable_id` says that it is the same content: a SHA-256 over the kind, layer, space and geometry, with numbers rounded to 0.000001. Handles, colour, linetype, xdata and `bbox` do not take part. Two identical lines have the same `stable_id` and differ in `stable_id_ordinal`. It finds the same content under another handle, for example after a drawing was rebuilt; `diff` itself compares by handle.

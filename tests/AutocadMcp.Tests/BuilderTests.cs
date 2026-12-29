@@ -97,6 +97,19 @@ public class BuilderTests
     }
 
     [Fact]
+    public void The_type_of_a_vertex_is_kept_and_leaves_the_stable_id_alone()
+    {
+        var answer = Drawn.Engine("kinds");
+        var polyline = Drawn.One(answer, "AcDb2dPolyline");
+        var handle = (string)polyline["handle"]!;
+        var old = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        polyline["vertices"]![0]!["vertex_type"] = "spline_control";
+        var now = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        Assert.Equal("spline_control", (string?)now["geometry"]!["vertices"]![0]!["vertex_type"]);
+        Assert.Equal((string?)old["stable_id"], (string?)now["stable_id"]);
+    }
+
+    [Fact]
     public void Equal_entities_are_numbered_by_handle()
     {
         var answer = Drawn.Engine("kinds");
