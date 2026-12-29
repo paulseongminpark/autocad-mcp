@@ -563,19 +563,21 @@ def _h_face3d(ctx, space, ent, g, attr):
     return face
 
 
-def _add_multileader_mtext(space, points, text, height, attr):
+def _add_multileader(space, points, text, height, attr):
+    line = [Vec2(p) for p in points]
     builder = space.add_multileader_mtext("Standard", dxfattribs=dict(attr))
     builder.set_content(text, char_height=height or 0.0)
     builder.set_connection_properties(landing_gap=0.0, dogleg_length=0.0)
-    reversed_points = [Vec2(p[0], p[1]) for p in reversed(points)]
-    side = (ConnectionSide.right if reversed_points[-1].x >= reversed_points[0].x
-            else ConnectionSide.left)
-    builder.add_leader_line(side, reversed_points)
-    builder.build(insert=Vec2(points[0][0], points[0][1]))
+    side = ConnectionSide.right if line[0].x >= line[-1].x else ConnectionSide.left
+    builder.add_leader_line(side, line)
+    builder.build(insert=line[-1])
     multileader = space[-1]
     multileader.dxf.has_landing = 0
     for leader in multileader.context.leaders:
         leader.has_last_leader_line = 0
+    if not text:
+        multileader.dxf.content_type = 0
+        multileader.context.mtext = None
     return multileader
 
 
@@ -587,14 +589,12 @@ def _h_leader(ctx, space, ent, g, attr):
     if ent.get("dxf_name") == "MULTILEADER":
         text = str(g.get("text") or "")
         if not text:
-            ctx.report.skipped["leader:multileader_no_text"] += 1
-        else:
-            try:
-                return _add_multileader_mtext(space, points, text,
-                                              _num(g.get("height")), attr)
-            except Exception as ex:
-                ctx.report.errors[f"multileader:{type(ex).__name__}:{str(ex)[:40]}"] += 1
-                ctx.report.skipped["leader:multileader_build_failed"] += 1
+            ctx.report.added["multileader_without_text"] += 1
+        try:
+            return _add_multileader(space, points, text, _num(g.get("height")), attr)
+        except Exception as ex:
+            ctx.report.errors[f"multileader:{type(ex).__name__}:{str(ex)[:40]}"] += 1
+            ctx.report.skipped["leader:multileader_build_failed"] += 1
     try:
         leader = space.add_leader(points, dimstyle=ctx.dim_style_ref,
                                  dxfattribs=dict(attr))

@@ -480,12 +480,34 @@ class Issue62MultileaderTest(unittest.TestCase):
         for leader in ml.context.leaders:
             self.assertEqual(leader.has_last_leader_line, 0)
 
-    def test_multileader_without_text_falls_back_to_leader_with_a_reason(self):
-        doc, report = build_dxf_from_ir(self._multileader_ir(text=""))
+    def test_multileader_points_from_the_arrow_to_the_text(self):
+        doc, _ = build_dxf_from_ir(self._multileader_ir())
+        ml = list(_reload(doc).modelspace().query("MULTILEADER"))[0]
+        arrow, landing = ml.context.leaders[0].lines[0].vertices
+        self.assertTrue(arrow.isclose((42718.04, -1081835.54)))
+        self.assertTrue(landing.isclose((42718.04, -1093485.009)))
+        self.assertTrue(ml.context.mtext.insert.isclose(landing))
+
+
+class Issue86TraceAndEmptyMultileaderTest(unittest.TestCase):
+    def test_trace_stays_a_trace(self):
+        corners = {"p0": [66.83, 113.42, 0.0], "p1": [96.83, 113.42, 0.0],
+                   "p2": [66.83, 189.7, 0.0], "p3": [96.83, 189.7, 0.0]}
+        doc, report = build_dxf_from_ir(_ir([_ent("trace", corners)]))
+        trace = list(_reload(doc).modelspace().query("TRACE"))[0]
+        self.assertEqual([list(p) for p in trace.wcs_vertices()],
+                         [corners[k] for k in ("p0", "p1", "p3", "p2")])
+        self.assertEqual(report.total_skipped, 0)
+
+    def test_multileader_without_text_stays_a_multileader(self):
+        doc, report = build_dxf_from_ir(_ir([
+            _ent("leader", {"vertices": [[60.0, 0.0, 0.0], [70.0, 10.0, 0.0]]},
+                 dxf_name="MULTILEADER")]))
         modelspace = _reload(doc).modelspace()
-        self.assertEqual(len(list(modelspace.query("LEADER"))), 1)
-        self.assertEqual(len(list(modelspace.query("MULTILEADER"))), 0)
-        self.assertEqual(report.skipped["leader:multileader_no_text"], 1)
+        self.assertEqual([e.dxftype() for e in modelspace], ["MULTILEADER"])
+        self.assertEqual(modelspace[0].dxf.content_type, 0)
+        self.assertIsNone(modelspace[0].context.mtext)
+        self.assertEqual(report.added["multileader_without_text"], 1)
 
 
 class Issue55HatchEllipseArcTest(unittest.TestCase):
