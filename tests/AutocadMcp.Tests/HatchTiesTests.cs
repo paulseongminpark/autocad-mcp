@@ -6,7 +6,7 @@ using AutocadMcp.Ir;
 namespace AutocadMcp.Tests;
 
 [Trait("needs", "autocad")]
-public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassFixture<LiveEngine>
+public abstract class HatchDrawing(LiveEngine live, bool asDocument) : IClassFixture<LiveEngine>
 {
     protected LiveEngine Live => live;
 
@@ -46,11 +46,14 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
 
     protected async Task<JsonObject> Hatch(string drawing, string? handle = null) =>
         (await live.Entities(drawing)).Single(e => (string)e["dxf_name"]! == "AcDbHatch" && (handle is null || (string)e["handle"]! == handle));
+}
 
+public abstract class HatchFollowing(LiveEngine live, bool asDocument) : HatchDrawing(live, asDocument)
+{
     [Fact]
     public async Task A_hatch_follows_lines_that_cross()
     {
-        var saved = live.New("따라옴");
+        var saved = Live.New("따라옴");
         Assert.Empty(Lost(await Did(Seed, saved, Move("2DB", -4, 0))));
         var hatch = await Hatch(saved, "2E4");
         Assert.Equal("7: [6,10,0] [0,10,0] [0,0,0] [6,0,0] [6,10,0]", Boundary(hatch));
@@ -64,7 +67,7 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     [InlineData("30F", "304 305 306 307 308 30F", "2DB")]
     public async Task A_hatch_that_moves_with_its_whole_boundary_moves_once_and_stays_tied(string hatch, string moved, string alone)
     {
-        var saved = live.New("함께");
+        var saved = Live.New("함께");
         var before = await Hatch(Seed, hatch);
         await Did(Seed, saved, [.. moved.Split(' ').Select(h => Move(h, 50, 0)), .. alone.Length > 0 ? new[] { Move(alone, .5, 0) } : []]);
         var after = await Hatch(saved, hatch);
@@ -76,7 +79,7 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     [Fact]
     public async Task A_hatch_that_leaves_its_boundary_stays_where_it_was_put()
     {
-        var saved = live.New("혼자");
+        var saved = Live.New("혼자");
         Assert.Equal(["2E4"], Lost(await Did(Seed, saved, Move("2E4", 3, 3), Move("2DB", -4, 0))));
         var hatch = await Hatch(saved, "2E4");
         Assert.Equal([(3, 13)], Spans(hatch));
@@ -90,8 +93,8 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     [InlineData(5, 10, 3, 8, 10)]
     public async Task A_room_stays_on_its_side_of_a_wall_that_moves(double left, double right, double by, double newLeft, double newRight)
     {
-        var saved = live.New("벽");
-        await Did(live.Blank, saved, Chain("0,0 10,0 10,10 0,10", true), Chain("5,-1 5,11"), Fill($"{left},0 {right},0 {right},10 {left},10 {left},0"), Tie(Made(2), [Made(0), Made(1)]), Move(1, by, 0));
+        var saved = Live.New("벽");
+        await Did(Live.Blank, saved, Chain("0,0 10,0 10,10 0,10", true), Chain("5,-1 5,11"), Fill($"{left},0 {right},0 {right},10 {left},10 {left},0"), Tie(Made(2), [Made(0), Made(1)]), Move(1, by, 0));
         var hatch = await Hatch(saved);
         Assert.Equal([(newLeft, newRight)], Spans(hatch));
         Assert.True((bool)hatch["is_associative"]!);
@@ -100,8 +103,8 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     [Fact]
     public async Task A_hatch_between_lines_that_lay_on_each_other_does_not_slip_between_them()
     {
-        var saved = live.New("겹친선");
-        await Did(live.Blank, saved, Chain("20,10 0,10 0,0 20,0", true), Chain("22,0 0,0 0,10 22,10"), Fill("20,10 0,10 0,0 20,0 20,10"), Tie(Made(2), [Made(0), Made(1)]), Move(0, 0.2, 0.1));
+        var saved = Live.New("겹친선");
+        await Did(Live.Blank, saved, Chain("20,10 0,10 0,0 20,0", true), Chain("22,0 0,0 0,10 22,10"), Fill("20,10 0,10 0,0 20,0 20,10"), Tie(Made(2), [Made(0), Made(1)]), Move(0, 0.2, 0.1));
         var hatch = await Hatch(saved);
         Assert.Equal([(0.2, 0.1), (0.2, 10), (20.2, 0.1), (20.2, 10)], Corners(hatch).Distinct().Order());
         Assert.True((bool)hatch["is_associative"]!);
@@ -114,8 +117,8 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     [InlineData(1, 2, 2, 5, 5, 10)]
     public async Task Rooms_whose_walls_lie_on_their_outline_stay_tied_to_all_of_them_order_after_order(int wall, double by, double left, double end, double start, double right)
     {
-        var (drawing, moved, back) = (live.New("겹친벽"), live.New("옮긴벽"), live.New("되돌린벽"));
-        var made = (await Did(live.Blank, drawing, Chain("0,0 10,0 10,10 0,10", true), Chain("0,-1 0,11"), Chain("5,-1 5,11"), Chain("10,-1 10,11"),
+        var (drawing, moved, back) = (Live.New("겹친벽"), Live.New("옮긴벽"), Live.New("되돌린벽"));
+        var made = (await Did(Live.Blank, drawing, Chain("0,0 10,0 10,10 0,10", true), Chain("0,-1 0,11"), Chain("5,-1 5,11"), Chain("10,-1 10,11"),
             Fill("0,0 5,0 5,10 0,10 0,0"), Fill("5,0 10,0 10,10 5,10 5,0"), Tie(Made(4), [Made(0), Made(1), Made(2)]), Tie(Made(5), [Made(0), Made(2), Made(3)])))["steps"]!.AsArray()
             .Take(6).Select(step => (string)step!["result"]!["new_handle"]!).ToArray();
         Assert.Empty(Lost(await Did(drawing, moved, Move(made[wall], by, 0))));
@@ -136,10 +139,10 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     [InlineData(2)]
     public async Task A_hatch_keeps_its_shape_and_lets_go_when_all_its_lines_are_erased(int lines)
     {
-        var saved = live.New("테두리없음");
+        var saved = Live.New("테두리없음");
         Step[] drawn = lines == 1 ? [Chain("0,0 10,0 10,10 0,10", true)] : [Chain("0,10 0,0 10,0"), Chain("10,0 10,10 0,10")];
         var made = Enumerable.Range(0, lines).ToArray();
-        var hatch = (string)(await Did(live.Blank, saved, [.. drawn, Fill("0,0 10,0 10,10 0,10 0,0"), Tie(Made(lines), [.. made.Select(Made)]), .. made.Select(Erase)]))["steps"]![lines]!["result"]!["new_handle"]!;
+        var hatch = (string)(await Did(Live.Blank, saved, [.. drawn, Fill("0,0 10,0 10,10 0,10 0,0"), Tie(Made(lines), [.. made.Select(Made)]), .. made.Select(Erase)]))["steps"]![lines]!["result"]!["new_handle"]!;
         var kept = await Hatch(saved, hatch);
         Assert.Equal([(0, 10)], Spans(kept));
         Assert.False((bool)kept["is_associative"]!);
@@ -150,8 +153,8 @@ public abstract class HatchFollowing(LiveEngine live, bool asDocument) : IClassF
     [InlineData("12,-1 12,11", 0, false)]
     public async Task A_line_that_bounds_nothing_lets_the_room_go_only_when_it_would_cut_it_in_two(string line, double by, bool stays)
     {
-        var saved = live.New("남는선");
-        var lost = Lost(await Did(live.Blank, saved, Chain("0,0 20,0 20,10 0,10", true), Chain("10,-1 10,11"), Chain(line), Fill("0,0 10,0 10,10 0,10 0,0"), Tie(Made(3), [Made(0), Made(1), Made(2)]), by > 0 ? Move(2, by, 0) : Move(1, 4, 0)));
+        var saved = Live.New("남는선");
+        var lost = Lost(await Did(Live.Blank, saved, Chain("0,0 20,0 20,10 0,10", true), Chain("10,-1 10,11"), Chain(line), Fill("0,0 10,0 10,10 0,10 0,0"), Tie(Made(3), [Made(0), Made(1), Made(2)]), by > 0 ? Move(2, by, 0) : Move(1, 4, 0)));
         var hatch = await Hatch(saved);
         Assert.Equal(stays, lost.Length == 0);
         Assert.Equal([(0, 10)], Spans(hatch));

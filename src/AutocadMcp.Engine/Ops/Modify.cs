@@ -13,7 +13,7 @@ static class Modify
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     sealed record Datum(int? Code, JsonElement Value);
 
-    [Op("modify.entity.transform", "Scale, then rotate, then move an entity", Writes = true)]
+    [Op("modify.entity.transform", "Scale, then rotate, then move an entity alone; modify.entity.stretch also takes along the ends of the walls that meet it", Writes = true)]
     static object Transform(Job job, string handle, Vector3d? translate = null, [Description("Radians around z")] double? rotate = null, double? scale = null, [Description("Center of scale and rotate")] Point3d pivot = default)
     {
         var motion = Motion(translate, rotate, scale, pivot);
