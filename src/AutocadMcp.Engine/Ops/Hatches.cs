@@ -115,8 +115,7 @@ static class Hatches
         HatchTies.Change(target, KeepInside);
         if (linked.Length > 0 && !Boundary.RunsAlong(target, given))
         {
-            job.Followers?.LeaveToUs();
-            HatchTrace.Follow(new Astray(target, linked[0], hatch => hatch.NumberOfLoops == loops));
+            HatchTrace.Follow([new(target, linked[0], hatch => hatch.NumberOfLoops == loops)], job.Followers is { } followers ? followers.LeaveToUs : null);
             HatchTies.Change(target, KeepInside);
         }
         if (HatchTies.Sources(target) is null)
