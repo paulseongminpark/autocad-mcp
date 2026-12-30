@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from . import mlines
+
 WRITE_OP_MAP: Dict[str, str] = {
     "create_line": "write.entity.line",
     "create_circle": "write.entity.circle",
@@ -141,6 +143,9 @@ def ir_op_for(ent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                              "xline1": _pt(g["xline1_point"]), "xline2": _pt(g["xline2_point"]),
                              "dim_line": _pt(g["dim_line_point"])}}
         return None
+    if kind == "mline":
+        args = mlines.line_args(g)
+        return args and {"operation": "create_mline", "args": {**args, "layer": layer}}
     if kind == "point":
         return {"operation": "create_point",
                 "args": {"position": _pt(g.get("position")), "layer": layer}}

@@ -11,12 +11,13 @@ import pytest
 _THIS_DIR = Path(__file__).resolve().parent
 _E2 = _THIS_DIR.parents[1] / "tools" / "e2"
 _INSTRUMENTS = _E2 / "instruments"
-for _path in (_E2, _INSTRUMENTS):
+for _path in (_THIS_DIR.parents[1], _E2, _INSTRUMENTS):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
 import dwg_graph_to_worldir as adapter
 import worldir_oracle
+from tools.e2.qualification import engine
 
 
 def _line(handle, start, end, *, owner="1F", space="model"):
@@ -147,6 +148,46 @@ def test_unsupported_entity_is_explicitly_excluded_not_silently_dropped():
     assert ledger["explicitly_excluded_entity_templates"] == 1
     assert ledger["balance_ok"] is True
     assert ledger["excluded_by_dxf_name"] == {"CIRCLE": 1}
+
+
+def _with_xref(status):
+    ir = _rich_ir()
+    ir["symbol_tables"]["block_table_records"].append(
+        {"handle": "E", "name": "part", "is_layout": False, "is_xref": True, "origin": [0, 0, 0]}
+    )
+    ir["xrefs"] = [{"handle": "E", "name": "part", "path": "part.dwg", "is_overlay": False, "status": status}]
+    ir["entities"].append(_insert("X1", "E", (300, 0, 0)))
+    ir["block_definitions"][0]["def_entities"].append(_insert("X2", "E", (0, 0, 0), owner="A", space="block"))
+    return ir
+
+
+@pytest.mark.parametrize("status", ["resolved", "not_found"])
+def test_inserts_of_an_xref_are_counted_out_of_scope_and_the_rest_is_converted(status):
+    before = worldir_oracle.expand_world_ir(adapter.adapt(_rich_ir()))
+    ir = _with_xref(status)
+
+    adapted = adapter.adapt(ir)
+    world = worldir_oracle.expand_world_ir(adapted)
+
+    ledger = adapted["adapter_ledger"]
+    assert adapted["status"] == "PARTIAL"
+    assert ledger["excluded_by_dxf_name"] == {"OUT_OF_SCOPE_EXTERNAL_REFERENCE": 2}
+    assert ledger["explicitly_excluded_entity_templates"] == 2
+    assert ledger["source_entity_templates"] == engine._entity_census(ir)["entity_template_count"] == 7
+    assert ledger["balance_ok"] is True
+    assert world["status"] == "PASS"
+    assert _point_pairs(world) == _point_pairs(before)
+
+
+def test_an_insert_whose_block_is_nowhere_is_still_refused():
+    ir = _with_xref("resolved")
+    ir["entities"].append(_insert("X3", "F", (0, 0, 0)))
+
+    with pytest.raises(adapter.AdapterFailure) as exc:
+        adapter.adapt(ir)
+
+    assert exc.value.code == "MISSING_TARGET_DEFINITION"
+    assert "['F']" in str(exc.value)
 
 
 def test_missing_block_origin_fails_closed():

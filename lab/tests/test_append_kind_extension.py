@@ -222,6 +222,12 @@ def test_spline_weights_pass_through_when_present():
     assert ent["weights"] == [1.0, 0.5, 0.5, 1.0]
 
 
+def test_create_block_keeps_the_base_point():
+    made = [patch_ops_blocks.block_def_ops({"name": "D", **origin})[0][0]["args"]
+            for origin in ({"origin": [5.0, 5.0, 0.0]}, {"origin": [0.0, 0.0, 0.0]}, {})]
+    assert [args.get("origin") for args in made] == [[5.0, 5.0, 0.0], None, None]
+
+
 def test_create_block_synthesis_suppresses_seed_line():
     ops, _deferred = patch_ops_blocks.block_def_ops(
         {"name": "D", "handle": "H", "def_entities": [

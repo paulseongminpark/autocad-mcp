@@ -13,13 +13,13 @@ static class Modify
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     sealed record Datum(int? Code, JsonElement Value);
 
-    [Op("modify.entity.transform", "Scale, then rotate, then move an entity", Writes = true)]
+    [Op("modify.entity.transform", "Scale, then rotate, then move an entity alone; modify.entity.stretch also takes along the ends of the walls that meet it", Writes = true)]
     static object Transform(Job job, string handle, Vector3d? translate = null, [Description("Radians around z")] double? rotate = null, double? scale = null, [Description("Center of scale and rotate")] Point3d pivot = default)
     {
         var motion = Motion(translate, rotate, scale, pivot);
         if (translate is null && rotate is null && scale is null) throw new OpError("MISSING_ARG", "translate, rotate or scale is required");
         var entity = job.Edit<Entity>(handle);
-        Try("", () => entity.TransformBy(motion), errorstatus => new { transformed = false, errorstatus, handle });
+        Try("", () => OleFrames.Transform(entity, motion), errorstatus => new { transformed = false, errorstatus, handle });
         return new { transformed = true, errorstatus = 0, handle };
     }
 
@@ -31,7 +31,7 @@ static class Modify
         var copy = Try("COPY_FAILED", () =>
         {
             var made = Clones.Make(job, [source], SymbolUtilityServices.GetBlockModelSpaceId(job.Db))[0];
-            job.Open<Entity>(made, true).TransformBy(motion);
+            OleFrames.Transform(job.Open<Entity>(made, true), motion);
             return made;
         });
         return new { created = true, errorstatus = 0, source = handle, handle = copy, modelspace_entities_after = job.ModelSpaceCount };
@@ -119,6 +119,7 @@ static class Modify
         var source = job.Source<Entity>(handle);
         var pieces = new DBObjectCollection();
         Try("EXPLODE_FAILED", () => source.Explode(pieces));
+        if (pieces.Cast<DBObject>().Any(piece => piece is Ole2Frame)) throw new OpError("OLE_DATA_LOST", $"AutoCAD explodes {handle} into OLE frames without their data");
         var handles = job.Place(pieces);
         return new { exploded = true, piece_count = handles.Length, handles, source = handle, modelspace_entities_after = job.ModelSpaceCount };
     }

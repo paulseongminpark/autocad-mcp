@@ -27,10 +27,12 @@ import sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools", "e2"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "e2", "ext"))
 import w1_real_defs  # noqa: E402
 import cubicasa_eval as ce  # noqa: E402
+from tools.e2.qualification.sealed_executor import refusal_receipt  # noqa: E402
 
 FEAT_DIR = os.path.join(ROOT, "runs", "e2_ext_cubicasa", "features")
 REP = os.path.join(ROOT, "runs", "e2", "ext")
@@ -159,6 +161,14 @@ def main() -> int:
     pe.add_argument("split", choices=("train", "val", "test"))
     sub.add_parser("train")
     a = ap.parse_args()
+    if a.mode == "extract" and a.split == "test":
+        print(json.dumps(refusal_receipt(
+            requested_receipt_schema="e2.cubicasa_features.v1",
+            experiment_id=None,
+            entrypoint="tools.e2.ext.cubicasa_ml.extract_test",
+            claim_boundary="the test split stays closed; sealed executor required",
+        ), indent=2))
+        return 2
     return extract(a.split) if a.mode == "extract" else train()
 
 

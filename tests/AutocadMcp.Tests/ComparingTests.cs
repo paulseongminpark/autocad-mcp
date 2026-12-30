@@ -143,6 +143,22 @@ public class ComparingTests
         Assert.Equal(["*U1 b", "*U1 ", "*U2 a"], ((JsonArray)changed["block_changes"]!).Select(b => $"{b!["name"]} {b["missing_side"]}"));
     }
 
+    [Theory]
+    [InlineData(4e-7, 0)]
+    [InlineData(1.0, 8000)]
+    public async Task Eight_thousand_lines_that_all_moved_are_compared_in_seconds(double by, int modified)
+    {
+        string Ir(string name, int first, double shift) => File_(name, $$"""{"entities":[],"block_definitions":[{"name":"문","entities":[{{string.Join(",", Enumerable.Range(0, 8000).Select(i =>
+            $$$"""{"handle":"{{{first + i * 7919 % 8000:X}}}","dxf_name":"LINE","layer":"0","geometry":{"kind":"line","start":[{{{i * 3 + shift}}},0],"end":[{{{i * 3 + shift}}},9]}}"""))}}]}]}""");
+        var (before, after) = (Ir("a.json", 0x100, 0), Ir("b.json", 0x100000, by));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var changes = (JsonArray)(await Diffed(before, after))["block_changes"]!;
+
+        Assert.Equal(modified, changes.Sum(b => (int)b!["modified"]!));
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 8);
+    }
+
     [Fact]
     public async Task An_xdata_change_is_a_modification_but_row_key_order_and_app_order_are_not()
     {

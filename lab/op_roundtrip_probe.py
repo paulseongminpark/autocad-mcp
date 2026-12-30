@@ -505,6 +505,12 @@ def _expect_create_mline(args: Dict[str, Any]) -> Dict[str, Any]:
         "geometry": {
             "kind": "mline",
             "vertices": vertices, "closed": closed,
+            "style": args.get("style") or "Standard",
+            "style_scale": float(args.get("scale", 1.0)),
+            "justification": args.get("justification", 0),
+            "normal": _point_to_list(args.get("normal") or [0.0, 0.0, 1.0]),
+            "start_caps": args.get("start_caps", True),
+            "end_caps": args.get("end_caps", True),
         },
     }
 
@@ -640,7 +646,7 @@ def added_entities_ir(pre_ir: Dict[str, Any], post_ir: Dict[str, Any], *,
     cd = cad_diff_mod if cad_diff_mod is not None else _import_optional("cad_diff")
     if cd is None or not hasattr(cd, "compute_diff"):
         raise RuntimeError("cad_diff sibling module unavailable")
-    diff = cd.compute_diff(pre_ir, post_ir, comparison_basis="handle")
+    diff = cd.compute_diff(pre_ir, post_ir, comparison_basis="handle", diff_scope="full_database")
     added_handles = {r["handle"] for r in diff["changed_handles"] if r["change"] == "added"}
     post_by_handle = {e.get("handle"): e for e in (post_ir.get("entities") or []) if isinstance(e, dict)}
     entities = [post_by_handle[h] for h in sorted(added_handles) if h in post_by_handle]

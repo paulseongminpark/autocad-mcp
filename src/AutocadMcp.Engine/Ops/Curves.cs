@@ -87,26 +87,6 @@ static class Curves
         return job.Create(new Polyline3d(Poly3dType.SimplePoly, new Point3dCollection(points), closed), layer);
     }
 
-    [Op("write.entity.mline", "Create a multiline in the drawing's current multiline style", Writes = true)]
-    static object Mline(Job job, [Also("vertices")] Point3d[] points, bool closed = false, double scale = 1, string layer = "")
-    {
-        AtLeast(2, points.Length);
-        if (scale == 0) throw new OpError("INVALID_ARGUMENT", "scale must not be 0");
-        Level(points.Select(p => p.Z));
-        var line = new Mline();
-        line.SetDatabaseDefaults(job.Db);
-        Try("MLINE_BUILD_FAILED", () =>
-        {
-            line.Normal = Vector3d.ZAxis;
-            line.Style = job.Db.CmlstyleID;
-            line.Justification = MlineJustification.Top;
-            line.Scale = scale;
-            foreach (var p in points) line.AppendSegment(p);
-            line.IsClosed = closed;
-        });
-        return job.Create(line, layer, new { vertex_count = line.NumberOfVertices });
-    }
-
     static void AtLeast(int count, int given)
     {
         if (given < count) throw new OpError("MISSING_ARG", $"points needs at least {count} points");

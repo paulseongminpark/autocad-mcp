@@ -49,6 +49,15 @@ public sealed class ChangingAutocadTests(LiveEngine live) : IClassFixture<LiveEn
     public async Task A_drawing_with_leaders_that_have_no_text_comes_in_as_a_block(string part) =>
         await With(new Step("transform.database.insert_block", new JsonObject { ["name"] = "part", ["path"] = live.Sample("Sheet Sets", "Architectural", "Res", part) }));
 
+    [Fact]
+    public async Task A_block_is_inserted_by_the_base_point_it_was_created_with()
+    {
+        var drawing = await With(Make("write.block.simple_create", """{"name":"문","seed_line":false,"origin":[5,5,0]}"""),
+            Make("write.block.append_entity", """{"block_name":"문","entity":{"kind":"line","start":[5,5,0],"end":[15,25,0]}}"""), Make("write.block.insert", """{"name":"문","position":[100,0,0]}"""));
+        var insert = Assert.Single(await live.Entities(drawing));
+        Assert.Equal("[100,0,0,110,20,0]", insert["bbox"]!.ToJsonString());
+    }
+
     [Theory]
     [InlineData("write.block.insert", """{"name":"*Model_Space"}""")]
     [InlineData("write.entity.blockref", """{"name":"*Paper_Space","position":[0,0,0]}""")]

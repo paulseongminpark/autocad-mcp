@@ -151,7 +151,7 @@ sealed class Followers : IDisposable
             else if (sources.FirstOrDefault(changed.Contains) is { IsNull: false } source) astray.Add(new(id, source, Sides: stayed && was is not null ? new(was, Source) : null));
         }
         LeaveToUs();
-        HatchTrace.Follow(astray);
+        HatchTrace.Follow(astray, LeaveToUs);
         stale.Clear();
         seen.Clear();
         moved.Clear();

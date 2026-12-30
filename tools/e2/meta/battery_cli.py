@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CARD S5-D — metamorphic battery runner CLI.
+"""CARD S5-D — metamorphic battery.
 
-run --drawings DIR --staging DIR --detector-cmd "CMD {dxf} {out}"
-    --transforms rotate,mirror,scale,units,explode,rename
-    --budget-drawings N --timeout-s T --out-xlsx R.xlsx
+``run_battery`` takes the detector as a function of one drawing that returns its
+prediction.  The public ``run`` command stops with a BLOCKED receipt until a
+registered sealed E2 executor exists.
 
 Imports sibling modules by file path (no package __init__.py):
   transforms_rigid.py, transforms_struct.py, invariance.py
@@ -14,24 +14,27 @@ Originals are READ-ONLY: transforms always write under --staging.
 """
 from __future__ import annotations
 
-import argparse
 import importlib.util
 import json
-import os
-import shutil
-import subprocess
 import sys
 import tempfile
 import time
 import traceback
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 # ---------------------------------------------------------------------------
 # Sibling path imports
 # ---------------------------------------------------------------------------
 
 _META_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _META_DIR.parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from tools.e2.qualification.sealed_executor import refusal_receipt  # noqa: E402
+
+Detector = Callable[[Path], Dict[str, Any]]
 _SIBLING_NAMES = ("transforms_rigid.py", "transforms_struct.py", "invariance.py")
 
 RIGID_KINDS = frozenset({"rotate", "translate", "mirror", "scale", "units"})
@@ -81,37 +84,6 @@ def load_siblings(
     struct = _load_module("e2_meta_transforms_struct", paths["transforms_struct.py"])
     inv = _load_module("e2_meta_invariance", paths["invariance.py"])
     return rigid, struct, inv, []
-
-
-# ---------------------------------------------------------------------------
-# Detector subprocess
-# ---------------------------------------------------------------------------
-
-def _format_detector_cmd(template: str, dxf: Path, out: Path) -> str:
-    return template.format(dxf=str(dxf), out=str(out))
-
-
-def run_detector(cmd_template: str, dxf: Path, out: Path, timeout_s: float) -> Dict[str, Any]:
-    """Run detector-cmd once; write prediction JSON to out; return parsed dict."""
-    out.parent.mkdir(parents=True, exist_ok=True)
-    cmd_str = _format_detector_cmd(cmd_template, dxf, out)
-    # Use shell=True so user templates with quotes/redirects work as documented.
-    proc = subprocess.run(
-        cmd_str,
-        shell=True,
-        capture_output=True,
-        text=True,
-        timeout=timeout_s,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(
-            f"detector exit {proc.returncode}: stderr={proc.stderr[:500]!r} "
-            f"stdout={proc.stdout[:500]!r}"
-        )
-    if not out.is_file():
-        raise RuntimeError(f"detector did not write prediction file: {out}")
-    with out.open("r", encoding="utf-8") as f:
-        return json.load(f)
 
 
 def _wall_count(pred: Dict[str, Any], threshold: float = 0.5) -> int:
@@ -197,10 +169,9 @@ def run_battery(
     *,
     drawings_dir: Path,
     staging_dir: Path,
-    detector_cmd: str,
+    detector: Detector,
     transforms: Sequence[str],
     budget_drawings: int,
-    timeout_s: float,
     out_xlsx: Path,
     rigid: Any,
     struct: Any,
@@ -243,13 +214,8 @@ def run_battery(
                 staged = staging_dir / f"{stem}__{kind}__{di}_{ti}.dxf"
                 handle_map = apply_transform(rigid, struct, kind, dxf, staged, seed=seed)
 
-                pred_dir = staging_dir / "_preds" / stem / kind
-                pred_dir.mkdir(parents=True, exist_ok=True)
-                pred_before_path = pred_dir / "before.json"
-                pred_after_path = pred_dir / "after.json"
-
-                pred_before = run_detector(detector_cmd, dxf, pred_before_path, timeout_s)
-                pred_after = run_detector(detector_cmd, staged, pred_after_path, timeout_s)
+                pred_before = detector(dxf)
+                pred_after = detector(staged)
 
                 cmp = inv.compare(pred_before, pred_after, handle_map)
                 inv_score = float(cmp.get("invariance", 0.0))
@@ -266,8 +232,6 @@ def run_battery(
                 sa_flag = bool(inv.sentinel_all(pred_before, n_h)) or bool(
                     inv.sentinel_all(pred_after, n_h)
                 )
-            except subprocess.TimeoutExpired as e:
-                err = f"timeout: {e}"
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"
             timing = time.perf_counter() - t0
@@ -462,32 +426,8 @@ def _make_fixture_dxf(path: Path) -> None:
     doc.saveas(str(path))
 
 
-def _mock_detector_cmd(
-    python_exe: str, fixed_pred: Dict[str, Any], work_dir: Path
-) -> str:
-    """Tiny inline-ish python script that echoes a fixed prediction JSON to {out}.
-
-    Written to OS temp (not the repo) so Windows shell quoting cannot mangle the
-    payload. The returned template still uses {dxf} and {out} placeholders.
-    """
-    script = work_dir / "_mock_detector.py"
-    pred_path = work_dir / "_fixed_pred.json"
-    pred_path.write_text(json.dumps(fixed_pred), encoding="utf-8")
-    script.write_text(
-        "import json, sys\n"
-        f"PRED = r'''{pred_path.as_posix()}'''\n"
-        "dxf, out = sys.argv[1], sys.argv[2]\n"
-        "data = json.load(open(PRED, encoding='utf-8'))\n"
-        "open(out, 'w', encoding='utf-8').write(json.dumps(data))\n",
-        encoding="utf-8",
-    )
-    # Quote paths for shell=True; placeholders remain unexpanded until format().
-    return f'"{python_exe}" "{script}" "{{dxf}}" "{{out}}"'
-
-
 def selftest() -> int:
     print("SELFTEST S5-D battery_cli starting")
-    python_exe = sys.executable
     used_stubs = False
     rigid, struct, inv, missing = load_siblings()
     stub_dir_ctx = None
@@ -522,16 +462,12 @@ def selftest() -> int:
 
             out_xlsx = td_path / "battery_result.xlsx"
             transforms = ["rotate", "mirror"]  # exactly 2
-            detector_cmd = _mock_detector_cmd(python_exe, fixed_pred, td_path)
-            print(f"detector-cmd template: {detector_cmd[:160]}...")
-
             result = run_battery(
                 drawings_dir=drawings,
                 staging_dir=staging,
-                detector_cmd=detector_cmd,
+                detector=lambda _dxf: fixed_pred,
                 transforms=transforms,
                 budget_drawings=1,
-                timeout_s=30.0,
                 out_xlsx=out_xlsx,
                 rigid=rigid,
                 struct=struct,
@@ -579,102 +515,17 @@ def selftest() -> int:
 # CLI
 # ---------------------------------------------------------------------------
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="S5-D metamorphic battery runner")
-    p.add_argument("--selftest", action="store_true", help="run self-contained selftest")
-    sub = p.add_subparsers(dest="command")
-
-    run_p = sub.add_parser("run", help="run metamorphic battery")
-    run_p.add_argument("--drawings", required=True, type=Path, help="dir of source DXFs (read-only)")
-    run_p.add_argument("--staging", required=True, type=Path, help="staging dir for transformed copies")
-    run_p.add_argument(
-        "--detector-cmd",
-        required=True,
-        help='command template with {dxf} and {out} placeholders',
-    )
-    run_p.add_argument(
-        "--transforms",
-        required=True,
-        help="comma-separated kinds: rotate,mirror,scale,units,explode,rename",
-    )
-    run_p.add_argument(
-        "--budget-drawings",
-        required=True,
-        type=int,
-        help="MANDATORY cap on number of drawings (runaway defense)",
-    )
-    run_p.add_argument(
-        "--timeout-s",
-        required=True,
-        type=float,
-        help="MANDATORY per-detector-invocation timeout seconds",
-    )
-    run_p.add_argument("--out-xlsx", required=True, type=Path, help="output workbook path")
-    run_p.add_argument("--seed", type=int, default=0)
-    return p
-
-
 def main(argv: Optional[Sequence[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    # Allow `python battery_cli.py --selftest` without a subcommand.
-    if "--selftest" in argv and "run" not in argv:
+    if argv == ["--selftest"]:
         return selftest()
-
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
-    if getattr(args, "selftest", False) and args.command is None:
-        return selftest()
-
-    if args.command != "run":
-        parser.print_help()
-        return 2
-
-    if args.budget_drawings < 1:
-        print("ERROR: --budget-drawings must be >= 1", file=sys.stderr)
-        return 2
-    if args.timeout_s <= 0:
-        print("ERROR: --timeout-s must be > 0", file=sys.stderr)
-        return 2
-
-    rigid, struct, inv, missing = load_siblings()
-    if missing:
-        print(
-            "MISSING sibling modules (exit 3): " + ", ".join(missing),
-            file=sys.stderr,
-        )
-        return 3
-
-    transforms = [t.strip() for t in args.transforms.split(",") if t.strip()]
-    if not transforms:
-        print("ERROR: --transforms empty", file=sys.stderr)
-        return 2
-
-    result = run_battery(
-        drawings_dir=args.drawings,
-        staging_dir=args.staging,
-        detector_cmd=args.detector_cmd,
-        transforms=transforms,
-        budget_drawings=args.budget_drawings,
-        timeout_s=args.timeout_s,
-        out_xlsx=args.out_xlsx,
-        rigid=rigid,
-        struct=struct,
-        inv=inv,
-        seed=args.seed,
-    )
-    print(
-        json.dumps(
-            {
-                "ok": True,
-                "n_drawings": result["n_drawings"],
-                "n_rows": result["n_rows"],
-                "out_xlsx": result["out_xlsx"],
-            },
-            indent=2,
-        )
-    )
-    return 0
+    print(json.dumps(refusal_receipt(
+        requested_receipt_schema="e2.metamorphic_battery.v1",
+        experiment_id=None,
+        entrypoint="tools.e2.meta.battery_cli.run",
+        claim_boundary="no detector execution; sealed executor required",
+    ), ensure_ascii=False, indent=2))
+    return 2
 
 
 if __name__ == "__main__":

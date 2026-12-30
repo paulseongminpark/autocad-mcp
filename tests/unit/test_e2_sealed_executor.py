@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import ast
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -32,6 +35,45 @@ def test_shared_refusal_receipt_has_one_valid_schema() -> None:
     assert receipt["experiment_id"] is None
     assert receipt["input_accessed"] is False
     assert receipt["output_accessed"] is False
+
+
+@pytest.mark.parametrize(
+    ("script", "arguments"),
+    [
+        ("meta/battery_cli.py", ["run", "--drawings", ".", "--staging", ".", "--detector-cmd", "echo x> {marker} & rem {{dxf}} {{out}}",
+                                 "--transforms", "rotate", "--budget-drawings", "1", "--timeout-s", "9", "--out-xlsx", "{marker}.xlsx"]),
+        ("ext/cubicasa_ml.py", ["extract", "test"]),
+    ],
+)
+def test_direct_command_gives_the_refusal_receipt_and_leaves_nothing(script, arguments, tmp_path: Path) -> None:
+    drawings = tmp_path / "drawings"
+    drawings.mkdir()
+    (drawings / "a.dxf").write_text("0\nEOF\n", encoding="ascii")
+    marker = tmp_path / "marker.txt"
+
+    done = subprocess.run(
+        [sys.executable, str(REPO / "tools" / "e2" / script), *(a.format(marker=marker) for a in arguments)],
+        cwd=drawings, capture_output=True, text=True, timeout=120,
+    )
+
+    schema = json.loads((REPO / "schemas" / "e2_sealed_execution_refusal.v1.schema.json").read_text(encoding="utf-8"))
+    assert done.returncode == 2, done.stderr
+    assert list(Draft202012Validator(schema).iter_errors(json.loads(done.stdout))) == []
+    assert [p.name for p in tmp_path.iterdir()] == ["drawings"]
+    assert [p.name for p in drawings.iterdir()] == ["a.dxf"]
+
+
+def test_no_python_of_this_repository_gives_a_string_to_a_shell() -> None:
+    def opens_a_shell(call: ast.Call) -> bool:
+        return ast.unparse(call.func) in ("os.system", "os.popen") or any(
+            k.arg == "shell" and not (isinstance(k.value, ast.Constant) and not k.value.value) for k in call.keywords)
+
+    found = [f"{path.relative_to(REPO)}:{node.lineno}"
+             for folder in ("bench", "lab", "tests", "tools") for path in (REPO / folder).rglob("*.py")
+             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig")))
+             if isinstance(node, ast.Call) and opens_a_shell(node)]
+
+    assert found == []
 
 
 @pytest.mark.parametrize(

@@ -36,6 +36,8 @@ _ORIGINAL_NATIVE_WRITE_OP_MAP = {
     "create_dimension_radiallarge": "write.entity.dim.radiallarge",
     "create_blockref": "write.entity.blockref",
     "create_dimstyle": "write.dimstyle.create",
+    "create_mlinestyle": "write.mlinestyle.create",
+    "copy_from_drawing": "transform.database.copy_from",
     "create_ucs": "write.ucs.create",
     "create_view": "write.view.create",
     "create_vport": "write.vport.create",
@@ -119,9 +121,9 @@ class TestNativeWriteOpMapAggregate(unittest.TestCase):
         self.assertEqual(self.ops.NATIVE_WRITE_OP_MAP, _ORIGINAL_NATIVE_WRITE_OP_MAP)
 
     def test_family_write_op_maps_are_disjoint(self):
-        from patch_ops import blocks, db, entities, tables
+        from patch_ops import blocks, copies, db, entities, tables
         families = {"entities": entities.WRITE_OP_MAP, "blocks": blocks.WRITE_OP_MAP,
-                    "tables": tables.WRITE_OP_MAP, "db": db.WRITE_OP_MAP}
+                    "tables": tables.WRITE_OP_MAP, "db": db.WRITE_OP_MAP, "copies": copies.WRITE_OP_MAP}
         seen = {}
         for fam_name, m in families.items():
             for op_id in m:

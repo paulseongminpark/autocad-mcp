@@ -13,7 +13,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
     readonly Dictionary<ObjectId, string?> blocks = [];
     readonly Dictionary<ObjectId, string?> textStyles = [];
     readonly Dictionary<ObjectId, string?> dimStyles = [];
-    bool? framesHidden;
+    bool? framesShown;
     bool whole;
 
     public int XdataBlocks { get; private set; }
@@ -21,6 +21,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
     public int HatchLoops { get; private set; }
     public int HatchVertices { get; private set; }
     public List<(Handle Owner, ObjectId Dictionary)> Extensions { get; } = [];
+    public bool Multilines { get; private set; }
     public Reach Reach { get; private set; }
 
     public bool Write(ObjectId id, string space, string? layout = null)
@@ -127,7 +128,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
                             if (face is not null) w.Add(face.GetVertexAt(0), face.GetVertexAt(1), face.GetVertexAt(2), face.GetVertexAt(3));
                 break;
             case Hatch x: Fill(x); break;
-            case Wipeout x: Picture(x, "wipeout").Put("frame_on", x.HasFrame && !(framesHidden ??= x.Database.HidesWipeoutFrames())); break;
+            case Wipeout x: Picture(x, "wipeout").Put("frame_on", framesShown ??= x.Database.ShowsWipeoutFrames(x.HasFrame)); break;
             case RasterImage x: Picture(x, "rasterimage"); break;
             case Ole2Frame:
                 using (var x = (Ole2Frame)e.Clone()) Embedded(x);
@@ -135,7 +136,7 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
             case Dimension x: Measure(x); break;
             case Leader x: w.Put("vertices", x.NumVertices, x.VertexAt).Put("has_arrow_head", x.HasArrowHead).Put("splined", x.IsSplined); break;
             case MLeader x: Notes(x); break;
-            case Mline x: w.Put("vertices", x.NumberOfVertices, x.VertexAt).Put("closed", x.IsClosed); break;
+            case Mline x: Strands(x); break;
             case Face x:
                 Quad(x.GetVertexAt);
                 using (w.List("edge_visibility"))
@@ -245,10 +246,20 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
             {
                 count++;
                 using var v = Need<Vertex2d>(id);
-                if (v is not null)
-                    using (w.Object()) w.Put("point", x.VertexPosition(v)).Put("bulge", v.Bulge).Put("start_width", v.StartWidth).Put("end_width", v.EndWidth);
+                if (v is null) continue;
+                using var _ = w.Object();
+                w.Put("point", x.VertexPosition(v)).Put("bulge", v.Bulge).Put("start_width", v.StartWidth).Put("end_width", v.EndWidth);
+                if (Added(v.VertexType) is { } type) w.Put("vertex_type", type);
             }
         w.Put("vertex_count", count);
+
+        static string? Added(Vertex2dType type) => type switch
+        {
+            Vertex2dType.SplineControlVertex => "spline_control",
+            Vertex2dType.SplineFitVertex => "spline_fit",
+            Vertex2dType.CurveFitVertex => "curve_fit",
+            _ => null
+        };
     }
 
     Utf8JsonWriter Picture(RasterImage x, string kind)
@@ -258,6 +269,16 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
         using var source = x.ImageDefId.Read<RasterImageDef>();
         return w.Put("kind", kind).Put("origin", frame.Origin).Put("u_vector", frame.Xaxis).Put("v_vector", frame.Yaxis).Put("image_size", x.ImageSize(false))
             .Put("clip_boundary_type", (int)x.ClipBoundaryType).Put("clip_boundary", clip.Count, i => clip[i]).Put("source_file_name", source?.SourceFileName ?? "");
+    }
+
+    void Strands(Mline x)
+    {
+        Multilines = true;
+        w.Put("vertices", x.NumberOfVertices, x.VertexAt).Put("closed", x.IsClosed).Put("style_scale", x.Scale).Put("justification", (int)x.Justification)
+            .Put("normal", x.Normal).Put("start_caps", !x.SupressStartCaps).Put("end_caps", !x.SupressEndCaps);
+        using var style = x.Style.Read<MlineStyle>();
+        if (style is not null) w.Put("style", style.Name);
+        if (!AutocadMcp.Engine.Ops.Multilines.Redrawable(x)) w.Put("redrawable", false);
     }
 
     void Embedded(Ole2Frame x)
@@ -317,14 +338,68 @@ public sealed partial class EntityWriter(Utf8JsonWriter w, EntityExtents? shared
 
     void Notes(MLeader x)
     {
+        var leaders = x.GetLeaderIndexes().Cast<int>().Select(leader => x.GetLeaderLineIndexes(leader).Cast<int>().Select(Corners).ToArray()).ToArray();
+        var drawn = Drawn(x);
         using (w.List("vertices"))
-            foreach (int leader in x.GetLeaderIndexes())
-                foreach (int line in x.GetLeaderLineIndexes(leader))
-                    for (var i = 0; i < x.VerticesCount(line); i++)
-                        if (Ask(() => x.GetVertex(line, i), out var p)) w.Add(p);
+            foreach (var p in leaders.SelectMany(lines => lines).SelectMany(line => line)) w.Add(p);
+        using (w.List("leaders"))
+            foreach (var lines in leaders)
+                using (w.Object())
+                {
+                    if (drawn.OfType<Line>().FirstOrDefault(l => lines.Any(line => line.Count > 0 && line[^1].IsEqualTo(l.StartPoint))) is { } landing) w.Put("landing", landing.Delta);
+                    using (w.List("lines"))
+                        foreach (var line in lines)
+                            using (w.List())
+                                foreach (var p in line) w.Add(p);
+                }
+        using (w.Object("content")) Content(x, drawn.OfType<BlockReference>().FirstOrDefault());
+        foreach (var part in drawn) part.Dispose();
         if (x.ContentType != ContentType.MTextContent) return;
         using var text = x.MText;
         w.Put("text", text.Contents).Put("height", text.TextHeight);
+
+        List<Point3d> Corners(int line)
+        {
+            var corners = new List<Point3d>();
+            for (var i = 0; i < x.VerticesCount(line); i++)
+                if (Ask(() => x.GetVertex(line, i), out var p)) corners.Add(p);
+            return corners;
+        }
+    }
+
+    static DBObject[] Drawn(Entity x)
+    {
+        var parts = new DBObjectCollection();
+        Ask(() => { x.Explode(parts); return parts; }, out _);
+        return [.. parts.Cast<DBObject>()];
+    }
+
+    void Content(MLeader x, BlockReference? drawn)
+    {
+        switch (x.ContentType)
+        {
+            case ContentType.MTextContent:
+                using (var text = x.MText)
+                    w.Put("type", "text").Put("position", text.Location).Put("rotation", Turned(text)).Put("attachment_point", (int)text.Attachment).Put("width", text.Width);
+                break;
+            case ContentType.BlockContent:
+                w.Put("type", "block").Put("block_name", Block(x.BlockContentId) ?? "").Put("position", x.BlockPosition).Put("rotation", x.BlockRotation);
+                if (drawn is not null) w.Put("scale", drawn.ScaleFactors.X, drawn.ScaleFactors.Y, drawn.ScaleFactors.Z);
+                using (w.List("attributes"))
+                {
+                    using var block = x.BlockContentId.Read<BlockTableRecord>();
+                    foreach (var id in block?.Cast<ObjectId>() ?? [])
+                        using (var definition = id.Read<AttributeDefinition>())
+                        {
+                            if (definition is null || definition.Constant) continue;
+                            using var value = x.GetBlockAttribute(id);
+                            using (w.Object()) w.Put("tag", definition.Tag).Put("value", value.TextString);
+                        }
+                }
+                break;
+            case ContentType.ToleranceContent: w.Put("type", "tolerance"); break;
+            default: w.Put("type", "none"); break;
+        }
     }
 
     void Plane(double elevation, Vector3d normal, string? legacy = null)

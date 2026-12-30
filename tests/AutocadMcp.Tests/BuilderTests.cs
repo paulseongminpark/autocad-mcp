@@ -97,6 +97,19 @@ public class BuilderTests
     }
 
     [Fact]
+    public void The_type_of_a_vertex_is_kept_and_leaves_the_stable_id_alone()
+    {
+        var answer = Drawn.Engine("kinds");
+        var polyline = Drawn.One(answer, "AcDb2dPolyline");
+        var handle = (string)polyline["handle"]!;
+        var old = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        polyline["vertices"]![0]!["vertex_type"] = "spline_control";
+        var now = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        Assert.Equal("spline_control", (string?)now["geometry"]!["vertices"]![0]!["vertex_type"]);
+        Assert.Equal((string?)old["stable_id"], (string?)now["stable_id"]);
+    }
+
+    [Fact]
     public void Equal_entities_are_numbered_by_handle()
     {
         var answer = Drawn.Engine("kinds");
@@ -160,6 +173,20 @@ public class BuilderTests
         Assert.Equal(2, (int)entity["geometry"]!["columns"]!);
         Assert.Single(entity["geometry"]!["cells"]!.AsArray());
         Assert.Equal(beforeUndecoded - 1, afterUndecoded);
+    }
+
+    [Fact]
+    public void What_a_multiline_is_made_of_is_kept_and_leaves_stable_id_alone()
+    {
+        var answer = Drawn.Engine("kinds");
+        var given = JsonNode.Parse("""{"style":"벽","style_scale":2.5,"justification":1,"normal":[0,1,0],"start_caps":false,"end_caps":true,"redrawable":false}""")!.AsObject();
+        var line = Drawn.One(answer, "AcDbMline");
+        var handle = (string)line["handle"]!;
+        var before = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        foreach (var (name, value) in given) line[name] = value!.DeepClone();
+        var after = Drawn.Entity(Drawn.Build(answer).Ir, handle);
+        Assert.All(given, part => Assert.True(JsonNode.DeepEquals(part.Value, after["geometry"]![part.Key]), after.ToJsonString()));
+        Assert.Equal((string?)before["stable_id"], (string?)after["stable_id"]);
     }
 
     [Fact]

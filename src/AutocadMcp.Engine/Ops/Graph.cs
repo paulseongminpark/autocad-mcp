@@ -31,7 +31,7 @@ sealed class GraphWriter(Utf8JsonWriter w, Database db, EntityExtents extents)
             Blocks();
             Spaces();
             GraphHeader.Write(w, db, extents.Shown(SymbolUtilityServices.GetBlockModelSpaceId(db)));
-            new GraphTables(w, coverage).Write(db);
+            new GraphTables(w, coverage).Write(db, drawn.Multilines || defined.Multilines);
             new GraphDictionaries(w, coverage).Write(db, drawn.Extensions);
             coverage["xdata_blocks"] = drawn.XdataBlocks;
             coverage["xdata_items"] = drawn.XdataItems;

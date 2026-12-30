@@ -1,6 +1,7 @@
 using System.Reflection;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
+using AutocadMcp.Ir;
 using Exception = Autodesk.AutoCAD.Runtime.Exception;
 
 namespace AutocadMcp.Engine.Ops;
@@ -77,7 +78,11 @@ static class DatabaseFiles
 
     [Op("transform.database.dxf_out", "Save a copy of the drawing as DXF", Writes = true, Settles = true)]
     static object DxfOut(Job job, [Also("output_path", "output")] string @out = "", string inputPath = "", bool overwrite = false) =>
-        Save(job, job.Db, @out, inputPath, overwrite, path => job.Db.DxfOut(path, 16, DwgVersion.Current));
+        Save(job, job.Db, @out, inputPath, overwrite, path =>
+        {
+            job.Db.DxfOut(path, 16, DwgVersion.Current);
+            if (OleFrameRecords.Unreadable(path) is { } reason) Warnings.Add(reason);
+        });
 
     [Op("transform.database.wblock", "Copy the whole drawing into a new one, and save it when out is given")]
     static object Wblock(Job job, [Also("output_path", "output")] string @out = "", bool overwrite = false)
@@ -115,7 +120,7 @@ static class DatabaseFiles
     [Op("transform.database.insert_block", "Bring the model space of another drawing file in as a block definition", Writes = true)]
     static object InsertBlock(Job job, string name, string path)
     {
-        using var source = job.CanBeTakenBack ? Unrecorded.Get(job.Db, () => Read(job, path)) : Read(job, path);
+        using var source = Source(job, path);
         var id = ObjectId.Null;
         return Tables.Attempt(() =>
         {
@@ -175,6 +180,8 @@ static class DatabaseFiles
     {
         if (path.Length == 0) throw new OpError("MISSING_PATH", "path is required");
     }
+
+    public static Scratch Source(Job job, string path) => job.CanBeTakenBack ? Unrecorded.Get(job.Db, () => Read(job, path)) : Read(job, path);
 
     static Scratch Read(Job job, string path)
     {

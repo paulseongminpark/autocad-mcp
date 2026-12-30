@@ -46,7 +46,7 @@ public static class Wire
         if (plain == typeof(Point2d) || plain == typeof(Vector2d)) return Place("[x, y] or {x, y}");
         if (plain == typeof(Vertex)) return Place("[x, y, z] or {x, y, z, bulge, start_width, end_width}");
         if (plain == typeof(double)) return new JsonObject { ["type"] = "number" };
-        if (plain == typeof(int) || plain == typeof(short)) return new JsonObject { ["type"] = "integer" };
+        if (plain == typeof(int) || plain == typeof(short) || plain == typeof(byte)) return new JsonObject { ["type"] = "integer" };
         if (plain == typeof(bool)) return new JsonObject { ["type"] = "boolean" };
         if (plain == typeof(string)) return new JsonObject { ["type"] = "string" };
         if (plain == typeof(JsonElement)) return new JsonObject();

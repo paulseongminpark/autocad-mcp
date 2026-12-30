@@ -12,7 +12,7 @@ sealed record DiffTolerance(double Length, double Angle = 1e-9, double Scale = 1
 
     static bool IsRatio(string? key) => key is "scale" or "bulge" or "minor_ratio";
 
-    double For(string? key) => IsAngle(key) ? Angle : IsRatio(key) ? Scale : Length;
+    public double For(string? key) => IsAngle(key) ? Angle : IsRatio(key) ? Scale : Length;
 
     public DiffTolerance Widened(IEnumerable<DiffEntity> entities)
     {
@@ -123,13 +123,13 @@ static class DiffGeometry
         foreach (var (lefts, rights) in ByTypeAndLayer(before, after))
         {
             var used = new bool[rights.Count];
-            var first = 0;
+            var places = rights.Select((r, j) => DiffSketch.Of(r.Geometry, tolerance) is var (shape, at, _) ? (shape, at, j) : default).Order().ToArray();
             foreach (var entity in lefts)
             {
-                while (first < used.Length && used[first]) first++;
+                var (shape, at, reach) = DiffSketch.Of(entity.Geometry, tolerance);
                 var found = -1;
-                for (var j = first; j < rights.Count && found < 0; j++)
-                    if (!used[j] && tolerance.Within(entity.Geometry, rights[j].Geometry)) found = j;
+                for (var k = ~Array.BinarySearch(places, (shape, at - reach, -1)); k < places.Length && places[k] is var (kind, where, j) && kind == shape && where <= at + reach; k++)
+                    if (!used[j] && (found < 0 || j < found) && tolerance.Within(entity.Geometry, rights[j].Geometry)) found = j;
                 if (found < 0) left.Add(entity);
                 else
                 {

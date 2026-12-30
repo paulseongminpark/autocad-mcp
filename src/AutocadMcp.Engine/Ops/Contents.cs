@@ -13,11 +13,11 @@ static class Contents
     {
         ["line"] = typeof(LineContent), ["circle"] = typeof(CircleContent), ["arc"] = typeof(ArcContent), ["text"] = typeof(TextContent), ["ellipse"] = typeof(EllipseContent),
         ["point"] = typeof(PointContent), ["spline"] = typeof(SplineContent), ["lwpolyline"] = typeof(LightPolylineContent), ["polyline"] = typeof(PolylineContent),
-        ["block_reference"] = typeof(InsertContent), ["hatch"] = typeof(HatchContent), ["face3d"] = typeof(FaceContent), ["wipeout"] = typeof(WipeoutContent)
+        ["block_reference"] = typeof(InsertContent), ["hatch"] = typeof(HatchContent), ["face3d"] = typeof(FaceContent), ["wipeout"] = typeof(WipeoutContent), ["mline"] = typeof(MlineContent)
     };
 
     [Op("write.block.append_entity", "Add one entity to a block definition, or to model space", Writes = true)]
-    static object Append(Job job, [Description("{kind, ...}; kind is line, circle, arc, text, ellipse, point, spline, lwpolyline, polyline, block_reference, hatch, face3d or wipeout, the rest are its fields")] JsonElement entity, string blockName = "", string layer = "")
+    static object Append(Job job, [Description("{kind, ...}; kind is line, circle, arc, text, ellipse, point, spline, lwpolyline, polyline, block_reference, hatch, face3d, wipeout or mline, the rest are its fields")] JsonElement entity, string blockName = "", string layer = "")
     {
         var content = Parse(entity);
         if (layer.Length > 0) Tables.Coded("LAYER_FAILED", () => job.Layer(layer));

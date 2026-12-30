@@ -111,6 +111,17 @@ def test_unsupported_visibility_is_one_sided_and_xclip_aware():
     assert result["potentially_visible_curve_or_region_types"] == ["CIRCLE"]
 
 
+def test_unsupported_visibility_counts_the_inserts_of_an_xref_and_goes_on():
+    native = _native_with_clipped_and_visible_circle()
+    native["xrefs"] = [{"handle": "E", "name": "part", "status": "not_found"}]
+    native["entities"].append({**native["entities"][0], "handle": "X", "block_record_handle": "E"})
+
+    counts = audit_unsupported_visibility(native)["counts"]
+
+    assert counts["out_of_scope_external_reference"] == 1
+    assert counts["placed_unsupported_instances"] == 2
+
+
 def test_hypotheses_account_every_candidate_once_and_do_not_merge_disjoint_pairs():
     seg_ir, candidates = _hypothesis_fixture()
     result = build_hypotheses(seg_ir, candidates)

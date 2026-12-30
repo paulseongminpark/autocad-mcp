@@ -477,6 +477,8 @@ class TestExpectedIrForOp(unittest.TestCase):
             "kind": "mline",
             "vertices": [{"point": [0, 0, 0]}, {"point": [10, 0, 0]}, {"point": [10, 10, 0]}],
             "closed": False,
+            "style": "Standard", "style_scale": 1.0, "justification": 0, "normal": [0.0, 0.0, 1.0],
+            "start_caps": True, "end_caps": True,
         })
 
     def test_create_mline_falls_back_to_vertices_key(self):

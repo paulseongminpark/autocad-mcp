@@ -29,7 +29,7 @@ sealed class HatchTrace : IDisposable
 
     public void Dispose() => before.Dispose();
 
-    public static void Follow(params IEnumerable<Astray> hatches)
+    public static void Follow(IEnumerable<Astray> hatches, Action? leaveTheRest = null)
     {
         var waiting = hatches.Select(astray => new HatchTrace(astray)).ToList();
         if (waiting.Count == 0) return;
@@ -42,6 +42,7 @@ sealed class HatchTrace : IDisposable
                 foreach (var together in waiting.ToLookup(t => t.tries.Current.Height))
                 {
                     sight.Show(together.Key);
+                    leaveTheRest?.Invoke();
                     foreach (var trace in together) HatchTies.Watch(trace.id, trace.tries.Current.Without.Contains(trace.astray.Changed) ? trace.Tied.First(ids => ids.Length > 0)[0] : trace.astray.Changed);
                     Commands.EndOne();
                     foreach (var trace in together) HatchTies.Forget(trace.id);

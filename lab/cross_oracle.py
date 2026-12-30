@@ -63,7 +63,7 @@ _KNOWN_GEOMETRY_LEAF_FIELDS = frozenset({
     "hatch_style", "is_solid_fill", "is_associative", "is_gradient",
     "gradient_name", "gradient_type", "gradient_angle",
     "tag", "prompt", "constant", "invisible", "verifiable", "preset",
-    "attributes",
+    "attributes", "leaders", "content",
     "alignment_point", "is_default_alignment", "horizontal_mode", "vertical_mode",
     "ole_type", "ole_version", "ole_user_type", "frame_corners",
     "ole_data_b64", "ole_data_sha256", "ole_data_bytes",

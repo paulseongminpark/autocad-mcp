@@ -4,6 +4,8 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import mlines
+
 WRITE_OP_MAP: Dict[str, str] = {
     "create_block": "write.block.simple_create",
     "append_block_entity": "write.block.append_entity",
@@ -11,6 +13,8 @@ WRITE_OP_MAP: Dict[str, str] = {
     "relink_hatch_assoc": "write.block.relink_hatch_assoc",
 }
 
+PAPER_SPACE = "*Paper_Space"
+LAYOUT_NOT_REBUILT = "its layout is not rebuilt"
 _UNSUPPORTED_APPEND_REASON = "def_entity kind unsupported by write.block.append_entity"
 _GRADIENT_HATCH_DEFER_REASON = _UNSUPPORTED_APPEND_REASON + " (no gradient replay)"
 _CUSTOM_HATCH_DEFER_REASON = (_UNSUPPORTED_APPEND_REASON
@@ -236,6 +240,8 @@ def _def_entity_append_reason(def_ent: Dict[str, Any]) -> str:
         if not _has_wipeout_clip_boundary(g):
             return _WIPEOUT_MISSING_CLIP_DEFER_REASON
         return _WIPEOUT_INCOMPLETE_GEOMETRY_REASON
+    if g.get("kind") == "mline":
+        return mlines.reason(g)
     return _UNSUPPORTED_APPEND_REASON
 
 
@@ -377,6 +383,9 @@ def _def_entity_append_op(block_name: str, def_ent: Dict[str, Any]) -> Optional[
                 "clip_boundary_type": g.get("clip_boundary_type"),
                 "clip_boundary": copy.deepcopy(g.get("clip_boundary")),
             }
+    elif kind == "mline":
+        args = mlines.line_args(g)
+        entity = args and {"kind": "mline", **args}
     if entity is None:
         return None
     op = {"operation": "append_block_entity",
@@ -388,8 +397,10 @@ def _def_entity_append_op(block_name: str, def_ent: Dict[str, Any]) -> Optional[
 
 def block_def_ops(block_def: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     name = block_def.get("name")
-    ops: List[Dict[str, Any]] = [
-        {"operation": "create_block", "args": {"name": name, "seed_line": 0}}]
+    create: Dict[str, Any] = {"name": name, "seed_line": 0}
+    if any(block_def.get("origin") or []):
+        create["origin"] = list(block_def["origin"])
+    ops: List[Dict[str, Any]] = [{"operation": "create_block", "args": create}]
     deferred: List[Dict[str, Any]] = []
     def_entities = block_def.get("def_entities") or []
     if not def_entities:
@@ -449,3 +460,17 @@ def relink_hatch_assoc_ops(block_def: Dict[str, Any]) -> List[Dict[str, Any]]:
             "source": {"handle": handle},
         })
     return out
+
+
+def paper_owners(ir: Dict[str, Any]) -> frozenset:
+    records = (ir.get("symbol_tables") or {}).get("block_table_records") or []
+    return frozenset(r.get("handle") for r in records
+                     if str(r.get("name")).casefold() == PAPER_SPACE.casefold())
+
+
+def paper_op(ent: Dict[str, Any], owners: frozenset
+             ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    if ent.get("owner_handle") not in owners:
+        return None, LAYOUT_NOT_REBUILT
+    op = _def_entity_append_op(PAPER_SPACE, ent)
+    return op, None if op else _def_entity_append_reason(ent)
